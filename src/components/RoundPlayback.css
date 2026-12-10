@@ -1,0 +1,20 @@
+.round-playback { margin: 18px 0; border: 1px solid #263e54; border-radius: 12px; padding: clamp(10px, 2vw, 20px); }
+.round-playback__layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.round-playback__map { width: 100%; display: block; border-radius: 8px; background: #070f19; background-image: linear-gradient(#142436 1px, transparent 1px), linear-gradient(90deg, #142436 1px, transparent 1px); background-size: 8.33% 8.33%; }
+.round-marker circle { fill: currentColor; stroke: #071221; stroke-width: 5; }
+.round-marker text { fill: #fff; stroke: #071221; stroke-width: 6; paint-order: stroke; font-size: 28px; font-weight: 700; text-anchor: middle; }
+.round-marker--ct, .round-playback__ct { color: #63caff; }
+.round-marker--t, .round-playback__t { color: #ffbd62; }
+.round-playback__death { stroke: #ff727a; stroke-width: 10; stroke-linecap: round; }
+.round-playback__controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0; }
+.round-playback__controls input { flex: 1 1 160px; min-width: 0; accent-color: #77c9ff; }
+.round-playback__controls span { font-variant-numeric: tabular-nums; }
+.round-playback__kills ol { list-style: none; display: grid; gap: 6px; }
+.round-playback__kills li button { display: grid; gap: 3px; width: 100%; text-align: left; overflow-wrap: anywhere; }
+.round-playback__kills li span { color: #b7c4d6; font-size: .85rem; }
+.round-playback a { color: #8eceff; }
+@media (max-width: 670px) {
+  .round-playback__layout { grid-template-columns: minmax(0, 1fr); }
+  .round-playback__map { grid-row: 1; }
+  .round-playback__kills ol { max-height: 150px; overflow: auto; }
+}

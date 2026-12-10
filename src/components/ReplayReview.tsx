@@ -96,7 +96,7 @@ function TeamReplay({ id }: { id: string }) {
   return <section className="replay-review" id={`review-${id}`}>
     <a href="#matches">← Recent team matches</a>
     <h2 ref={heading} tabIndex={-1}>Team replay review</h2>
-    {review ? <RoundReview review={review} /> : <p role="status">{error
+    {review ? <RoundReview review={review} reportId={id} /> : <p role="status">{error
       ? "Couldn’t load this review. Refresh the page to retry."
       : publishedReview(id) ? "Loading round review…" : "This match hasn’t synced yet."}</p>}
     <p><a href="#replays">Open a local demo</a></p>

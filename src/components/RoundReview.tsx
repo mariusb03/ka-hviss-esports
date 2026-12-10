@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { tradeWindowSeconds, type Review } from "../replay/review";
+import RoundPlayback from "./RoundPlayback";
 
 function clock(seconds: number) {
   const whole = Math.floor(seconds);
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 }
 
-export default function RoundReview({ review }: { review: Review }) {
+export default function RoundReview({ review, reportId }: { review: Review; reportId?: string }) {
   const [selected, setSelected] = useState(0);
   const round = review.rounds[selected];
   if (!round) return null;
@@ -17,6 +18,7 @@ export default function RoundReview({ review }: { review: Review }) {
             {review.rounds.map((item, index) => <option key={item.number} value={index}>{item.number}</option>)}
           </select></label>
         </header>
+        <RoundPlayback key={round.number} map={review.map} round={round} reportId={reportId} version={review.motionVersion} />
         <p>Time starts when freeze time ends. A trade means a teammate killed the opponent within {tradeWindowSeconds} seconds of the death.</p>
         {round.duels.length ? <ol className="replay-timeline">
           {round.duels.map((duel, index) => <li key={index}>

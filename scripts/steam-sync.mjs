@@ -6,11 +6,13 @@ import { tmpdir } from "node:os";
 import { setTimeout as delay } from "node:timers/promises";
 import { decodeMatchInfo } from "cs2parser/browser";
 import { parseReplay } from "../src/replay/parse.ts";
+import { motionVersion } from "../src/replay/review.ts";
 import { matchTeamGame, readMatchList, replayUrl } from "./steam-matches.mjs";
 
 const home = join(process.env.LOCALAPPDATA, "KaHvissReplaySync");
 const repository = "https://github.com/mariusb03/ka-hviss-esports.git";
 const target = join("src", "replay", "published");
+const motionTarget = join("public", "replay-data");
 const run = (command, args, options = {}) => execFileSync(command, args, {
   windowsHide: true, timeout: 120_000, encoding: "utf8",
   env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never" }, ...options,
@@ -47,8 +49,13 @@ async function sync(temp) {
   const feed = await loadTeamFeed();
   const directory = join(work, target);
   await mkdir(directory, { recursive: true });
-  const published = new Set(git("ls-tree", "-r", "--name-only", "HEAD", "--", target)
-    .trim().split("\n").filter(f => f.endsWith(".json")).map(f => basename(f, ".json")));
+  const known = git("ls-tree", "-r", "--name-only", "HEAD", "--", target)
+    .trim().split("\n").filter(f => f.endsWith(".json")).map(f => basename(f, ".json"));
+  const published = new Set();
+  for (const id of known) {
+    const review = JSON.parse(await readFile(join(directory, id + ".json"), "utf8"));
+    if (review.motionVersion === motionVersion) published.add(id);
+  }
   if (feed.every(game => published.has(game.id))) return "All recent games already synced.";
 
   const entries = [];
@@ -94,17 +101,31 @@ async function sync(temp) {
         if (!identities.has(p.id)) identities.set(p.id, String(identities.size + 1));
         p.id = identities.get(p.id);
       }
+      const motionDir = join(motionTarget, game.id, `v${motionVersion}`);
+      await mkdir(join(work, motionDir), { recursive: true });
+      for (const round of review.rounds) {
+        if (!round.motion?.frames.some(frame => frame.length > 1)) {
+          delete round.motion;
+          continue;
+        }
+        const motionPath = join(work, motionDir, round.number + ".json");
+        await writeFile(motionPath + ".tmp", JSON.stringify(round.motion) + "\n");
+        await rename(motionPath + ".tmp", motionPath);
+        round.hasMotion = true;
+        delete round.motion;
+      }
+      if (!review.rounds.some(round => round.hasMotion)) throw new Error("No player movement found.");
       const path = join(target, game.id + ".json");
       await writeFile(join(work,path + ".tmp"), JSON.stringify(review) + "\n");
       await rename(join(work,path + ".tmp"), join(work,path));
-      git("add","--",path);
+      git("add","--",path,motionDir);
       published.add(game.id);
       count++;
     } catch (err) { errors.push(`${game.id}: ${err.message.split("\n")[0]}`); }
     finally { if (!entry.file) await rm(demo,{ force:true }); }
   }
   if (count || git("diff","--cached","--name-only","--",target).trim()) {
-    git("commit","-m","Publish synced Ka Hviss round reviews","--",target);
+    git("commit","-m","Publish synced Ka Hviss 2D round reviews","--",target,motionTarget);
     git("push","origin","main");
   }
   if (errors.length) throw new Error(errors.join("; "));

@@ -1,5 +1,5 @@
 import { DemoReader, EntityMode, type Player } from "cs2parser/browser";
-import { recordDuel, type Combatant, type Review, type Round } from "./review.ts";
+import { motionVersion, recordDuel, type Combatant, type Frame, type Motion, type Position, type Review, type Round } from "./review.ts";
 
 function combatant(player: Player | null | undefined): Combatant | null {
   if (!player || (player.teamNumber !== 2 && player.teamNumber !== 3)) return null;
@@ -8,6 +8,13 @@ function combatant(player: Player | null | undefined): Combatant | null {
     name: player.name || `Player ${player.userSlot + 1}`,
     side: player.teamNumber === 2 ? "T" : "CT",
   };
+}
+
+function position(player: Player): Position | undefined {
+  const at = player.position;
+  if (at && Number.isFinite(at.x) && Number.isFinite(at.y) && Number.isFinite(at.z)) {
+    return [Math.round(at.x), Math.round(at.y), Math.round(at.z)];
+  }
 }
 
 export async function parseReplay(file: Blob, progress: (percent: number) => void): Promise<Review> {
@@ -20,6 +27,19 @@ export async function parseReplay(file: Blob, progress: (percent: number) => voi
   let current: Round | undefined;
   let liveAt = 0;
   let lastPercent = -1;
+  let motion: Motion | undefined;
+  const playerIndices = new Map<string, number>();
+  const lastPositions = new Map<number, Position>();
+  let nextSample = 0;
+  function playerIndex(player: Combatant, track: Motion) {
+    const key = `${player.id}:${player.side}`;
+    const index = playerIndices.get(key);
+    if (index !== undefined) return index;
+    const next = track.players.length;
+    track.players.push({ name: player.name, side: player.side });
+    playerIndices.set(key, next);
+    return next;
+  }
   parser.on("progress", bytes => {
     const percent = Math.min(99, Math.floor(bytes / file.size * 100));
     if (percent === lastPercent) return;
@@ -33,23 +53,55 @@ export async function parseReplay(file: Blob, progress: (percent: number) => voi
     const number = rules.roundsPlayed + 1;
     // A restarted round supersedes its earlier attempt.
     for (const previous of rounds.keys()) if (previous >= number) rounds.delete(previous);
-    current = { number, duels: [] };
+    motion = { players: [], frames: [], deaths: [] };
+    playerIndices.clear();
+    lastPositions.clear();
+    nextSample = 0;
+    current = { number, duels: [], motion };
     rounds.set(number, current);
     liveAt = parser.currentTime;
   });
   parser.gameEvents.on("round_end", () => { current = undefined; });
   parser.gameEvents.on("round_prestart", () => { current = undefined; });
+  parser.on("tickend", () => {
+    if (!current || !motion || parser.gameRules?.roundsPlayed !== current.number - 1) return;
+    const ms = Math.max(0, Math.round((parser.currentTime - liveAt) * 1000));
+    if (ms < nextSample) return;
+    nextSample = ms + 125;
+    const frame: Frame = [ms];
+    for (const player of parser.playerControllers) {
+      if (!player.isAlive || !player.isConnected) continue;
+      const participant = combatant(player);
+      const at = position(player);
+      if (!participant || !at) continue;
+      const index = playerIndex(participant, motion);
+      lastPositions.set(index, at);
+      frame.push([index, ...at]);
+    }
+    motion.frames.push(frame);
+  });
   parser.gameEvents.on("player_death", event => {
     const rules = parser.gameRules;
     if (!current || !rules || rules.isWarmup || rules.roundsPlayed + 1 !== current.number) return;
     const attacker = combatant(event.attackerPlayer);
     const victim = combatant(event.player);
+    const seconds = parser.currentTime - liveAt;
+    if (motion && victim) {
+      const victimIndex = playerIndex(victim, motion);
+      motion.deaths.push({
+        seconds,
+        victim: victimIndex,
+        attacker: attacker ? playerIndex(attacker, motion) : undefined,
+        weapon: event.weapon,
+        at: (event.player && position(event.player)) || lastPositions.get(victimIndex),
+      });
+    }
     if (attacker && victim) {
-      recordDuel(current, { seconds: parser.currentTime - liveAt, attacker, victim, weapon: event.weapon });
+      recordDuel(current, { seconds, attacker, victim, weapon: event.weapon });
     }
   });
   const result = await parser.parseDemo(file.stream());
   if (result.status !== "complete") throw new Error("This replay is incomplete. Download the full demo and try again.");
   if (!rounds.size) throw new Error("No live competitive rounds were found in this replay.");
-  return { map: header.map_name || "Unknown map", rounds: Array.from(rounds.values()) };
+  return { map: header.map_name || "Unknown map", motionVersion, rounds: Array.from(rounds.values()) };
 }
