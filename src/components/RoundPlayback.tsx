@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Motion, Position, Round, UtilityKind } from "../replay/review";
 import { nukeFloor, positionsAt } from "../replay/motion";
 import maps from "../replay/maps.json";
@@ -28,6 +28,7 @@ function Playback({ map, motion }: { map: string; motion: Motion }) {
   const [floorMode, setFloorMode] = useState<"both" | Floor | "follow">("both");
   const [follow, setFollow] = useState<number | null>(null);
   const [feed, setFeed] = useState("all");
+  const mapPanel = useRef<HTMLDivElement>(null);
   const nuke = map === "de_nuke";
   const end = Math.max(motion.frames.at(-1)?.[0] ?? 0,
     motion.bomb?.result?.ms ?? motion.bomb?.ms ?? 0,
@@ -94,7 +95,15 @@ function Playback({ map, motion }: { map: string; motion: Motion }) {
   function seek(target: number, at?: Position) {
     setPlaying(false);
     setMs(Math.min(end, target));
-    if (nuke && at && floorMode !== "both") setFloorMode(nukeFloor(at));
+    const floor = nuke && at ? nukeFloor(at) : null;
+    if (floor && floorMode !== "both") setFloorMode(floor);
+    if (window.matchMedia("(max-width: 670px)").matches) {
+      requestAnimationFrame(() => {
+        const map = mapPanel.current;
+        const target = floor ? map?.querySelector(`[data-floor="${floor}"]`)?.closest("figure") : map;
+        (target ?? map)?.scrollIntoView({ block: "start" });
+      });
+    }
   }
   const moments = useMemo(() => {
     const kills = motion.deaths.map(death => {
@@ -233,7 +242,7 @@ function Playback({ map, motion }: { map: string; motion: Motion }) {
         </select></label>
       </div>
       <div className="round-playback__layout">
-        <div className={`round-maps${nuke && shownFloor === "both" ? " round-maps--split" : ""}`}>
+        <div ref={mapPanel} className={`round-maps${nuke && shownFloor === "both" ? " round-maps--split" : ""}`}>
           {(!nuke || shownFloor === "both" || shownFloor === "upper") && renderMap("upper")}
           {nuke && (shownFloor === "both" || shownFloor === "lower") && renderMap("lower")}
           {!calibration && <p>Showing positions on a coordinate grid for this map.</p>}
