@@ -23,14 +23,14 @@
   margin-bottom: 10px;
   padding: 6px 9px;
 
-  border: 1px solid rgba(53, 167, 255, 0.14);
+  border: 1px solid rgb(214 247 124 / 0.14);
   border-radius: 7px;
 
-  background: rgba(53, 167, 255, 0.045);
+  background: rgb(214 247 124 / 0.045);
 
-  color: #35a7ff;
+  color: var(--lime);
 
-  font-size: 10px;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.15em;
 }
@@ -86,18 +86,17 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 8px;
 
-  background: #080d18;
+  background: var(--panel);
 
   color: #8995aa;
 
   cursor: pointer;
 
   font: inherit;
-  font-size: 9px;
+  font-size: 0.78rem;
   font-weight: 700;
 
   letter-spacing: 0.09em;
-  text-transform: uppercase;
 
   transition:
     color 0.2s ease,
@@ -110,19 +109,19 @@
 .rating-history button:hover {
   transform: translateY(-1px);
 
-  border-color: rgba(53, 167, 255, 0.35);
+  border-color: rgb(214 247 124 / 0.35);
 
-  background: rgba(53, 167, 255, 0.04);
+  background: rgb(214 247 124 / 0.04);
 
   color: #ffffff;
 }
 
 .rating-history button.active {
-  border-color: rgba(53, 167, 255, 0.65);
+  border-color: rgb(214 247 124 / 0.65);
 
-  background: rgba(53, 167, 255, 0.1);
+  background: rgb(214 247 124 / 0.1);
 
-  color: #35a7ff;
+  color: var(--lime);
 
   box-shadow:
     0 0 18px rgba(20, 120, 255, 0.06);
@@ -146,11 +145,11 @@
       rgba(20, 120, 255, 0.06),
       transparent 55%
     ),
-    #080d18;
+    var(--panel);
 
   scrollbar-width: thin;
   scrollbar-color:
-    rgba(53, 167, 255, 0.3)
+    rgb(214 247 124 / 0.3)
     rgba(255, 255, 255, 0.03);
 }
 
@@ -257,25 +256,24 @@
 .rating-history__tooltip-bg {
   fill: #0b111e;
 
-  stroke: rgba(53, 167, 255, 0.3);
+  stroke: rgb(214 247 124 / 0.3);
   stroke-width: 1;
 }
 
 .rating-history__tooltip-player {
   fill: #ffffff;
 
-  font-size: 10px;
+  font-size: 0.78rem;
   font-weight: 800;
 
   letter-spacing: 0.06em;
 
-  text-transform: uppercase;
 }
 
 .rating-history__tooltip-label {
   fill: #8b96a8;
 
-  font-size: 8px;
+  font-size: 0.78rem;
   font-weight: 700;
 
   letter-spacing: 0.1em;
@@ -298,17 +296,17 @@
 }
 
 .rating-history__tooltip-change--positive {
-  fill: #43ff9a;
+  fill: #8aeab6;
 }
 
 .rating-history__tooltip-change--negative {
-  fill: #ff5263;
+  fill: #ff9ba8;
 }
 
 .rating-history__tooltip-meta {
   fill: #a0aabb;
 
-  font-size: 9px;
+  font-size: 0.78rem;
   font-weight: 700;
 
   letter-spacing: 0.07em;
@@ -317,28 +315,28 @@
 .rating-history__tooltip-outcome {
   fill: #8995aa;
 
-  font-size: 9px;
+  font-size: 0.78rem;
   font-weight: 800;
 
   letter-spacing: 0.07em;
 }
 
 .rating-history__tooltip-outcome--win {
-  fill: #43ff9a;
+  fill: #8aeab6;
 }
 
 .rating-history__tooltip-outcome--loss {
-  fill: #ff5263;
+  fill: #ff9ba8;
 }
 
 .rating-history__tooltip-outcome--draw {
-  fill: #f4c542;
+  fill: #f6d48a;
 }
 
 .rating-history__tooltip-date {
   fill: #748095;
 
-  font-size: 8px;
+  font-size: 0.78rem;
   font-weight: 700;
 
   letter-spacing: 0.06em;
@@ -376,10 +374,10 @@
 
 .rating-history__legend-item--active {
   border-color:
-    rgba(53, 167, 255, 0.26) !important;
+    rgb(214 247 124 / 0.26) !important;
 
   background:
-    rgba(53, 167, 255, 0.055) !important;
+    rgb(214 247 124 / 0.055) !important;
 }
 
 .rating-history__legend-item--muted {
@@ -398,16 +396,15 @@
 .rating-history__legend span {
   color: #a0aabb;
 
-  font-size: 10px;
+  font-size: 0.78rem;
   font-weight: 700;
 
-  text-transform: uppercase;
 }
 
 .rating-history__legend strong {
   color: #ffffff;
 
-  font-size: 11px;
+  font-size: 0.78rem;
   font-weight: 700;
 }
 
@@ -425,11 +422,11 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 14px;
 
-  background: #080d18;
+  background: var(--panel);
 
   color: #8995aa;
 
-  font-size: 11px;
+  font-size: 0.78rem;
   font-weight: 700;
 
   line-height: 1.5;
@@ -443,7 +440,7 @@
 
   color: #718095;
 
-  font-size: 9px;
+  font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: 0.11em;
 }
@@ -491,7 +488,7 @@
   }
 
   .rating-history__header span {
-    font-size: 10px;
+    font-size: 0.78rem;
   }
 
   .rating-history__header h3 {
@@ -533,7 +530,7 @@
 
     border-radius: 8px;
 
-    font-size: 10px;
+    font-size: 0.78rem;
   }
 
   .rating-history__chart {
@@ -561,11 +558,11 @@
   }
 
   .rating-history__legend span {
-    font-size: 10px;
+    font-size: 0.78rem;
   }
 
   .rating-history__legend strong {
-    font-size: 11px;
+    font-size: 0.78rem;
   }
 
   .rating-history__state {
@@ -573,10 +570,10 @@
 
     border-radius: 12px;
 
-    font-size: 11px;
+    font-size: 0.78rem;
   }
 
   .rating-history__credit {
-    font-size: 9px;
+    font-size: 0.78rem;
   }
 }

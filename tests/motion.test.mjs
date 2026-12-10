@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { positionsAt } from "../src/replay/motion.ts";
+import { nukeFloor, positionsAt } from "../src/replay/motion.ts";
 
 test("playback interpolates movement and removes a player at the recorded death time", () => {
   const motion = {
@@ -12,4 +12,9 @@ test("playback interpolates movement and removes a player at the recorded death 
   ]);
   assert.deepEqual(positionsAt(motion, 80), [{ id: 0, at: [32, 0, 16.4] }]);
   assert.deepEqual(positionsAt(motion, 250), [{ id: 0, at: [50, 0, 20] }]);
+});
+
+test("Nuke switches floor at the calibrated lower-radar altitude", () => {
+  assert.equal(nukeFloor([0, 0, -495]), "upper");
+  assert.equal(nukeFloor([0, 0, -496]), "lower");
 });

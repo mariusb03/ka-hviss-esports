@@ -1,38 +1,10 @@
+import { players } from "../src/data/players.ts";
 import type {
   VercelRequest,
   VercelResponse,
 } from "@vercel/node";
 
-const PLAYERS = [
-  {
-    name: "Brotato",
-    steamId: "76561198285667407",
-  },
-  {
-    name: "Selnes",
-    steamId: "76561198815099525",
-  },
-  {
-    name: "Toonga",
-    steamId: "76561198170149487",
-  },
-  {
-    name: "Ewan M+cgregor",
-    steamId: "76561198176454129",
-  },
-  {
-    name: "Gutta",
-    steamId: "76561198297944771",
-  },
-  {
-    name: "PetterJY",
-    steamId: "76561198390883769",
-  },
-  {
-    name: "evgiS",
-    steamId: "76561198171470569",
-  },
-];
+const PLAYERS = players;
 
 type RecentMatch = {
   id: string;

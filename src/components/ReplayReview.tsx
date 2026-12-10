@@ -52,7 +52,8 @@ function LocalReplay() {
   }
 
   return (
-    <section id="replays" className="replay-review" aria-labelledby="replay-title">
+    <section id="import" className="replay-review" aria-labelledby="replay-title">
+      <a className="back-link" href="#replays">← Replay library</a>
       <h2 id="replay-title">Import a demo</h2>
       <p>Open a CS2 demo for round-by-round playback. The file stays on your device.</p>
       <div className="replay-import" onDragOver={event => event.preventDefault()}
@@ -75,10 +76,6 @@ function LocalReplay() {
   );
 }
 
-function selectedReport() {
-  return /^#review-([a-f0-9-]{36})$/i.exec(location.hash)?.[1] ?? null;
-}
-
 function TeamReplay({ id }: { id: string }) {
   const [review, setReview] = useState<Review | null>(null);
   const [error, setError] = useState(false);
@@ -94,21 +91,14 @@ function TeamReplay({ id }: { id: string }) {
   }, [id]);
 
   return <section className="replay-review" id={`review-${id}`}>
-    <a href="#matches">← Recent team matches</a>
-    <h2 ref={heading} tabIndex={-1}>Team replay review</h2>
+    <div className="detail-crumbs"><a href="#matches">← Matches</a><a href="#replays">Replay library</a></div>
+    <h2 ref={heading} tabIndex={-1}>{review ? review.map.replace(/^(de|cs)_/, "").replaceAll("_", " ") : "Team replay review"}</h2>
     {review ? <RoundReview review={review} reportId={id} /> : <p role="status">{error
       ? "Couldn’t load this review. Refresh the page to retry."
       : publishedReview(id) ? "Loading round review…" : "This match hasn’t synced yet."}</p>}
-    <p><a href="#replays">Open a local demo</a></p>
   </section>;
 }
 
-export default function ReplayReview() {
-  const [id, setId] = useState(selectedReport);
-  useEffect(() => {
-    const update = () => setId(selectedReport());
-    window.addEventListener("hashchange", update);
-    return () => window.removeEventListener("hashchange", update);
-  }, []);
+export default function ReplayReview({ id }: { id?: string }) {
   return id ? <TeamReplay key={id} id={id} /> : <LocalReplay />;
 }

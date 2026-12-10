@@ -255,7 +255,7 @@ function MatchCard({ match }: { match: Match }) {
   );
 }
 
-function Matches() {
+function Matches({ replayLibrary = false }: { replayLibrary?: boolean }) {
   const [matches, setMatches] = useState<Match[]>([]);
 
   const [loading, setLoading] = useState(true);
@@ -263,14 +263,16 @@ function Matches() {
   const [error, setError] = useState(false);
   const [replaysOnly, setReplaysOnly] = useState(false);
   const [map, setMap] = useState("");
+  const [request, setRequest] = useState(0);
   const availableMaps = [...new Set(matches.map(match => match.map_name))].sort();
   const visibleMatches = matches.filter(match => (!map || match.map_name === map) &&
-    (!replaysOnly || publishedReview(match.id)));
+    (!(replaysOnly || replayLibrary) || publishedReview(match.id)));
 
   useEffect(() => {
+    const controller = new AbortController();
     async function loadMatches() {
       try {
-        const response = await fetch("/api/matches");
+        const response = await fetch("/api/matches", { signal: controller.signal });
 
         if (!response.ok) {
           throw new Error("Could not load matches");
@@ -278,36 +280,45 @@ function Matches() {
 
         const data = await response.json();
 
-        setMatches(data);
+        if (!controller.signal.aborted) setMatches(data);
       } catch (error) {
+        if (controller.signal.aborted) return;
         console.error(error);
 
         setError(true);
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     }
 
     loadMatches();
-  }, []);
+    return () => controller.abort();
+  }, [request]);
 
   return (
-    <section className="matches" id="matches">
+    <section className="matches" id={replayLibrary ? "replays" : "matches"} aria-labelledby="matches-title">
       <div className="matches__header">
         <div>
-          <h2>Recent matches</h2>
-          <p className="nupix-muted">Team games with at least two Nupix players.</p>
+          <h2 id="matches-title">{replayLibrary ? "Replay library" : "Recent matches"}</h2>
+          <p className="nupix-muted">{replayLibrary ? "Open a synced match to review any round." : "Team games with at least two Nupix players."}</p>
         </div>
-        {!loading && !error && matches.length > 0 && <div className="matches__filters">
-          <label>Map <select value={map} onChange={event => setMap(event.target.value)}>
+        <div className="matches__filters">
+          {!loading && !error && matches.length > 0 && <label>Map <select value={map} onChange={event => setMap(event.target.value)}>
             <option value="">All maps</option>
             {availableMaps.map(name => <option value={name} key={name}>{formatMapName(name)}</option>)}
-          </select></label>
-          <label><input type="checkbox" checked={replaysOnly} onChange={event => setReplaysOnly(event.target.checked)} /> Replays only</label>
-        </div>}
+          </select></label>}
+          {replayLibrary ? <a className="nupix-action" href="#import">Import demo</a>
+            : !loading && !error && matches.length > 0 &&
+            <label><input type="checkbox" checked={replaysOnly} onChange={event => setReplaysOnly(event.target.checked)} /> Replays only</label>}
+        </div>
       </div>
       {loading && <p className="matches__state" role="status">Loading recent matches…</p>}
-      {error && <p className="matches__state" role="status">Match history is temporarily unavailable.</p>}
+      {error && <div className="matches__state"><p role="status">Match history is temporarily unavailable.</p>
+        <button className="surface-button" type="button" onClick={() => {
+          setLoading(true);
+          setError(false);
+          setRequest(value => value + 1);
+        }}>Retry matches</button></div>}
       {!loading && !error && visibleMatches.length > 0 && (
         <div className="matches__grid">
           {visibleMatches.map(match => <MatchCard key={match.id} match={match} />)}

@@ -16,6 +16,25 @@ body { font-family: Geist, system-ui, sans-serif; color: var(--ink); }
 #root { overflow-x: clip; }
 main, .nupix-footer { max-width: var(--site-width); padding-inline: var(--gutter); margin-inline: auto; }
 main > section { scroll-margin-top: 110px; }
+main { min-height: calc(100vh - 154px); }
+main:focus { outline: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.back-link, .detail-crumbs a { color: var(--muted); text-underline-offset: .22em; }
+.detail-crumbs { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 9px; }
+.detail-crumbs .surface-button { margin: 0; }
+.replay-review h2 { text-transform: capitalize; }
+.surface-button, .view-tabs a, .view-tabs button { min-height: 42px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-raised); padding: 8px 13px; color: var(--ink); font-weight: 650; text-decoration: none; cursor: pointer; }
+.view-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.view-tabs [aria-current="page"], .view-tabs [aria-pressed="true"] { background: var(--lime); border-color: var(--lime); color: #182011; }
+.surface-button:hover, .view-tabs button:hover, .view-tabs a:hover { border-color: var(--lime); }
+.surface-button { margin-top: 12px; }
+.round-select { display: flex; align-items: center; gap: 7px; }
+.round-select button:disabled { opacity: .4; cursor: default; }
+.round-summary { display: grid; grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr)); gap: 8px; margin: 15px 0; }
+.round-summary div { border: 1px solid var(--line); border-radius: 9px; background: var(--panel-raised); padding: 9px 12px; }
+.round-summary dt { color: var(--muted); font-size: .82rem; }
+.round-summary dd { margin: 3px 0 0; font-size: .95rem; font-weight: 700; overflow-wrap: anywhere; }
+.team .player-profile h3, .team .rating-history h3 { text-transform: none; letter-spacing: -.04em; }
 .skip-link { position: absolute; z-index: 20; left: 12px; top: 12px; transform: translateY(-200%); padding: 10px; background: var(--lime); color: #171a20; }
 .skip-link:focus { transform: none; }
 .nupix-action { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 8px 15px; background: var(--lime); color: #1b2213; border-radius: 9px; text-decoration: none; font-size: .9rem; font-weight: 750; }
@@ -40,7 +59,7 @@ main > section { scroll-margin-top: 110px; }
 .team-match__roster { margin-top: 12px; }
 .matches__credit { display: inline-block; text-transform: none; letter-spacing: 0; margin-top: 12px; color: var(--muted); }
 .team-match__date, .team-match__mode, .team-match__players-count { font-size: .7rem; }
-.team .player-card, .team .player-profile, .team .rating-history { background: var(--panel); border-color: var(--line); }
+.team .player-profile, .team .rating-history { background: var(--panel); border-color: var(--line); }
 .team .rating-history { padding: clamp(15px, 3vw, 30px); border: 1px solid var(--line); border-radius: 14px; margin-top: 24px; }
 .team__eyebrow { background: transparent; border: 0; padding: 0; color: var(--muted); }
 .replay-file, .round-playback__controls button { background: var(--lime); border-color: var(--lime); color: #1b2213; }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Motion, Position, Round, UtilityKind } from "../replay/review";
-import { positionsAt } from "../replay/motion";
+import { nukeFloor, positionsAt } from "../replay/motion";
 import maps from "../replay/maps.json";
 import "./RoundPlayback.css";
 
@@ -17,11 +17,18 @@ function time(ms: number) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
+type Floor = "upper" | "lower";
+
 function Playback({ map, motion }: { map: string; motion: Motion }) {
   const [ms, setMs] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [showUtility, setShowUtility] = useState(true);
+  const [showNames, setShowNames] = useState(true);
+  const [floorMode, setFloorMode] = useState<"both" | Floor | "follow">("both");
+  const [follow, setFollow] = useState<number | null>(null);
+  const [feed, setFeed] = useState("all");
+  const nuke = map === "de_nuke";
   const end = Math.max(motion.frames.at(-1)?.[0] ?? 0,
     motion.bomb?.result?.ms ?? motion.bomb?.ms ?? 0,
     ...motion.deaths.map(death => Math.ceil(death.seconds * 1000)),
@@ -63,12 +70,46 @@ function Playback({ map, motion }: { map: string; motion: Motion }) {
   const bomb = motion.bomb && motion.bomb.ms <= ms ? motion.bomb : undefined;
   const result = bomb?.result && bomb.result.ms <= ms ? bomb.result.kind : undefined;
   const hasUtility = Boolean(motion.utility?.length || motion.projectiles?.length);
-  return (
-    <div className="round-playback">
-      <div className="round-playback__layout">
-        <svg viewBox="0 0 1024 1024" className="round-playback__map" role="img"
-          aria-label={`Player positions on ${map.replace(/^de_/, "")}`}>
-          {calibration && <image href={`/replay-maps/${map.slice(3)}.png`} width="1024" height="1024" />}
+  const followedPosition = visible.find(player => player.id === follow)?.at ??
+    casualties.findLast(death => death.victim === follow)?.at;
+  const shownFloor = floorMode === "follow" ? (followedPosition ? nukeFloor(followedPosition) : "upper") : floorMode;
+  function seek(target: number, at?: Position) {
+    setPlaying(false);
+    setMs(Math.min(end, target));
+    if (nuke && at && floorMode !== "both") setFloorMode(nukeFloor(at));
+  }
+  const moments = useMemo(() => {
+    const kills = motion.deaths.map(death => {
+      const victim = motion.players[death.victim];
+      const attacker = death.attacker === undefined ? undefined : motion.players[death.attacker];
+      const label = attacker && death.attacker !== death.victim
+        ? `${attacker.name} → ${victim.name}` : `${victim.name} died`;
+      return { ms: Math.ceil(death.seconds * 1000), label, at: death.at, kind: "kills", detail: death.weapon || "World" };
+    });
+    const utility = (motion.utility ?? []).map(effect => ({
+      ms: effect.ms, label: utilityStyles[effect.kind].label, at: effect.at, kind: "utility", detail: "Utility",
+    }));
+    const bomb = motion.bomb;
+    const objective = bomb ? [{
+      ms: bomb.ms, label: `Bomb planted${bomb.site ? " at " + bomb.site : ""}`,
+      at: bomb.at, kind: "objective", detail: "Objective",
+    }, ...(bomb.result ? [{
+      ms: bomb.result.ms, label: `Bomb ${bomb.result.kind}`, at: bomb.at, kind: "objective", detail: "Objective",
+    }] : [])] : [];
+    return [...kills, ...utility, ...objective].sort((a, b) => a.ms - b.ms);
+  }, [motion]);
+  const events = moments.filter(event => feed === "all" || feed === event.kind);
+  const aliveCT = visible.filter(({ id }) => motion.players[id].side === "CT").length;
+  const aliveT = visible.length - aliveCT;
+
+  function renderMap(floor: Floor) {
+    const onFloor = (at: Position) => !nuke || nukeFloor(at) === floor;
+    const asset = nuke && floor === "lower" ? "nuke-lower" : map.slice(3);
+    return <figure className="round-map" key={floor}>
+      {nuke && <figcaption>{floor === "upper" ? "Upper · A site" : "Lower · B site"}</figcaption>}
+      <svg viewBox="0 0 1024 1024" className="round-playback__map" role="img"
+          aria-label={`${map.replace(/^de_/, "")} ${nuke ? floor + " floor" : "map"}`} data-floor={floor}>
+          {calibration && <image href={`/replay-maps/${asset}.png`} width="1024" height="1024" />}
           {showUtility && motion.projectiles?.map(({ kind, points }, index) => {
             const first = points[0];
             const last = points.at(-1);
@@ -82,7 +123,8 @@ function Playback({ map, motion }: { map: string; motion: Motion }) {
               before[2] + (after[2] - before[2]) * ratio,
               before[3] + (after[3] - before[3]) * ratio,
             ];
-            const trail = points.filter(([t]) => t <= ms && t >= ms - 650)
+            if (!onFloor(at)) return null;
+            const trail = points.filter(([t, x, y, z]) => t <= ms && t >= ms - 650 && onFloor([x, y, z]))
               .map(([, x, y, z]) => point([x, y, z]).join(","));
             const [x, y] = point(at);
             return <g key={index} className={`round-utility round-utility--${kind}`} data-flight={kind}>
@@ -91,7 +133,7 @@ function Playback({ map, motion }: { map: string; motion: Motion }) {
               <circle cx={x} cy={y} r="9" />
             </g>;
           })}
-          {showUtility && utility.map(effect => {
+          {showUtility && utility.filter(effect => onFloor(effect.at)).map(effect => {
             const [x, y] = point(effect.at);
             const { label, mark, radius } = utilityStyles[effect.kind];
             return <g key={`${effect.kind}-${effect.ms}-${x}-${y}`} data-effect={effect.kind}
@@ -101,22 +143,22 @@ function Playback({ map, motion }: { map: string; motion: Motion }) {
               <text dy=".35em">{mark}</text>
             </g>;
           })}
-          {visible.map(({ id, at }) => {
+          {visible.filter(({ at }) => onFloor(at)).map(({ id, at }) => {
             const [x, y] = point(at);
             const player = motion.players[id];
-            const lower = map === "de_nuke" && at[2] < -495;
-            return <g key={id} data-player={id} className={`round-marker round-marker--${player.side.toLowerCase()}`}
+            return <g key={id} data-player={id} className={`round-marker round-marker--${player.side.toLowerCase()}${follow === id ? " round-marker--followed" : ""}`}
               transform={`translate(${x} ${y})`}>
-              <circle r="15" strokeDasharray={lower ? "8 5" : undefined} />
-              <text y="-24">{player.name}</text>
+              <title>{player.name} · {player.side}</title>
+              <circle r={follow === id ? 20 : 15} />
+              {(showNames || follow === id) && <text y="-24">{player.name}</text>}
             </g>;
           })}
-          {casualties.filter(death => death.at && ms - death.seconds * 1000 < 3200).map(death => {
+          {casualties.filter(death => death.at && onFloor(death.at) && ms - death.seconds * 1000 < 3200).map(death => {
             const [x, y] = point(death.at!);
             return <path key={`${death.victim}-${death.seconds}`} className="round-playback__death"
               transform={`translate(${x} ${y})`} d="M -13 -13 L 13 13 M 13 -13 L -13 13" />;
           })}
-          {bomb && (() => {
+          {bomb && onFloor(bomb.at) && (() => {
             const [x, y] = point(bomb.at);
             return <g className={`round-bomb${result ? " round-bomb--resolved" : ""}`} data-bomb={result ?? "planted"}
               transform={`translate(${x} ${y})`}>
@@ -125,32 +167,34 @@ function Playback({ map, motion }: { map: string; motion: Motion }) {
               <text dy=".35em">{bomb.site ?? "C4"}</text>
             </g>;
           })()}
-        </svg>
-        <div className="round-playback__kills">
-          {motion.bomb && <button type="button" className="round-bomb-jump" onClick={() => {
-            setPlaying(false);
-            setMs(motion.bomb!.ms);
-          }}>{bomb ? result ? `Bomb ${result}` : `Bomb planted${bomb.site ? " at " + bomb.site : ""}`
-            : "Jump to bomb plant"} · {time(motion.bomb.ms)}</button>}
-          <h4>Kill feed</h4>
-          <p><span className="round-playback__ct">● CT</span> <span className="round-playback__t">● T</span></p>
-          {map === "de_nuke" && <p>Dashed markers are downstairs. The map artwork shows the upper floor.</p>}
-          {!calibration && <p>Showing positions on a coordinate grid for this map.</p>}
-          {casualties.length > 0 ? <ol>
-            {casualties.slice(-6).reverse().map(death => {
-              const victim = motion.players[death.victim];
-              const attacker = death.attacker === undefined ? undefined : motion.players[death.attacker];
-              const detail = attacker && death.attacker !== death.victim
-                ? `${attacker.name} → ${victim.name}` : `${victim.name} died`;
-              return <li key={`${death.victim}-${death.seconds}`}>
-                <button type="button" onClick={() => { setPlaying(false); setMs(Math.ceil(death.seconds * 1000)); }}>
-                  <span>{time(death.seconds * 1000)} · {death.weapon || "world"}</span>
-                  <strong>{detail}</strong>
-                </button>
-              </li>;
-            })}
-          </ol> : <p>No kills yet</p>}
-        </div>
+      </svg>
+    </figure>;
+  }
+
+  return (
+    <div className="round-playback">
+      <div className="round-toolbar">
+        {nuke && <div className="view-tabs" role="group" aria-label="Nuke floor">
+          {(["both", "upper", "lower"] as const).map(floor => <button type="button" key={floor}
+            aria-pressed={floorMode === floor} onClick={() => setFloorMode(floor)}>
+            {floor === "both" ? "Both floors" : floor === "upper" ? "Upper" : "Lower"}
+          </button>)}
+        </div>}
+        <label>Follow player <select value={follow ?? ""} onChange={event => {
+          const next = event.target.value === "" ? null : Number(event.target.value);
+          setFollow(next);
+          if (nuke) setFloorMode(next === null ? "both" : "follow");
+        }}>
+          <option value="">Everyone</option>
+          {motion.players.map((player, index) => <option key={index} value={index}>{player.name} ({player.side})</option>)}
+        </select></label>
+        <label><input type="checkbox" checked={showNames} onChange={event => setShowNames(event.target.checked)} /> Player names</label>
+        {nuke && floorMode === "follow" && <span className="nupix-muted">Following on the {shownFloor} floor</span>}
+      </div>
+      <div className="round-status" aria-label="Round status">
+        <span className="round-playback__ct"><b>{aliveCT}</b> CT alive</span>
+        <span className="round-playback__t"><b>{aliveT}</b> T alive</span>
+        <span>{bomb ? result ? `Bomb ${result}` : `Bomb planted${bomb.site ? " at " + bomb.site : ""}` : "Bomb unplanted"}</span>
       </div>
       <div className="round-playback__controls">
         <button type="button" onClick={() => {
@@ -159,10 +203,38 @@ function Playback({ map, motion }: { map: string; motion: Motion }) {
         }}>{active ? "Pause" : ms >= end ? "Replay" : "Play"}</button>
         <span>{time(ms)} / {time(end)}</span>
         <input type="range" aria-label="Replay time" min="0" max={end} step="any" value={ms}
+          aria-valuetext={`${time(ms)} of ${time(end)}`}
           onChange={event => { setPlaying(false); setMs(event.target.valueAsNumber); }} />
         <label>Speed <select value={speed} onChange={event => setSpeed(Number(event.target.value))}>
           <option value={0.5}>0.5×</option><option value={1}>1×</option><option value={2}>2×</option>
         </select></label>
+      </div>
+      <div className="round-playback__layout">
+        <div className={`round-maps${nuke && shownFloor === "both" ? " round-maps--split" : ""}`}>
+          {(!nuke || shownFloor === "both" || shownFloor === "upper") && renderMap("upper")}
+          {nuke && (shownFloor === "both" || shownFloor === "lower") && renderMap("lower")}
+          {!calibration && <p>Showing positions on a coordinate grid for this map.</p>}
+        </div>
+        <aside className="round-playback__kills" aria-label="Round events">
+          <div className="round-event-heading">
+            <h4>Round events</h4>
+            <label className="sr-only" htmlFor="round-event-filter">Filter round events</label>
+            <select id="round-event-filter" value={feed} onChange={event => setFeed(event.target.value)}>
+              <option value="all">All events</option><option value="kills">Kills</option>
+              <option value="utility">Utility</option><option value="objective">Objective</option>
+            </select>
+          </div>
+          {motion.bomb && <button type="button" className="round-bomb-jump"
+            onClick={() => seek(motion.bomb!.ms, motion.bomb!.at)}>Jump to bomb plant · {time(motion.bomb.ms)}</button>}
+          {events.length ? <ol>{events.map((event, index) => (
+            <li key={index}>
+              <button type="button" data-reached={event.ms <= ms} onClick={() => seek(event.ms, event.at)}>
+                <span>{time(event.ms)} · {event.detail}{nuke && event.at ? ` · ${nukeFloor(event.at)}` : ""}</span>
+                <strong>{event.label}</strong>
+              </button>
+            </li>
+          ))}</ol> : <p>No events of this type in this round.</p>}
+        </aside>
       </div>
       {hasUtility && <div className="round-utility__legend">
         <label><input type="checkbox" checked={showUtility} onChange={event => setShowUtility(event.target.checked)} /> Utility</label>
@@ -170,7 +242,7 @@ function Playback({ map, motion }: { map: string; motion: Motion }) {
           <span key={kind} className={`round-utility--${kind}`}><b>{mark}</b> {label}</span>
         ))}
       </div>}
-      {calibration && <small>Minimaps by <a href="https://setpos.gg">setpos.gg</a></small>}
+      {calibration && <small>Minimaps by <a href="https://setpos.gg">setpos.gg</a>{nuke && <> · <a href="https://github.com/MurkyYT/cs2-map-icons">Lower radar by Valve</a></>}</small>}
     </div>
   );
 }

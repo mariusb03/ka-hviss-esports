@@ -1,5 +1,9 @@
 import type { Motion, Position } from "./review";
 
+export function nukeFloor(at: Position): "upper" | "lower" {
+  return at[2] < -495 ? "lower" : "upper";
+}
+
 export function positionsAt(motion: Motion, ms: number) {
   const { frames, deaths } = motion;
   let lo = 0;

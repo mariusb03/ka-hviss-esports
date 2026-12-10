@@ -1,17 +1,10 @@
+import { players } from "../src/data/players.ts";
 import type {
   VercelRequest,
   VercelResponse,
 } from "@vercel/node";
 
-const ALLOWED_PLAYERS = new Set([
-  "76561198285667407",
-  "76561198815099525",
-  "76561198170149487",
-  "76561198176454129",
-  "76561198297944771",
-  "76561198390883769",
-  "76561198171470569",
-]);
+const ALLOWED_PLAYERS = new Set(players.map(player => player.steamId));
 
 const LEETIFY_BASE_URL =
   "https://api-public.cs-prod.leetify.com";

@@ -1,26 +1,15 @@
-import { useEffect, useState } from "react";
 import "./Navigation.css";
 
-const links = [["#matches", "Matches"], ["#teams", "Roster"], ["#replays", "Replays"], ["#about", "About"]];
+const links = [["matches", "Matches"], ["teams", "Roster"], ["replays", "Replays"], ["about", "About"]];
 
-function activePage() {
-  return location.hash.startsWith("#review-") ? "#replays" : location.hash || "#matches";
-}
-
-export default function Navigation() {
-  const [active, setActive] = useState(activePage);
-  useEffect(() => {
-    const update = () => setActive(activePage());
-    window.addEventListener("hashchange", update);
-    return () => window.removeEventListener("hashchange", update);
-  }, []);
+export default function Navigation({ active }: { active: string }) {
   return (
     <header className="site-header">
       <nav className="navigation" aria-label="Main navigation">
         <a className="nupix-brand" href="#home"><img src="/favicon.svg" alt="" />Nupix</a>
         <div className="navigation__links">
-          {links.map(([href, label]) => <a href={href} key={href}
-            aria-current={active === href ? "location" : undefined}>{label}</a>)}
+          {links.map(([page, label]) => <a href={`#${page}`} key={page}
+            aria-current={active === page ? "page" : undefined}>{label}</a>)}
         </div>
       </nav>
     </header>

@@ -36,12 +36,12 @@
   margin-bottom: 16px;
   padding: 7px 10px;
 
-  border: 1px solid rgba(53, 167, 255, 0.14);
+  border: 1px solid rgb(214 247 124 / 0.14);
   border-radius: 8px;
 
-  background: rgba(53, 167, 255, 0.045);
+  background: rgb(214 247 124 / 0.045);
 
-  color: #35a7ff;
+  color: var(--lime);
 
   font-size: 12px;
   font-weight: 700;
@@ -66,9 +66,9 @@
 
   margin-bottom: 7px;
 
-  color: #35a7ff;
+  color: var(--lime);
 
-  font-size: 10px;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.14em;
 }
@@ -105,7 +105,7 @@
       rgba(20, 120, 255, 0.04),
       transparent 40%
     ),
-    #080d18;
+    var(--panel);
 
   transition:
     transform 0.25s ease,
@@ -116,7 +116,7 @@
 .team-match:hover {
   transform: translateY(-3px);
 
-  border-color: rgba(53, 167, 255, 0.4);
+  border-color: rgb(214 247 124 / 0.4);
 
   box-shadow:
     0 18px 45px rgba(0, 0, 0, 0.2),
@@ -144,43 +144,43 @@
 }
 
 .team-match__result {
-  font-size: 10px;
+  font-size: 0.78rem;
   font-weight: 800;
   letter-spacing: 0.12em;
 }
 
 .team-match__result--win {
-  color: #43ff9a;
+  color: #8aeab6;
 }
 
 .team-match__result--loss {
-  color: #ff5263;
+  color: #ff9ba8;
 }
 
 .team-match__result--draw {
-  color: #f4c542;
+  color: #f6d48a;
 }
 
 .team-match__mode,
 .team-match__players-count {
   padding: 5px 8px;
 
-  border: 1px solid rgba(53, 167, 255, 0.18);
+  border: 1px solid rgb(214 247 124 / 0.18);
   border-radius: 7px;
 
   background: rgba(255, 255, 255, 0.02);
 
   color: #a4adbc;
 
-  font-size: 8px;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.08em;
 }
 
 .team-match__players-count {
-  background: rgba(53, 167, 255, 0.05);
+  background: rgb(214 247 124 / 0.05);
 
-  color: #35a7ff;
+  color: var(--lime);
 }
 
 .team-match__date {
@@ -188,7 +188,7 @@
 
   color: #8a95a8;
 
-  font-size: 9px;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.06em;
 }
@@ -214,7 +214,7 @@
 
   color: #8995aa;
 
-  font-size: 9px;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.14em;
 }
@@ -240,7 +240,7 @@
 .team-match__score small {
   margin: 0 5px;
 
-  color: #35a7ff;
+  color: var(--lime);
 
   font-size: 0.55em;
 }
@@ -291,22 +291,21 @@
 
   overflow: hidden;
 
-  color: #35a7ff;
+  color: var(--lime);
 
   font-size: 13px;
   font-weight: 800;
 
   text-overflow: ellipsis;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
 .team-match__player-name span {
   flex-shrink: 0;
 
-  color: #8d98aa;
+  color: var(--muted);
 
-  font-size: 9px;
+  font-size: 0.78rem;
   font-weight: 700;
 
   white-space: nowrap;
@@ -325,16 +324,16 @@
 
   padding: 8px 11px;
 
-  border: 1px solid rgba(53, 167, 255, 0.15);
+  border: 1px solid rgb(214 247 124 / 0.15);
   border-radius: 8px;
 
-  background: rgba(53, 167, 255, 0.045);
+  background: rgb(214 247 124 / 0.045);
 }
 
 .team-match__rating-inline > span {
   color: #8792a5;
 
-  font-size: 8px;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.09em;
 
@@ -362,11 +361,11 @@
 }
 
 .team-match__rating-change--positive {
-  color: #43ff9a;
+  color: #8aeab6;
 }
 
 .team-match__rating-change--negative {
-  color: #ff5263;
+  color: #ff9ba8;
 }
 
 /* PLAYER STATS */
@@ -380,22 +379,22 @@
 
   color: #a5afbd;
 
-  font-size: 10px;
+  font-size: 0.78rem;
   font-weight: 700;
 
   white-space: nowrap;
 }
 
 .team-match__player-stats strong {
-  font-size: 11px;
+  font-size: 0.78rem;
 }
 
 .rating-positive {
-  color: #43ff9a;
+  color: #8aeab6;
 }
 
 .rating-negative {
-  color: #ff5263;
+  color: #ff9ba8;
 }
 
 /* STATE */
@@ -415,15 +414,15 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 14px;
 
-  background: #080d18;
+  background: var(--panel);
 
   text-align: center;
 }
 
 .matches__state span {
-  color: #35a7ff;
+  color: var(--lime);
 
-  font-size: 11px;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.14em;
 }
@@ -440,7 +439,7 @@
 
   color: #718095;
 
-  font-size: 9px;
+  font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: 0.11em;
 }
@@ -558,12 +557,12 @@
   .matches__eyebrow {
     padding: 6px 9px;
 
-    font-size: 11px;
+    font-size: 0.78rem;
     letter-spacing: 0.17em;
   }
 
   .matches__header-meta span {
-    font-size: 10px;
+    font-size: 0.78rem;
   }
 
   .matches__header-meta p {
@@ -584,7 +583,7 @@
   }
 
   .team-match__result {
-    font-size: 11px;
+    font-size: 0.78rem;
   }
 
   .team-match__mode,
@@ -593,11 +592,11 @@
 
     border-radius: 7px;
 
-    font-size: 9px;
+    font-size: 0.78rem;
   }
 
   .team-match__date {
-    font-size: 10px;
+    font-size: 0.78rem;
   }
 
   .team-match__main {
@@ -608,7 +607,7 @@
   }
 
   .team-match__label {
-    font-size: 10px;
+    font-size: 0.78rem;
   }
 
   .team-match__player {
@@ -630,7 +629,7 @@
   }
 
   .team-match__player-name span {
-    font-size: 10px;
+    font-size: 0.78rem;
   }
 
   .team-match__rating-inline {
@@ -649,7 +648,7 @@
   }
 
   .team-match__rating-inline > span {
-    font-size: 9px;
+    font-size: 0.78rem;
   }
 
   .team-match__rating-inline > strong,
@@ -662,7 +661,7 @@
 
     flex-wrap: wrap;
 
-    font-size: 11px;
+    font-size: 0.78rem;
 
     white-space: normal;
   }
@@ -672,9 +671,9 @@
   }
 
   .matches__credit {
-    font-size: 9px;
+    font-size: 0.78rem;
   }
 }
 .team-match__review { margin-top: 14px; font-size: .9rem; }
-.team-match__review a { color: #8eceff; font-weight: 700; }
+.team-match__review a { color: var(--lime); font-weight: 700; }
 .team-match__review span { color: #a5b3c5; }

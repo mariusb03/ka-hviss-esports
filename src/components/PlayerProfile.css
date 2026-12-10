@@ -4,7 +4,7 @@
   margin-top: 28px;
   padding: 32px;
 
-  border: 1px solid rgba(53, 167, 255, 0.22);
+  border: 1px solid rgb(214 247 124 / 0.22);
   border-radius: 18px;
 
   background:
@@ -48,7 +48,7 @@
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 14px;
 
-  background: #080d18;
+  background: var(--panel);
 }
 
 .player-profile__image img {
@@ -64,14 +64,14 @@
   margin-bottom: 10px;
   padding: 6px 9px;
 
-  border: 1px solid rgba(53, 167, 255, 0.14);
+  border: 1px solid rgb(214 247 124 / 0.14);
   border-radius: 7px;
 
-  background: rgba(53, 167, 255, 0.045);
+  background: rgb(214 247 124 / 0.045);
 
-  color: #35a7ff;
+  color: var(--lime);
 
-  font-size: 10px;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.15em;
 }
@@ -83,15 +83,14 @@
   line-height: 0.85;
 
   letter-spacing: -0.065em;
-  text-transform: uppercase;
 }
 
 .player-profile__title p {
   margin-top: 12px;
 
-  color: #8d98aa;
+  color: var(--muted);
 
-  font-size: 11px;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.11em;
 }
@@ -111,7 +110,7 @@
 
   color: #a0aabb;
 
-  font-size: 10px;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.1em;
 }
@@ -124,7 +123,7 @@
 
   border-radius: 50%;
 
-  background: #43ff9a;
+  background: #8aeab6;
 
   box-shadow:
     0 0 14px rgba(67, 255, 154, 0.8);
@@ -140,7 +139,7 @@
 
   overflow: hidden;
 
-  border: 1px solid rgba(53, 167, 255, 0.2);
+  border: 1px solid rgb(214 247 124 / 0.2);
   border-radius: 14px;
 
   background:
@@ -149,7 +148,7 @@
       rgba(20, 120, 255, 0.13),
       transparent 38%
     ),
-    #080d18;
+    var(--panel);
 }
 
 .cs-rating__main {
@@ -165,9 +164,9 @@
 .cs-rating__main span {
   margin-bottom: 10px;
 
-  color: #35a7ff;
+  color: var(--lime);
 
-  font-size: 10px;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.14em;
 }
@@ -184,7 +183,7 @@
 
   color: #8995aa;
 
-  font-size: 10px;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.12em;
 }
@@ -211,9 +210,9 @@
 }
 
 .cs-rating__change span {
-  color: #8d98aa;
+  color: var(--muted);
 
-  font-size: 9px;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.1em;
 }
@@ -237,9 +236,9 @@
 }
 
 .player-profile__section-header > span {
-  color: #35a7ff;
+  color: var(--lime);
 
-  font-size: 10px;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.14em;
 }
@@ -247,7 +246,7 @@
 .player-profile__section-header p {
   color: #8995aa;
 
-  font-size: 11px;
+  font-size: 0.78rem;
   line-height: 1.45;
   letter-spacing: 0.05em;
 }
@@ -263,7 +262,7 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 12px;
 
-  background: #080d18;
+  background: var(--panel);
 }
 
 .player-profile__stats > div {
@@ -284,9 +283,9 @@
 }
 
 .player-profile__stats span {
-  color: #8d98aa;
+  color: var(--muted);
 
-  font-size: 9px;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.1em;
 }
@@ -299,11 +298,11 @@
 }
 
 .player-profile__positive {
-  color: #43ff9a;
+  color: #8aeab6;
 }
 
 .player-profile__negative {
-  color: #ff5263;
+  color: #ff9ba8;
 }
 
 /* MATCHES ACCORDION */
@@ -331,10 +330,10 @@
   background:
     linear-gradient(
       135deg,
-      rgba(53, 167, 255, 0.045),
+      rgb(214 247 124 / 0.045),
       transparent 45%
     ),
-    #080d18;
+    var(--panel);
 
   color: #ffffff;
 
@@ -352,22 +351,22 @@
 .player-profile__matches-toggle:hover {
   transform: translateY(-1px);
 
-  border-color: rgba(53, 167, 255, 0.35);
+  border-color: rgb(214 247 124 / 0.35);
 
   box-shadow:
     0 12px 30px rgba(0, 0, 0, 0.12);
 }
 
 .player-profile__matches-toggle--open {
-  border-color: rgba(53, 167, 255, 0.3);
+  border-color: rgb(214 247 124 / 0.3);
 
   background:
     linear-gradient(
       135deg,
-      rgba(53, 167, 255, 0.08),
+      rgb(214 247 124 / 0.08),
       transparent 45%
     ),
-    #080d18;
+    var(--panel);
 }
 
 .player-profile__matches-toggle-copy {
@@ -380,9 +379,9 @@
 }
 
 .player-profile__matches-toggle-label {
-  color: #35a7ff;
+  color: var(--lime);
 
-  font-size: 11px;
+  font-size: 0.78rem;
   font-weight: 800;
   letter-spacing: 0.13em;
 }
@@ -390,7 +389,7 @@
 .player-profile__matches-toggle-copy strong {
   color: #8995aa;
 
-  font-size: 10px;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.1em;
 }
@@ -405,7 +404,7 @@
 
   color: #a0aabb;
 
-  font-size: 10px;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.1em;
 }
@@ -418,12 +417,12 @@
   width: 30px;
   height: 30px;
 
-  border: 1px solid rgba(53, 167, 255, 0.14);
+  border: 1px solid rgb(214 247 124 / 0.14);
   border-radius: 8px;
 
-  background: rgba(53, 167, 255, 0.05);
+  background: rgb(214 247 124 / 0.05);
 
-  color: #35a7ff;
+  color: var(--lime);
 
   font-size: 17px;
   line-height: 1;
@@ -437,7 +436,7 @@
   .player-profile__matches-toggle-arrow {
   transform: rotate(180deg);
 
-  background: rgba(53, 167, 255, 0.1);
+  background: rgb(214 247 124 / 0.1);
 }
 
 .player-profile__matches-panel {
@@ -479,7 +478,7 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 12px;
 
-  background: #080d18;
+  background: var(--panel);
 
   transition:
     border-color 0.2s ease,
@@ -490,7 +489,7 @@
 .profile-match:hover {
   transform: translateY(-2px);
 
-  border-color: rgba(53, 167, 255, 0.35);
+  border-color: rgb(214 247 124 / 0.35);
 
   box-shadow:
     0 14px 35px rgba(0, 0, 0, 0.16),
@@ -516,34 +515,34 @@
 }
 
 .profile-match__result {
-  font-size: 10px;
+  font-size: 0.78rem;
   font-weight: 800;
   letter-spacing: 0.11em;
 }
 
 .profile-match__result--win {
-  color: #43ff9a;
+  color: #8aeab6;
 }
 
 .profile-match__result--loss {
-  color: #ff5263;
+  color: #ff9ba8;
 }
 
 .profile-match__result--draw {
-  color: #f4c542;
+  color: #f6d48a;
 }
 
 .profile-match__mode {
   padding: 5px 8px;
 
-  border: 1px solid rgba(53, 167, 255, 0.16);
+  border: 1px solid rgb(214 247 124 / 0.16);
   border-radius: 7px;
 
-  background: rgba(53, 167, 255, 0.04);
+  background: rgb(214 247 124 / 0.04);
 
   color: #a0aabb;
 
-  font-size: 8px;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.08em;
 }
@@ -551,7 +550,7 @@
 .profile-match__date {
   color: #8995aa;
 
-  font-size: 9px;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.06em;
 }
@@ -575,7 +574,7 @@
 
   color: #8995aa;
 
-  font-size: 9px;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.12em;
 }
@@ -601,7 +600,7 @@
 .profile-match__score small {
   margin: 0 6px;
 
-  color: #35a7ff;
+  color: var(--lime);
 
   font-size: 18px;
 }
@@ -627,9 +626,9 @@
 }
 
 .profile-match__numbers span {
-  color: #8d98aa;
+  color: var(--muted);
 
-  font-size: 8px;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.09em;
 }
@@ -666,7 +665,7 @@
 .profile-match__breakdown a {
   display: inline-block;
   margin-top: 14px;
-  color: #8eceff;
+  color: var(--lime);
   text-decoration: underline;
 }
 
@@ -680,10 +679,10 @@
   margin-top: 18px;
   padding: 14px 15px;
 
-  border: 1px solid rgba(53, 167, 255, 0.12);
+  border: 1px solid rgb(214 247 124 / 0.12);
   border-radius: 9px;
 
-  background: rgba(53, 167, 255, 0.035);
+  background: rgb(214 247 124 / 0.035);
 }
 
 .profile-match__rating > div {
@@ -694,9 +693,9 @@
 }
 
 .profile-match__rating > div span {
-  color: #35a7ff;
+  color: var(--lime);
 
-  font-size: 8px;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.1em;
 }
@@ -714,11 +713,11 @@
 }
 
 .profile-match__rating-change--positive {
-  color: #43ff9a;
+  color: #8aeab6;
 }
 
 .profile-match__rating-change--negative {
-  color: #ff5263;
+  color: #ff9ba8;
 }
 
 /* STATES */
@@ -738,15 +737,15 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 14px;
 
-  background: #080d18;
+  background: var(--panel);
 
   text-align: center;
 }
 
 .player-profile__state span {
-  color: #35a7ff;
+  color: var(--lime);
 
-  font-size: 11px;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.14em;
 }
@@ -763,7 +762,7 @@
 
   color: #718095;
 
-  font-size: 9px;
+  font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: 0.11em;
 }
@@ -867,7 +866,7 @@
   }
 
   .player-profile__title > span {
-    font-size: 10px;
+    font-size: 0.78rem;
   }
 
   .player-profile__title h3 {
@@ -875,11 +874,11 @@
   }
 
   .player-profile__title p {
-    font-size: 11px;
+    font-size: 0.78rem;
   }
 
   .player-profile__live {
-    font-size: 10px;
+    font-size: 0.78rem;
   }
 
   .cs-rating {
@@ -891,7 +890,7 @@
   }
 
   .cs-rating__main span {
-    font-size: 10px;
+    font-size: 0.78rem;
   }
 
   .cs-rating__main strong {
@@ -899,7 +898,7 @@
   }
 
   .cs-rating__main p {
-    font-size: 10px;
+    font-size: 0.78rem;
   }
 
   .cs-rating__change {
@@ -907,7 +906,7 @@
   }
 
   .cs-rating__change span {
-    font-size: 9px;
+    font-size: 0.78rem;
   }
 
   .cs-rating__change strong {
@@ -922,11 +921,11 @@
   }
 
   .player-profile__section-header > span {
-    font-size: 10px;
+    font-size: 0.78rem;
   }
 
   .player-profile__section-header p {
-    font-size: 11px;
+    font-size: 0.78rem;
   }
 
   .player-profile__stats {
@@ -951,7 +950,7 @@
   }
 
   .player-profile__stats span {
-    font-size: 9px;
+    font-size: 0.78rem;
   }
 
   .player-profile__matches-section {
@@ -977,11 +976,11 @@
   }
 
   .player-profile__matches-toggle-label {
-    font-size: 10px;
+    font-size: 0.78rem;
   }
 
   .player-profile__matches-toggle-copy strong {
-    font-size: 10px;
+    font-size: 0.78rem;
   }
 
   .player-profile__matches-toggle-action {
@@ -989,7 +988,7 @@
 
     justify-content: space-between;
 
-    font-size: 10px;
+    font-size: 0.78rem;
   }
 
   .profile-match {
@@ -1006,15 +1005,15 @@
   }
 
   .profile-match__result {
-    font-size: 11px;
+    font-size: 0.78rem;
   }
 
   .profile-match__mode {
-    font-size: 9px;
+    font-size: 0.78rem;
   }
 
   .profile-match__date {
-    font-size: 10px;
+    font-size: 0.78rem;
   }
 
   .profile-match__main {
@@ -1025,7 +1024,7 @@
   }
 
   .profile-match__main span {
-    font-size: 10px;
+    font-size: 0.78rem;
   }
 
   .profile-match__numbers {
@@ -1035,7 +1034,7 @@
   }
 
   .profile-match__numbers span {
-    font-size: 9px;
+    font-size: 0.78rem;
   }
 
   .profile-match__numbers strong {
@@ -1051,7 +1050,7 @@
   }
 
   .profile-match__rating > div span {
-    font-size: 9px;
+    font-size: 0.78rem;
   }
 
   .profile-match__rating > div strong,
@@ -1060,7 +1059,7 @@
   }
 
   .player-profile__credit {
-    font-size: 9px;
+    font-size: 0.78rem;
   }
 }
 

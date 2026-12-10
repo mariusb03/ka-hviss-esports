@@ -9,15 +9,15 @@
 .replay-import, .replay-result {
   margin-top: 20px;
   padding: clamp(16px, 3vw, 30px);
-  border: 1px solid #283d52;
+  border: 1px solid var(--line);
   border-radius: 16px;
-  background: #0a121d;
+  background: var(--panel);
 }
 .replay-import { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; border-style: dashed; }
 .replay-import span { color: #c4cedb; overflow-wrap: anywhere; }
 .replay-file, .replay-review button, .replay-review select {
-  padding: 10px 14px; border: 1px solid #416481; border-radius: 8px;
-  font: inherit; color: #f2f7ff; background: #142638; cursor: pointer;
+  padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px;
+  font: inherit; color: #f2f7ff; background: var(--panel-raised); cursor: pointer;
 }
 .replay-file { position: relative; color: #031526; background: #77c9ff; font-weight: 700; }
 .replay-file:focus-within { outline: 2px solid white; outline-offset: 3px; }
@@ -26,7 +26,7 @@
 .replay-result h3 { text-transform: capitalize; font-size: 1.5rem; }
 .replay-result h3 small, .replay-timeline small { font-weight: 400; color: #b7c4d6; }
 .replay-timeline { list-style: none; }
-.replay-timeline li { display: grid; grid-template-columns: 3em minmax(0,1fr) auto; gap: 12px; padding: 14px 0; border-top: 1px solid #243448; overflow-wrap: anywhere; }
+.replay-timeline li { display: grid; grid-template-columns: 3em minmax(0,1fr) auto; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .replay-timeline time { font-variant-numeric: tabular-nums; color: #a8bed3; }
 .replay-opening, .replay-trade { display: block; color: #80cbff; font-size: .9rem; }
 .replay-review .replay-error { color: #ffb4ab; }

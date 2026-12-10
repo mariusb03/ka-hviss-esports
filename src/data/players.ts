@@ -56,4 +56,11 @@ export const players: Player[] = [
     number: "07",
     role: "CS2 PLAYER",
   },
+  {
+    name: "Nøkken",
+    steamId: "76561199196096381",
+    image: "/players/nokken.png",
+    number: "08",
+    role: "CS2 PLAYER",
+  },
 ];

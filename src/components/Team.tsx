@@ -1,162 +1,53 @@
-import { useState } from "react";
-
+import { useEffect, useRef, useState } from "react";
 import PlayerProfile from "./PlayerProfile";
 import RatingHistory from "./RatingHistory";
-
-import {
-  players,
-} from "../data/players";
-
-import type {
-  Player,
-} from "../data/players";
-
+import { players, type Player } from "../data/players";
 import "./Team.css";
 
-function Team() {
-  const [
-    selectedPlayer,
-    setSelectedPlayer,
-  ] = useState<Player | null>(
-    null,
-  );
-
-  function handlePlayerClick(
-    player: Player,
-  ) {
-    setSelectedPlayer(
-      (current) =>
-        current?.steamId ===
-        player.steamId
-          ? null
-          : player,
-    );
-  }
-
+export default function Team({ ratings = false }: { ratings?: boolean }) {
+  const [selectedPlayer, setSelectedPlayer] = useState<Player | null>(null);
+  const detail = useRef<HTMLDivElement>(null);
+  const selection = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (selectedPlayer) detail.current?.focus();
+  }, [selectedPlayer]);
   return (
-    <section
-      className="team"
-      id="teams"
-    >
+    <section className="team" id="teams" aria-labelledby="roster-title">
       <div className="team__header">
         <div>
-          <span className="team__eyebrow">
-            Counter-Strike 2
-          </span>
-
-          <h2>
-            Team roster
-          </h2>
+          <h2 id="roster-title">Nupix roster</h2>
+          <p className="nupix-muted">{players.length} Counter-Strike 2 players</p>
         </div>
-
-        <div className="team__meta">
-          <span className="team__count">
-            {String(
-              players.length,
-            ).padStart(2, "0")}{" "}
-            PLAYERS
-          </span>
-
-          <span className="team__hint">
-            Select a player
-          </span>
-        </div>
+        <nav className="view-tabs" aria-label="Roster views">
+          <a href="#teams" aria-current={!ratings ? "page" : undefined}>Players</a>
+          <a href="#ratings" aria-current={ratings ? "page" : undefined}>Premier history</a>
+        </nav>
       </div>
-
-      <div className="team__rail">
+      {ratings ? <RatingHistory /> : <>
         <div className="team__grid">
-          {players.map(
-            (player) => {
-              const isSelected =
-                selectedPlayer
-                  ?.steamId ===
-                player.steamId;
-
-              return (
-                <button
-                  type="button"
-                  className={`player-card ${
-                    isSelected
-                      ? "player-card--selected"
-                      : ""
-                  }`}
-                  key={
-                    player.steamId
-                  }
-                  onClick={() =>
-                    handlePlayerClick(
-                      player,
-                    )
-                  }
-                  aria-expanded={
-                    isSelected
-                  }
-                >
-                  <div className="player-card__image">
-                    <img
-                      src={
-                        player.image
-                      }
-                      alt={
-                        player.name
-                      }
-                    />
-
-                    <span className="player-card__number">
-                      {
-                        player.number
-                      }
-                    </span>
-
-                    {isSelected && (
-                      <span className="player-card__active">
-                        ACTIVE
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="player-card__info">
-                    <div>
-                      <span className="player-card__role">
-                        {
-                          player.role
-                        }
-                      </span>
-
-                      <h3>
-                        {
-                          player.name
-                        }
-                      </h3>
-                    </div>
-
-                    <span className="player-card__arrow">
-                      {isSelected
-                        ? "↓"
-                        : "↗"}
-                    </span>
-                  </div>
-                </button>
-              );
-            },
-          )}
+          {players.map(player => {
+            const selected = selectedPlayer?.steamId === player.steamId;
+            return <button type="button" className={`player-card${selected ? " player-card--selected" : ""}`}
+              aria-pressed={selected} onClick={event => {
+                selection.current = event.currentTarget;
+                setSelectedPlayer(selected ? null : player);
+              }} key={player.steamId}>
+              <div className="player-card__image"><img src={player.image} alt="" /></div>
+              <div className="player-card__info"><h3>{player.name}</h3></div>
+            </button>;
+          })}
         </div>
-      </div>
-
-      {selectedPlayer && (
-        <PlayerProfile
-          key={
-            selectedPlayer.steamId
-          }
-          player={
-            selectedPlayer
-          }
-        />
-      )}
-
-      <RatingHistory />
+        {selectedPlayer ? <div className="roster-detail" ref={detail} tabIndex={-1} aria-label={`${selectedPlayer.name} profile`}>
+          <div className="detail-crumbs">
+            <button className="surface-button" type="button" onClick={() => {
+              setSelectedPlayer(null);
+              selection.current?.focus();
+            }}>Close profile</button>
+            <a className="back-link" href={`https://steamcommunity.com/profiles/${selectedPlayer.steamId}/`}>Open {selectedPlayer.name} on Steam ↗</a>
+          </div>
+          <PlayerProfile key={selectedPlayer.steamId} player={selectedPlayer} />
+        </div> : <p className="roster-empty">Select a player to see their profile and recent games.</p>}
+      </>}
     </section>
   );
 }
-
-export default Team;
