@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { players } from "../data/players";
+import { publishedReview } from "../replay/published";
 
 import "./Matches.css";
 
@@ -241,6 +242,11 @@ function MatchCard({ match }: { match: Match }) {
             </div>
           );
         })}
+      </div>
+      <div className="team-match__review">
+        {publishedReview(match.id)
+          ? <a href={`#review-${match.id}`}>Review match →</a>
+          : <span>Replay hasn’t synced</span>}
       </div>
     </article>
   );

@@ -675,3 +675,6 @@
     font-size: 9px;
   }
 }
+.team-match__review { margin-top: 14px; font-size: .9rem; }
+.team-match__review a { color: #8eceff; font-weight: 700; }
+.team-match__review span { color: #a5b3c5; }

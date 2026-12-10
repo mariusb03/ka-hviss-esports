@@ -1,16 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { tradeWindowSeconds, type Review, type WorkerUpdate } from "../replay/review";
+import { type Review, type WorkerUpdate } from "../replay/review";
 import "./ReplayReview.css";
+import RoundReview from "./RoundReview";
+import { publishedReview } from "../replay/published";
 
-function clock(seconds: number) {
-  const whole = Math.floor(seconds);
-  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
-}
-
-export default function ReplayReview() {
+function LocalReplay() {
   const worker = useRef<Worker | null>(null);
   const [review, setReview] = useState<Review | null>(null);
-  const [selected, setSelected] = useState(0);
   const [percent, setPercent] = useState<number | null>(null);
   const [fileName, setFileName] = useState("");
   const [error, setError] = useState("");
@@ -27,7 +23,6 @@ export default function ReplayReview() {
     stop();
     setReview(null);
     setError("");
-    setSelected(0);
     setFileName(file.name);
     if (!/\.dem$/i.test(file.name) || !file.size) {
       setError("Choose a non-empty .dem file. Extract compressed replays first.");
@@ -56,7 +51,6 @@ export default function ReplayReview() {
     }
   }
 
-  const round = review?.rounds[selected];
   return (
     <section id="replays" className="replay-review" aria-labelledby="replay-title">
       <h2 id="replay-title">Replay review</h2>
@@ -76,26 +70,45 @@ export default function ReplayReview() {
         {percent !== null && <p>Reading replay… {percent}%</p>}
         {error && <p className="replay-error">{error}</p>}
       </div>
-      {review && round && <div className="replay-result">
-        <header>
-          <h3>{review.map.replace(/^(de|cs)_/, "")} <small>· {review.rounds.length} rounds</small></h3>
-          <label>Round <select value={selected} onChange={e => setSelected(Number(e.target.value))}>
-            {review.rounds.map((item, index) => <option key={item.number} value={index}>{item.number}</option>)}
-          </select></label>
-        </header>
-        <p>Time starts when freeze time ends. A trade means a teammate killed the opponent within {tradeWindowSeconds} seconds of the death.</p>
-        {round.duels.length ? <ol className="replay-timeline">
-          {round.duels.map((duel, index) => <li key={index}>
-            <time>{clock(duel.seconds)}</time>
-            <div>
-              {index === 0 && <strong className="replay-opening">Opening duel</strong>}
-              <div><b>{duel.attacker.name}</b> ({duel.attacker.side}) killed <b>{duel.victim.name}</b> ({duel.victim.side})</div>
-              {duel.delay !== undefined && <span className="replay-trade">Traded {duel.tradedVictim}’s death after {duel.delay.toFixed(2)} s</span>}
-            </div>
-            <small>{duel.weapon}</small>
-          </li>)}
-        </ol> : <p>No opposing-player kills recorded in this round.</p>}
-      </div>}
+      {review && <RoundReview review={review} />}
     </section>
   );
+}
+
+function selectedReport() {
+  return /^#review-([a-f0-9-]{36})$/i.exec(location.hash)?.[1] ?? null;
+}
+
+function TeamReplay({ id }: { id: string }) {
+  const [review, setReview] = useState<Review | null>(null);
+  const [error, setError] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    let active = true;
+    const load = publishedReview(id);
+    if (load) load().then(data => { if (active) setReview(data); })
+      .catch(() => { if (active) setError(true); });
+    heading.current?.focus({ preventScroll: true });
+    heading.current?.scrollIntoView({ block: "start" });
+    return () => { active = false; };
+  }, [id]);
+
+  return <section className="replay-review" id={`review-${id}`}>
+    <a href="#matches">← Recent team matches</a>
+    <h2 ref={heading} tabIndex={-1}>Team replay review</h2>
+    {review ? <RoundReview review={review} /> : <p role="status">{error
+      ? "Couldn’t load this review. Refresh the page to retry."
+      : publishedReview(id) ? "Loading round review…" : "This match hasn’t synced yet."}</p>}
+    <p><a href="#replays">Open a local demo</a></p>
+  </section>;
+}
+
+export default function ReplayReview() {
+  const [id, setId] = useState(selectedReport);
+  useEffect(() => {
+    const update = () => setId(selectedReport());
+    window.addEventListener("hashchange", update);
+    return () => window.removeEventListener("hashchange", update);
+  }, []);
+  return id ? <TeamReplay key={id} id={id} /> : <LocalReplay />;
 }

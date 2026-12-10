@@ -1,0 +1,50 @@
+import { BinaryReader } from "@bufbuild/protobuf/wire";
+import { decodeMatchInfo } from "cs2parser/browser";
+import { players } from "../src/data/players.ts";
+
+const roster = new Set(players.map(player => player.steamId));
+export function readMatchList(bytes) {
+  const reader = new BinaryReader(bytes);
+  const matches = [];
+  while (reader.pos < reader.len) {
+    const [field, wire] = reader.tag();
+    if (field === 4 && wire === 2) matches.push(decodeMatchInfo(reader.bytes()));
+    else reader.skip(wire, field);
+  }
+  return matches;
+}
+
+export function matchTeamGame(info, feed) {
+  const last = info.roundstats_legacy ?? info.roundstatsall?.at(-1);
+  if (!last?.reservation || last.team_scores?.length !== 2) return;
+  const accountIds = last.reservation.account_ids;
+  const steamIds = new Set(accountIds.filter(Boolean).map(id => String(76561197960265728n + BigInt(id))));
+  const scores = [...last.team_scores].sort((a,b) => a-b).join("-");
+  const start = info.matchtime * 1000;
+  const end = start + (last.match_duration ?? 0) * 1000;
+  const candidates = feed.filter(game => {
+    if (!game.data_source.startsWith("matchmaking") || !/^[a-f0-9-]{36}$/i.test(game.id)) return false;
+    const sameTeam = new Map();
+    for (const player of game.stats) {
+      if (!steamIds.has(player.steam64_id)) return false;
+      if (roster.has(player.steam64_id)) {
+        const side = player.initial_team_number;
+        sameTeam.set(side, (sameTeam.get(side) ?? 0) + 1);
+      }
+    }
+    const finish = Date.parse(game.finished_at);
+    const score = game.team_scores.map(t => t.score).sort((a,b) => a-b).join("-");
+    return Math.max(0, ...sameTeam.values()) >= 2 && score === scores &&
+      Math.min(Math.abs(finish - start), Math.abs(finish - end)) <= 300_000;
+  });
+  if (candidates.length === 1) return candidates[0];
+}
+
+export function replayUrl(info) {
+  const raw = (info.roundstats_legacy ?? info.roundstatsall?.at(-1))?.map;
+  if (!raw) return;
+  const url = new URL(raw);
+  if (!/^https?:$/.test(url.protocol) || !/^replay\d+\.valve\.net$/.test(url.host) ||
+    !/^\/730\/\d+_\d+\.dem\.bz2$/.test(url.pathname) || url.username || url.password) return;
+  return url;
+}
