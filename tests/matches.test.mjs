@@ -30,6 +30,7 @@ test("a shared match keeps each player's own Premier rating", async (t) => {
     else process.env.LEETIFY_API_KEY = previousKey;
   });
   const response = {
+    setHeader() {},
     status(code) { assert.equal(code, 200); return this; },
     json(body) { return body; },
   };

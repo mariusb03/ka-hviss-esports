@@ -366,6 +366,9 @@ export default async function handler(
       )
       .slice(0, 9);
 
+    if (teamMatches.length > 0) {
+      res.setHeader("Vercel-CDN-Cache-Control", "s-maxage=180, stale-while-revalidate=60");
+    }
     return res
       .status(200)
       .json(teamMatches);

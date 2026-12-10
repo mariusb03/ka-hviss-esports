@@ -3,6 +3,7 @@ import { openAsBlob } from "node:fs";
 import { access, mkdtemp, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import { tmpdir } from "node:os";
+import { setTimeout as delay } from "node:timers/promises";
 import { decodeMatchInfo } from "cs2parser/browser";
 import { parseReplay } from "../src/replay/parse.ts";
 import { matchTeamGame, readMatchList, replayUrl } from "./steam-matches.mjs";
@@ -16,6 +17,22 @@ const run = (command, args, options = {}) => execFileSync(command, args, {
 });
 const exists = path => access(path).then(() => true, () => false);
 
+async function loadTeamFeed() {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const response = await fetch("https://ka-hviss-esports.vercel.app/api/matches", { signal: AbortSignal.timeout(25_000) });
+      if (response.ok) {
+        const games = await response.json();
+        if (Array.isArray(games) && games.length > 0) return games;
+      }
+    } catch (error) {
+      console.warn(`Could not read the team feed: ${error.message}`);
+    }
+    if (attempt < 2) await delay(30_000);
+  }
+  throw new Error("Team feed returned no matches to check. The next run will retry.");
+}
+
 async function sync(temp) {
   const work = join(home, "publisher");
   if (!await exists(join(work, ".git"))) {
@@ -27,9 +44,7 @@ async function sync(temp) {
   git("pull", "--rebase", "--autostash", "origin", "main");
   // Retry a previous local commit if the network failed during publication.
   if (git("rev-list", "origin/main..HEAD").trim()) git("push", "origin", "main");
-  const response = await fetch("https://ka-hviss-esports.vercel.app/api/matches", { signal: AbortSignal.timeout(60_000) });
-  if (!response.ok) throw new Error(`Team feed returned ${response.status}`);
-  const feed = await response.json();
+  const feed = await loadTeamFeed();
   const directory = join(work, target);
   await mkdir(directory, { recursive: true });
   const published = new Set(git("ls-tree", "-r", "--name-only", "HEAD", "--", target)
