@@ -22,7 +22,6 @@ main:focus { outline: none; }
 .back-link, .detail-crumbs a { color: var(--muted); text-underline-offset: .22em; }
 .detail-crumbs { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; margin-bottom: 9px; }
 .detail-crumbs .surface-button { margin: 0; }
-.replay-review h2 { text-transform: capitalize; }
 .surface-button, .view-tabs a, .view-tabs button { min-height: 42px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-raised); padding: 8px 13px; color: var(--ink); font-weight: 650; text-decoration: none; cursor: pointer; }
 .view-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .view-tabs [aria-current="page"], .view-tabs [aria-pressed="true"] { background: var(--lime); border-color: var(--lime); color: #182011; }
@@ -43,6 +42,7 @@ main:focus { outline: none; }
 .matches, .team, .replay-review, .nupix-about { margin: 0; padding: 34px 0; max-width: none; width: 100%; background: transparent; border: 0; overflow: visible; }
 .matches__header, .team__header { margin-bottom: 18px; padding: 0; border: 0; gap: 16px; align-items: end; }
 .matches__header h2, .team__header h2, .replay-review h2, .nupix-about h2 { font-size: clamp(1.7rem, 3.5vw, 2.7rem); line-height: 1.15; letter-spacing: -.055em; text-transform: none; }
+.replay-review h2 { text-transform: capitalize; }
 .matches__header p { margin-top: 5px; }
 .matches__filters { display: flex; flex-wrap: wrap; gap: 10px 15px; align-items: center; }
 .matches__filters label { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: .9rem; }

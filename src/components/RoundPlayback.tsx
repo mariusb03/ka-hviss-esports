@@ -63,6 +63,24 @@ function Playback({ map, motion }: { map: string; motion: Motion }) {
     return { posX: (left + right - size) / 2, posY: (bottom + top + size) / 2, scale: size / 1024 };
   }, [calibration, motion]);
   const point = ([x, y]: Position) => [(x - bounds.posX) / bounds.scale, (bounds.posY - y) / bounds.scale];
+  const lowerView = useMemo(() => {
+    if (!nuke) return "";
+    let left = 330, top = 240, right = 900, bottom = 830;
+    function fit([x, y, z]: Position) {
+      if (nukeFloor([x, y, z]) !== "lower") return;
+      const u = (x - bounds.posX) / bounds.scale;
+      const v = (bounds.posY - y) / bounds.scale;
+      left = Math.min(left, u - 42);
+      top = Math.min(top, v - 42);
+      right = Math.max(right, u + 42);
+      bottom = Math.max(bottom, v + 42);
+    }
+    for (const [, ...positions] of motion.frames) for (const [, x, y, z] of positions) fit([x, y, z]);
+    for (const effect of motion.utility ?? []) fit(effect.at);
+    for (const flight of motion.projectiles ?? []) for (const [, x, y, z] of flight.points) fit([x, y, z]);
+    if (motion.bomb) fit(motion.bomb.at);
+    return `${left} ${top} ${right - left} ${bottom - top}`;
+  }, [bounds, motion, nuke]);
   const casualties = motion.deaths.filter(death => death.seconds * 1000 <= ms);
   const visible = positionsAt(motion, ms);
   const utility = motion.utility?.filter(effect =>
@@ -105,9 +123,14 @@ function Playback({ map, motion }: { map: string; motion: Motion }) {
   function renderMap(floor: Floor) {
     const onFloor = (at: Position) => !nuke || nukeFloor(at) === floor;
     const asset = nuke && floor === "lower" ? "nuke-lower" : map.slice(3);
+    const floorPlayers = visible.filter(({ at }) => onFloor(at));
     return <figure className="round-map" key={floor}>
-      {nuke && <figcaption>{floor === "upper" ? "Upper · A site" : "Lower · B site"}</figcaption>}
-      <svg viewBox="0 0 1024 1024" className="round-playback__map" role="img"
+      {nuke && <figcaption>
+        {floor === "upper" ? "Upper · A site" : "Lower · B site"}
+        <span>{floorPlayers.length} alive</span>
+      </figcaption>}
+      <svg viewBox={nuke && shownFloor === "lower" && floor === "lower" ? lowerView : "0 0 1024 1024"}
+          className="round-playback__map" role="img"
           aria-label={`${map.replace(/^de_/, "")} ${nuke ? floor + " floor" : "map"}`} data-floor={floor}>
           {calibration && <image href={`/replay-maps/${asset}.png`} width="1024" height="1024" />}
           {showUtility && motion.projectiles?.map(({ kind, points }, index) => {
@@ -143,7 +166,7 @@ function Playback({ map, motion }: { map: string; motion: Motion }) {
               <text dy=".35em">{mark}</text>
             </g>;
           })}
-          {visible.filter(({ at }) => onFloor(at)).map(({ id, at }) => {
+          {floorPlayers.map(({ id, at }) => {
             const [x, y] = point(at);
             const player = motion.players[id];
             return <g key={id} data-player={id} className={`round-marker round-marker--${player.side.toLowerCase()}${follow === id ? " round-marker--followed" : ""}`}

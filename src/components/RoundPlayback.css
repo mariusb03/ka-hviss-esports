@@ -7,7 +7,9 @@
 .round-maps { display: grid; min-width: 0; gap: 8px; }
 .round-maps--split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .round-map { margin: 0; min-width: 0; border: 1px solid var(--line); border-radius: 10px; background: #11141d; overflow: hidden; }
-.round-map figcaption { padding: 7px 11px; font-weight: 700; color: var(--ink); }
+.round-map figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding: 7px 11px; font-weight: 700; color: var(--ink); }
+.round-map figcaption span { color: var(--muted); font-weight: 500; }
+.round-maps:not(.round-maps--split) .round-map { max-width: 650px; width: 100%; margin-inline: auto; }
 .round-marker--followed circle { stroke: var(--lime); stroke-width: 9; }
 .round-marker--followed text { fill: var(--lime); }
 .round-event-heading { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
@@ -22,7 +24,7 @@
 .round-marker--t, .round-playback__t { color: #ffbd62; }
 .round-playback__death { stroke: #ff727a; stroke-width: 10; stroke-linecap: round; }
 .round-playback__controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0; }
-.round-playback__controls input { flex: 1 1 160px; min-width: 0; accent-color: #77c9ff; }
+.round-playback__controls input { flex: 1 1 160px; min-width: 0; accent-color: var(--lime); }
 .round-playback__controls span { font-variant-numeric: tabular-nums; }
 .round-playback__kills ol { list-style: none; display: grid; gap: 6px; }
 .round-playback__kills li button { display: grid; gap: 3px; width: 100%; text-align: left; overflow-wrap: anywhere; }
