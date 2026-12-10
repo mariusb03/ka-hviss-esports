@@ -50,12 +50,15 @@ async function sync(temp) {
   const running = run("tasklist", ["/FO","CSV","/NH"]);
   const idle = !/^"cs2\.exe"/im.test(running) && /^"steam\.exe"/im.test(running);
   if (idle) {
-    const boiler = join(home, "boiler-1.7.0");
+    const boiler = join(home, "boiler-1.7.0", "bin");
     const list = join(temp,"matches.info");
     try {
       run(join(boiler,"boiler-writter.exe"), [list], { cwd: boiler, timeout: 90_000 });
       entries.push(...readMatchList(await readFile(list)).map(info => ({ info })));
-    } catch (error) { errors.push(`Steam match list unavailable (helper status ${error.status ?? "timeout"}).`); }
+    } catch (error) {
+      const reason = error.code === "ETIMEDOUT" ? "timeout" : error.code ?? error.status ?? "unreadable response";
+      errors.push(`Steam match list unavailable (helper status ${reason}).`);
+    }
   }
   let count = 0;
   for (const entry of entries) {

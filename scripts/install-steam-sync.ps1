@@ -19,6 +19,9 @@ if ((Get-FileHash -LiteralPath $archive).Hash -ne 'eda6ce361215c4c0427332e55811f
   throw 'Unexpected Steam helper checksum.'
 }
 Expand-Archive -LiteralPath $archive -DestinationPath $boiler -Force
+if (!(Test-Path -LiteralPath (Join-Path $boiler 'bin\boiler-writter.exe'))) {
+  throw 'Steam helper executable is missing.'
+}
 # Keep the installed program independent of the editable project and the data publisher.
 foreach ($file in 'package.json','package-lock.json','scripts/steam-sync.mjs','scripts/steam-matches.mjs',
   'scripts/unpack-demo.py','src/replay/parse.ts','src/replay/review.ts','src/data/players.ts') {
