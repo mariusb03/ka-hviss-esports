@@ -159,7 +159,7 @@ function MatchCard({ match }: { match: Match }) {
           </span>
 
           <span className="team-match__players-count">
-            {rosterPlayers.length} KA HVISS?
+            {rosterPlayers.length} Nupix
           </span>
         </div>
 
@@ -184,7 +184,14 @@ function MatchCard({ match }: { match: Match }) {
         </div>
       </div>
 
-      <div className="team-match__roster">
+      <div className="team-match__review">
+        {publishedReview(match.id)
+          ? <a className="nupix-action" href={`#review-${match.id}`}>Review match <span aria-hidden="true">→</span></a>
+          : <span>Replay pending</span>}
+      </div>
+      <details className="team-match__details">
+        <summary>Player stats</summary>
+        <div className="team-match__roster">
         {rosterPlayers.map((player) => {
           const hasCsRating =
             match.data_source === "matchmaking" &&
@@ -243,11 +250,7 @@ function MatchCard({ match }: { match: Match }) {
           );
         })}
       </div>
-      <div className="team-match__review">
-        {publishedReview(match.id)
-          ? <a href={`#review-${match.id}`}>Review match →</a>
-          : <span>Replay hasn’t synced</span>}
-      </div>
+      </details>
     </article>
   );
 }
@@ -258,6 +261,11 @@ function Matches() {
   const [loading, setLoading] = useState(true);
 
   const [error, setError] = useState(false);
+  const [replaysOnly, setReplaysOnly] = useState(false);
+  const [map, setMap] = useState("");
+  const availableMaps = [...new Set(matches.map(match => match.map_name))].sort();
+  const visibleMatches = matches.filter(match => (!map || match.map_name === map) &&
+    (!replaysOnly || publishedReview(match.id)));
 
   useEffect(() => {
     async function loadMatches() {
@@ -287,51 +295,28 @@ function Matches() {
     <section className="matches" id="matches">
       <div className="matches__header">
         <div>
-          <span className="matches__eyebrow">KA HVISS? / CS2</span>
-
-          <h2>RECENT GAMES.</h2>
+          <h2>Recent matches</h2>
+          <p className="nupix-muted">Team games with at least two Nupix players.</p>
         </div>
-
-        <div className="matches__header-meta">
-          <span>TEAM MATCHES ONLY</span>
-
-          <p>At least two roster members.</p>
-        </div>
+        {!loading && !error && matches.length > 0 && <div className="matches__filters">
+          <label>Map <select value={map} onChange={event => setMap(event.target.value)}>
+            <option value="">All maps</option>
+            {availableMaps.map(name => <option value={name} key={name}>{formatMapName(name)}</option>)}
+          </select></label>
+          <label><input type="checkbox" checked={replaysOnly} onChange={event => setReplaysOnly(event.target.checked)} /> Replays only</label>
+        </div>}
       </div>
-
-      {loading && (
-        <div className="matches__state">
-          <span>LOADING MATCH FEED</span>
-
-          <p>Searching for teamwork...</p>
-        </div>
-      )}
-
-      {error && (
-        <div className="matches__state">
-          <span>OFFLINE</span>
-
-          <p>Match history is currently unavailable.</p>
-        </div>
-      )}
-
-      {!loading && !error && matches.length > 0 && (
+      {loading && <p className="matches__state" role="status">Loading recent matches…</p>}
+      {error && <p className="matches__state" role="status">Match history is temporarily unavailable.</p>}
+      {!loading && !error && visibleMatches.length > 0 && (
         <div className="matches__grid">
-          {matches.map((match) => (
-            <MatchCard key={match.id} match={match} />
-          ))}
+          {visibleMatches.map(match => <MatchCard key={match.id} match={match} />)}
         </div>
       )}
-
-      {!loading && !error && matches.length === 0 && (
-        <div className="matches__state">
-          <span>NO TEAM MATCHES FOUND</span>
-
-          <p>Seven players. Somehow nobody queued together.</p>
-        </div>
-      )}
-
-      <div className="matches__credit">DATA PROVIDED BY LEETIFY</div>
+      {!loading && !error && visibleMatches.length === 0 && <p className="matches__state" role="status">
+        {matches.length ? "No matches fit those filters." : "No recent team matches found."}
+      </p>}
+      <a className="matches__credit" href="https://leetify.com/">Data provided by Leetify</a>
     </section>
   );
 }

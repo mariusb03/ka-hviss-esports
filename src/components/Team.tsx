@@ -41,11 +41,11 @@ function Team() {
       <div className="team__header">
         <div>
           <span className="team__eyebrow">
-            CS2 / CURRENT ROSTER
+            Counter-Strike 2
           </span>
 
           <h2>
-            MEET THE TEAM.
+            Team roster
           </h2>
         </div>
 
@@ -58,7 +58,7 @@ function Team() {
           </span>
 
           <span className="team__hint">
-            SELECT A PLAYER
+            Select a player
           </span>
         </div>
       </div>

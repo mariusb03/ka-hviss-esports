@@ -53,8 +53,8 @@ function LocalReplay() {
 
   return (
     <section id="replays" className="replay-review" aria-labelledby="replay-title">
-      <h2 id="replay-title">Replay review</h2>
-      <p>Open a CS2 demo to review each round’s opening duel and trades. The file stays on your device.</p>
+      <h2 id="replay-title">Import a demo</h2>
+      <p>Open a CS2 demo for round-by-round playback. The file stays on your device.</p>
       <div className="replay-import" onDragOver={event => event.preventDefault()}
         onDrop={event => { event.preventDefault(); load(event.dataTransfer.files[0]); }}>
         <label className="replay-file">Choose .dem file

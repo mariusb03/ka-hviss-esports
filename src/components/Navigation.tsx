@@ -1,25 +1,28 @@
+import { useEffect, useState } from "react";
 import "./Navigation.css";
 
-function Navigation() {
-  return (
-    <nav className="navigation">
-      <a
-        href="#home"
-        className="navigation__brand"
-      >
-        <span>KA HVISS?</span>
-        <span>E-SPORTS</span>
-      </a>
+const links = [["#matches", "Matches"], ["#teams", "Roster"], ["#replays", "Replays"], ["#about", "About"]];
 
-      <div className="navigation__links">
-        <a href="#home">Home</a>
-        <a href="#teams">Team</a>
-        <a href="#matches">Matches</a>
-        <a href="#about">About</a>
-        <a href="#replays">Replays</a>
-      </div>
-    </nav>
-  );
+function activePage() {
+  return location.hash.startsWith("#review-") ? "#replays" : location.hash || "#matches";
 }
 
-export default Navigation;
+export default function Navigation() {
+  const [active, setActive] = useState(activePage);
+  useEffect(() => {
+    const update = () => setActive(activePage());
+    window.addEventListener("hashchange", update);
+    return () => window.removeEventListener("hashchange", update);
+  }, []);
+  return (
+    <header className="site-header">
+      <nav className="navigation" aria-label="Main navigation">
+        <a className="nupix-brand" href="#home"><img src="/favicon.svg" alt="" />Nupix</a>
+        <div className="navigation__links">
+          {links.map(([href, label]) => <a href={href} key={href}
+            aria-current={active === href ? "location" : undefined}>{label}</a>)}
+        </div>
+      </nav>
+    </header>
+  );
+}

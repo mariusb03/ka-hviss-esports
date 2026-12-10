@@ -758,7 +758,7 @@ function RatingHistory() {
           </span>
 
           <h3>
-            CS RATING HISTORY.
+            Premier rating history
           </h3>
         </div>
 

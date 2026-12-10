@@ -647,7 +647,7 @@ function PlayerProfile({
             </h3>
 
             <p>
-              KA HVISS? /
+              Nupix /
               COUNTER-STRIKE 2
             </p>
           </div>

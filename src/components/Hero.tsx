@@ -1,38 +1,19 @@
 import "./Hero.css";
 
-function Hero() {
+export default function Hero() {
   return (
-    <section className="hero" id="home">
+    <section id="home" className="hero">
       <div className="hero__content">
-        <span className="hero__eyebrow">KA HVISS? E-SPORTS</span>
-
-        <h1>
-          WE PLAY.
-          <br />
-          YOU QUESTION IT.
-        </h1>
-
-        <p>
-          A Norwegian CS2 team built on questionable decisions, good vibes and
-          an unreasonable belief that the next game is ours.
-        </p>
-
-        <div className="hero__actions">
-          <a href="#teams" className="hero__button hero__button--primary">
-            Meet the team
-          </a>
-
-          <a href="#matches" className="hero__button hero__button--secondary">
-            View matches
-          </a>
-        </div>
+        <p className="hero__label"><span /> Counter-Strike 2 · Norway</p>
+        <h1>See how the<br />round <em>really</em> went.</h1>
+        <p>Match stats, round-by-round replays, and the occasional reminder that we should’ve traded that.</p>
+        <a className="nupix-action" href="#matches">Browse matches <span aria-hidden="true">↓</span></a>
       </div>
-
-      <div className="hero__visual">
-        <img src="/logo.png" alt="Ka Hviss? E-Sports logo" />
+      <div className="hero__art" aria-hidden="true">
+        <img src="/replay-maps/mirage.png" alt="" />
+        <i className="hero__dot hero__dot--ct" /><i className="hero__dot hero__dot--t" />
+        <span className="hero__map">de_mirage</span>
       </div>
     </section>
   );
 }
-
-export default Hero;
