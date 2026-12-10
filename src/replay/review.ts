@@ -12,8 +12,19 @@ export type Duel = {
 export type Position = [x: number, y: number, z: number];
 export type Frame = [ms: number, ...positions: [player: number, ...at: Position][]];
 export type ReplayDeath = { seconds: number; victim: number; attacker?: number; weapon: string; at?: Position };
-export type Motion = { players: Omit<Combatant, "id">[]; frames: Frame[]; deaths: ReplayDeath[] };
-export const motionVersion = 1;
+export type UtilityKind = "he" | "flash" | "smoke" | "fire" | "decoy";
+export type UtilityEffect = { kind: UtilityKind; ms: number; end?: number; at: Position };
+export type Projectile = { kind: UtilityKind; points: [ms: number, ...at: Position][] };
+export type BombPlant = { ms: number; at: Position; site?: "A" | "B"; result?: { ms: number; kind: "defused" | "exploded" } };
+export type Motion = {
+  players: Omit<Combatant, "id">[];
+  frames: Frame[];
+  deaths: ReplayDeath[];
+  utility?: UtilityEffect[];
+  projectiles?: Projectile[];
+  bomb?: BombPlant;
+};
+export const motionVersion = 2;
 export type Round = { number: number; duels: Duel[]; motion?: Motion; hasMotion?: boolean };
 export type Review = { map: string; rounds: Round[]; motionVersion?: number };
 export type WorkerUpdate =

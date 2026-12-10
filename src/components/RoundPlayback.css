@@ -13,6 +13,23 @@
 .round-playback__kills li button { display: grid; gap: 3px; width: 100%; text-align: left; overflow-wrap: anywhere; }
 .round-playback__kills li span { color: #b7c4d6; font-size: .85rem; }
 .round-playback a { color: #8eceff; }
+.round-utility--he { --utility-color: #ff856d; }
+.round-utility--flash { --utility-color: #fff1a3; }
+.round-utility--smoke { --utility-color: #c5cadb; }
+.round-utility--fire { --utility-color: #fb9a50; }
+.round-utility--decoy { --utility-color: #d6abff; }
+.round-utility circle { fill: var(--utility-color); fill-opacity: .26; stroke: var(--utility-color); stroke-width: 4; }
+.round-utility[data-flight] circle { fill-opacity: 1; }
+.round-utility polyline { fill: none; stroke: var(--utility-color); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 8 8; }
+.round-utility text { fill: var(--utility-color); font-size: 21px; text-anchor: middle; font-weight: 800; paint-order: stroke; stroke: #101218; stroke-width: 4; }
+.round-bomb rect { fill: #e8587a; stroke: #28121b; stroke-width: 4; }
+.round-bomb--resolved rect { fill: #828ba3; }
+.round-bomb text { fill: #fff; font-size: 24px; font-weight: 800; text-anchor: middle; }
+.round-bomb-jump { margin-bottom: 12px; }
+.round-utility__legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 6px 0 10px; font-size: .83rem; color: var(--muted); }
+.round-utility__legend label { display: inline-flex; align-items: center; gap: 6px; }
+.round-utility__legend input { accent-color: var(--lime); }
+.round-utility__legend b { color: var(--utility-color); }
 @media (max-width: 670px) {
   .round-playback__layout { grid-template-columns: minmax(0, 1fr); }
   .round-playback__map { grid-row: 1; }

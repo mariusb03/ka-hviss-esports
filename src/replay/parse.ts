@@ -1,5 +1,6 @@
 import { DemoReader, EntityMode, type Player } from "cs2parser/browser";
 import { motionVersion, recordDuel, type Combatant, type Frame, type Motion, type Position, type Review, type Round } from "./review.ts";
+import { captureUtility } from "./utility.ts";
 
 function combatant(player: Player | null | undefined): Combatant | null {
   if (!player || (player.teamNumber !== 2 && player.teamNumber !== 3)) return null;
@@ -31,6 +32,8 @@ export async function parseReplay(file: Blob, progress: (percent: number) => voi
   const playerIndices = new Map<string, number>();
   const lastPositions = new Map<number, Position>();
   let nextSample = 0;
+  const utility = captureUtility(parser, () => current && motion
+    ? { motion, ms: Math.max(0, Math.round((parser.currentTime - liveAt) * 1000)) } : undefined);
   function playerIndex(player: Combatant, track: Motion) {
     const key = `${player.id}:${player.side}`;
     const index = playerIndices.get(key);
@@ -56,6 +59,7 @@ export async function parseReplay(file: Blob, progress: (percent: number) => voi
     motion = { players: [], frames: [], deaths: [] };
     playerIndices.clear();
     lastPositions.clear();
+    utility.reset();
     nextSample = 0;
     current = { number, duels: [], motion };
     rounds.set(number, current);
@@ -79,6 +83,7 @@ export async function parseReplay(file: Blob, progress: (percent: number) => voi
       frame.push([index, ...at]);
     }
     motion.frames.push(frame);
+    utility.sample(ms);
   });
   parser.gameEvents.on("player_death", event => {
     const rules = parser.gameRules;
