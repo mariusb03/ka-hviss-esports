@@ -89,7 +89,7 @@ function TeamReplay({ id }: { id: string }) {
     if (load) load().then(data => { if (active) setReview(data); })
       .catch(() => { if (active) setError(true); });
     heading.current?.focus({ preventScroll: true });
-    heading.current?.scrollIntoView({ block: "start" });
+    heading.current?.closest("section")?.scrollIntoView({ block: "start" });
     return () => { active = false; };
   }, [id]);
 
