@@ -54,4 +54,5 @@ main > section { scroll-margin-top: 110px; }
   .matches__grid { grid-template-columns: minmax(0, 1fr); }
   .matches__header, .team__header { align-items: start; flex-direction: column; }
   .matches, .team, .replay-review { padding-block: 24px; }
+  .team__rail { width: 100%; margin-right: 0; }
 }
