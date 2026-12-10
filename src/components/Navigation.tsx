@@ -16,6 +16,7 @@ function Navigation() {
         <a href="#teams">Team</a>
         <a href="#matches">Matches</a>
         <a href="#about">About</a>
+        <a href="#replays">Replays</a>
       </div>
     </nav>
   );

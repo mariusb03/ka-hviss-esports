@@ -27,6 +27,11 @@ type PlayerStats = {
   kd_ratio: number;
   leetify_rating: number;
   dpr?: number;
+  trade_kill_opportunities?: number | null;
+  trade_kill_attempts?: number | null;
+  trade_kills_succeed?: number | null;
+  flash_assist?: number | null;
+  utility_on_death_avg?: number | null;
 };
 
 type Match = {
@@ -38,6 +43,35 @@ type Match = {
   team_scores: TeamScore[];
   stats: PlayerStats[];
 };
+
+function MatchBreakdown({ stats, matchId }: { stats: PlayerStats; matchId: string }) {
+  const metrics = [
+    { label: "Trade opportunities", value: stats.trade_kill_opportunities },
+    { label: "Trade attempts", value: stats.trade_kill_attempts },
+    { label: "Trade kills", value: stats.trade_kills_succeed },
+    { label: "Flash assists", value: stats.flash_assist },
+    { label: "Avg. utility value on death", value: stats.utility_on_death_avg, prefix: "$" },
+    { label: "Damage per round", value: stats.dpr, digits: 1 },
+  ];
+
+  return (
+    <div className="profile-match__breakdown">
+      <dl>
+        {metrics.map(({ label, value, prefix = "", digits = 0 }) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{typeof value === "number" && Number.isFinite(value)
+              ? prefix + value.toFixed(digits)
+              : "—"}</dd>
+          </div>
+        ))}
+      </dl>
+      <a href={`https://leetify.com/app/match-details/${encodeURIComponent(matchId)}`}>
+        View on Leetify
+      </a>
+    </div>
+  );
+}
 
 type ProfileRecentMatch = {
   id: string;
@@ -1017,6 +1051,8 @@ function PlayerProfile({
                                 </strong>
                               </div>
                             </div>
+
+                            <MatchBreakdown stats={stats} matchId={match.id} />
 
                             {match.data_source ===
                               "matchmaking" &&

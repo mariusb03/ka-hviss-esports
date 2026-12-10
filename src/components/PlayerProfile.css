@@ -640,6 +640,36 @@
 
 /* MATCH CS RATING */
 
+.profile-match__breakdown {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 0.875rem;
+}
+
+.profile-match__breakdown dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 12px;
+}
+
+.profile-match__breakdown dt {
+  color: #b4bfce;
+}
+
+.profile-match__breakdown dd {
+  margin: 4px 0 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.profile-match__breakdown a {
+  display: inline-block;
+  margin-top: 14px;
+  color: #8eceff;
+  text-decoration: underline;
+}
+
 .profile-match__rating {
   display: flex;
   align-items: flex-end;

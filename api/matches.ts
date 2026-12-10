@@ -94,6 +94,7 @@ type ProfileResponse = {
 };
 
 type PlayerResult = {
+  steamId: string;
   matches: LeetifyMatch[];
   ratings: Map<
     string,
@@ -221,6 +222,7 @@ export default async function handler(
           }
 
           return {
+            steamId: player.steamId,
             matches,
             ratings,
           } satisfies PlayerResult;
@@ -258,10 +260,9 @@ export default async function handler(
 
               stats: match.stats.map(
                 (stats) => {
-                  const rating =
-                    result.value.ratings.get(
-                      match.id,
-                    );
+                  const rating = stats.steam64_id === result.value.steamId
+                    ? result.value.ratings.get(match.id)
+                    : undefined;
 
                   return {
                     ...stats,
