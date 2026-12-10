@@ -349,8 +349,8 @@ function PlayerProfile({
   const [loading, setLoading] =
     useState(true);
 
-  const [error, setError] =
-    useState(false);
+  const [error, setError] = useState("");
+  const [request, setRequest] = useState(0);
 
   const [
     showMatches,
@@ -363,7 +363,7 @@ function PlayerProfile({
 
     async function loadPlayer() {
       setLoading(true);
-      setError(false);
+      setError("");
 
       try {
         const response =
@@ -377,7 +377,7 @@ function PlayerProfile({
 
         if (!response.ok) {
           throw new Error(
-            "Could not load player profile",
+            response.status === 429 ? "Leetify is busy. Give it a moment, then try again." : "Player stats couldn’t be loaded.",
           );
         }
 
@@ -395,7 +395,7 @@ function PlayerProfile({
 
         console.error(error);
 
-        setError(true);
+        setError(error instanceof Error ? error.message : "Player stats couldn’t be loaded.");
       } finally {
         if (
           !controller.signal.aborted
@@ -409,7 +409,7 @@ function PlayerProfile({
 
     return () =>
       controller.abort();
-  }, [player.steamId]);
+  }, [player.steamId, request]);
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const detailedMatches =
@@ -656,7 +656,7 @@ function PlayerProfile({
         <div className="player-profile__live">
           <span className="player-profile__live-dot" />
 
-          LIVE LEETIFY DATA
+          PLAYER STATS
         </div>
       </div>
 
@@ -667,8 +667,7 @@ function PlayerProfile({
           </span>
 
           <p>
-            Consulting the
-            statistics department...
+            Loading match stats from Leetify…
           </p>
         </div>
       )}
@@ -679,10 +678,8 @@ function PlayerProfile({
             PROFILE UNAVAILABLE
           </span>
 
-          <p>
-            Leetify returned
-            absolutely nothing useful.
-          </p>
+          <p role="status">{error}</p>
+          <button type="button" className="surface-button" onClick={() => setRequest(value => value + 1)}>Retry player stats</button>
         </div>
       )}
 

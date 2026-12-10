@@ -144,6 +144,9 @@ export default async function handler(
       )
       .map((result) => result.value);
 
+    if (players.length === PLAYERS.length) {
+      res.setHeader("Vercel-CDN-Cache-Control", "s-maxage=180, stale-while-revalidate=60");
+    }
     return res.status(200).json({
       players,
     });

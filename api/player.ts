@@ -69,6 +69,8 @@ export default async function handler(
     ]);
 
     if (!profileResponse.ok) {
+      const retryAfter = profileResponse.headers.get("Retry-After");
+      if (retryAfter) res.setHeader("Retry-After", retryAfter);
       return res
         .status(profileResponse.status)
         .json({
@@ -78,6 +80,8 @@ export default async function handler(
     }
 
     if (!matchesResponse.ok) {
+      const retryAfter = matchesResponse.headers.get("Retry-After");
+      if (retryAfter) res.setHeader("Retry-After", retryAfter);
       return res
         .status(matchesResponse.status)
         .json({
@@ -92,6 +96,7 @@ export default async function handler(
     const matches =
       await matchesResponse.json();
 
+    res.setHeader("Vercel-CDN-Cache-Control", "s-maxage=180, stale-while-revalidate=60");
     return res.status(200).json({
       profile,
       matches,
