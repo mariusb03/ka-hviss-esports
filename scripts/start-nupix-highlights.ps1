@@ -109,7 +109,7 @@ function Show-Recorder {
     $queue.Visible = $queued
     $matchLabel.Text = if ($state.match) {
       $map = ($state.match.map -replace '^(de|cs)_', '' -replace '_', ' ').ToUpperInvariant()
-      $date = ([DateTimeOffset]::Parse($state.match.finishedAt)).ToLocalTime().ToString('g')
+      $date = ([DateTimeOffset]$state.match.finishedAt).ToLocalTime().ToString('g')
       "$map  |  $($state.match.score)  |  $date"
     } else { '' }
     $heading.Text = if ($state.phase -and $phases.ContainsKey($state.phase)) { $phases[$state.phase] }
