@@ -165,7 +165,7 @@ function MatchCard({ match }: { match: Match }) {
   );
 }
 
-function Matches({ replayLibrary = false }: { replayLibrary?: boolean }) {
+function Matches() {
   const [matches, setMatches] = useState<Match[]>([]);
 
   const [loading, setLoading] = useState(true);
@@ -176,7 +176,7 @@ function Matches({ replayLibrary = false }: { replayLibrary?: boolean }) {
   const [request, setRequest] = useState(0);
   const availableMaps = [...new Set(matches.map(match => match.map_name))].sort();
   const visibleMatches = matches.filter(match => (!map || match.map_name === map) &&
-    (!(replaysOnly || replayLibrary) || publishedReview(match.id)));
+    (!replaysOnly || publishedReview(match.id)));
 
   useEffect(() => {
     const controller = new AbortController();
@@ -206,20 +206,17 @@ function Matches({ replayLibrary = false }: { replayLibrary?: boolean }) {
   }, [request]);
 
   return (
-    <section className="matches" id={replayLibrary ? "replays" : "matches"} aria-labelledby="matches-title">
+    <section className="matches" aria-label="Recent matches">
       <div className="matches__header">
-        <div>
-          <h2 id="matches-title">{replayLibrary ? "Replay library" : "Recent matches"}</h2>
-          <p className="nupix-muted">{replayLibrary ? "Open a synced match to review any round." : "Team games with at least two Nupix players."}</p>
-        </div>
         <div className="matches__filters">
-          {!loading && !error && matches.length > 0 && <label>Map <select value={map} onChange={event => setMap(event.target.value)}>
-            <option value="">All maps</option>
-            {availableMaps.map(name => <option value={name} key={name}>{formatMapName(name)}</option>)}
-          </select></label>}
-          {replayLibrary ? <a className="nupix-action" href="#import">Import demo</a>
-            : !loading && !error && matches.length > 0 &&
-            <label><input type="checkbox" checked={replaysOnly} onChange={event => setReplaysOnly(event.target.checked)} /> Replays only</label>}
+          {!loading && !error && matches.length > 0 && <>
+            <label>Map <select value={map} onChange={event => setMap(event.target.value)}>
+              <option value="">All maps</option>
+              {availableMaps.map(name => <option value={name} key={name}>{formatMapName(name)}</option>)}
+            </select></label>
+            <label><input type="checkbox" checked={replaysOnly} onChange={event => setReplaysOnly(event.target.checked)} /> Replays only</label>
+          </>}
+          <a href="#import" className="back-link">Import demo</a>
         </div>
       </div>
       {loading && <p className="matches__state" role="status">Loading recent matches…</p>}

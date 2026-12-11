@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Navigation from "./components/Navigation";
-import Hero from "./components/Hero";
 import Team from "./components/Team";
-import Matches from "./components/Matches";
+import Highlights from "./components/Highlights";
 import ReplayReview from "./components/ReplayReview";
 import About from "./components/About";
 import Footer from "./components/Footer";
@@ -16,8 +15,7 @@ function App() {
   const [view, setView] = useState(currentView);
   const main = useRef<HTMLElement>(null);
   const reviewId = /^review-([\da-f-]{36})$/i.exec(view)?.[1];
-  const active = reviewId || view === "import" ? "replays"
-    : view === "ratings" ? "teams" : view === "home" ? "matches" : view;
+  const active = view === "teams" || view === "ratings" ? "teams" : view === "about" ? "about" : "highlights";
 
   useEffect(() => {
     const onNavigate = () => setView(currentView());
@@ -41,10 +39,9 @@ function App() {
       <main id="content" ref={main} tabIndex={-1}>
         {reviewId ? <ReplayReview key={reviewId} id={reviewId} />
           : view === "import" ? <ReplayReview />
-          : view === "replays" ? <Matches key="replays" replayLibrary />
           : view === "teams" || view === "ratings" ? <Team key={view} ratings={view === "ratings"} />
           : view === "about" ? <About />
-          : <>{view === "home" && <Hero />}<Matches key="matches" /></>}
+          : <Highlights key={view === "matches" ? "scoreboards" : "highlights"} showScores={view === "matches"} />}
       </main>
 
       <Footer />

@@ -7,7 +7,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { decodeMatchInfo } from "cs2parser/browser";
 import { parseReplay } from "../src/replay/parse.ts";
 import { motionVersion } from "../src/replay/review.ts";
-import { highlightVideoPath, videoVersion } from "../src/replay/video-format.ts";
+import { highlightPosterPath, highlightVideoPath, videoVersion } from "../src/replay/video-format.ts";
 import { matchTeamGame, readMatchList, replayUrl } from "./steam-matches.mjs";
 import { recordingPlan, recordHighlights } from "./record-highlight.mjs";
 
@@ -140,18 +140,26 @@ async function sync(temp) {
           if (rendered) {
             const manifest = join(videoManifests, `${game.id}.json`);
             await mkdir(join(work, videoManifests), { recursive: true });
-            const videos = [];
-            for (const { clip, output } of rendered) {
+            const assets = [];
+            for (const { clip, output, poster } of rendered) {
               const video = join("public", highlightVideoPath(game.id, clip.round));
+              const image = join("public", highlightPosterPath(game.id, clip.round));
               await mkdir(join(work, dirname(video)), { recursive: true });
               await copyFile(output, join(work, `${video}.tmp`));
               await rename(join(work, `${video}.tmp`), join(work, video));
-              videos.push(video);
+              await copyFile(poster, join(work, `${image}.tmp`));
+              await rename(join(work, `${image}.tmp`), join(work, image));
+              assets.push(video, image);
             }
-            const metadata = { version: videoVersion, clips: rendered.map(item => item.clip) };
+            const metadata = {
+              version: videoVersion,
+              map: game.map_name,
+              finishedAt: game.finished_at,
+              clips: rendered.map(({ clip }) => ({ ...clip, poster: true })),
+            };
             await writeFile(join(work, `${manifest}.tmp`), JSON.stringify(metadata) + "\n");
             await rename(join(work, `${manifest}.tmp`), join(work, manifest));
-            git("add", "--", manifest, ...videos);
+            git("add", "--", manifest, ...assets);
             captured += rendered.length;
           } else if (!plan.clips.length) {
             cooldown[game.id] = Date.now() + 7 * 86400_000;

@@ -53,7 +53,7 @@ function LocalReplay() {
 
   return (
     <section id="import" className="replay-review" aria-labelledby="replay-title">
-      <a className="back-link" href="#replays">← Replay library</a>
+      <a className="back-link" href="#highlights">← Highlights</a>
       <h2 id="replay-title">Import a demo</h2>
       <p>Open a CS2 demo for round-by-round playback. The file stays on your device.</p>
       <div className="replay-import" onDragOver={event => event.preventDefault()}
@@ -91,7 +91,7 @@ function TeamReplay({ id }: { id: string }) {
   }, [id]);
 
   return <section className="replay-review" id={`review-${id}`}>
-    <div className="detail-crumbs"><a href="#matches">← Matches</a><a href="#replays">Replay library</a></div>
+    <div className="detail-crumbs"><a href="#highlights">← Highlights</a></div>
     <h2 ref={heading} tabIndex={-1}>{review ? review.map.replace(/^(de|cs)_/, "").replaceAll("_", " ") : "Team replay review"}</h2>
     {review ? <RoundReview review={review} reportId={id} /> : <p role="status">{error
       ? "Couldn’t load this review. Refresh the page to retry."

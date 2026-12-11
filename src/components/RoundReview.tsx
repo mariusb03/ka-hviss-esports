@@ -75,7 +75,7 @@ export default function RoundReview({ review, reportId }: { review: Review; repo
               </div>
               <a href={video.src} download>Download MP4</a>
             </div>
-            <video key={video.src} controls playsInline preload="metadata" aria-labelledby="pov-description">
+            <video key={video.src} poster={video.posterSrc} controls playsInline preload="metadata" aria-labelledby="pov-description">
               <source src={video.src} type="video/mp4" />
             </video>
           </div> : reportId && <p>A first-person clip isn’t available for this match yet.</p>}

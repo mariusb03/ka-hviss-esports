@@ -5,7 +5,8 @@ import { findRecordingHighlights } from "../src/replay/highlights.ts";
 import { parseReplay } from "../src/replay/parse.ts";
 import { players } from "../src/data/players.ts";
 
-const roster = new Set(players.map(player => player.steamId));
+const rosterNames = new Map(players.map(player => [player.steamId, player.name]));
+const roster = new Set(rosterNames.keys());
 const maxBytes = 8 * 1024 * 1024;
 
 export async function recordingPlan(demo, map) {
@@ -17,7 +18,7 @@ export async function recordingPlan(demo, map) {
       // CS2 demo playback uses 64 ticks per second.
       const base = ticks.get(round);
       return {
-        clip: { round, name, kills, momentMs },
+        clip: { round, name, player: rosterNames.get(attackerId), kills, momentMs },
         steamId: attackerId,
         startTick: base + Math.floor(startMs * 64 / 1000),
         endTick: base + Math.ceil(endMs * 64 / 1000),
@@ -90,7 +91,10 @@ export async function recordHighlights({ demo, plan, settings, temp, run, steamI
     if (!file) throw new Error(`Recording for round ${clip.round} is missing.`);
     const output = join(temp, `round-${clip.round}.mp4`);
     await encodeHighlight({ input: join(file.parentPath, file.name), output, sequence, ffmpeg, run });
-    rendered.push({ clip, output });
+    const poster = join(temp, `round-${clip.round}.jpg`);
+    run(ffmpeg, ["-v", "error", "-nostdin", "-y", "-ss", "2.5", "-i", output, "-frames:v", "1",
+      "-vf", "scale=960:-2", "-q:v", "4", poster], { timeout: 30_000 });
+    rendered.push({ clip, output, poster });
   }
   return rendered;
 }
