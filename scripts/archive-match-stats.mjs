@@ -23,7 +23,7 @@ export async function archiveMatchStats(work, fetcher = fetch) {
   await mkdir(directory, { recursive: true });
   const files = await readdir(directory);
   const originals = new Map(await Promise.all(files.filter(file => /^\d{4}-\d{2}\.json$/.test(file)).map(async file =>
-    [file, await readFile(join(directory, file), "utf8")])));
+    [file, (await readFile(join(directory, file), "utf8")).replace(/\r\n/g, "\n")])));
   const merged = mergeStatHistory([...originals.values()].flatMap(content => JSON.parse(content)), current);
   const byMonth = new Map([...originals.keys()].map(file => [file, []]));
   for (const match of merged) {

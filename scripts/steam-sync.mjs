@@ -117,9 +117,11 @@ async function sync(temp, request, paused) {
     const snapshot = await archiveMatchStats(work);
     if (snapshot.changed) {
       git("add", "--", archivePath);
-      git("commit", "-m", "Save Nupix match stats", "--", archivePath);
-      git("pull", "--rebase", "--autostash", "origin", "main");
-      git("push", "origin", "main");
+      if (git("diff", "--cached", "--name-only", "--", archivePath).trim()) {
+        git("commit", "-m", "Save Nupix match stats", "--", archivePath);
+        git("pull", "--rebase", "--autostash", "origin", "main");
+        git("push", "origin", "main");
+      }
     }
   } catch (error) {
     console.warn(`Could not update the stats archive: ${error.message.split("\n")[0]}`);

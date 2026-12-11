@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -29,6 +29,9 @@ test("a permanent archive keeps games after they drop out of the live feed", asy
   try {
     assert.deepEqual(await archiveMatchStats(directory, response([older])), { matches: 1, changed: 1 });
     assert.deepEqual(await archiveMatchStats(directory, response([newer])), { matches: 2, changed: 1 });
+    const newerPath = join(directory, archivePath, "2026-11.json");
+    const newerContents = await readFile(newerPath, "utf8");
+    await writeFile(newerPath, newerContents.replaceAll("\n", "\r\n"));
     assert.deepEqual(await archiveMatchStats(directory, response([newer])), { matches: 2, changed: 0 });
     const [saved] = JSON.parse(await readFile(join(directory, archivePath, "2026-10.json"), "utf8"));
     assert.equal(saved.id, "older");
