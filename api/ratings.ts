@@ -46,6 +46,7 @@ type RecentMatch = {
   rank: number;
   rank_type: number;
   map_name: string;
+  leetify_rating?: number | null;
 };
 
 type ProfileResponse = {
@@ -54,6 +55,11 @@ type ProfileResponse = {
 
   ranks?: {
     premier?: number | null;
+  };
+
+  rating?: {
+    aim?: number | null;
+    utility?: number | null;
   };
 
   recent_matches?: RecentMatch[];
@@ -94,7 +100,7 @@ export default async function handler(
           const profile =
             (await response.json()) as ProfileResponse;
 
-          const history = (
+          const premierMatches = (
             profile.recent_matches ?? []
           )
             .filter(
@@ -102,18 +108,17 @@ export default async function handler(
                 match.rank_type === 11 &&
                 match.rank > 0,
             )
-            .map((match) => ({
+            .sort((a, b) => Date.parse(a.finished_at) - Date.parse(b.finished_at));
+
+          const history = premierMatches.map((match) => ({
               id: match.id,
               date: match.finished_at,
               rating: match.rank,
               outcome: match.outcome,
               mapName: match.map_name,
-            }))
-            .sort(
-              (a, b) =>
-                new Date(a.date).getTime() -
-                new Date(b.date).getTime(),
-            );
+            }));
+          const recentRatings = premierMatches.slice(-5).flatMap(({ leetify_rating: rating }) =>
+            typeof rating === "number" && Number.isFinite(rating) ? [rating] : []);
 
           return {
             name: player.name,
@@ -121,6 +126,13 @@ export default async function handler(
             currentRating:
               profile.ranks?.premier ?? null,
             history,
+            overview: {
+              aim: profile.rating?.aim ?? null,
+              utility: profile.rating?.utility ?? null,
+              recentLeetify: recentRatings.length
+                ? recentRatings.reduce((sum, rating) => sum + rating, 0) / recentRatings.length
+                : null,
+            },
           };
         }),
       );
@@ -133,6 +145,7 @@ export default async function handler(
           name: string;
           steamId: string;
           currentRating: number | null;
+          overview: { aim: number | null; utility: number | null; recentLeetify: number | null };
           history: {
             id: string;
             date: string;

@@ -70,7 +70,7 @@ main:focus { outline: none; }
 .nupix-muted { color: var(--muted); }
 .matches, .team, .replay-review, .nupix-about { margin: 0; padding: 34px 0; max-width: none; width: 100%; background: transparent; border: 0; overflow: visible; }
 .matches__header, .team__header { margin-bottom: 18px; padding: 0; border: 0; gap: 16px; align-items: end; }
-.matches__header h2, .team__header h2, .replay-review h2, .nupix-about h2 { font-size: clamp(1.7rem, 3.5vw, 2.7rem); line-height: 1.15; letter-spacing: -.055em; text-transform: none; }
+.matches__header h2, .team__header h1, .replay-review h2, .nupix-about h2 { font-size: clamp(1.7rem, 3.5vw, 2.7rem); line-height: 1.15; letter-spacing: -.055em; text-transform: none; }
 .replay-review h2 { text-transform: capitalize; }
 .matches__header p { margin-top: 5px; }
 .matches__filters { display: flex; flex-wrap: wrap; gap: 10px 15px; align-items: center; }

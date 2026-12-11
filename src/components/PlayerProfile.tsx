@@ -5,6 +5,8 @@ import {
 } from "react";
 
 import type { Player } from "../data/players";
+import { summarizePlayerMaps } from "../data/player-maps";
+import { publishedReview } from "../replay/published";
 
 import "./PlayerProfile.css";
 
@@ -25,7 +27,9 @@ type PlayerStats = {
   total_hs_kills: number;
 
   kd_ratio: number;
-  leetify_rating: number;
+  leetify_rating: number | null;
+  total_damage?: number | null;
+  rounds_count?: number | null;
   dpr?: number;
   trade_kill_opportunities?: number | null;
   trade_kill_attempts?: number | null;
@@ -66,9 +70,10 @@ function MatchBreakdown({ stats, matchId }: { stats: PlayerStats; matchId: strin
           </div>
         ))}
       </dl>
-      <a href={`https://leetify.com/app/match-details/${encodeURIComponent(matchId)}`}>
-        View on Leetify
-      </a>
+      <div className="profile-match__links">
+        {publishedReview(matchId) && <a href={`#review-${matchId}`}>Review match on Nupix</a>}
+        <a href={`https://leetify.com/app/match-details/${encodeURIComponent(matchId)}`}>View on Leetify</a>
+      </div>
     </div>
   );
 }
@@ -101,18 +106,16 @@ type Profile = {
     faceit_elo: number | null;
   };
 
-  rating: {
-    aim: number;
-    positioning: number;
-    utility: number;
-    clutch: number;
-    opening: number;
+  rating?: {
+    aim?: number | null;
+    positioning?: number | null;
+    utility?: number | null;
   };
 
-  stats: {
-    accuracy_head: number;
-    reaction_time_ms: number;
-    spray_accuracy: number;
+  stats?: {
+    accuracy_head?: number | null;
+    reaction_time_ms?: number | null;
+    spray_accuracy?: number | null;
   };
 
   recent_matches: ProfileRecentMatch[];
@@ -174,13 +177,18 @@ function formatDate(date: string) {
 }
 
 function formatRating(
-  rating: number,
+  rating: number | null,
 ) {
+  if (rating === null || !Number.isFinite(rating)) return "—";
   const value = rating * 100;
 
   return `${
     value > 0 ? "+" : ""
   }${value.toFixed(1)}`;
+}
+
+function formatMetric(value?: number | null, digits = 1, suffix = "") {
+  return typeof value === "number" && Number.isFinite(value) ? value.toFixed(digits) + suffix : "—";
 }
 
 function formatCsRating(
@@ -411,9 +419,12 @@ function PlayerProfile({
       controller.abort();
   }, [player.steamId, request]);
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const detailedMatches =
-    data?.matches.slice(0, 10) ?? [];
+  const detailedMatches = useMemo(() => (data?.matches ?? [])
+    .filter(match => getPlayerStats(match, player.steamId))
+    .sort((a, b) => Date.parse(b.finished_at) - Date.parse(a.finished_at))
+    .slice(0, 10), [data, player.steamId]);
+  const mapPerformance = useMemo(() =>
+    summarizePlayerMaps(data?.matches ?? [], player.steamId), [data, player.steamId]);
 
   const premierHistory = useMemo(
     () =>
@@ -532,17 +543,6 @@ function PlayerProfile({
   ]);
 
   const summary = useMemo(() => {
-    if (
-      detailedMatches.length === 0
-    ) {
-      return {
-        kd: 0,
-        hsPercentage: 0,
-        leetifyRating: 0,
-        damagePerRound: 0,
-      };
-    }
-
     let kills = 0;
     let deaths = 0;
     let headshots = 0;
@@ -576,14 +576,13 @@ function PlayerProfile({
       headshots +=
         stats.total_hs_kills;
 
-      ratingTotal +=
-        stats.leetify_rating;
-
-      ratingCount += 1;
+      if (typeof stats.leetify_rating === "number" && Number.isFinite(stats.leetify_rating)) {
+        ratingTotal += stats.leetify_rating;
+        ratingCount += 1;
+      }
 
       if (
-        typeof stats.dpr ===
-        "number"
+        typeof stats.dpr === "number" && Number.isFinite(stats.dpr)
       ) {
         damageTotal +=
           stats.dpr;
@@ -596,26 +595,26 @@ function PlayerProfile({
       kd:
         deaths > 0
           ? kills / deaths
-          : kills,
+          : null,
 
       hsPercentage:
         kills > 0
           ? (headshots /
               kills) *
             100
-          : 0,
+          : null,
 
       leetifyRating:
         ratingCount > 0
           ? ratingTotal /
             ratingCount
-          : 0,
+          : null,
 
       damagePerRound:
         damageCount > 0
           ? damageTotal /
             damageCount
-          : 0,
+          : null,
     };
   }, [
     detailedMatches,
@@ -632,32 +631,17 @@ function PlayerProfile({
           <div className="player-profile__image">
             <img
               src={player.image}
-              alt={player.name}
+              alt=""
             />
           </div>
 
           <div className="player-profile__title">
-            <span>
-              PLAYER /{" "}
-              {player.number}
-            </span>
-
-            <h3>
-              {player.name}
-            </h3>
-
-            <p>
-              Nupix /
-              COUNTER-STRIKE 2
-            </p>
+            <h1>{player.name}</h1>
+            <p>Player report</p>
           </div>
         </div>
 
-        <div className="player-profile__live">
-          <span className="player-profile__live-dot" />
-
-          PLAYER STATS
-        </div>
+        <a className="back-link" href={`https://steamcommunity.com/profiles/${player.steamId}/`}>Steam profile ↗</a>
       </div>
 
       {loading && (
@@ -740,101 +724,45 @@ function PlayerProfile({
               </div>
             </div>
 
-            <div className="player-profile__section-header">
-              <span>
-                LEETIFY /
-                RECENT FORM
-              </span>
+            <section className="player-report-section" aria-labelledby="recent-form-title">
+              <h2 id="recent-form-title">Recent form</h2>
+              <p>{detailedMatches.length ? `Latest ${detailedMatches.length} detailed matches across game modes.` : "No detailed matches available."}</p>
+              <dl className="report-metrics">
+                <div><dt>K/D</dt><dd>{formatMetric(summary.kd, 2)}</dd></div>
+                <div><dt>Headshot kills</dt><dd>{formatMetric(summary.hsPercentage, 0, "%")}</dd></div>
+                <div><dt>Average Leetify</dt><dd>{formatRating(summary.leetifyRating)}</dd></div>
+                <div><dt>Avg. match ADR</dt><dd>{formatMetric(summary.damagePerRound)}</dd></div>
+              </dl>
+            </section>
 
-              <p>
-                Based on the latest{" "}
-                {
-                  detailedMatches.length
-                }{" "}
-                matches.
-              </p>
-            </div>
+            <section className="player-report-section" aria-labelledby="profile-skills-title">
+              <h2 id="profile-skills-title">Leetify profile skills</h2>
+              <dl className="report-metrics report-metrics--skills">
+                <div><dt>Aim</dt><dd>{formatMetric(data.profile.rating?.aim)}</dd></div>
+                <div><dt>Positioning</dt><dd>{formatMetric(data.profile.rating?.positioning)}</dd></div>
+                <div><dt>Utility</dt><dd>{formatMetric(data.profile.rating?.utility)}</dd></div>
+                <div><dt>Reaction time</dt><dd>{formatMetric(data.profile.stats?.reaction_time_ms, 0, " ms")}</dd></div>
+                <div><dt>Head accuracy</dt><dd>{formatMetric(data.profile.stats?.accuracy_head, 1, "%")}</dd></div>
+                <div><dt>Spray accuracy</dt><dd>{formatMetric(data.profile.stats?.spray_accuracy, 1, "%")}</dd></div>
+              </dl>
+            </section>
 
-            <div className="player-profile__stats">
-              <div>
-                <span>K/D</span>
-
-                <strong>
-                  {summary.kd.toFixed(
-                    2,
-                  )}
-                </strong>
-              </div>
-
-              <div>
-                <span>
-                  HEADSHOTS
-                </span>
-
-                <strong>
-                  {summary.hsPercentage.toFixed(
-                    0,
-                  )}
-                  %
-                </strong>
-              </div>
-
-              <div>
-                <span>
-                  LEETIFY
-                </span>
-
-                <strong
-                  className={
-                    summary.leetifyRating >=
-                    0
-                      ? "player-profile__positive"
-                      : "player-profile__negative"
-                  }
-                >
-                  {formatRating(
-                    summary.leetifyRating,
-                  )}
-                </strong>
-              </div>
-
-              <div>
-                <span>
-                  DMG / ROUND
-                </span>
-
-                <strong>
-                  {summary.damagePerRound >
-                  0
-                    ? summary.damagePerRound.toFixed(
-                        1,
-                      )
-                    : "—"}
-                </strong>
-              </div>
-
-              <div>
-                <span>AIM</span>
-
-                <strong>
-                  {data.profile.rating.aim.toFixed(
-                    1,
-                  )}
-                </strong>
-              </div>
-
-              <div>
-                <span>
-                  POSITIONING
-                </span>
-
-                <strong>
-                  {data.profile.rating.positioning.toFixed(
-                    1,
-                  )}
-                </strong>
-              </div>
-            </div>
+            <section className="player-report-section" aria-labelledby="map-performance-title">
+              <h2 id="map-performance-title">Premier map performance</h2>
+              <p>{mapPerformance.size ? `Latest ${mapPerformance.size} Premier matches with a complete score.` : "No scored Premier matches available."}</p>
+              {mapPerformance.size > 0 && <div className="scoreboard-scroll" tabIndex={0} role="region" aria-label="Premier map stats">
+                <table className="scoreboard player-map-table">
+                  <thead><tr><th scope="col">Map</th><th scope="col">Played</th><th scope="col">W / D / L</th>
+                    <th scope="col">K/D</th><th scope="col">ADR</th><th scope="col">Avg. Leetify</th></tr></thead>
+                  <tbody>
+                    {mapPerformance.rows.map(map => <tr key={map.name}>
+                      <th scope="row">{formatMapName(map.name)}</th><td>{map.games}</td><td>{map.wins} / {map.draws} / {map.losses}</td>
+                      <td>{formatMetric(map.kd, 2)}</td><td>{formatMetric(map.adr)}</td><td>{formatRating(map.leetify)}</td>
+                    </tr>)}
+                  </tbody>
+                </table>
+              </div>}
+            </section>
 
             <div className="player-profile__matches-section">
               <button
@@ -1023,9 +951,7 @@ function PlayerProfile({
                                 </span>
 
                                 <strong>
-                                  {stats.kd_ratio.toFixed(
-                                    2,
-                                  )}
+                                  {formatMetric(stats.kd_ratio, 2)}
                                 </strong>
                               </div>
 
@@ -1036,10 +962,9 @@ function PlayerProfile({
 
                                 <strong
                                   className={
-                                    stats.leetify_rating >=
-                                    0
-                                      ? "player-profile__positive"
-                                      : "player-profile__negative"
+                                    typeof stats.leetify_rating === "number"
+                                      ? stats.leetify_rating >= 0 ? "player-profile__positive" : "player-profile__negative"
+                                      : undefined
                                   }
                                 >
                                   {formatRating(

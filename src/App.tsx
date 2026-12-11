@@ -4,10 +4,12 @@ import Hero from "./components/Hero";
 import Matches from "./components/Matches";
 import Team from "./components/Team";
 import Highlights from "./components/Highlights";
+import PlayerProfile from "./components/PlayerProfile";
 import ReplayReview from "./components/ReplayReview";
 import About from "./components/About";
 import Footer from "./components/Footer";
 import { sharedHighlight } from "./replay/videos";
+import { players } from "./data/players";
 import "./Nupix.css";
 
 function currentView() {
@@ -22,7 +24,9 @@ function App() {
   const shared = /^highlights\/([\da-f-]{36})\/(\d+-\d+)$/i.exec(view);
   const clip = shared ? sharedHighlight(shared[1].toLowerCase(), shared[2]) ?? null : isShared ? null : undefined;
   const highlightsPage = isShared || view === "highlights" || view === "replays";
-  const active = view === "teams" || view === "ratings" ? "teams"
+  const playerPage = view.startsWith("player/");
+  const player = playerPage ? players.find(item => item.steamId === view.slice("player/".length)) : undefined;
+  const active = playerPage || view === "teams" || view === "ratings" ? "teams"
     : view === "about" ? "about" : highlightsPage ? "highlights" : "matches";
 
   useEffect(() => {
@@ -53,6 +57,10 @@ function App() {
       <main id="content" ref={main} tabIndex={-1}>
         {review ? <ReplayReview key={view} id={review[1].toLowerCase()} showHighlights={Boolean(review[2])} />
           : view === "import" ? <ReplayReview />
+          : playerPage ? (player ? <section className="team" aria-label={`${player.name}’s player report`}>
+            <a className="back-link" href="#teams">← Roster</a>
+            <PlayerProfile key={player.steamId} player={player} />
+          </section> : <section className="team"><h1>Player unavailable</h1><a className="back-link" href="#teams">← Roster</a></section>)
           : view === "teams" || view === "ratings" ? <Team key={view} ratings={view === "ratings"} />
           : view === "about" ? <About />
           : highlightsPage ? <Highlights key={view} sharedClip={clip} />

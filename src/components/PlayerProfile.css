@@ -1,7 +1,7 @@
 .player-profile {
   position: relative;
 
-  margin-top: 28px;
+  margin-top: 16px;
   padding: 32px;
 
   border: 1px solid rgb(214 247 124 / 0.22);
@@ -24,24 +24,26 @@
 
 .player-profile__top {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
 
-  gap: 32px;
+  gap: 18px;
 
-  margin-bottom: 42px;
+  margin-bottom: 24px;
 }
 
 .player-profile__identity {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
 
-  gap: 24px;
+  gap: 18px;
+  min-width: 0;
 }
 
 .player-profile__image {
-  width: 120px;
+  width: 84px;
   aspect-ratio: 1;
+  flex: none;
 
   overflow: hidden;
 
@@ -58,75 +60,17 @@
   object-fit: cover;
 }
 
-.player-profile__title > span {
-  display: inline-block;
-
-  margin-bottom: 10px;
-  padding: 6px 9px;
-
-  border: 1px solid rgb(214 247 124 / 0.14);
-  border-radius: 7px;
-
-  background: rgb(214 247 124 / 0.045);
-
-  color: var(--lime);
-
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.15em;
-}
-
-.player-profile__title h3 {
+.player-profile__title h1 {
   margin: 0;
-
-  font-size: clamp(44px, 6vw, 88px);
-  line-height: 0.85;
-
-  letter-spacing: -0.065em;
+  font-size: clamp(1.8rem, 4vw, 3.6rem);
+  line-height: 1.08;
+  letter-spacing: -.06em;
+  overflow-wrap: anywhere;
 }
 
 .player-profile__title p {
-  margin-top: 12px;
-
+  margin-top: 4px;
   color: var(--muted);
-
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.11em;
-}
-
-.player-profile__live {
-  display: flex;
-  align-items: center;
-
-  gap: 8px;
-
-  padding: 7px 10px;
-
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 8px;
-
-  background: rgba(255, 255, 255, 0.02);
-
-  color: #a0aabb;
-
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-}
-
-.player-profile__live-dot {
-  width: 7px;
-  height: 7px;
-
-  flex-shrink: 0;
-
-  border-radius: 50%;
-
-  background: #8aeab6;
-
-  box-shadow:
-    0 0 14px rgba(67, 255, 154, 0.8);
 }
 
 /* CS RATING */
@@ -135,7 +79,7 @@
   display: grid;
   grid-template-columns: minmax(250px, 0.85fr) 2fr;
 
-  margin-bottom: 52px;
+  margin-bottom: 24px;
 
   overflow: hidden;
 
@@ -223,79 +167,16 @@
   letter-spacing: -0.045em;
 }
 
-/* SECTION HEADER */
-
-.player-profile__section-header {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-
-  gap: 20px;
-
-  margin-bottom: 14px;
-}
-
-.player-profile__section-header > span {
-  color: var(--lime);
-
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-}
-
-.player-profile__section-header p {
-  color: #8995aa;
-
-  font-size: 0.78rem;
-  line-height: 1.45;
-  letter-spacing: 0.05em;
-}
-
-/* SUMMARY */
-
-.player-profile__stats {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-
-  overflow: hidden;
-
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
-
-  background: var(--panel);
-}
-
-.player-profile__stats > div {
-  display: flex;
-  flex-direction: column;
-
-  gap: 10px;
-
-  min-width: 0;
-
-  padding: 22px;
-
-  border-right: 1px solid rgba(255, 255, 255, 0.07);
-}
-
-.player-profile__stats > div:last-child {
-  border-right: none;
-}
-
-.player-profile__stats span {
-  color: var(--muted);
-
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-}
-
-.player-profile__stats strong {
-  font-size: clamp(24px, 2.5vw, 38px);
-  line-height: 1;
-
-  letter-spacing: -0.05em;
-}
+.player-report-section { margin-top: 22px; }
+.player-report-section h2 { font-size: clamp(1.15rem, 2vw, 1.5rem); letter-spacing: -.035em; }
+.player-report-section p { color: var(--muted); font-size: .86rem; margin-top: 3px; }
+.report-metrics, .player-report-section .scoreboard-scroll { margin-top: 10px; }
+.report-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: var(--line); }
+.report-metrics--skills { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.report-metrics > div { min-width: 0; padding: 11px 13px; background: var(--panel-raised); }
+.report-metrics dt { color: var(--muted); font-size: .82rem; }
+.report-metrics dd { margin-top: 2px; font-size: clamp(1rem, 2.3vw, 1.4rem); font-weight: 750; font-variant-numeric: tabular-nums; }
+.player-map-table { min-width: 440px; }
 
 .player-profile__positive {
   color: #8aeab6;
@@ -307,9 +188,7 @@
 
 /* MATCHES ACCORDION */
 
-.player-profile__matches-section {
-  margin-top: 52px;
-}
+.player-profile__matches-section { margin-top: 24px; }
 
 .player-profile__matches-toggle {
   appearance: none;
@@ -664,10 +543,11 @@
 
 .profile-match__breakdown a {
   display: inline-block;
-  margin-top: 14px;
   color: var(--lime);
   text-decoration: underline;
 }
+
+.profile-match__links { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 14px; }
 
 .profile-match__rating {
   display: flex;
@@ -779,17 +659,7 @@
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   }
 
-  .player-profile__stats {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .player-profile__stats > div:nth-child(3) {
-    border-right: none;
-  }
-
-  .player-profile__stats > div:nth-child(-n + 3) {
-    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-  }
+  .report-metrics--skills { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
   .player-profile__matches {
     grid-template-columns: 1fr;
@@ -844,42 +714,23 @@
   .player-profile__top {
     align-items: flex-start;
     flex-direction: column;
-
-    gap: 24px;
-
-    margin-bottom: 38px;
+    gap: 12px;
+    margin-bottom: 20px;
   }
 
   .player-profile__identity {
     width: 100%;
 
-    align-items: flex-start;
-    flex-direction: column;
-
-    gap: 18px;
+    gap: 11px;
   }
 
   .player-profile__image {
-    width: 92px;
+    width: 58px;
 
     border-radius: 12px;
   }
 
-  .player-profile__title > span {
-    font-size: 0.78rem;
-  }
-
-  .player-profile__title h3 {
-    font-size: clamp(42px, 14vw, 64px);
-  }
-
-  .player-profile__title p {
-    font-size: 0.78rem;
-  }
-
-  .player-profile__live {
-    font-size: 0.78rem;
-  }
+  .player-profile__title p { font-size: .84rem; }
 
   .cs-rating {
     border-radius: 12px;
@@ -913,48 +764,10 @@
     font-size: 22px;
   }
 
-  .player-profile__section-header {
-    align-items: flex-start;
-    flex-direction: column;
-
-    gap: 7px;
-  }
-
-  .player-profile__section-header > span {
-    font-size: 0.78rem;
-  }
-
-  .player-profile__section-header p {
-    font-size: 0.78rem;
-  }
-
-  .player-profile__stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-
-    border-radius: 10px;
-  }
-
-  .player-profile__stats > div {
-    padding: 18px;
-
-    border-right: 1px solid rgba(255, 255, 255, 0.07);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-  }
-
-  .player-profile__stats > div:nth-child(2n) {
-    border-right: none;
-  }
-
-  .player-profile__stats > div:nth-last-child(-n + 2) {
-    border-bottom: none;
-  }
-
-  .player-profile__stats span {
-    font-size: 0.78rem;
-  }
+  .report-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
   .player-profile__matches-section {
-    margin-top: 42px;
+    margin-top: 24px;
   }
 
   .player-profile__matches-toggle {
