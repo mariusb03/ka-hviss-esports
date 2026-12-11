@@ -1,6 +1,7 @@
 import { DemoReader, EntityMode, type Player } from "cs2parser/browser";
 import { motionVersion, recordDuel, type Combatant, type Frame, type Motion, type Position, type Review, type Round } from "./review.ts";
 import { captureUtility } from "./utility.ts";
+import { captureEconomy } from "./economy.ts";
 
 function combatant(player: Player | null | undefined): Combatant | null {
   if (!player || (player.teamNumber !== 2 && player.teamNumber !== 3)) return null;
@@ -24,6 +25,7 @@ export async function parseReplay(file: Blob, progress: (percent: number) => voi
     throw new Error("Choose an extracted CS2 .dem replay.");
   }
   const parser = new DemoReader({ entities: EntityMode.GAMEPLAY });
+  const roundEconomy = captureEconomy(parser, combatant);
   const rounds = new Map<number, Round>();
   let current: Round | undefined;
   let liveAt = 0;
@@ -108,5 +110,6 @@ export async function parseReplay(file: Blob, progress: (percent: number) => voi
   const result = await parser.parseDemo(file.stream());
   if (result.status !== "complete") throw new Error("This replay is incomplete. Download the full demo and try again.");
   if (!rounds.size) throw new Error("No live competitive rounds were found in this replay.");
+  for (const round of rounds.values()) round.economy = roundEconomy(round.number);
   return { map: header.map_name || "Unknown map", motionVersion, rounds: Array.from(rounds.values()) };
 }

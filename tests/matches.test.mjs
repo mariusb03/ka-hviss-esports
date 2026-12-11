@@ -18,7 +18,7 @@ test("a shared match keeps each player's own Premier rating", async (t) => {
     const rank = ratings.get(id);
     if (rank === undefined) return new Response(null, { status: 404 });
     if (url.pathname.endsWith("/matches")) return Response.json([match]);
-    return Response.json({ recent_matches: [
+    return Response.json({ rating: { aim: id === first ? 82 : 70, utility: id === first ? 61 : 75 }, recent_matches: [
       { ...match, rank_type: 11, rank },
       { id: "older", finished_at: "2026-09-14T12:00:00Z", rank_type: 11, rank: rank - 100 },
     ] });
@@ -43,4 +43,7 @@ test("a shared match keeps each player's own Premier rating", async (t) => {
     [second, 14900, 15000, 100],
     [third, null, null, null],
   ]);
+  assert.deepEqual(matches[0].stats.map(row => [
+    row.profile_aim_rating, row.profile_utility_rating,
+  ]), [[82, 61], [70, 75], [null, null]]);
 });

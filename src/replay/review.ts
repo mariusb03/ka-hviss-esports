@@ -24,8 +24,23 @@ export type Motion = {
   projectiles?: Projectile[];
   bomb?: BombPlant;
 };
-export const motionVersion = 2;
-export type Round = { number: number; duels: Duel[]; motion?: Motion; hasMotion?: boolean };
+export const motionVersion = 3;
+export type RoundGear = { name: string; count: number };
+export type RoundPlayer = {
+  name: string;
+  side: Combatant["side"];
+  kills: number;
+  deaths: number;
+  assists: number;
+  openingCash?: number;
+  cashAtLive?: number;
+  spent?: number;
+  buys: RoundGear[];
+  buySource?: "recorded" | "inferred";
+  loadout?: RoundGear[];
+};
+export type RoundEconomy = { winner?: Combatant["side"]; players: RoundPlayer[] };
+export type Round = { number: number; duels: Duel[]; motion?: Motion; hasMotion?: boolean; economy?: RoundEconomy };
 export type Review = { map: string; rounds: Round[]; motionVersion?: number };
 export type WorkerUpdate =
   | { type: "progress"; percent: number }

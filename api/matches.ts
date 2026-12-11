@@ -64,6 +64,8 @@ type PlayerStats = {
   cs_rating_before?: number | null;
   cs_rating_after?: number | null;
   cs_rating_change?: number | null;
+  profile_aim_rating?: number | null;
+  profile_utility_rating?: number | null;
 };
 
 type LeetifyMatch = {
@@ -95,11 +97,13 @@ type ProfileRecentMatch = {
 
 type ProfileResponse = {
   recent_matches?: ProfileRecentMatch[];
+  rating?: { aim?: number | null; utility?: number | null };
 };
 
 type PlayerResult = {
   steamId: string;
   matches: LeetifyMatch[];
+  profileRating?: ProfileResponse["rating"];
   ratings: Map<
     string,
     {
@@ -216,9 +220,11 @@ export default async function handler(
             }
           >();
 
+          let profileRating: ProfileResponse["rating"];
           if (profileResponse.ok) {
             const profile =
               (await profileResponse.json()) as ProfileResponse;
+            profileRating = profile.rating;
 
             ratings = buildRatingMap(
               profile.recent_matches ?? [],
@@ -229,6 +235,7 @@ export default async function handler(
             steamId: player.steamId,
             matches,
             ratings,
+            profileRating,
           } satisfies PlayerResult;
         }),
       );
@@ -370,6 +377,16 @@ export default async function handler(
       )
       .slice(0, 9);
 
+    const profileRatings = new Map(successfulResults.map(result => [
+      result.value.steamId, result.value.profileRating,
+    ]));
+    for (const match of teamMatches) {
+      for (const player of match.stats) {
+        const rating = profileRatings.get(player.steam64_id);
+        player.profile_aim_rating = rating?.aim ?? null;
+        player.profile_utility_rating = rating?.utility ?? null;
+      }
+    }
     if (teamMatches.length > 0) {
       res.setHeader("Vercel-CDN-Cache-Control", "s-maxage=180, stale-while-revalidate=60");
     }

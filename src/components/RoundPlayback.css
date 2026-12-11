@@ -25,6 +25,9 @@
 .round-marker--t, .round-playback__t { color: #ffbd62; }
 .round-playback__death { stroke: #ff727a; stroke-width: 10; stroke-linecap: round; }
 .round-playback__controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0; }
+.replay-transport { display: flex; flex-wrap: wrap; gap: 5px; }
+.replay-review .replay-transport button:not(.transport-play) { background: var(--panel-raised); border-color: var(--line); color: var(--ink); padding-inline: 9px; }
+.replay-review .replay-transport button:disabled { opacity: .5; cursor: default; }
 .round-playback__controls input { flex: 1 1 160px; min-width: 0; accent-color: var(--lime); }
 .round-playback__controls span { font-variant-numeric: tabular-nums; }
 .round-playback__kills ol { list-style: none; display: grid; gap: 6px; }

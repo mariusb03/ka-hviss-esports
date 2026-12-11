@@ -229,10 +229,16 @@ function Playback({ map, motion }: { map: string; motion: Motion }) {
         <span>{bomb ? result ? `Bomb ${result}` : `Bomb planted${bomb.site ? " at " + bomb.site : ""}` : "Bomb unplanted"}</span>
       </div>
       <div className="round-playback__controls">
-        <button type="button" onClick={() => {
-          if (ms >= end) setMs(0);
-          setPlaying(!active);
-        }}>{active ? "Pause" : ms >= end ? "Replay" : "Play"}</button>
+        <div className="replay-transport" role="group" aria-label="Playback controls">
+          <button type="button" aria-label="Back 15 seconds" disabled={ms <= 0} onClick={() => setMs(value => Math.max(0, value - 15_000))}>−15s</button>
+          <button type="button" aria-label="Back 5 seconds" disabled={ms <= 0} onClick={() => setMs(value => Math.max(0, value - 5000))}>−5s</button>
+          <button type="button" className="transport-play" onClick={() => {
+            if (ms >= end) setMs(0);
+            setPlaying(!active);
+          }}>{active ? "Pause" : ms >= end ? "Replay" : "Play"}</button>
+          <button type="button" aria-label="Forward 5 seconds" disabled={ms >= end} onClick={() => setMs(value => Math.min(end, value + 5000))}>+5s</button>
+          <button type="button" aria-label="Forward 15 seconds" disabled={ms >= end} onClick={() => setMs(value => Math.min(end, value + 15_000))}>+15s</button>
+        </div>
         <span>{time(ms)} / {time(end)}</span>
         <input type="range" aria-label="Replay time" min="0" max={end} step="any" value={ms}
           aria-valuetext={`${time(ms)} of ${time(end)}`}
