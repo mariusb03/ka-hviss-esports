@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Motion, Position, Round, UtilityKind } from "../replay/review";
+import type { Motion, Position, Round, RoundEconomy, UtilityKind } from "../replay/review";
+import type { Highlight } from "../replay/highlights";
 import { nukeFloor, positionsAt } from "../replay/motion";
 import maps from "../replay/maps.json";
+import ReplayLiveScoreboard from "./ReplayLiveScoreboard";
+import RoundScoreboard from "./RoundScoreboard";
 import "./RoundPlayback.css";
 
 const utilityStyles: Record<UtilityKind, { label: string; mark: string; radius: number; hold: number }> = {
@@ -19,12 +22,16 @@ function time(ms: number) {
 
 type Floor = "upper" | "lower";
 
-function Playback({ map, motion }: { map: string; motion: Motion }) {
-  const [ms, setMs] = useState(0);
-  const [playing, setPlaying] = useState(false);
+function Playback({ map, motion, economy, highlight }: {
+  map: string; motion: Motion; economy?: RoundEconomy; highlight?: Highlight;
+}) {
+  const [ms, setMs] = useState(highlight?.startMs ?? 0);
+  const [playing, setPlaying] = useState(Boolean(highlight));
+  const [clipEnd, setClipEnd] = useState(highlight?.endMs);
   const [speed, setSpeed] = useState(1);
   const [showUtility, setShowUtility] = useState(true);
   const [showNames, setShowNames] = useState(true);
+  const [showTrails, setShowTrails] = useState(true);
   const [floorMode, setFloorMode] = useState<"both" | Floor | "follow">("both");
   const [follow, setFollow] = useState<number | null>(null);
   const [feed, setFeed] = useState("all");
@@ -34,7 +41,8 @@ function Playback({ map, motion }: { map: string; motion: Motion }) {
     motion.bomb?.result?.ms ?? motion.bomb?.ms ?? 0,
     ...motion.deaths.map(death => Math.ceil(death.seconds * 1000)),
     ...(motion.utility ?? []).map(effect => effect.ms));
-  const active = playing && ms < end;
+  const stopAt = Math.min(end, clipEnd ?? end);
+  const active = playing && ms < stopAt;
   useEffect(() => {
     if (!active) return;
     let frame = 0;
@@ -42,12 +50,12 @@ function Playback({ map, motion }: { map: string; motion: Motion }) {
     function advance(now: number) {
       const change = (now - previous) * speed;
       previous = now;
-      setMs(value => Math.min(end, value + change));
+      setMs(value => Math.min(stopAt, value + change));
       frame = requestAnimationFrame(advance);
     }
     frame = requestAnimationFrame(advance);
     return () => cancelAnimationFrame(frame);
-  }, [active, end, speed]);
+  }, [active, stopAt, speed]);
 
   const calibration = maps[map as keyof typeof maps];
   const bounds = useMemo(() => {
@@ -84,6 +92,19 @@ function Playback({ map, motion }: { map: string; motion: Motion }) {
   }, [bounds, motion, nuke]);
   const casualties = motion.deaths.filter(death => death.seconds * 1000 <= ms);
   const visible = positionsAt(motion, ms);
+  const alive = new Set(visible.map(player => player.id));
+  const trails = new Map<number, Position[]>();
+  if (showTrails) {
+    for (let ago = 1200; ago > 0; ago -= 240) {
+      if (ms < ago) continue;
+      for (const player of positionsAt(motion, ms - ago)) {
+        if (!alive.has(player.id) || (follow !== null && follow !== player.id)) continue;
+        const track = trails.get(player.id) ?? [];
+        track.push(player.at);
+        trails.set(player.id, track);
+      }
+    }
+  }
   const utility = motion.utility?.filter(effect =>
     effect.ms <= ms && ms < (effect.end ?? effect.ms + utilityStyles[effect.kind].hold)) ?? [];
   const bomb = motion.bomb && motion.bomb.ms <= ms ? motion.bomb : undefined;
@@ -92,12 +113,17 @@ function Playback({ map, motion }: { map: string; motion: Motion }) {
   const followedPosition = visible.find(player => player.id === follow)?.at ??
     casualties.findLast(death => death.victim === follow)?.at;
   const shownFloor = floorMode === "follow" ? (followedPosition ? nukeFloor(followedPosition) : "upper") : floorMode;
-  function seek(target: number, at?: Position) {
+  function followPlayer(player: number | null) {
+    setFollow(player);
+    if (nuke) setFloorMode(player === null ? "both" : "follow");
+  }
+  function seek(target: number, at?: Position, bringMap = true) {
     setPlaying(false);
+    setClipEnd(undefined);
     setMs(Math.min(end, target));
     const floor = nuke && at ? nukeFloor(at) : null;
     if (floor && floorMode !== "both") setFloorMode(floor);
-    if (window.matchMedia("(max-width: 670px)").matches) {
+    if (bringMap && window.matchMedia("(max-width: 670px)").matches) {
       requestAnimationFrame(() => {
         const map = mapPanel.current;
         const target = floor ? map?.querySelector(`[data-floor="${floor}"]`)?.closest("figure") : map;
@@ -142,6 +168,13 @@ function Playback({ map, motion }: { map: string; motion: Motion }) {
           className="round-playback__map" role="img"
           aria-label={`${map.replace(/^de_/, "")} ${nuke ? floor + " floor" : "map"}`} data-floor={floor}>
           {calibration && <image href={`/replay-maps/${asset}.png`} width="1024" height="1024" />}
+          {floorPlayers.map(({ id, at }) => {
+            const track = trails.get(id)?.filter(onFloor);
+            if (!track?.length) return null;
+            return <polyline key={id} data-trail={id}
+              className={`round-player-trail round-playback__${motion.players[id].side.toLowerCase()}${id === follow ? " round-player-trail--followed" : ""}`}
+              points={[...track, at].map(position => point(position).join(",")).join(" ")} />;
+          })}
           {showUtility && motion.projectiles?.map(({ kind, points }, index) => {
             const first = points[0];
             const last = points.at(-1);
@@ -187,8 +220,11 @@ function Playback({ map, motion }: { map: string; motion: Motion }) {
           })}
           {casualties.filter(death => death.at && onFloor(death.at) && ms - death.seconds * 1000 < 3200).map(death => {
             const [x, y] = point(death.at!);
-            return <path key={`${death.victim}-${death.seconds}`} className="round-playback__death"
-              transform={`translate(${x} ${y})`} d="M -13 -13 L 13 13 M 13 -13 L -13 13" />;
+            const age = ms - death.seconds * 1000;
+            return <g key={`${death.victim}-${death.seconds}`} transform={`translate(${x} ${y})`}>
+              {age < 850 && <circle className="round-elimination-ring" r={18 + age / 21} opacity={1 - age / 850} />}
+              <path className="round-playback__death" d="M -13 -13 L 13 13 M 13 -13 L -13 13" />
+            </g>;
           })}
           {bomb && onFloor(bomb.at) && (() => {
             const [x, y] = point(bomb.at);
@@ -205,6 +241,9 @@ function Playback({ map, motion }: { map: string; motion: Motion }) {
 
   return (
     <div className="round-playback">
+      {highlight && clipEnd !== undefined && <p className="round-highlight-status" role="status">
+        {ms >= stopAt ? "Highlight ended" : active ? "Playing 2D highlight" : "2D highlight paused"} · {highlight.name}
+      </p>}
       <div className="round-toolbar">
         {nuke && <div className="view-tabs" role="group" aria-label="Nuke floor">
           {(["both", "upper", "lower"] as const).map(floor => <button type="button" key={floor}
@@ -213,14 +252,13 @@ function Playback({ map, motion }: { map: string; motion: Motion }) {
           </button>)}
         </div>}
         <label>Follow player <select value={follow ?? ""} onChange={event => {
-          const next = event.target.value === "" ? null : Number(event.target.value);
-          setFollow(next);
-          if (nuke) setFloorMode(next === null ? "both" : "follow");
+          followPlayer(event.target.value === "" ? null : Number(event.target.value));
         }}>
           <option value="">Everyone</option>
           {motion.players.map((player, index) => <option key={index} value={index}>{player.name} ({player.side})</option>)}
         </select></label>
         <label><input type="checkbox" checked={showNames} onChange={event => setShowNames(event.target.checked)} /> Player names</label>
+        <label><input type="checkbox" checked={showTrails} onChange={event => setShowTrails(event.target.checked)} /> Movement trails</label>
         {nuke && floorMode === "follow" && <span className="nupix-muted">Following on the {shownFloor} floor</span>}
       </div>
       <div className="round-status" aria-label="Round status">
@@ -234,6 +272,7 @@ function Playback({ map, motion }: { map: string; motion: Motion }) {
           <button type="button" aria-label="Back 5 seconds" disabled={ms <= 0} onClick={() => setMs(value => Math.max(0, value - 5000))}>−5s</button>
           <button type="button" className="transport-play" onClick={() => {
             if (ms >= end) setMs(0);
+            if (!active) setClipEnd(undefined);
             setPlaying(!active);
           }}>{active ? "Pause" : ms >= end ? "Replay" : "Play"}</button>
           <button type="button" aria-label="Forward 5 seconds" disabled={ms >= end} onClick={() => setMs(value => Math.min(end, value + 5000))}>+5s</button>
@@ -242,7 +281,7 @@ function Playback({ map, motion }: { map: string; motion: Motion }) {
         <span>{time(ms)} / {time(end)}</span>
         <input type="range" aria-label="Replay time" min="0" max={end} step="any" value={ms}
           aria-valuetext={`${time(ms)} of ${time(end)}`}
-          onChange={event => { setPlaying(false); setMs(event.target.valueAsNumber); }} />
+          onChange={event => seek(event.target.valueAsNumber, undefined, false)} />
         <label>Speed <select value={speed} onChange={event => setSpeed(Number(event.target.value))}>
           <option value={0.5}>0.5×</option><option value={1}>1×</option><option value={2}>2×</option>
         </select></label>
@@ -253,6 +292,9 @@ function Playback({ map, motion }: { map: string; motion: Motion }) {
           {nuke && (shownFloor === "both" || shownFloor === "lower") && renderMap("lower")}
           {!calibration && <p>Showing positions on a coordinate grid for this map.</p>}
         </div>
+        <div className="round-playback__side">
+        <ReplayLiveScoreboard motion={motion} economy={economy} casualties={casualties}
+          alive={alive} follow={follow} onFollow={followPlayer} />
         <aside className="round-playback__kills" aria-label="Round events">
           <div className="round-event-heading">
             <h4>Round events</h4>
@@ -273,7 +315,12 @@ function Playback({ map, motion }: { map: string; motion: Motion }) {
             </li>
           ))}</ol> : <p>No events of this type in this round.</p>}
         </aside>
+        </div>
       </div>
+      {economy && <details className="round-live-economy">
+        <summary>Purchases and loadouts</summary>
+        <RoundScoreboard economy={economy} />
+      </details>}
       {hasUtility && <div className="round-utility__legend">
         <label><input type="checkbox" checked={showUtility} onChange={event => setShowUtility(event.target.checked)} /> Utility</label>
         {Object.entries(utilityStyles).map(([kind, { label, mark }]) => (
@@ -285,8 +332,8 @@ function Playback({ map, motion }: { map: string; motion: Motion }) {
   );
 }
 
-export default function RoundPlayback({ map, round, reportId, version }: {
-  map: string; round: Round; reportId?: string; version?: number;
+export default function RoundPlayback({ map, round, reportId, version, highlight }: {
+  map: string; round: Round; reportId?: string; version?: number; highlight?: Highlight;
 }) {
   const [motion, setMotion] = useState<Motion>();
   const [error, setError] = useState(false);
@@ -302,7 +349,9 @@ export default function RoundPlayback({ map, round, reportId, version }: {
     return () => controller.abort();
   }, [reportId, round, version]);
   const data = round.motion ?? motion;
-  if (data?.frames.some(frame => frame.length > 1)) return <Playback map={map} motion={data} />;
+  if (data?.frames.some(frame => frame.length > 1)) {
+    return <Playback map={map} motion={data} economy={round.economy} highlight={highlight} />;
+  }
   return <p role="status">{error ? "Couldn’t load 2D playback. Refresh the page to retry."
     : round.hasMotion && !motion ? "Loading 2D playback…" : "2D playback is unavailable for this round."}</p>;
 }

@@ -47,6 +47,13 @@ main:focus { outline: none; }
 .round-economy__side h4 { font-size: 1rem; }
 .economy-scoreboard td:nth-last-child(-n+2) { text-align: left; white-space: normal; min-width: 180px; }
 .round-economy__inferred { display: block; color: var(--muted); }
+.replay-highlights { margin-top: 15px; }
+.replay-highlights ul { display: grid; gap: 9px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); list-style: none; }
+.replay-highlights li { min-width: 0; }
+.replay-highlights button { display: grid; gap: 4px; width: 100%; height: 100%; text-align: left; overflow-wrap: anywhere; }
+.replay-highlights button:hover { border-color: var(--lime); }
+.replay-highlights button span { font-size: .8rem; color: var(--muted); }
+.replay-highlights button strong { font-size: .96rem; }
 @media (max-width: 640px) {
   .scoreboard th[scope="row"] { max-width: 125px; }
   .round-select button { font-size: .8rem; padding: 7px; }
