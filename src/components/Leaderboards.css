@@ -1,0 +1,31 @@
+.leaderboards-page { padding-block: clamp(25px, 5vw, 58px); }
+.leaderboards-header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 14px 24px; margin-bottom: 20px; }
+.leaderboards-header h1 { font-size: clamp(2.15rem, 5vw, 3.85rem); line-height: 1.05; letter-spacing: -.06em; }
+.leaderboards-header p, .leaderboards-note { color: var(--muted); margin-top: 7px; }
+.leaderboard-coverage { display: flex; flex-wrap: wrap; gap: 6px; }
+.leaderboard-coverage > span { padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--muted); font-size: .85rem; }
+.leaderboard-coverage strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+.leaderboard-groups.view-tabs { margin: 0 0 20px; }
+.leaderboard-section { margin-bottom: 24px; }
+.leaderboard-section h2 { font-size: 1.3rem; margin-bottom: 10px; }
+.leaderboard-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 12px; align-items: start; }
+.leaderboard-card, .leaderboard-status { min-width: 0; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); padding: 13px; }
+.leaderboard-card header { padding: 1px 3px 10px; }
+.leaderboard-card h3 { font-size: 1.04rem; }
+.leaderboard-card header p, .leaderboard-card__empty { color: var(--muted); font-size: .81rem; }
+.leaderboard-card--demo header p { color: #ffc7a4; }
+.leaderboard-positions { display: grid; list-style: none; padding: 0; gap: 3px; }
+.leaderboard-positions li { display: grid; grid-template-columns: 18px 32px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 7px; min-height: 47px; border-radius: 7px; }
+.leaderboard-positions li:nth-child(odd) { background: var(--panel-raised); }
+.leaderboard-positions .leaderboard-position--first { box-shadow: inset 2px 0 var(--lime); }
+.leaderboard-positions li img { object-fit: cover; border-radius: 7px; background: var(--panel-raised); }
+.leaderboard-place { color: var(--muted); font-variant-numeric: tabular-nums; text-align: center; font-size: .82rem; }
+.leaderboard-position--first strong { color: var(--lime); }
+.leaderboard-player { min-width: 0; }
+.leaderboard-player a { display: block; color: var(--ink); font-weight: 650; text-decoration: none; overflow-wrap: anywhere; line-height: 1.1; }
+.leaderboard-player a:hover { text-decoration: underline; }
+.leaderboard-player small { display: block; color: var(--muted); font-size: .73rem; margin-top: 3px; }
+.leaderboard-positions strong { white-space: nowrap; font-variant-numeric: tabular-nums; font-size: .96rem; }
+.leaderboard-more summary { cursor: pointer; color: var(--ink); font-size: .82rem; min-height: 43px; padding: 12px 6px 8px; }
+.leaderboard-more summary span { color: var(--muted); }
+.leaderboards-note { font-size: .85rem; }

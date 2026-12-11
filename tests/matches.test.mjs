@@ -56,3 +56,39 @@ test("a shared match keeps each player's own Premier rating", async (t) => {
     row.form_delta == null ? null : Math.round(row.form_delta * 100), row.form_matches,
   ]), [[0.51, 12.5, 5, 2, 5], [0.51, 12.5, 5, -7, 5], [0.51, 12.5, 5, null, undefined]]);
 });
+
+test("leaderboards use the full team history while the match feed keeps its recent limit", async (t) => {
+  const roster = ["76561198285667407", "76561198815099525"];
+  const history = Array.from({ length: 12 }, (_, index) => ({
+    id: `match-${index}`, data_source: "matchmaking", data_source_match_id: `steam-${index}`,
+    finished_at: `2026-12-${String(index + 1).padStart(2, "0")}T12:00:00Z`,
+    stats: [...roster, "guest"].map(steam64_id => ({ steam64_id, total_hs_kills: index })),
+  }));
+  let profileRequests = 0;
+  t.mock.method(globalThis, "fetch", async input => {
+    const url = new URL(input);
+    if (url.pathname.endsWith("/profile")) {
+      profileRequests++;
+      return Response.json({});
+    }
+    return roster.includes(url.searchParams.get("steam64_id")) ? Response.json(history) : new Response(null, { status: 404 });
+  });
+  const previousKey = process.env.LEETIFY_API_KEY;
+  process.env.LEETIFY_API_KEY = "fixture";
+  t.after(() => {
+    if (previousKey === undefined) delete process.env.LEETIFY_API_KEY;
+    else process.env.LEETIFY_API_KEY = previousKey;
+  });
+  const response = {
+    setHeader() {},
+    status(code) { assert.equal(code, 200); return this; },
+    json(body) { return body; },
+  };
+  const leaders = await handler({ query: { scope: "leaderboards" } }, response);
+  assert.equal(profileRequests, 0);
+  assert.equal(leaders.length, 12);
+  assert.deepEqual(leaders[0].stats.map(row => row.steam64_id), roster);
+  const recent = await handler({}, response);
+  assert.equal(recent.length, 9);
+  assert.equal(recent[0].stats.length, 3);
+});

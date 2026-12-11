@@ -66,11 +66,7 @@ type RecordingHighlight = Highlight & {
   whiff?: WhiffStats;
 };
 
-function recordingHighlight(round: Round, kills: Duel[], kind: HighlightKind, evidence?: RecordingRoundEvidence,
-  clutch?: NonNullable<RecordingRoundEvidence["clutch"]>): RecordingHighlight & { kind: HighlightKind } {
-  const summary = highlight(round.number, kills);
-  const moments = kills.map(duel => duel.seconds);
-  if (clutch) moments.push(clutch.from, clutch.to);
+function cutAroundEvents(moments: number[], endSeconds?: number) {
   const segments: Segment[] = [];
   for (const seconds of [...new Set(moments)].sort((a, b) => a - b)) {
     const startMs = Math.max(0, Math.floor(seconds * 1000) - 3500);
@@ -79,10 +75,19 @@ function recordingHighlight(round: Round, kills: Duel[], kind: HighlightKind, ev
     if (last && startMs - last.endMs <= 3500) last.endMs = endMs;
     else segments.push({ startMs, endMs });
   }
-  if (evidence?.endSeconds !== undefined) {
+  if (endSeconds !== undefined) {
     const last = segments[segments.length - 1];
-    last.endMs = Math.min(last.endMs, Math.ceil(evidence.endSeconds * 1000) + 1800);
+    last.endMs = Math.min(last.endMs, Math.ceil(endSeconds * 1000) + 1800);
   }
+  return segments;
+}
+
+function recordingHighlight(round: Round, kills: Duel[], kind: HighlightKind, evidence?: RecordingRoundEvidence,
+  clutch?: NonNullable<RecordingRoundEvidence["clutch"]>): RecordingHighlight & { kind: HighlightKind } {
+  const summary = highlight(round.number, kills);
+  const moments = kills.map(duel => duel.seconds);
+  if (clutch) moments.push(clutch.from, clutch.to);
+  const segments = cutAroundEvents(moments, evidence?.endSeconds);
   return { ...summary, kind, segments, clutch: clutch?.opponents };
 }
 
@@ -135,6 +140,16 @@ export function findRecordingHighlights(rounds: Round[], roster: ReadonlySet<str
 export function findReverseHighlights(roster: ReadonlySet<string>, evidence: ReadonlyMap<number, RecordingRoundEvidence>) {
   const clips: RecordingHighlight[] = [];
   for (const [round, details] of evidence) {
+    const attempt = details.failedClutch;
+    if (attempt && roster.has(attempt.player.id)) {
+      const { player, kills, fights, from, to, opponents } = attempt;
+      const segments = cutAroundEvents([from, ...kills, ...fights, to], details.endSeconds);
+      clips.push({
+        round, name: player.name, attackerId: player.id, side: player.side, kills: kills.length, clutch: opponents,
+        startMs: segments[0].startMs, endMs: segments[segments.length - 1].endMs, momentMs: Math.round(to * 1000),
+        weapons: [], kind: "failed-clutch", segments,
+      });
+    }
     for (const moment of details.reverse ?? []) {
       if (!roster.has(moment.player.id)) continue;
       const momentMs = Math.round(moment.seconds * 1000);

@@ -104,7 +104,6 @@ export async function parseReplay(file: Blob, progress: (percent: number) => voi
     const attacker = combatant(event.attackerPlayer);
     const victim = combatant(event.player);
     const seconds = parser.currentTime - liveAt;
-    if (victim) evidence?.eliminate(victim, seconds);
     if (motion && victim) {
       const victimIndex = playerIndex(victim, motion);
       motion.deaths.push({

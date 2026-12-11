@@ -4,6 +4,7 @@ import Hero from "./components/Hero";
 import Matches from "./components/Matches";
 import Team from "./components/Team";
 import Highlights from "./components/Highlights";
+import Leaderboards from "./components/Leaderboards";
 import PlayerProfile from "./components/PlayerProfile";
 import PlayerComparison from "./components/PlayerComparison";
 import ReplayReview from "./components/ReplayReview";
@@ -34,7 +35,7 @@ function App() {
   const left = players.find(item => item.steamId === leftId) ?? players[0];
   const right = players.find(item => item.steamId === rightId && item !== left) ?? players.find(item => item !== left);
   const active = comparePage || playerPage || view === "teams" || view === "ratings" ? "teams"
-    : view === "about" ? "about" : highlightsPage ? "highlights" : "matches";
+    : view === "about" || view === "leaderboards" ? view : highlightsPage ? "highlights" : "matches";
 
   useEffect(() => {
     const onNavigate = () => setView(currentView());
@@ -74,6 +75,7 @@ function App() {
           </section> : <section className="team"><h1>Player unavailable</h1><a className="back-link" href="#teams">← Roster</a></section>)
           : view === "teams" || view === "ratings" ? <Team key={view} ratings={view === "ratings"} />
           : view === "about" ? <About />
+          : view === "leaderboards" ? <Leaderboards />
           : highlightsPage ? <Highlights key={view} sharedClip={clip} initialMatch={highlightFilters?.get("match") ?? ""}
             initialMode={highlightFilters?.get("view") === "reverse" ? "reverse" : undefined} />
           : <><Hero /><Matches /></>}

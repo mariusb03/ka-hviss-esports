@@ -8,6 +8,6 @@
 .navigation__links a[aria-current] { box-shadow: inset 0 -2px var(--lime); }
 @media (max-width: 600px) {
   .navigation { padding-top: 9px; padding-bottom: 9px; gap: 8px; flex-wrap: wrap; }
-  .navigation__links { width: 100%; justify-content: space-between; gap: 0; }
+  .navigation__links { width: 100%; justify-content: space-between; gap: 0; flex-wrap: wrap; }
   .navigation__links a { flex: 1; text-align: center; padding: 7px 5px; font-size: .875rem; }
 }

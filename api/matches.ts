@@ -184,10 +184,11 @@ function buildRatingMap(
 }
 
 export default async function handler(
-  _req: VercelRequest,
+  req: VercelRequest,
   res: VercelResponse,
 ) {
   try {
+    const leaderboards = req.query?.scope === "leaderboards";
     const apiKey =
       process.env.LEETIFY_API_KEY;
 
@@ -209,7 +210,7 @@ export default async function handler(
             profileResponse,
             matchesResponse,
           ] = await Promise.all([
-            fetch(
+            leaderboards ? undefined : fetch(
               `https://api-public.cs-prod.leetify.com/v3/profile?steam64_id=${player.steamId}`,
               {
                 headers,
@@ -242,7 +243,7 @@ export default async function handler(
             }
           >();
 
-          if (profileResponse.ok) {
+          if (profileResponse?.ok) {
             const profile =
               (await profileResponse.json()) as ProfileResponse;
             ratings = buildRatingMap(
@@ -254,7 +255,7 @@ export default async function handler(
             steamId: player.steamId,
             matches,
             ratings,
-            form: buildPersonalForm(matches, player.steamId),
+            form: leaderboards ? new Map() : buildPersonalForm(matches, player.steamId),
           } satisfies PlayerResult;
         }),
       );
@@ -402,15 +403,17 @@ export default async function handler(
           new Date(
             a.finished_at,
           ).getTime(),
-      )
-      .slice(0, 9);
+      );
 
-    if (teamMatches.length > 0) {
+    const result = leaderboards ? teamMatches.map(({ id, stats }) => ({
+      id, stats: stats.filter(player => PLAYER_IDS.has(player.steam64_id)),
+    })) : teamMatches.slice(0, 9);
+    if (result.length > 0) {
       res.setHeader("Vercel-CDN-Cache-Control", "s-maxage=180, stale-while-revalidate=60");
     }
     return res
       .status(200)
-      .json(teamMatches);
+      .json(result);
   } catch (error) {
     console.error(error);
 

@@ -5,6 +5,7 @@ export const highlightKinds = {
 export const reverseKinds = {
   teamkill: "Team kills", "team-flash": "Team flashes", "self-flashed": "Self-flash deaths", "fall-death": "Fall deaths",
   "self-elimination": "Self-eliminations", knifed: "Knifed", tased: "Tased", "dry-fire": "Empty magazine", whiff: "Big whiffs",
+  "failed-clutch": "Failed clutches",
 } as const;
 export type HighlightKind = keyof typeof highlightKinds;
 export type ReverseKind = keyof typeof reverseKinds;
@@ -26,7 +27,11 @@ export type ReplayVideo = {
 };
 
 export const videoVersion = 3;
-export const reverseScanVersion = 2;
+const reverseAdditions = ["whiff", "failed-clutch"] as const satisfies readonly ReverseKind[];
+export const reverseScanVersion = 1 + reverseAdditions.length;
+export function newReverseKinds(previousVersion = 1): readonly ReverseKind[] {
+  return reverseAdditions.slice(Math.max(0, previousVersion - 1));
+}
 
 export type VideoManifest = {
   version: 2 | typeof videoVersion;
@@ -63,6 +68,7 @@ export function highlightTitle(clip: ReplayVideo) {
   const kills = clip.kills === 1 ? "1 kill" : `${clip.kills} kills`;
   const clutch = clip.clutch ? `1v${clip.clutch} clutch` : undefined;
   if (clip.kind === "clutch") return clutch ?? "Clutch";
+  if (clip.kind === "failed-clutch") return [clutch ? `Failed ${clutch}` : "Failed clutch", kills].join(" · ");
   return [clip.kind && titles[clip.kind] || kills, clutch].filter(Boolean).join(" · ");
 }
 
@@ -71,7 +77,7 @@ export function isReverseClip(clip: Pick<ReplayVideo, "kind">) {
 }
 
 export function clipMatchesKind(clip: ReplayVideo, kind: ClipKind) {
-  if (kind === "clutch" && clip.clutch) return true;
+  if (kind === "clutch" && clip.clutch && !isReverseClip(clip)) return true;
   if (kind === "multikill" && !clip.kind) return clip.kills >= 2;
   return clip.kind === kind;
 }

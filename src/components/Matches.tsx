@@ -4,7 +4,8 @@ import { players } from "../data/players";
 import { publishedReview } from "../replay/published";
 import { replayVideos } from "../replay/videos";
 import { isReverseClip } from "../replay/video-format";
-import { MoreMatchStats, type ExtraStatLine } from "./MoreMatchStats";
+import { MoreMatchStats } from "./MoreMatchStats";
+import type { ExtraStatLine } from "../data/extra-match-stats";
 
 import "./Matches.css";
 

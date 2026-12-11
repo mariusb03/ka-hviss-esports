@@ -142,7 +142,7 @@ export default function Highlights({ sharedClip, initialMatch = "", initialMode 
       <section className="highlight-recorder" aria-labelledby="highlight-recorder-title">
         <div>
           <h2 id="highlight-recorder-title">Record highlights</h2>
-          <p>On the Windows PC set up for Nupix, leave Steam open and close CS2 to check for new clips.</p>
+          <p>Queue clips from your Windows recorder PC anytime. Rendering starts once CS2 is closed and Steam is open.</p>
         </div>
         <div className="highlight-watch__actions">
           <a className="surface-button" href="nupix-record://start">Record on this PC</a>

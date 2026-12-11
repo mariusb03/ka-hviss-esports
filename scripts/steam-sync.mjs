@@ -7,7 +7,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { decodeMatchInfo } from "cs2parser/browser";
 import { parseReplay } from "../src/replay/parse.ts";
 import { motionVersion } from "../src/replay/review.ts";
-import { highlightClipKey, highlightPosterPath, highlightVideoPath, isReverseClip, reverseScanVersion, videoVersion } from "../src/replay/video-format.ts";
+import { highlightClipKey, highlightPosterPath, highlightVideoPath, isReverseClip, newReverseKinds, reverseScanVersion, videoVersion } from "../src/replay/video-format.ts";
 import { matchTeamGame, readMatchList, replayUrl } from "./steam-matches.mjs";
 import { recordingPlan, recordHighlights } from "./record-highlight.mjs";
 
@@ -28,6 +28,8 @@ const run = (command, args, options = {}) => execFileSync(command, args, {
 const exists = path => access(path).then(() => true, () => false);
 const readJson = async path => JSON.parse(await readFile(path, "utf8"));
 let status = {};
+class WaitForSteam extends Error {}
+const queuedMessage = "Recording is queued. Leave Steam open and close CS2 to start.";
 
 async function progress(phase, changes = {}) {
   status = { ...status, ...changes, phase, updatedAt: new Date() };
@@ -70,8 +72,10 @@ async function takeRequestedMatch() {
   catch (error) { if (error.code === "ENOENT") return; throw error; }
   try {
     const { matchId } = await readJson(claimed);
-    if (!idPattern.test(matchId)) throw new Error("The requested match ID is invalid.");
-    return matchId.toLowerCase();
+    if (matchId !== null && (typeof matchId !== "string" || !idPattern.test(matchId))) {
+      throw new Error("The requested match ID is invalid.");
+    }
+    return { matchId: matchId?.toLowerCase() ?? null };
   } finally { await rm(claimed, { force: true }); }
 }
 
@@ -96,7 +100,8 @@ async function loadTeamFeed() {
   throw new Error("Team feed returned no matches to check. The next run will retry.");
 }
 
-async function sync(temp, requested) {
+async function sync(temp, request) {
+  const requested = request?.matchId;
   const work = join(home, "publisher");
   if (!await exists(join(work, ".git"))) {
     run("git", ["clone", "--single-branch", "--branch", "main", "--depth", "1", repository, work]);
@@ -131,7 +136,8 @@ async function sync(temp, requested) {
   const cooldownFile = join(home, "capture", "retry.json");
   const cooldown = capture && await exists(cooldownFile)
     ? JSON.parse(await readFile(cooldownFile, "utf8")) : {};
-  if (requested && (!capture || !idle)) throw new Error("Leave Steam open and close CS2 to record this match.");
+  if (request && !idle) throw new WaitForSteam();
+  if (request && !capture) throw new Error("First-person capture is unavailable on this PC.");
   if (capture && idle) {
     for (const game of feed) {
       if (!idPattern.test(game.id) || !game.data_source.startsWith("matchmaking")) continue;
@@ -143,9 +149,9 @@ async function sync(temp, requested) {
         exists(join(work, "public", highlightVideoPath(game.id, clip, version)))))).every(Boolean);
       const positive = (requested && manifest?.version === 2) || !await haveFiles(manifest?.clips, manifest?.version);
       const reverse = !await haveFiles(manifest?.reverseClips, videoVersion);
-      const whiffsOnly = !reverse && manifest.reverseScanVersion !== reverseScanVersion;
-      if (positive || reverse || whiffsOnly) {
-        wanted.set(game.id, { manifest, positive, reverse, whiffsOnly });
+      const reverseKinds = reverse ? undefined : newReverseKinds(manifest.reverseScanVersion);
+      if (positive || reverse || reverseKinds?.length) {
+        wanted.set(game.id, { manifest, positive, reverse, reverseKinds });
       } else if (requested && (manifest.clips.length || manifest.reverseClips.length)) {
         const batch = manifest.clips.length ? publishedBatch(game, manifest.clips, manifest.version)
           : publishedBatch(game, manifest.reverseClips, videoVersion);
@@ -217,7 +223,7 @@ async function sync(temp, requested) {
         ...(selections?.reverse ? [] : existing?.reverseClips ?? []),
       ];
       const plan = needClip ? await recordingPlan(demo, game.map_name, {
-        ...selections, reverse: selections.reverse || selections.whiffsOnly, reserved, aliases,
+        ...selections, reverse: selections.reverse || Boolean(selections.reverseKinds?.length), reserved, aliases,
       }) : undefined;
       const review = plan?.review ?? await parseReplay(await openAsBlob(demo), () => {}, undefined, aliases);
       if (review.map !== game.map_name) throw new Error("map mismatch");
@@ -253,7 +259,7 @@ async function sync(temp, requested) {
             score: identifyMatch(game).score,
             clips: selections.positive ? newClips.filter(clip => !isReverseClip(clip)) : existing.clips,
             reverseClips: selections.reverse ? newReverse : [...existing.reverseClips, ...newReverse],
-            reverseScanVersion,
+            reverseScanVersion: Math.max(existing?.reverseScanVersion ?? 0, reverseScanVersion),
             previousClips,
           };
           await writeFile(join(work, `${manifest}.tmp`), JSON.stringify(metadata) + "\n");
@@ -265,6 +271,7 @@ async function sync(temp, requested) {
           if (newClips.length) publication = publishedBatch(game, newClips, videoVersion);
           else noClips = true;
         } catch (err) {
+          if (request && !steamIdle()) throw new WaitForSteam();
           cooldown[game.id] = Date.now() + 4 * 3600_000;
           const reason = [err.stderr?.trim(), err.stdout?.trim(), err.message].find(Boolean);
           errors.push(`${game.id} video: ${reason.split(/\r?\n/).at(-1).slice(0, 300)}`);
@@ -308,6 +315,7 @@ async function sync(temp, requested) {
       statsPublished.add(game.id);
       count++;
     } catch (err) {
+      if (err instanceof WaitForSteam) throw err;
       if (needClip) cooldown[game.id] = Date.now() + 4 * 3600_000;
       errors.push(`${game.id}: ${err.message.split("\n")[0]}`);
     }
@@ -338,6 +346,7 @@ async function sync(temp, requested) {
     await progress("deploying", { message: "Waiting for Nupix to publish the previous upload." });
   }
   if (errors.length) throw new Error(errors.join("; "));
+  if (request && wanted.size && !attempted && !steamIdle()) throw new WaitForSteam();
   if (requested && wanted.size && !attempted) throw new Error("Steam did not return a downloadable demo for this match.");
   if (noClips) return "No new qualifying plays were found in this match.";
   return `Published ${count} reviews and ${captured} first-person highlights. ${idle ? "Steam match list checked." : "Steam sync deferred until Steam is open and CS2 is closed."}`;
@@ -345,19 +354,30 @@ async function sync(temp, requested) {
 
 const temp = await mkdtemp(join(tmpdir(),"ka-hviss-demo-"));
 const statusFile = join(home, "last-sync.json");
+let request;
 try {
   try { status = await readJson(recorderFile); } catch { /* First run. */ }
-  const requested = await takeRequestedMatch();
-  await progress("checking", { match: null, requested: requested ?? null, message: "Checking Nupix and Steam for demos." });
-  const message = await sync(temp, requested);
+  if (await exists(requestFile) && !steamIdle()) throw new WaitForSteam();
+  request = await takeRequestedMatch();
+  await progress("checking", { match: null, requested: request?.matchId ?? null, message: "Checking Nupix and Steam for demos." });
+  const message = await sync(temp, request);
   if (!["done", "deploying"].includes(status.phase)) await progress("done", { message });
   console.log(message);
   await writeFile(statusFile, JSON.stringify({ at: new Date(), ok: true, message }));
 } catch (error) {
-  const message = error.message.split("\n")[0];
-  console.error(message);
-  if (!["done", "deploying"].includes(status.phase)) await progress("error", { message });
-  await writeFile(statusFile, JSON.stringify({ at: new Date(), ok: false, message }));
-  process.exitCode = 1;
+  if (error instanceof WaitForSteam) {
+    if (request) {
+      try { await writeFile(requestFile, JSON.stringify(request), { flag: "wx" }); }
+      catch (writeError) { if (writeError.code !== "EEXIST") throw writeError; }
+    }
+    await progress("waiting", { match: null, message: queuedMessage });
+    await writeFile(statusFile, JSON.stringify({ at: new Date(), ok: true, message: queuedMessage }));
+  } else {
+    const message = error.message.split("\n")[0];
+    console.error(message);
+    if (!["done", "deploying"].includes(status.phase)) await progress("error", { message });
+    await writeFile(statusFile, JSON.stringify({ at: new Date(), ok: false, message }));
+    process.exitCode = 1;
+  }
 }
 finally { await rm(temp,{ recursive:true, force:true }); }

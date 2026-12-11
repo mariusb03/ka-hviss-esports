@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import test from "node:test";
 import { findHighlights, findRecordingHighlights, findReverseHighlights } from "../src/replay/highlights.ts";
-import { clipMatchesKind, highlightClipKey, highlightTitle, highlightVideoPath, isReverseClip } from "../src/replay/video-format.ts";
+import { clipMatchesKind, highlightClipKey, highlightTitle, highlightVideoPath, isReverseClip, newReverseKinds } from "../src/replay/video-format.ts";
 import { captureMatchEvents } from "../src/replay/match-events.ts";
 import { trackWhiffs } from "../src/replay/whiffs.ts";
+import { captureHighlightEvidence } from "../src/replay/highlight-evidence.ts";
 
 const duel = (seconds, id, weapon = "ak47") => ({
   seconds, weapon,
@@ -81,6 +82,77 @@ test("a clutch clip retains the start, fights and result", () => {
   assert.equal(clip.kills, 2);
   assert.equal(clip.segments[0].startMs, 28_500);
   assert.equal(clip.segments.at(-1).endMs, 65_800);
+});
+
+function clutchRound() {
+  const [solo, teammate, enemy1, enemy2, enemy3] = [
+    ["solo", "T"], ["teammate", "T"], ["enemy1", "CT"], ["enemy2", "CT"], ["enemy3", "CT"],
+  ].map(([id, side]) => ({ id, name: id, side, isConnected: true, isAlive: true }));
+  const events = new EventEmitter();
+  const parser = new EventEmitter();
+  Object.assign(parser, { gameEvents: events, playerControllers: [solo, teammate, enemy1, enemy2, enemy3], currentTick: 100 });
+  const evidence = new Map();
+  let sample = { number: 3, seconds: 0 };
+  const tracker = captureHighlightEvidence(parser, player => player ?? null, evidence, () => sample);
+  tracker.start(3);
+  function fireEvent(event, seconds, attackerPlayer, player) {
+    parser.currentTick = 100 + Math.round(seconds * 64);
+    if (sample) sample.seconds = seconds;
+    events.emit(event, { attackerPlayer, player, dmg_health: 18 });
+  }
+  return {
+    solo, teammate, enemy1, enemy2, enemy3, evidence,
+    kill: (...args) => fireEvent("player_death", ...args),
+    hurt: (...args) => fireEvent("player_hurt", ...args),
+    end(seconds, winner) {
+      parser.currentTick = 100 + Math.round(seconds * 64);
+      tracker.finish(3, winner, seconds);
+      sample = undefined;
+    },
+  };
+}
+
+test("a failed 1v3 includes the setup, both kills, an early exchange and the final death after round_end", () => {
+  const { solo, teammate, enemy1, enemy2, enemy3, kill, hurt, end, evidence } = clutchRound();
+  kill(8, enemy1, teammate);
+  kill(21, solo, enemy1);
+  kill(26, solo, enemy2);
+  hurt(47, solo, enemy3);
+  end(60, 3);
+  kill(60, enemy3, solo);
+  const [clip, ...others] = findReverseHighlights(new Set([solo.id]), evidence);
+  assert.equal(others.length, 0);
+  assert.equal(highlightTitle(clip), "Failed 1v3 clutch · 2 kills");
+  assert.ok(isReverseClip(clip));
+  assert.ok(clipMatchesKind(clip, "failed-clutch"));
+  assert.equal(clipMatchesKind(clip, "clutch"), false);
+  assert.deepEqual([clip.kills, clip.clutch, clip.startMs, clip.momentMs, clip.endMs], [2, 3, 4500, 60000, 61800]);
+  for (const when of [8000, 21000, 26000, 47000, 60000]) {
+    assert.ok(clip.segments.some(({ startMs, endMs }) => startMs <= when && when <= endMs));
+  }
+  for (const quiet of [14000, 37000, 53000]) {
+    assert.equal(clip.segments.some(({ startMs, endMs }) => startMs <= quiet && quiet <= endMs), false);
+  }
+});
+
+test("a lopsided loss, a win after dying, and a post-round frag are not failed clutches", () => {
+  for (const outcome of ["two enemies remain", "team wins", "post-round"]) {
+    const { solo, teammate, enemy1, enemy2, enemy3, kill, end, evidence } = clutchRound();
+    kill(8, enemy1, teammate);
+    kill(14, solo, enemy1);
+    if (outcome !== "two enemies remain") kill(19, solo, enemy2);
+    if (outcome === "post-round") {
+      end(20, 3);
+      kill(23, enemy3, solo);
+    } else {
+      kill(20, enemy3, solo);
+      end(20, outcome === "team wins" ? 2 : 3);
+    }
+    assert.deepEqual(findReverseHighlights(new Set([solo.id]), evidence), [], outcome);
+  }
+  assert.deepEqual(newReverseKinds(), ["whiff", "failed-clutch"]);
+  assert.deepEqual(newReverseKinds(2), ["failed-clutch"]);
+  assert.deepEqual(newReverseKinds(3), []);
 });
 
 test("modern assets distinguish two plays at the same time and preserve v2 paths", () => {

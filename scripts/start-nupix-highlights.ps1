@@ -76,7 +76,7 @@ function Show-Recorder {
   $detail.Margin = [Windows.Forms.Padding]::new(3, 8, 3, 8)
   $layout.Controls.Add($detail)
   $queue = New-Object Windows.Forms.Label
-  $queue.Text = 'A match request is queued.'
+  $queue.Text = 'A recording request is queued.'
   $queue.AutoSize = $true
   $layout.Controls.Add($queue)
   $watch = New-Object Windows.Forms.LinkLabel
@@ -87,22 +87,23 @@ function Show-Recorder {
   $phases = @{
     checking = 'Checking for demos'; preparing = 'Preparing match'; recording = 'Recording';
     editing = 'Editing clips'; uploading = 'Uploading'; deploying = 'Publishing to Nupix';
-    done = 'Done'; error = 'Recording needs attention'
+    done = 'Done'; error = 'Recording needs attention'; waiting = 'Recording queued'
   }
   $http = New-Object Net.Http.HttpClient
   $http.Timeout = [TimeSpan]::FromSeconds(5)
-  $check = @{ Asset = ''; Request = $null; Probe = $null; At = [DateTime]::MinValue; Ready = $false; Queued = $false }
+  $check = @{ Asset = ''; Request = $null; Probe = $null; At = [DateTime]::MinValue; Ready = $false; NextStart = [DateTime]::MinValue }
   $timer = New-Object Windows.Forms.Timer
   $timer.Interval = 1500
   $refresh = {
     $taskState = (Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue).State
     $busy = $taskState -in 'Running', 'Queued'
     $queued = Test-Path -LiteralPath $requestFile -PathType Leaf
-    if ($check.Queued -and !$queued) { $check.Queued = $false }
-    if (!$busy -and !$check.Queued -and $queued -and $taskState -eq 'Ready' -and
-        (Get-Process steam -ErrorAction SilentlyContinue) -and !(Get-Process cs2 -ErrorAction SilentlyContinue)) {
+    $gameOpen = $queued -and [bool](Get-Process cs2 -ErrorAction SilentlyContinue)
+    $steamOpen = $queued -and [bool](Get-Process steam -ErrorAction SilentlyContinue)
+    if (!$busy -and $queued -and $taskState -eq 'Ready' -and $steamOpen -and !$gameOpen -and
+        [DateTime]::UtcNow -ge $check.NextStart) {
       Start-ScheduledTask -TaskName $taskName
-      $check.Queued = $true
+      $check.NextStart = [DateTime]::UtcNow.AddSeconds(5)
       $busy = $true
     }
     $state = Read-RecorderJson $statusFile
@@ -151,6 +152,13 @@ function Show-Recorder {
         $detail.Text = "$($ready.count) first-person clips are ready on Nupix."
       }
     }
+    if ($queued -and !$busy) {
+      $heading.Text = 'Recording queued'
+      $matchLabel.Text = ''
+      $detail.Text = if ($gameOpen) { 'Nupix will render this request after you close Counter-Strike 2.' }
+        elseif (!$steamOpen) { 'Open Steam and Nupix will start the queued recording.' }
+        else { 'The recorder will start as soon as it is available.' }
+    }
     $watch.Tag = $null
     if ($ready.id -match "^$matchPattern$" -and $ready.key -match '^\d+-\d+(?:-\d+)?$') {
       $watch.Tag = "$site/#highlights/$($ready.id)/$($ready.key)"
@@ -192,26 +200,26 @@ try {
   }
   if (!$StatusOnly) {
     $busy = $task.State -in 'Running', 'Queued'
-    if (!$busy) {
-      if ($task.State -ne 'Ready') { throw 'The Nupix replay sync task is unavailable.' }
-      if (Get-Process cs2 -ErrorAction SilentlyContinue) { throw 'Close Counter-Strike 2 before starting the Nupix recorder.' }
-      if (!(Get-Process steam -ErrorAction SilentlyContinue)) { throw 'Open Steam before starting the Nupix recorder.' }
-    }
+    if (!$busy -and $task.State -ne 'Ready') { throw 'The Nupix replay sync task is unavailable.' }
+    $canStart = !$busy -and (Get-Process steam -ErrorAction SilentlyContinue) -and !(Get-Process cs2 -ErrorAction SilentlyContinue)
     $current = Read-RecorderJson $statusFile
-    if ($matchId -and (!$busy -or $current.match.id -ne $matchId -or $current.phase -in 'done', 'error')) {
-      $queuedMatch = Read-RecorderJson $requestFile
-      if ($queuedMatch -and $queuedMatch.matchId -ne $matchId) { throw 'Another match is already queued. Try again after it starts.' }
-      if (!$queuedMatch) {
+    $newMatch = $matchId -and (!$busy -or $current.match.id -ne $matchId -or $current.phase -in 'done', 'error')
+    $queueRecent = !$matchId -and !$canStart -and !$busy
+    if ($newMatch -or $queueRecent) {
+      $pending = Read-RecorderJson $requestFile
+      if ($pending -and $newMatch -and $pending.matchId -ne $matchId) { throw 'Another recording is already queued. Try again after it starts.' }
+      if (!$pending) {
         $staged = "$requestFile.$PID.tmp"
         [IO.File]::WriteAllText($staged, (@{ matchId = $matchId } | ConvertTo-Json -Compress))
         try { [IO.File]::Move($staged, $requestFile) }
         finally { if (Test-Path -LiteralPath $staged) { Remove-Item -LiteralPath $staged } }
       }
     }
-    if (!$busy) { Start-ScheduledTask -InputObject $task }
+    if ($canStart) { Start-ScheduledTask -InputObject $task }
   }
   if ($Quiet) {
     if ($StatusOnly) { Read-RecorderJson $statusFile | ConvertTo-Json -Depth 5 }
+    elseif (Test-Path -LiteralPath $requestFile -PathType Leaf) { Write-Output 'Nupix has queued the recording.' }
     else { Write-Output 'Nupix is checking for demos or already recording.' }
   } else { Show-Recorder }
 } catch {
