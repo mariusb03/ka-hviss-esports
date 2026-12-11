@@ -10,6 +10,7 @@ import { motionVersion } from "../src/replay/review.ts";
 import { highlightClipKey, highlightPosterPath, highlightVideoPath, isReverseClip, newReverseKinds, reverseScanVersion, videoVersion } from "../src/replay/video-format.ts";
 import { matchTeamGame, readMatchList, replayUrl } from "./steam-matches.mjs";
 import { recordingPlan, recordHighlights } from "./record-highlight.mjs";
+import { archiveMatchStats, archivePath } from "./archive-match-stats.mjs";
 
 const home = join(process.env.LOCALAPPDATA, "KaHvissReplaySync");
 const repository = "https://github.com/mariusb03/ka-hviss-esports.git";
@@ -100,7 +101,7 @@ async function loadTeamFeed() {
   throw new Error("Team feed returned no matches to check. The next run will retry.");
 }
 
-async function sync(temp, request) {
+async function sync(temp, request, paused) {
   const requested = request?.matchId;
   const work = join(home, "publisher");
   if (!await exists(join(work, ".git"))) {
@@ -112,6 +113,18 @@ async function sync(temp, request) {
   git("pull", "--rebase", "--autostash", "origin", "main");
   // Retry a previous local commit if the network failed during publication.
   if (git("rev-list", "origin/main..HEAD").trim()) git("push", "origin", "main");
+  try {
+    const snapshot = await archiveMatchStats(work);
+    if (snapshot.changed) {
+      git("add", "--", archivePath);
+      git("commit", "-m", "Save Nupix match stats", "--", archivePath);
+      git("pull", "--rebase", "--autostash", "origin", "main");
+      git("push", "origin", "main");
+    }
+  } catch (error) {
+    console.warn(`Could not update the stats archive: ${error.message.split("\n")[0]}`);
+  }
+  if (paused) throw new WaitForSteam();
   const isPending = status.pending && !await confirmClips(status.pending);
   await progress("checking", { message: "Checking recent Nupix matches and Steam demos." });
   const recent = await loadTeamFeed();
@@ -357,10 +370,10 @@ const statusFile = join(home, "last-sync.json");
 let request;
 try {
   try { status = await readJson(recorderFile); } catch { /* First run. */ }
-  if (await exists(requestFile) && !steamIdle()) throw new WaitForSteam();
-  request = await takeRequestedMatch();
+  const paused = await exists(requestFile) && !steamIdle();
+  if (!paused) request = await takeRequestedMatch();
   await progress("checking", { match: null, requested: request?.matchId ?? null, message: "Checking Nupix and Steam for demos." });
-  const message = await sync(temp, request);
+  const message = await sync(temp, request, paused);
   if (!["done", "deploying"].includes(status.phase)) await progress("done", { message });
   console.log(message);
   await writeFile(statusFile, JSON.stringify({ at: new Date(), ok: true, message }));

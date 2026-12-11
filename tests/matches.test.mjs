@@ -88,6 +88,9 @@ test("leaderboards use the full team history while the match feed keeps its rece
   assert.equal(profileRequests, 0);
   assert.equal(leaders.length, 12);
   assert.deepEqual(leaders[0].stats.map(row => row.steam64_id), roster);
+  assert.equal(leaders[0].key, "matchmaking:steam-11");
+  assert.equal(leaders[0].finishedAt, "2026-12-12T12:00:00Z");
+  assert.equal(leaders[0].mode, "matchmaking");
   const recent = await handler({}, response);
   assert.equal(recent.length, 9);
   assert.equal(recent[0].stats.length, 3);

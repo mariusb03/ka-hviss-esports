@@ -2,6 +2,7 @@ import type {
   VercelRequest,
   VercelResponse,
 } from "@vercel/node";
+import { compactExtraStats } from "../src/data/match-stat-history.ts";
 
 const PLAYERS = [
   {
@@ -405,8 +406,12 @@ export default async function handler(
           ).getTime(),
       );
 
-    const result = leaderboards ? teamMatches.map(({ id, stats }) => ({
-      id, stats: stats.filter(player => PLAYER_IDS.has(player.steam64_id)),
+    const result = leaderboards ? teamMatches.map(match => ({
+      id: match.id,
+      key: match.data_source_match_id ? `${match.data_source}:${match.data_source_match_id}` : match.id,
+      finishedAt: match.finished_at,
+      mode: match.data_source,
+      stats: match.stats.filter(player => PLAYER_IDS.has(player.steam64_id)).map(compactExtraStats),
     })) : teamMatches.slice(0, 9);
     if (result.length > 0) {
       res.setHeader("Vercel-CDN-Cache-Control", "s-maxage=180, stale-while-revalidate=60");

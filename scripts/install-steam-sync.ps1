@@ -23,10 +23,10 @@ if (!(Test-Path -LiteralPath (Join-Path $boiler 'bin\boiler-writter.exe'))) {
   throw 'Steam helper executable is missing.'
 }
 # Keep the installed program independent of the editable project and the data publisher.
-foreach ($file in 'package.json','package-lock.json','scripts/steam-sync.mjs','scripts/steam-matches.mjs',
+foreach ($file in 'package.json','package-lock.json','scripts/steam-sync.mjs','scripts/steam-matches.mjs','scripts/archive-match-stats.mjs',
   'scripts/unpack-demo.py','scripts/record-highlight.mjs','src/replay/highlights.ts','src/replay/video-format.ts','src/replay/parse.ts',
   'src/replay/review.ts','src/replay/highlight-evidence.ts','src/replay/match-events.ts','src/replay/whiffs.ts',
-  'src/replay/economy.ts','src/replay/utility.ts','src/data/players.ts') {
+  'src/replay/economy.ts','src/replay/utility.ts','src/data/players.ts','src/data/match-stat-history.ts') {
   $to = Join-Path $runtime $file
   New-Item -ItemType Directory -Force -Path (Split-Path $to -Parent) | Out-Null
   Copy-Item -LiteralPath (Join-Path $repo $file) -Destination $to -Force

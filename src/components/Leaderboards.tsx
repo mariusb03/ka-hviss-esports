@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { buildExtraLeaders, formatExtraStat, isAverage, teamplayMetrics, utilityMetrics,
-  type ExtraMetric, type ExtraStatMatch, type StatLeader } from "../data/extra-match-stats";
+  type ExtraMetric, type StatLeader } from "../data/extra-match-stats";
+import { mergeStatHistory, type ArchivedStatMatch } from "../data/match-stat-history";
 import { players } from "../data/players";
 import { publishedReview } from "../replay/published";
 import type { ReplayPlayerStats } from "../replay/review";
@@ -12,6 +13,7 @@ const groups = [
   { id: "teamplay", name: "Teamplay", metrics: teamplayMetrics },
   { id: "utility", name: "Aim & utility", metrics: utilityMetrics },
 ] as const;
+const historyFiles = import.meta.glob<ArchivedStatMatch[]>("../data/stat-history/*.json", { import: "default" });
 function Rankings({ rows, metric }: { rows: StatLeader[]; metric: ExtraMetric }) {
   return <ol className="leaderboard-positions" aria-label={`${metric.label} ranking`}>
     {rows.map(row => <li key={row.id} className={row.rank === 1 && row.value > 0 ? "leaderboard-position--first" : undefined}>
@@ -44,24 +46,44 @@ function StatCard({ metric, rows }: { metric: ExtraMetric; rows: StatLeader[] })
 }
 
 export default function Leaderboards() {
-  const [result, setResult] = useState<ReturnType<typeof buildExtraLeaders> | null>(null);
+  const [result, setResult] = useState<(ReturnType<typeof buildExtraLeaders> & { saved: number; live: boolean }) | null>(null);
   const [error, setError] = useState(false);
   const [request, setRequest] = useState(0);
   const [group, setGroup] = useState<"all" | "teamplay" | "utility">("all");
   useEffect(() => {
     const controller = new AbortController();
+    async function liveHistory() {
+      const response = await fetch("/api/matches?scope=leaderboards", {
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8_000)]),
+      });
+      if (!response.ok) throw new Error("Match history unavailable");
+      const history: ArchivedStatMatch[] = await response.json();
+      if (!Array.isArray(history)) throw new Error("Unexpected match history");
+      return history;
+    }
     async function load() {
       try {
-        const response = await fetch("/api/matches?scope=leaderboards", { signal: controller.signal });
-        if (!response.ok) throw new Error("Match history unavailable");
-        const matches: ExtraStatMatch[] = await response.json();
-        if (!Array.isArray(matches)) throw new Error("Unexpected match history");
+        const [savedFiles, recent] = await Promise.all([
+          Promise.allSettled(Object.values(historyFiles).map(read => read())),
+          liveHistory().then(history => ({ ok: true, history }), () => ({ ok: false, history: [] })),
+        ]);
+        if (controller.signal.aborted) return;
+        const archive = savedFiles.flatMap(file => file.status === "fulfilled" ? file.value : []);
+        if (!archive.length && !recent.ok) throw new Error("No saved or live history");
+        const matches = mergeStatHistory(archive, recent.history);
         const stats = new Map<string, ReplayPlayerStats[]>();
-        await Promise.allSettled(matches.map(async ({ id }) => {
-          const review = await publishedReview(id)?.();
-          if (review?.matchStats?.length) stats.set(id, review.matchStats);
+        await Promise.allSettled(matches.map(async ({ id, previousIds }) => {
+          for (const key of [id, ...(previousIds ?? [])]) {
+            const review = await publishedReview(key)?.();
+            if (review?.matchStats?.length) {
+              stats.set(id, review.matchStats);
+              break;
+            }
+          }
         }));
-        if (!controller.signal.aborted) setResult(buildExtraLeaders(matches, stats, roster));
+        if (!controller.signal.aborted) setResult({
+          ...buildExtraLeaders(matches, stats, roster), saved: archive.length, live: recent.ok,
+        });
       } catch {
         if (!controller.signal.aborted) setError(true);
       }
@@ -74,10 +96,11 @@ export default function Leaderboards() {
     <div className="leaderboards-header">
       <div>
         <h1 id="leaderboards-title">Leaderboards</h1>
-        <p>Who did the most across your available team matches?</p>
+        <p>Who did the most across your team’s match history?</p>
       </div>
       {result && <div className="leaderboard-coverage">
         <span><strong>{result.matchCount}</strong> {result.matchCount === 1 ? "team match" : "team matches"}</span>
+        <span><strong>{result.saved}</strong> saved in the archive</span>
         <span><strong>{result.replayCount}</strong> with demo stats</span>
       </div>}
     </div>
@@ -86,6 +109,7 @@ export default function Leaderboards() {
       <button className="surface-button" type="button" onClick={() => { setError(false); setRequest(value => value + 1); }}>Retry</button>
     </div> : !result ? <p className="leaderboard-status" role="status">Loading leaderboards…</p> : result.matchCount === 0 ?
       <p className="leaderboard-status" role="status">No team matches are available yet.</p> : <>
+        {!result.live && <p className="leaderboard-status" role="status">Showing saved history while the live feed is unavailable.</p>}
         <div className="view-tabs leaderboard-groups" role="group" aria-label="Leaderboard stat groups">
           <button type="button" aria-pressed={group === "all"} onClick={() => setGroup("all")}>All stats</button>
           {groups.map(item => <button key={item.id} type="button" aria-pressed={group === item.id}
@@ -97,7 +121,7 @@ export default function Leaderboards() {
           <div className="leaderboard-grid">{item.metrics.map(metric =>
             <StatCard key={metric.id} metric={metric} rows={result.rankings.get(metric.id) ?? []} />)}</div>
         </section>)}
-        <p className="leaderboards-note">Totals add up recorded values. Averages give each match with a recorded value equal weight.
+        <p className="leaderboards-note">Saved matches keep counting as new ones are added. Averages give each match with a recorded value equal weight.
           Demo cards use analyzed CS2 replays. Team flashed counts flashes of teammates separately from self-flashes.</p>
         <a className="matches__credit" href="https://leetify.com/">Data provided by Leetify</a>
       </>}
