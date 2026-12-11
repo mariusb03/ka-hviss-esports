@@ -3,7 +3,7 @@ import { tradeWindowSeconds, type Review } from "../replay/review";
 import RoundPlayback from "./RoundPlayback";
 import RoundScoreboard from "./RoundScoreboard";
 import { findHighlights, type Highlight } from "../replay/highlights";
-import { replayVideo } from "../replay/videos";
+import { replayVideos } from "../replay/videos";
 
 function clock(seconds: number) {
   const whole = Math.floor(seconds);
@@ -12,10 +12,12 @@ function clock(seconds: number) {
 
 export default function RoundReview({ review, reportId }: { review: Review; reportId?: string }) {
   const [selected, setSelected] = useState(0);
+  const [selectedClip, setSelectedClip] = useState(0);
   const [view, setView] = useState<"map" | "economy" | "log" | "highlights">("map");
   const [cue, setCue] = useState<{ highlight: Highlight; sequence: number }>();
   const highlights = useMemo(() => findHighlights(review.rounds), [review.rounds]);
-  const video = reportId && replayVideo(reportId);
+  const videos = reportId ? replayVideos(reportId) : [];
+  const video = videos[selectedClip];
   const round = review.rounds[selected];
   if (!round) return null;
   const opening = round.duels[0];
@@ -47,8 +49,8 @@ export default function RoundReview({ review, reportId }: { review: Review; repo
           <button type="button" aria-pressed={view === "economy"} onClick={() => { setCue(undefined); setView("economy"); }}>Scoreboard & economy</button>
           <button type="button" aria-pressed={view === "log"} onClick={() => { setCue(undefined); setView("log"); }}>Duel log</button>
           <button type="button" aria-pressed={view === "highlights"} onClick={() => setView("highlights")}
-            aria-description={video ? "Includes one first-person clip" : undefined}>
-            Highlights{video && <span className="pov-tab-count" aria-hidden="true">1</span>}
+            aria-description={videos.length ? `${videos.length} first-person ${videos.length === 1 ? "clip" : "clips"}` : undefined}>
+            Highlights{videos.length > 0 && <span className="pov-tab-count" aria-hidden="true">{videos.length}</span>}
           </button>
         </div>
         {view === "map" ? <RoundPlayback key={`${round.number}-${cue?.sequence ?? 0}`} map={review.map} round={round}
@@ -56,15 +58,24 @@ export default function RoundReview({ review, reportId }: { review: Review; repo
         : view === "economy" ? <RoundScoreboard economy={round.economy} /> :
         view === "highlights" ? <section className="replay-highlights" aria-label="Match highlights">
           {video ? <div className="pov-highlight">
+            <h4>First-person highlights</h4>
+            {videos.length > 1 && <ol className="pov-clip-list" aria-label="Choose a first-person clip">
+              {videos.map((clip, index) => <li key={clip.src}>
+                <button type="button" aria-pressed={selectedClip === index} onClick={() => setSelectedClip(index)}>
+                  <strong>{clip.name} · {clip.kills === 1 ? "Kill" : `${clip.kills}K`}</strong>
+                  <span>Round {clip.round} · {clock(clip.momentMs / 1000)}</span>
+                </button>
+              </li>)}
+            </ol>}
             <div className="pov-highlight-heading">
               <div>
-                <h4>First-person highlight</h4>
-                <p id="pov-description">{video.name} · {video.kills === 1 ? "Kill" : `${video.kills}K`}
-                  {` · Round ${video.round} · ${clock(video.momentMs / 1000)}`}</p>
+                <p><strong id="pov-description">{video.name} · {video.kills === 1 ? "Kill" : `${video.kills}K`}
+                  {` · Round ${video.round} · ${clock(video.momentMs / 1000)}`}</strong></p>
+                <p className="pov-audio-note">{video.gameAudio ? "Game audio · Voice chat muted" : "Silent clip"}</p>
               </div>
               <a href={video.src} download>Download MP4</a>
             </div>
-            <video controls playsInline preload="metadata" aria-labelledby="pov-description">
+            <video key={video.src} controls playsInline preload="metadata" aria-labelledby="pov-description">
               <source src={video.src} type="video/mp4" />
             </video>
           </div> : reportId && <p>A first-person clip isn’t available for this match yet.</p>}

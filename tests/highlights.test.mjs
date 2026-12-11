@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { findHighlights } from "../src/replay/highlights.ts";
+import { findHighlights, findRecordingHighlights } from "../src/replay/highlights.ts";
 
 const duel = (seconds, id, weapon = "ak47") => ({
   seconds, weapon,
@@ -30,10 +30,20 @@ test("an isolated opening kill is still reviewable when there are no multikills"
 });
 
 test("a first-person candidate only comes from an eligible player", () => {
-  const [clip] = findHighlights([{ number: 2, duels: [
+  const [clip] = findRecordingHighlights([{ number: 2, duels: [
     duel(1, "opponent"), duel(2, "opponent"), duel(3, "opponent"), duel(4, "roster"), duel(6, "roster"),
   ] }], new Set(["roster"]));
   assert.equal(clip.attackerId, "roster");
   assert.equal(clip.kills, 2);
   assert.equal(clip.momentMs, 4000);
+});
+
+test("recording picks three distinct rounds and fills with a single kill when needed", () => {
+  const clips = findRecordingHighlights([
+    { number: 1, duels: [duel(1, "a")] },
+    { number: 2, duels: [duel(2, "a"), duel(5, "a"), duel(9, "a"), duel(35, "a"), duel(38, "a")] },
+    { number: 3, duels: [duel(1, "a"), duel(4, "a")] },
+    { number: 4, duels: [duel(4, "a")] },
+  ], new Set(["a"]));
+  assert.deepEqual(clips.map(({ round, kills }) => [round, kills]), [[2, 3], [3, 2], [1, 1]]);
 });

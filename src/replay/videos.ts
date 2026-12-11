@@ -1,13 +1,14 @@
-export type ReplayVideo = {
-  round: number;
-  name: string;
-  kills: number;
-  momentMs: number;
-};
+import { highlightVideoPath, videoVersion, type ReplayVideo, type VideoManifest } from "./video-format";
 
-const videos = import.meta.glob<ReplayVideo>("./video/*.json", { eager: true, import: "default" });
+const videos = import.meta.glob<ReplayVideo | VideoManifest>("./video/*.json", { eager: true, import: "default" });
 
-export function replayVideo(id: string) {
-  if (!Object.hasOwn(videos, `./video/${id}.json`)) return;
-  return { ...videos[`./video/${id}.json`], src: `/highlight-videos/${id}.mp4` };
+export function replayVideos(id: string) {
+  const video = videos[`./video/${id}.json`];
+  if (!video) return [];
+  if ("version" in video) {
+    return video.version === videoVersion
+      ? video.clips.map(clip => ({ ...clip, src: `/${highlightVideoPath(id, clip.round)}`, gameAudio: true }))
+      : [];
+  }
+  return [{ ...video, src: `/highlight-videos/${id}.mp4`, gameAudio: false }];
 }

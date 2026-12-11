@@ -24,7 +24,7 @@ function highlight(round: number, kills: Duel[]): Highlight {
   };
 }
 
-export function findHighlights(rounds: Round[], eligible?: ReadonlySet<string>) {
+function collectHighlights(rounds: Round[], eligible?: ReadonlySet<string>) {
   const multikills: Highlight[] = [];
   const openers: Highlight[] = [];
   for (const round of rounds) {
@@ -45,7 +45,24 @@ export function findHighlights(rounds: Round[], eligible?: ReadonlySet<string>) 
       if (streak.length >= 2) multikills.push(highlight(round.number, streak));
     }
   }
+  return { multikills, openers };
+}
+
+export function findHighlights(rounds: Round[]) {
+  const { multikills, openers } = collectHighlights(rounds);
   return multikills.length
     ? multikills.sort((a, b) => b.kills - a.kills || a.round - b.round || a.momentMs - b.momentMs).slice(0, 8)
     : openers.slice(0, 6);
+}
+
+export function findRecordingHighlights(rounds: Round[], roster: ReadonlySet<string>) {
+  const { multikills, openers } = collectHighlights(rounds, roster);
+  multikills.sort((a, b) => b.kills - a.kills || (a.endMs - a.momentMs) - (b.endMs - b.momentMs) || a.round - b.round);
+
+  const byRound = new Map<number, Highlight>();
+  for (const clip of [...multikills, ...openers]) {
+    if (!byRound.has(clip.round)) byRound.set(clip.round, clip);
+    if (byRound.size === 3) break;
+  }
+  return [...byRound.values()];
 }

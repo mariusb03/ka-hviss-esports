@@ -2,7 +2,7 @@
 
 ## Nupix first-person highlights
 
-The Windows Steam replay sync can publish one first-person clip per recent team match. It chooses a roster player’s strongest quick multikill, or a single kill when no multikill is available. The task checks every 30 minutes while the Windows user is signed in. Steam must be open and CS2 must be closed for the task to start a capture. CS Demo Manager opens the demo, closes the game after capture, and FFmpeg produces a silent 720p MP4. Published clips appear under **Highlights** in the match replay.
+The Windows Steam replay sync can publish up to three first-person clips per recent team match. It prioritizes roster multikills and picks one clip per round. The task checks every 30 minutes while the Windows user is signed in. Steam must be open and CS2 must be closed for the task to start a capture. CS Demo Manager opens the demo and disables all player voices before recording. FFmpeg produces 720p MP4s with game audio. Published clips appear under **Highlights** in the match replay. Recent silent clips are upgraded when the original demo is still available.
 
 For a fresh setup, install [CS Demo Manager](https://cs-demo-manager.com/docs/installation) and Windows FFmpeg with `ffprobe.exe` in the same directory. Configure FFmpeg in CS Demo Manager or install it using CS Demo Manager’s video settings. Run `scripts/install-steam-sync.ps1`, then create `%LOCALAPPDATA%\KaHvissReplaySync\capture\settings.json` with absolute `csdm` and `ffmpeg` executable paths. This file enables captures. The worker writes its latest result to `%LOCALAPPDATA%\KaHvissReplaySync\last-sync.json`.
 

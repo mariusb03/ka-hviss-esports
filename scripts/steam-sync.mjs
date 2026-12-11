@@ -1,14 +1,15 @@
 import { execFileSync } from "node:child_process";
 import { openAsBlob } from "node:fs";
 import { access, copyFile, mkdtemp, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
-import { basename, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { setTimeout as delay } from "node:timers/promises";
 import { decodeMatchInfo } from "cs2parser/browser";
 import { parseReplay } from "../src/replay/parse.ts";
 import { motionVersion } from "../src/replay/review.ts";
+import { highlightVideoPath, videoVersion } from "../src/replay/video-format.ts";
 import { matchTeamGame, readMatchList, replayUrl } from "./steam-matches.mjs";
-import { recordingPlan, recordHighlight } from "./record-highlight.mjs";
+import { recordingPlan, recordHighlights } from "./record-highlight.mjs";
 
 const home = join(process.env.LOCALAPPDATA, "KaHvissReplaySync");
 const repository = "https://github.com/mariusb03/ka-hviss-esports.git";
@@ -76,8 +77,14 @@ async function sync(temp) {
       if (!/^[a-f0-9-]{36}$/i.test(game.id) || !game.data_source.startsWith("matchmaking")) continue;
       if (!(Date.parse(game.finished_at) >= Date.now() - 7 * 86400_000) || cooldown[game.id] > Date.now()) continue;
       const metadata = join(work, videoManifests, `${game.id}.json`);
-      const video = join(work, videoTarget, `${game.id}.mp4`);
-      if (!await exists(metadata) || !await exists(video)) wanted.add(game.id);
+      const manifest = await exists(metadata) ? JSON.parse(await readFile(metadata, "utf8")) : undefined;
+      if (manifest?.version !== videoVersion || !manifest.clips?.length) {
+        wanted.add(game.id);
+        continue;
+      }
+      const present = await Promise.all(manifest.clips.map(clip =>
+        exists(join(work, "public", highlightVideoPath(game.id, clip.round)))));
+      if (!present.every(Boolean)) wanted.add(game.id);
     }
   }
   if (!wanted.size && feed.every(game => published.has(game.id))) return "All available recent replays already synced.";
@@ -129,19 +136,24 @@ async function sync(temp) {
       if (needClip) {
         attempted = true;
         try {
-          const output = plan.clip && await recordHighlight({ demo, plan, settings: capture, temp, run, steamIdle });
-          if (output) {
+          const rendered = plan.clips.length && await recordHighlights({ demo, plan, settings: capture, temp, run, steamIdle });
+          if (rendered) {
             const manifest = join(videoManifests, `${game.id}.json`);
-            const video = join(videoTarget, `${game.id}.mp4`);
             await mkdir(join(work, videoManifests), { recursive: true });
-            await mkdir(join(work, videoTarget), { recursive: true });
-            await copyFile(output, join(work, `${video}.tmp`));
-            await writeFile(join(work, `${manifest}.tmp`), JSON.stringify(plan.clip) + "\n");
-            await rename(join(work, `${video}.tmp`), join(work, video));
+            const videos = [];
+            for (const { clip, output } of rendered) {
+              const video = join("public", highlightVideoPath(game.id, clip.round));
+              await mkdir(join(work, dirname(video)), { recursive: true });
+              await copyFile(output, join(work, `${video}.tmp`));
+              await rename(join(work, `${video}.tmp`), join(work, video));
+              videos.push(video);
+            }
+            const metadata = { version: videoVersion, clips: rendered.map(item => item.clip) };
+            await writeFile(join(work, `${manifest}.tmp`), JSON.stringify(metadata) + "\n");
             await rename(join(work, `${manifest}.tmp`), join(work, manifest));
-            git("add", "--", manifest, video);
-            captured++;
-          } else if (!plan.clip) {
+            git("add", "--", manifest, ...videos);
+            captured += rendered.length;
+          } else if (!plan.clips.length) {
             cooldown[game.id] = Date.now() + 7 * 86400_000;
           }
         } catch (err) {
