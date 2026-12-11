@@ -97,5 +97,13 @@ export default function Highlights({ sharedClip }: { sharedClip?: PublishedHighl
       </div> : <p className="highlight-empty" role="status">
         {highlightLibrary.length ? "No clips match those filters." : "Team clips will appear here after the first highlight sync."}
       </p>}
+
+      <section className="highlight-recorder" aria-labelledby="highlight-recorder-title">
+        <div>
+          <h2 id="highlight-recorder-title">Record highlights</h2>
+          <p>On the Windows PC set up for Nupix, leave Steam open and close CS2 to check for new clips.</p>
+        </div>
+        <a className="surface-button" href="nupix-record://start">Record on this PC</a>
+      </section>
   </section>;
 }

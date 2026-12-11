@@ -6,6 +6,8 @@ The Windows Steam replay sync can publish up to three first-person clips per rec
 
 For a fresh setup, install [CS Demo Manager](https://cs-demo-manager.com/docs/installation) and Windows FFmpeg with `ffprobe.exe` in the same directory. Configure FFmpeg in CS Demo Manager or install it using CS Demo Manager’s video settings. Run `scripts/install-steam-sync.ps1`, then create `%LOCALAPPDATA%\KaHvissReplaySync\capture\settings.json` with absolute `csdm` and `ffmpeg` executable paths. This file enables captures. The worker writes its latest result to `%LOCALAPPDATA%\KaHvissReplaySync\last-sync.json`.
 
+Run `scripts/install-nupix-highlight-launcher.ps1` once on the Windows account that runs the recorder. **Record on this PC** on the Highlights page then starts the existing replay task on demand. The browser may ask to open the local recorder the first time.
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:

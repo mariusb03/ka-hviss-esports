@@ -37,6 +37,23 @@
 .comparison-maps tbody tr:last-child > * { border-bottom: 0; }
 .comparison-map-record { font-weight: 650; margin-bottom: 4px; }
 .comparison-map-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.together-list { display: grid; gap: 10px; list-style: none; margin-top: 12px; }
+.together-match { display: grid; grid-template-columns: minmax(155px, .72fr) repeat(2, minmax(0, 1.5fr)); overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.together-match__info, .together-player { min-width: 0; padding: 13px; }
+.together-match__info { display: grid; align-content: start; justify-items: start; gap: 3px; }
+.together-match__info h3, .together-player h3 { font-size: 1rem; overflow-wrap: anywhere; }
+.together-match__info h3 strong { color: var(--lime); white-space: nowrap; }
+.together-match__info time, .together-match__info a { color: var(--muted); font-size: .8rem; }
+.together-match__info a { display: inline-flex; align-items: center; min-height: 35px; gap: 5px; }
+.together-player { border-left: 1px solid var(--line); }
+.together-metrics { display: grid; grid-template-columns: 1.3fr .7fr .85fr .85fr 1.1fr; gap: 8px; margin-top: 9px; }
+.together-metrics dt { color: var(--muted); font-size: .76rem; }
+.together-metrics dd { margin: 2px 0 0; font-size: .94rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+@media (max-width: 800px) {
+  .together-match { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .together-match__info { grid-column: 1 / -1; border-bottom: 1px solid var(--line); }
+  .together-match__info + .together-player { border-left: 0; }
+}
 @media (max-width: 600px) {
   .comparison-form-grid { gap: 7px; }
   .comparison-form header { flex-wrap: wrap; }
@@ -50,4 +67,7 @@
   .comparison-map-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 6px; }
   .comparison-map-metrics dt { font-size: .72rem; }
   .rating-history--comparison .rating-history__point:not(.rating-history__point--active) .rating-history__point-dot { r: 2.5px; stroke-width: 1.5; }
+  .together-match__info, .together-player { padding: 10px; }
+  .together-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 5px; }
+  .together-metrics > div:first-child { grid-column: 1 / -1; }
 }
