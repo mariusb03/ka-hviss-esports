@@ -53,7 +53,7 @@ function LocalReplay() {
 
   return (
     <section id="import" className="replay-review" aria-labelledby="replay-title">
-      <a className="back-link" href="#highlights">← Highlights</a>
+      <a className="back-link" href="#matches">← Matches</a>
       <h2 id="replay-title">Import a demo</h2>
       <p>Open a CS2 demo for round-by-round playback. The file stays on your device.</p>
       <div className="replay-import" onDragOver={event => event.preventDefault()}
@@ -76,7 +76,7 @@ function LocalReplay() {
   );
 }
 
-function TeamReplay({ id }: { id: string }) {
+function TeamReplay({ id, showHighlights }: { id: string; showHighlights?: boolean }) {
   const [review, setReview] = useState<Review | null>(null);
   const [error, setError] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -91,14 +91,14 @@ function TeamReplay({ id }: { id: string }) {
   }, [id]);
 
   return <section className="replay-review" id={`review-${id}`}>
-    <div className="detail-crumbs"><a href="#highlights">← Highlights</a></div>
+    <div className="detail-crumbs"><a href="#matches">← Matches</a><a href="#highlights">All highlights</a></div>
     <h2 ref={heading} tabIndex={-1}>{review ? review.map.replace(/^(de|cs)_/, "").replaceAll("_", " ") : "Team replay review"}</h2>
-    {review ? <RoundReview review={review} reportId={id} /> : <p role="status">{error
+    {review ? <RoundReview review={review} reportId={id} showHighlights={showHighlights} /> : <p role="status">{error
       ? "Couldn’t load this review. Refresh the page to retry."
       : publishedReview(id) ? "Loading round review…" : "This match hasn’t synced yet."}</p>}
   </section>;
 }
 
-export default function ReplayReview({ id }: { id?: string }) {
-  return id ? <TeamReplay key={id} id={id} /> : <LocalReplay />;
+export default function ReplayReview({ id, showHighlights }: { id?: string; showHighlights?: boolean }) {
+  return id ? <TeamReplay key={id} id={id} showHighlights={showHighlights} /> : <LocalReplay />;
 }

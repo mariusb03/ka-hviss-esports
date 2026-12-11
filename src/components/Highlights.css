@@ -8,32 +8,30 @@
 .highlight-filters .surface-button { margin: 0; font-size: .86rem; }
 .highlight-filters .surface-button:disabled { color: var(--muted); cursor: default; opacity: .6; }
 .highlight-layout { display: grid; grid-template-columns: minmax(0, 2.15fr) minmax(290px, 1fr); gap: 16px; align-items: start; }
-.highlight-watch, .highlight-queue, .highlight-empty, .highlight-scores { min-width: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+.highlight-watch, .highlight-queue, .highlight-empty { min-width: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
 .highlight-watch { scroll-margin-top: 124px; }
 .highlight-watch video { width: 100%; aspect-ratio: 16 / 9; background: #090b10; border-radius: 13px 13px 0 0; }
 .highlight-watch__info { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: clamp(14px, 2.2vw, 24px); }
 .highlight-watch__info h2 { font-size: clamp(1.25rem, 2.4vw, 1.8rem); line-height: 1.15; letter-spacing: -.045em; overflow-wrap: anywhere; }
 .highlight-watch__info p { color: var(--muted); font-size: .87rem; margin-top: 5px; }
 .highlight-watch__actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 13px; }
-.highlight-watch__actions > a:last-child { display: inline-flex; align-items: center; min-height: 42px; color: var(--muted); text-underline-offset: .2em; font-size: .86rem; }
-.highlight-watch__actions > a:last-child:hover { color: var(--ink); }
+.highlight-download { display: inline-flex; align-items: center; min-height: 42px; color: var(--muted); text-underline-offset: .2em; font-size: .86rem; }
+.highlight-download:hover { color: var(--ink); }
 .highlight-queue { padding: 13px; }
 .highlight-queue header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 1px 3px 11px; }
 .highlight-queue h2 { font-size: 1.05rem; }
 .highlight-queue header span { color: var(--muted); font-size: .84rem; }
 .highlight-queue ol { list-style: none; display: grid; gap: 6px; max-height: 27rem; overflow-y: auto; padding: 4px; scrollbar-color: var(--line) transparent; }
-.highlight-queue button { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 11px; text-align: left; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-raised); cursor: pointer; }
-.highlight-queue button:hover, .highlight-queue button[aria-pressed="true"] { border-color: var(--lime); }
-.highlight-queue button[aria-pressed="true"] strong { color: var(--lime); }
-.highlight-queue button span, .highlight-queue time { display: block; }
-.highlight-queue button span { overflow-wrap: anywhere; }
-.highlight-queue button > span > span, .highlight-queue time { color: var(--muted); font-size: .79rem; }
+.highlight-queue li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+.highlight-queue__clip { display: flex; width: 100%; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px 8px; padding: 9px 11px; text-align: left; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-raised); cursor: pointer; }
+.highlight-queue__clip:hover, .highlight-queue__clip[aria-pressed="true"] { border-color: var(--lime); }
+.highlight-queue__clip[aria-pressed="true"] strong { color: var(--lime); }
+.highlight-queue__clip span, .highlight-queue time { display: block; }
+.highlight-queue__clip span { overflow-wrap: anywhere; }
+.highlight-queue__clip > span > span, .highlight-queue time { color: var(--muted); font-size: .79rem; }
 .highlight-queue time { flex: none; }
 .highlight-empty { padding: 24px; color: var(--muted); }
-.highlight-scores { margin-top: 22px; padding-inline: clamp(12px, 2vw, 20px); }
-.highlight-scores summary { padding-block: 13px; font-weight: 700; cursor: pointer; }
-.highlight-scores summary::marker { color: var(--lime); }
-.highlight-scores .matches { padding: 10px 0 17px; }
+.highlight-unavailable { margin-bottom: 14px; }
 
 @media (max-width: 800px) {
   .highlight-layout { grid-template-columns: minmax(0, 1fr); }

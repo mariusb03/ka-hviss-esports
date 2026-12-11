@@ -4,16 +4,19 @@ import RoundPlayback from "./RoundPlayback";
 import RoundScoreboard from "./RoundScoreboard";
 import { findHighlights, type Highlight } from "../replay/highlights";
 import { replayVideos } from "../replay/videos";
+import ShareHighlight from "./ShareHighlight";
 
 function clock(seconds: number) {
   const whole = Math.floor(seconds);
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 }
 
-export default function RoundReview({ review, reportId }: { review: Review; reportId?: string }) {
+export default function RoundReview({ review, reportId, showHighlights = false }: {
+  review: Review; reportId?: string; showHighlights?: boolean;
+}) {
   const [selected, setSelected] = useState(0);
   const [selectedClip, setSelectedClip] = useState(0);
-  const [view, setView] = useState<"map" | "economy" | "log" | "highlights">("map");
+  const [view, setView] = useState<"map" | "economy" | "log" | "highlights">(showHighlights ? "highlights" : "map");
   const [cue, setCue] = useState<{ highlight: Highlight; sequence: number }>();
   const highlights = useMemo(() => findHighlights(review.rounds), [review.rounds]);
   const videos = reportId ? replayVideos(reportId) : [];
@@ -65,6 +68,7 @@ export default function RoundReview({ review, reportId }: { review: Review; repo
                   <strong>{clip.name} · {clip.kills === 1 ? "Kill" : `${clip.kills}K`}</strong>
                   <span>Round {clip.round} · {clock(clip.momentMs / 1000)}</span>
                 </button>
+                <ShareHighlight clip={clip} />
               </li>)}
             </ol>}
             <div className="pov-highlight-heading">
@@ -73,7 +77,10 @@ export default function RoundReview({ review, reportId }: { review: Review; repo
                   {` · Round ${video.round} · ${clock(video.momentMs / 1000)}`}</strong></p>
                 <p className="pov-audio-note">{video.gameAudio ? "Game audio · Voice chat muted" : "Silent clip"}</p>
               </div>
-              <a href={video.src} download>Download MP4</a>
+              <div className="pov-highlight-actions">
+                <ShareHighlight key={video.src} clip={video} />
+                <a href={video.src} download>Download MP4</a>
+              </div>
             </div>
             <video key={video.src} poster={video.posterSrc} controls playsInline preload="metadata" aria-labelledby="pov-description">
               <source src={video.src} type="video/mp4" />

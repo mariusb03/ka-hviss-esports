@@ -7,7 +7,7 @@ export default function Hero() {
         <p className="hero__label"><span /> Counter-Strike 2 · Norway</p>
         <h1>See how the<br />round <em>really</em> went.</h1>
         <p>Match stats, round-by-round replays, and the occasional reminder that we should’ve traded that.</p>
-        <a className="nupix-action" href="#matches">Browse matches <span aria-hidden="true">↓</span></a>
+        <a className="nupix-action" href="#match-list">Browse matches <span aria-hidden="true">↓</span></a>
       </div>
       <div className="hero__art" aria-hidden="true">
         <img src="/replay-maps/mirage.png" alt="" />

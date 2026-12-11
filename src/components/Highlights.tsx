@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
-import { highlightLibrary } from "../replay/videos";
-import Matches from "./Matches";
+import { highlightLibrary, type PublishedHighlight } from "../replay/videos";
+import ShareHighlight from "./ShareHighlight";
 import "./Highlights.css";
 
 const playerOptions = [...new Set(highlightLibrary.map(clip => clip.player))].sort((a, b) => a.localeCompare(b));
@@ -11,17 +11,17 @@ function mapName(map: string) {
   return map.replace(/^(de|cs)_/, "").replaceAll("_", " ").replace(/\b\w/g, letter => letter.toUpperCase());
 }
 
-function clipName(clip: (typeof highlightLibrary)[number]) {
+function clipName(clip: PublishedHighlight) {
   return `${clip.player} · ${clip.kills} ${clip.kills === 1 ? "kill" : "kills"}`;
 }
 
-export default function Highlights({ showScores = false }: { showScores?: boolean }) {
+export default function Highlights({ sharedClip }: { sharedClip?: PublishedHighlight | null }) {
   const [player, setPlayer] = useState("");
   const [map, setMap] = useState("");
-  const [selected, setSelected] = useState("");
-  const [scoresOpen, setScoresOpen] = useState(showScores);
+  const [selected, setSelected] = useState(sharedClip?.src ?? "");
   const panel = useRef<HTMLElement>(null);
-  const clips = highlightLibrary.filter(clip => (!player || clip.player === player) && (!map || clip.map === map));
+  const clips: PublishedHighlight[] = highlightLibrary.filter(clip => (!player || clip.player === player) && (!map || clip.map === map));
+  if (sharedClip && !player && !map && !clips.some(clip => clip.src === sharedClip.src)) clips.unshift(sharedClip);
   const active = clips.find(clip => clip.src === selected) ?? clips[0];
 
   function clearFilters() {
@@ -30,8 +30,7 @@ export default function Highlights({ showScores = false }: { showScores?: boolea
     setSelected("");
   }
 
-  return <div className="highlights-page">
-    <section aria-labelledby="highlights-title">
+  return <section className="highlights-page" aria-labelledby="highlights-title">
       <header className="highlights-header">
         <div>
           <h1 id="highlights-title">Highlights</h1>
@@ -53,6 +52,7 @@ export default function Highlights({ showScores = false }: { showScores?: boolea
           <button type="button" className="surface-button" aria-label="Clear filters" onClick={clearFilters} disabled={!player && !map}>Clear</button>
         </div>}
       </header>
+      {sharedClip === null && <p className="highlight-empty highlight-unavailable" role="status">That shared highlight is unavailable.</p>}
 
       {active ? <div className="highlight-layout">
         <article className="highlight-watch" ref={panel} tabIndex={-1} aria-labelledby="active-highlight">
@@ -62,12 +62,14 @@ export default function Highlights({ showScores = false }: { showScores?: boolea
           <div className="highlight-watch__info">
             <div>
               <h2 id="active-highlight">{clipName(active)}</h2>
-              <p>{mapName(active.map)} · Round {active.round} · <time dateTime={active.finishedAt}>{matchDate.format(new Date(active.finishedAt))}</time></p>
+              <p>{active.map && `${mapName(active.map)} · `}Round {active.round}
+                {active.finishedAt && <> · <time dateTime={active.finishedAt}>{matchDate.format(new Date(active.finishedAt))}</time></>}</p>
               <p>{active.gameAudio ? "Game audio · Voice chat muted" : "Silent clip"}</p>
             </div>
             <div className="highlight-watch__actions">
               <a className="nupix-action" href={`#review-${active.matchId}`}>View match replay <span aria-hidden="true">→</span></a>
-              <a href={active.src} download>Download MP4</a>
+              <ShareHighlight key={active.src} clip={active} />
+              <a className="highlight-download" href={active.src} download>Download MP4</a>
             </div>
           </div>
         </article>
@@ -78,27 +80,22 @@ export default function Highlights({ showScores = false }: { showScores?: boolea
           </header>
           <ol>
             {clips.map(clip => <li key={clip.src}>
-              <button type="button" aria-pressed={active.src === clip.src} onClick={() => {
+              <button className="highlight-queue__clip" type="button" aria-pressed={active.src === clip.src} onClick={() => {
                 setSelected(clip.src);
                 if (panel.current && panel.current.getBoundingClientRect().top < 0) {
                   panel.current.scrollIntoView({ block: "start", behavior: "instant" });
                   panel.current.focus({ preventScroll: true });
                 }
               }}>
-                <span><strong>{clipName(clip)}</strong><span>{mapName(clip.map)} · Round {clip.round}</span></span>
-                <time dateTime={clip.finishedAt}>{matchDate.format(new Date(clip.finishedAt))}</time>
+                <span><strong>{clipName(clip)}</strong><span>{clip.map && `${mapName(clip.map)} · `}Round {clip.round}</span></span>
+                {clip.finishedAt && <time dateTime={clip.finishedAt}>{matchDate.format(new Date(clip.finishedAt))}</time>}
               </button>
+              <ShareHighlight clip={clip} />
             </li>)}
           </ol>
         </section>
       </div> : <p className="highlight-empty" role="status">
         {highlightLibrary.length ? "No clips match those filters." : "Team clips will appear here after the first highlight sync."}
       </p>}
-    </section>
-
-    <details className="highlight-scores" open={scoresOpen} onToggle={event => setScoresOpen(event.currentTarget.open)}>
-      <summary>Recent match scoreboards</summary>
-      {scoresOpen && <Matches />}
-    </details>
-  </div>;
+  </section>;
 }

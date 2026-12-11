@@ -1,11 +1,11 @@
 .hero { position: relative; isolation: isolate; display: grid; grid-template-columns: 1.1fr .9fr; align-items: center; overflow: hidden; margin-top: 28px; min-height: 350px; border: 1px solid #333344; border-radius: 20px; background: linear-gradient(115deg, #1b1b27 30%, #28213a 75%, #1a1925); }
-.hero__content { padding: clamp(25px, 5vw, 64px); z-index: 1; }
+.hero__content { position: relative; padding: clamp(25px, 5vw, 64px); z-index: 1; }
 .hero__label { display: flex; gap: 9px; align-items: center; font-size: .8rem; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; color: #d2c7e8; }
 .hero__label span { height: 8px; width: 8px; border-radius: 2px; background: var(--lime); }
 .hero h1 { margin: 15px 0 12px; font-size: clamp(2.45rem, 5.6vw, 5rem); line-height: .98; letter-spacing: -.075em; font-weight: 800; }
 .hero h1 em { color: var(--lime); font-style: normal; }
 .hero__content > p:last-of-type { max-width: 35ch; color: #c0becd; margin-bottom: 20px; }
-.hero__art { position: absolute; inset: 0 0 0 53%; overflow: hidden; border-left: 1px solid #ffffff12; background-image: linear-gradient(#ffffff0b 1px, transparent 1px), linear-gradient(90deg, #ffffff0b 1px, transparent 1px); background-size: 26px 26px; }
+.hero__art { position: absolute; inset: 0 0 0 53%; overflow: hidden; pointer-events: none; border-left: 1px solid #ffffff12; background-image: linear-gradient(#ffffff0b 1px, transparent 1px), linear-gradient(90deg, #ffffff0b 1px, transparent 1px); background-size: 26px 26px; }
 .hero__art img { position: absolute; width: 120%; max-width: none; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-12deg); opacity: .58; filter: hue-rotate(15deg); }
 .hero__map { position: absolute; bottom: 18px; right: 20px; color: #e1d7ed; font-family: ui-monospace, monospace; font-size: .78rem; }
 .hero__dot { position: absolute; width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 5px #ffffff25; }

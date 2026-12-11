@@ -23,3 +23,7 @@ export function highlightVideoPath(id: string, round: number) {
 export function highlightPosterPath(id: string, round: number) {
   return highlightVideoPath(id, round).replace(/\.mp4$/, ".jpg");
 }
+
+export function highlightClipKey(clip: Pick<ReplayVideo, "round" | "momentMs">) {
+  return `${clip.round}-${clip.momentMs}`;
+}

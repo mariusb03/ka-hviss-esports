@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { players } from "../data/players";
 import { publishedReview } from "../replay/published";
+import { replayVideos } from "../replay/videos";
 
 import "./Matches.css";
 
@@ -119,6 +120,8 @@ function MatchCard({ match }: { match: Match }) {
   const score = side && opponent ? `${side.score}–${opponent.score}` : "—";
   const outcome = !side || !opponent ? "Unknown" : side.score > opponent.score ? "Win" : side.score < opponent.score ? "Loss" : "Draw";
   const map = formatMapName(match.map_name);
+  const hasReview = publishedReview(match.id);
+  const clipCount = replayVideos(match.id).length;
   return (
     <article className="match-row" aria-labelledby={`match-${match.id}`}>
       <div className="match-row__info">
@@ -129,9 +132,10 @@ function MatchCard({ match }: { match: Match }) {
         <h3 id={`match-${match.id}`}>{map} <strong>{score}</strong></h3>
         <time dateTime={match.finished_at}>{formatDate(match.finished_at)}</time>
         <div className="match-row__actions">
-          {publishedReview(match.id)
+          {hasReview
             ? <a className="nupix-action" href={`#review-${match.id}`}>Review match <span aria-hidden="true">→</span></a>
             : <span className="nupix-muted">Replay pending</span>}
+          {hasReview && clipCount > 0 && <a href={`#review-${match.id}/highlights`}>Match highlights ({clipCount})</a>}
           <a href={`https://leetify.com/app/match-details/${match.id}/overview`}>View on Leetify ↗</a>
         </div>
       </div>
@@ -206,8 +210,12 @@ function Matches() {
   }, [request]);
 
   return (
-    <section className="matches" aria-label="Recent matches">
+    <section className="matches" id="match-list" aria-labelledby="matches-title" tabIndex={-1}>
       <div className="matches__header">
+        <div>
+          <h2 id="matches-title">Recent matches</h2>
+          <p className="nupix-muted">Team games with at least two Nupix players.</p>
+        </div>
         <div className="matches__filters">
           {!loading && !error && matches.length > 0 && <>
             <label>Map <select value={map} onChange={event => setMap(event.target.value)}>

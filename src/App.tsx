@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import Navigation from "./components/Navigation";
+import Hero from "./components/Hero";
+import Matches from "./components/Matches";
 import Team from "./components/Team";
 import Highlights from "./components/Highlights";
 import ReplayReview from "./components/ReplayReview";
 import About from "./components/About";
 import Footer from "./components/Footer";
+import { sharedHighlight } from "./replay/videos";
 import "./Nupix.css";
 
 function currentView() {
@@ -14,8 +17,13 @@ function currentView() {
 function App() {
   const [view, setView] = useState(currentView);
   const main = useRef<HTMLElement>(null);
-  const reviewId = /^review-([\da-f-]{36})$/i.exec(view)?.[1];
-  const active = view === "teams" || view === "ratings" ? "teams" : view === "about" ? "about" : "highlights";
+  const review = /^review-([\da-f-]{36})(\/highlights)?$/i.exec(view);
+  const isShared = view.startsWith("highlights/");
+  const shared = /^highlights\/([\da-f-]{36})\/(\d+-\d+)$/i.exec(view);
+  const clip = shared ? sharedHighlight(shared[1].toLowerCase(), shared[2]) ?? null : isShared ? null : undefined;
+  const highlightsPage = isShared || view === "highlights" || view === "replays";
+  const active = view === "teams" || view === "ratings" ? "teams"
+    : view === "about" ? "about" : highlightsPage ? "highlights" : "matches";
 
   useEffect(() => {
     const onNavigate = () => setView(currentView());
@@ -24,6 +32,12 @@ function App() {
   }, []);
 
   useEffect(() => {
+    if (view === "match-list") {
+      const list = document.getElementById("match-list");
+      list?.scrollIntoView({ block: "start", behavior: "instant" });
+      list?.focus({ preventScroll: true });
+      return;
+    }
     window.scrollTo({ top: 0, behavior: "instant" });
     if (view !== "home") main.current?.focus({ preventScroll: true });
   }, [view]);
@@ -37,11 +51,12 @@ function App() {
       <Navigation active={active} />
 
       <main id="content" ref={main} tabIndex={-1}>
-        {reviewId ? <ReplayReview key={reviewId} id={reviewId} />
+        {review ? <ReplayReview key={view} id={review[1].toLowerCase()} showHighlights={Boolean(review[2])} />
           : view === "import" ? <ReplayReview />
           : view === "teams" || view === "ratings" ? <Team key={view} ratings={view === "ratings"} />
           : view === "about" ? <About />
-          : <Highlights key={view === "matches" ? "scoreboards" : "highlights"} showScores={view === "matches"} />}
+          : highlightsPage ? <Highlights key={view} sharedClip={clip} />
+          : <><Hero /><Matches /></>}
       </main>
 
       <Footer />
