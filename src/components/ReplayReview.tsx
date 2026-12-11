@@ -4,8 +4,13 @@ import "./ReplayReview.css";
 import RoundReview from "./RoundReview";
 import { publishedReview } from "../replay/published";
 
+type DemoPicker = (options: {
+  id: string; types: { description: string; accept: Record<string, string[]> }[];
+}) => Promise<FileSystemFileHandle[]>;
+
 function LocalReplay() {
   const worker = useRef<Worker | null>(null);
+  const input = useRef<HTMLInputElement>(null);
   const [review, setReview] = useState<Review | null>(null);
   const [percent, setPercent] = useState<number | null>(null);
   const [fileName, setFileName] = useState("");
@@ -51,6 +56,23 @@ function LocalReplay() {
     }
   }
 
+  async function chooseDemo() {
+    const browser = window as Window & { showOpenFilePicker?: DemoPicker };
+    if (browser.showOpenFilePicker) {
+      try {
+        const [handle] = await browser.showOpenFilePicker({
+          id: "nupix-cs2-demos",
+          types: [{ description: "CS2 demo", accept: { "application/octet-stream": [".dem"] } }],
+        });
+        if (handle) load(await handle.getFile());
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") return;
+      }
+    }
+    input.current?.click();
+  }
+
   return (
     <section id="import" className="replay-review" aria-labelledby="replay-title">
       <a className="back-link" href="#matches">← Matches</a>
@@ -58,12 +80,12 @@ function LocalReplay() {
       <p>Open a CS2 demo for round-by-round playback. The file stays on your device.</p>
       <div className="replay-import" onDragOver={event => event.preventDefault()}
         onDrop={event => { event.preventDefault(); load(event.dataTransfer.files[0]); }}>
-        <label className="replay-file">Choose .dem file
-          <input type="file" accept=".dem" onChange={event => {
-            load(event.target.files?.[0]);
-            event.target.value = "";
-          }} />
-        </label>
+        <button type="button" className="surface-button" onClick={chooseDemo}>Choose .dem file</button>
+        <input ref={input} hidden type="file" accept=".dem" onChange={event => {
+          load(event.target.files?.[0]);
+          event.target.value = "";
+        }} />
+        <a className="surface-button" href="nupix-demo-folder://open">Open CS2 demo folder</a>
         <span>{fileName || "or drop an extracted replay here"}</span>
         {percent !== null && <button type="button" onClick={() => { stop(); setFileName(""); }}>Cancel</button>}
       </div>

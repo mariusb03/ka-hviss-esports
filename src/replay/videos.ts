@@ -12,28 +12,34 @@ export type PublishedHighlight = ReplayVideo & {
   gameAudio: boolean;
 };
 
+function publishedClip(id: string, clip: ReplayVideo, manifest: VideoManifest, version = manifest.version): PublishedHighlight {
+  return {
+    ...clip, matchId: id, player: clip.player ?? clip.name, map: manifest.map, finishedAt: manifest.finishedAt,
+    src: `/${highlightVideoPath(id, clip, version)}`,
+    posterSrc: clip.poster ? `/${highlightPosterPath(id, clip, version)}` : undefined,
+    gameAudio: true,
+  };
+}
+
 export function replayVideos(id: string): PublishedHighlight[] {
   const video = videos[`./video/${id}.json`];
   if (!video) return [];
   if ("version" in video) {
-    return video.version === videoVersion
-      ? video.clips.map(clip => ({
-        ...clip,
-        matchId: id,
-        player: clip.player ?? clip.name,
-        map: video.map,
-        finishedAt: video.finishedAt,
-        src: `/${highlightVideoPath(id, clip.round)}`,
-        posterSrc: clip.poster ? `/${highlightPosterPath(id, clip.round)}` : undefined,
-        gameAudio: true,
-      }))
+    return video.version === 2 || video.version === videoVersion
+      ? video.clips.map(clip => publishedClip(id, clip, video))
       : [];
   }
   return [{ ...video, matchId: id, player: video.player ?? video.name, src: `/highlight-videos/${id}.mp4`, gameAudio: false }];
 }
 
 export function sharedHighlight(id: string, clipKey: string) {
-  return replayVideos(id).find(clip => highlightClipKey(clip) === clipKey);
+  const current = replayVideos(id).find(clip => highlightClipKey(clip) === clipKey);
+  if (current) return current;
+  const manifest = videos[`./video/${id}.json`];
+  if (manifest && "version" in manifest) {
+    const previous = manifest.previousClips?.find(clip => highlightClipKey(clip) === clipKey);
+    if (previous) return publishedClip(id, previous, manifest, 2);
+  }
 }
 
 export const highlightLibrary = Object.keys(videos)

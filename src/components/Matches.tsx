@@ -27,8 +27,13 @@ type PlayerStats = {
   kd_ratio: number;
   leetify_rating: number | null;
   dpr?: number | null;
-  profile_aim_rating?: number | null;
-  profile_utility_rating?: number | null;
+  accuracy_enemy_spotted?: number | null;
+  he_foes_damage_avg?: number | null;
+  he_thrown?: number | null;
+  flashbang_hit_foe?: number | null;
+  flashbang_thrown?: number | null;
+  form_delta?: number | null;
+  form_matches?: number;
 
   cs_rating_before?: number | null;
   cs_rating_after?: number | null;
@@ -75,7 +80,7 @@ function formatGameMode(dataSource: string) {
   }
 }
 
-function formatLeetifyRating(rating: number | null) {
+function formatLeetifyRating(rating: number | null | undefined) {
   if (typeof rating !== "number" || !Number.isFinite(rating)) return "—";
   const value = rating * 100;
 
@@ -136,6 +141,11 @@ function MatchCard({ match }: { match: Match }) {
             ? <a className="nupix-action" href={`#review-${match.id}`}>Review match <span aria-hidden="true">→</span></a>
             : <span className="nupix-muted">Replay pending</span>}
           {hasReview && clipCount > 0 && <a href={`#review-${match.id}/highlights`}>Match highlights ({clipCount})</a>}
+          {match.data_source.startsWith("matchmaking") && <a
+            href={`nupix-record-match://${match.id}`}
+            aria-label={`Record highlights for ${map}, ${score}, ${formatDate(match.finished_at)}`}>
+            Record highlights
+          </a>}
           <a href={`https://leetify.com/app/match-details/${match.id}/overview`}>View on Leetify ↗</a>
         </div>
       </div>
@@ -143,25 +153,35 @@ function MatchCard({ match }: { match: Match }) {
         <table className="scoreboard match-scoreboard">
           <caption className="sr-only">{map} team scoreboard</caption>
           <thead><tr><th scope="col">Player</th><th scope="col">K / D / A</th>
-            <th scope="col">CS Rating</th><th scope="col">Change</th><th scope="col">Leetify</th>
-            <th scope="col">K/D</th><th scope="col">ADR</th><th scope="col">Aim <small>Profile</small></th>
-            <th scope="col">Utility <small>Profile</small></th></tr></thead>
+            <th scope="col">CS Rating</th><th scope="col">Change</th><th scope="col">Leetify <small>Match rating</small></th>
+            <th scope="col">Personal form <small>vs. own average</small></th>
+            <th scope="col">K/D</th><th scope="col">ADR</th><th scope="col">Aim <small>Spotted accuracy</small></th>
+            <th scope="col">Utility <small>Enemy flashes / HE dmg</small></th></tr></thead>
           <tbody>
             {teammates.map(player => {
               const isRoster = PLAYER_IDS.has(player.steam64_id);
               const change = player.cs_rating_change;
               const rating = player.leetify_rating;
+              const form = player.form_delta;
+              const accuracy = player.accuracy_enemy_spotted;
+              const flashes = player.flashbang_hit_foe;
+              const he = player.he_thrown ? player.he_foes_damage_avg : null;
               return <tr key={player.steam64_id}>
                 <th scope="row">{player.name}{isRoster && <span className="roster-tag">Nupix</span>}</th>
                 <td>{player.total_kills} / {player.total_deaths} / {player.total_assists}</td>
                 <td>{formatCsRating(player.cs_rating_after)}</td>
                 <td className={change == null || change === 0 ? "" : change > 0 ? "stat-up" : "stat-down"}>{formatRatingChange(change)}</td>
                 <td className={rating == null || rating === 0 ? "" : rating > 0 ? "stat-up" : "stat-down"}>{formatLeetifyRating(rating)}</td>
+                <td className={form == null || form === 0 ? "" : form > 0 ? "stat-up" : "stat-down"}
+                  title={player.form_matches ? `Compared with ${player.form_matches} previous games in this mode` : undefined}>
+                  {formatLeetifyRating(form)}
+                </td>
                 <td>{formatStat(player.kd_ratio, 2)}</td><td>{formatStat(player.dpr, 1)}</td>
-                <td>{formatStat(player.profile_aim_rating, 1)}</td><td>{formatStat(player.profile_utility_rating, 1)}</td>
+                <td>{typeof accuracy === "number" && Number.isFinite(accuracy) ? `${(accuracy * 100).toFixed(1)}%` : "—"}</td>
+                <td>{formatStat(flashes, 0)} / {formatStat(he, 1)}</td>
               </tr>;
             })}
-            {teammates.length === 0 && <tr><td colSpan={9}>Team stats unavailable for this game.</td></tr>}
+            {teammates.length === 0 && <tr><td colSpan={10}>Team stats unavailable for this game.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -242,7 +262,8 @@ function Matches() {
       {!loading && !error && visibleMatches.length === 0 && <p className="matches__state" role="status">
         {matches.length ? "No matches fit those filters." : "No recent team matches found."}
       </p>}
-      <p className="matches__note">Aim and Utility are current Leetify profile scores for Nupix players. The scoreboard shows teammates available in the match feed.</p>
+      <p className="matches__note">Aim is accuracy against spotted enemies. Utility shows enemies flashed and average enemy damage per HE grenade.
+        Personal form compares the match’s Leetify Rating with up to 20 earlier games in the same mode, starting after five games.</p>
       <a className="matches__credit" href="https://leetify.com/">Data provided by Leetify</a>
     </section>
   );

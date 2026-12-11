@@ -59,13 +59,13 @@ type PlayerStats = {
   total_hs_kills: number;
 
   kd_ratio: number;
-  leetify_rating: number;
+  leetify_rating: number | null;
+  form_delta?: number | null;
+  form_matches?: number;
 
   cs_rating_before?: number | null;
   cs_rating_after?: number | null;
   cs_rating_change?: number | null;
-  profile_aim_rating?: number | null;
-  profile_utility_rating?: number | null;
 };
 
 type LeetifyMatch = {
@@ -97,13 +97,12 @@ type ProfileRecentMatch = {
 
 type ProfileResponse = {
   recent_matches?: ProfileRecentMatch[];
-  rating?: { aim?: number | null; utility?: number | null };
 };
 
 type PlayerResult = {
   steamId: string;
   matches: LeetifyMatch[];
-  profileRating?: ProfileResponse["rating"];
+  form: Map<string, { delta: number; matches: number }>;
   ratings: Map<
     string,
     {
@@ -113,6 +112,29 @@ type PlayerResult = {
     }
   >;
 };
+
+export function buildPersonalForm(matches: LeetifyMatch[], steamId: string) {
+  const historyByMode = new Map<string, number[]>();
+  const form = new Map<string, { delta: number; matches: number }>();
+  const seen = new Set<string>();
+  const ordered = matches.filter(match => Number.isFinite(Date.parse(match.finished_at)))
+    .sort((a, b) => Date.parse(a.finished_at) - Date.parse(b.finished_at));
+  for (const match of ordered) {
+    const key = match.data_source_match_id || match.id;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const score = match.stats.find(player => player.steam64_id === steamId)?.leetify_rating;
+    if (typeof score !== "number" || !Number.isFinite(score)) continue;
+    const history = historyByMode.get(match.data_source) ?? [];
+    if (history.length >= 5) {
+      form.set(key, { delta: score - history.reduce((sum, rating) => sum + rating, 0) / history.length, matches: history.length });
+    }
+    history.push(score);
+    if (history.length > 20) history.shift();
+    historyByMode.set(match.data_source, history);
+  }
+  return form;
+}
 
 function buildRatingMap(
   matches: ProfileRecentMatch[],
@@ -162,7 +184,7 @@ function buildRatingMap(
 }
 
 export default async function handler(
-  req: VercelRequest,
+  _req: VercelRequest,
   res: VercelResponse,
 ) {
   try {
@@ -220,12 +242,9 @@ export default async function handler(
             }
           >();
 
-          let profileRating: ProfileResponse["rating"];
           if (profileResponse.ok) {
             const profile =
               (await profileResponse.json()) as ProfileResponse;
-            profileRating = profile.rating;
-
             ratings = buildRatingMap(
               profile.recent_matches ?? [],
             );
@@ -235,7 +254,7 @@ export default async function handler(
             steamId: player.steamId,
             matches,
             ratings,
-            profileRating,
+            form: buildPersonalForm(matches, player.steamId),
           } satisfies PlayerResult;
         }),
       );
@@ -274,6 +293,9 @@ export default async function handler(
                   const rating = stats.steam64_id === result.value.steamId
                     ? result.value.ratings.get(match.id)
                     : undefined;
+                  const form = stats.steam64_id === result.value.steamId
+                    ? result.value.form.get(match.data_source_match_id || match.id)
+                    : undefined;
 
                   return {
                     ...stats,
@@ -289,6 +311,8 @@ export default async function handler(
                     cs_rating_change:
                       rating?.change ??
                       null,
+                    form_delta: form?.delta ?? null,
+                    form_matches: form?.matches,
                   };
                 },
               ),
@@ -348,6 +372,10 @@ export default async function handler(
           existingStats.cs_rating_change =
             stats.cs_rating_change;
         }
+        if (existingStats.form_delta == null && stats.form_delta != null) {
+          existingStats.form_delta = stats.form_delta;
+          existingStats.form_matches = stats.form_matches;
+        }
       }
     }
 
@@ -377,16 +405,6 @@ export default async function handler(
       )
       .slice(0, 9);
 
-    const profileRatings = new Map(successfulResults.map(result => [
-      result.value.steamId, result.value.profileRating,
-    ]));
-    for (const match of teamMatches) {
-      for (const player of match.stats) {
-        const rating = profileRatings.get(player.steam64_id);
-        player.profile_aim_rating = rating?.aim ?? null;
-        player.profile_utility_rating = rating?.utility ?? null;
-      }
-    }
     if (teamMatches.length > 0) {
       res.setHeader("Vercel-CDN-Cache-Control", "s-maxage=180, stale-while-revalidate=60");
     }

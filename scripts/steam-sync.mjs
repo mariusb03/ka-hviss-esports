@@ -7,7 +7,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { decodeMatchInfo } from "cs2parser/browser";
 import { parseReplay } from "../src/replay/parse.ts";
 import { motionVersion } from "../src/replay/review.ts";
-import { highlightPosterPath, highlightVideoPath, videoVersion } from "../src/replay/video-format.ts";
+import { highlightClipKey, highlightPosterPath, highlightVideoPath, videoVersion } from "../src/replay/video-format.ts";
 import { matchTeamGame, readMatchList, replayUrl } from "./steam-matches.mjs";
 import { recordingPlan, recordHighlights } from "./record-highlight.mjs";
 
@@ -17,11 +17,63 @@ const target = join("src", "replay", "published");
 const motionTarget = join("public", "replay-data");
 const videoManifests = join("src", "replay", "video");
 const videoTarget = join("public", "highlight-videos");
+const site = "https://nupix.vercel.app";
+const idPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
+const recorderFile = join(home, "recorder-status.json");
+const requestFile = join(home, "recorder-request.json");
 const run = (command, args, options = {}) => execFileSync(command, args, {
   windowsHide: true, timeout: 120_000, encoding: "utf8",
   env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never" }, ...options,
 });
 const exists = path => access(path).then(() => true, () => false);
+const readJson = async path => JSON.parse(await readFile(path, "utf8"));
+let status = {};
+
+async function progress(phase, changes = {}) {
+  status = { ...status, ...changes, phase, updatedAt: new Date() };
+  await writeFile(`${recorderFile}.tmp`, JSON.stringify(status));
+  for (let attempt = 0; ; attempt++) {
+    try { await rename(`${recorderFile}.tmp`, recorderFile); return; }
+    catch (error) {
+      if (attempt >= 3 || !["EACCES", "EPERM", "EBUSY"].includes(error.code)) throw error;
+      await delay(100);
+    }
+  }
+}
+
+function identifyMatch(game) {
+  return { id: game.id, map: game.map_name, finishedAt: game.finished_at, score: game.team_scores.map(team => team.score).join("–") };
+}
+
+function publishedBatch(game, clips, version) {
+  return { ...identifyMatch(game), count: clips.length, key: highlightClipKey(clips[0]),
+    asset: `/${highlightVideoPath(game.id, clips[0], version)}` };
+}
+
+async function confirmClips(batch, attempts = 1) {
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    try {
+      const response = await fetch(new URL(batch.asset, site), { method: "HEAD", signal: AbortSignal.timeout(4_000) });
+      if (response.ok && response.headers.get("content-type")?.startsWith("video/mp4")) {
+        await progress("done", { latest: batch, pending: null, message: `${batch.count} clips are ready to watch.` });
+        return true;
+      }
+    } catch { /* The next check can observe a finished deploy. */ }
+    if (attempt + 1 < attempts) await delay(8_000);
+  }
+  return false;
+}
+
+async function takeRequestedMatch() {
+  const claimed = `${requestFile}.${process.pid}.claimed`;
+  try { await rename(requestFile, claimed); }
+  catch (error) { if (error.code === "ENOENT") return; throw error; }
+  try {
+    const { matchId } = await readJson(claimed);
+    if (!idPattern.test(matchId)) throw new Error("The requested match ID is invalid.");
+    return matchId.toLowerCase();
+  } finally { await rm(claimed, { force: true }); }
+}
 
 function steamIdle() {
   const running = run("tasklist", ["/FO", "CSV", "/NH"]);
@@ -31,7 +83,7 @@ function steamIdle() {
 async function loadTeamFeed() {
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      const response = await fetch("https://ka-hviss-esports.vercel.app/api/matches", { signal: AbortSignal.timeout(25_000) });
+      const response = await fetch(`${site}/api/matches`, { signal: AbortSignal.timeout(25_000) });
       if (response.ok) {
         const games = await response.json();
         if (Array.isArray(games) && games.length > 0) return games;
@@ -44,7 +96,7 @@ async function loadTeamFeed() {
   throw new Error("Team feed returned no matches to check. The next run will retry.");
 }
 
-async function sync(temp) {
+async function sync(temp, requested) {
   const work = join(home, "publisher");
   if (!await exists(join(work, ".git"))) {
     run("git", ["clone", "--single-branch", "--branch", "main", "--depth", "1", repository, work]);
@@ -55,7 +107,12 @@ async function sync(temp) {
   git("pull", "--rebase", "--autostash", "origin", "main");
   // Retry a previous local commit if the network failed during publication.
   if (git("rev-list", "origin/main..HEAD").trim()) git("push", "origin", "main");
-  const feed = await loadTeamFeed();
+  const isPending = status.pending && !await confirmClips(status.pending);
+  await progress("checking", { message: "Checking recent Nupix matches and Steam demos." });
+  const recent = await loadTeamFeed();
+  const feed = requested ? recent.filter(game => game.id === requested) : recent;
+  if (!feed.length) throw new Error("This match is no longer in the Nupix match list.");
+  if (requested) await progress("checking", { match: identifyMatch(feed[0]), message: "Looking for this match’s demo." });
   const directory = join(work, target);
   await mkdir(directory, { recursive: true });
   const known = git("ls-tree", "-r", "--name-only", "HEAD", "--", target)
@@ -68,26 +125,39 @@ async function sync(temp) {
   const captureFile = join(home, "capture", "settings.json");
   const capture = await exists(captureFile) ? JSON.parse(await readFile(captureFile, "utf8")) : undefined;
   const idle = steamIdle();
-  const wanted = new Set();
+  const wanted = new Map();
   const cooldownFile = join(home, "capture", "retry.json");
   const cooldown = capture && await exists(cooldownFile)
     ? JSON.parse(await readFile(cooldownFile, "utf8")) : {};
+  if (requested && (!capture || !idle)) throw new Error("Leave Steam open and close CS2 to record this match.");
   if (capture && idle) {
     for (const game of feed) {
-      if (!/^[a-f0-9-]{36}$/i.test(game.id) || !game.data_source.startsWith("matchmaking")) continue;
-      if (!(Date.parse(game.finished_at) >= Date.now() - 7 * 86400_000) || cooldown[game.id] > Date.now()) continue;
+      if (!idPattern.test(game.id) || !game.data_source.startsWith("matchmaking")) continue;
+      if (!requested && (!(Date.parse(game.finished_at) >= Date.now() - 7 * 86400_000) || cooldown[game.id] > Date.now())) continue;
       const metadata = join(work, videoManifests, `${game.id}.json`);
       const manifest = await exists(metadata) ? JSON.parse(await readFile(metadata, "utf8")) : undefined;
-      if (manifest?.version !== videoVersion || !manifest.clips?.length) {
-        wanted.add(game.id);
+      if (!manifest?.clips?.length || (manifest.version !== videoVersion && (manifest.version !== 2 || requested))) {
+        wanted.set(game.id, manifest);
         continue;
       }
       const present = await Promise.all(manifest.clips.map(clip =>
-        exists(join(work, "public", highlightVideoPath(game.id, clip.round)))));
-      if (!present.every(Boolean)) wanted.add(game.id);
+        exists(join(work, "public", highlightVideoPath(game.id, clip, manifest.version)))));
+      if (!present.every(Boolean)) {
+        wanted.set(game.id, manifest);
+      } else if (requested) {
+        const batch = publishedBatch(game, manifest.clips, manifest.version);
+        if (!await confirmClips(batch)) {
+          await progress("deploying", { pending: batch, message: "Waiting for this match’s clips to appear on Nupix." });
+        }
+      }
     }
   }
-  if (!wanted.size && feed.every(game => published.has(game.id))) return "All available recent replays already synced.";
+  if (!wanted.size && feed.every(game => published.has(game.id))) {
+    if (isPending && status.phase === "checking") {
+      await progress("deploying", { message: "Waiting for Nupix to publish the previous upload." });
+    }
+    return requested ? "This match has already been checked." : "All available recent replays already synced.";
+  }
 
   const entries = [];
   const errors = [];
@@ -114,6 +184,8 @@ async function sync(temp) {
   let count = 0;
   let captured = 0;
   let attempted = false;
+  let publication;
+  let noClips = false;
   const matched = entries.flatMap(entry => {
     const game = matchTeamGame(entry.info, feed);
     return game ? [{ entry, game }] : [];
@@ -124,44 +196,53 @@ async function sync(temp) {
     if (!needReview && !needClip) continue;
     const demo = entry.file ?? join(temp, "match.dem");
     try {
+      if (needClip) await progress("preparing", { match: identifyMatch(game), message: "Getting the demo and selecting plays." });
       if (!entry.file) {
         const url = replayUrl(entry.info);
         if (!url) continue;
         // Stream Valve's bzip2 archive directly to a temporary file.
         run("python", [resolve(import.meta.dirname, "unpack-demo.py"), url.href, demo], { timeout: 600_000 });
       }
-      const plan = needClip ? await recordingPlan(demo, game.map_name) : undefined;
+      const existing = wanted.get(game.id);
+      const previousClips = existing?.version === 2 ? existing.clips : existing?.previousClips;
+      const plan = needClip ? await recordingPlan(demo, game.map_name, previousClips) : undefined;
       const review = plan?.review ?? await parseReplay(await openAsBlob(demo), () => {});
       if (review.map !== game.map_name) throw new Error("map mismatch");
       if (needClip) {
         attempted = true;
         try {
-          const rendered = plan.clips.length && await recordHighlights({ demo, plan, settings: capture, temp, run, steamIdle });
-          if (rendered) {
+          if (plan.clips.length) {
+            await progress("preparing", { message: `Preparing ${plan.clips.length} first-person clips.` });
+            const rendered = await recordHighlights({ demo, plan, settings: capture, temp, run, steamIdle,
+              progress: (phase, complete, total) => progress(phase, {
+                message: phase === "recording" ? `${complete} of ${total} camera segments captured.` : `${complete} of ${total} clips edited.`,
+              }),
+            });
             const manifest = join(videoManifests, `${game.id}.json`);
             await mkdir(join(work, videoManifests), { recursive: true });
-            const assets = [];
             for (const { clip, output, poster } of rendered) {
-              const video = join("public", highlightVideoPath(game.id, clip.round));
-              const image = join("public", highlightPosterPath(game.id, clip.round));
+              const video = join("public", highlightVideoPath(game.id, clip));
+              const image = join("public", highlightPosterPath(game.id, clip));
               await mkdir(join(work, dirname(video)), { recursive: true });
               await copyFile(output, join(work, `${video}.tmp`));
               await rename(join(work, `${video}.tmp`), join(work, video));
               await copyFile(poster, join(work, `${image}.tmp`));
               await rename(join(work, `${image}.tmp`), join(work, image));
-              assets.push(video, image);
             }
             const metadata = {
               version: videoVersion,
               map: game.map_name,
               finishedAt: game.finished_at,
               clips: rendered.map(({ clip }) => ({ ...clip, poster: true })),
+              previousClips,
             };
             await writeFile(join(work, `${manifest}.tmp`), JSON.stringify(metadata) + "\n");
             await rename(join(work, `${manifest}.tmp`), join(work, manifest));
-            git("add", "--", manifest, ...assets);
+            git("add", "--", manifest, dirname(join("public", highlightVideoPath(game.id, metadata.clips[0]))));
             captured += rendered.length;
-          } else if (!plan.clips.length) {
+            publication = publishedBatch(game, metadata.clips, videoVersion);
+          } else {
+            noClips = true;
             cooldown[game.id] = Date.now() + 7 * 86400_000;
           }
         } catch (err) {
@@ -210,22 +291,42 @@ async function sync(temp) {
   const publishPaths = [target, motionTarget, videoManifests, videoTarget];
   if (git("diff", "--cached", "--name-only", "--", ...publishPaths).trim()) {
     const staged = git("diff", "--cached", "--name-only", "-z", "--", ...publishPaths).split("\0").filter(Boolean);
-    git("commit", "-m", "Publish synced Nupix replays and highlights", "--", ...staged);
+    if (publication) await progress("uploading", { match: publication, message: `Uploading ${publication.count} clips to Nupix.` });
+    run("git", ["commit", "-m", "Publish synced Nupix replays and highlights", "--pathspec-from-file=-", "--pathspec-file-nul"], {
+      cwd: work,
+      input: staged.join("\0") + "\0",
+    });
+    if (publication) await progress("uploading", { pending: publication });
+    git("pull", "--rebase", "--autostash", "origin", "main");
     git("push","origin","main");
+    if (publication) {
+      await progress("deploying", { message: "Upload finished. Waiting for Nupix to publish the clips." });
+      await confirmClips(publication, 8);
+    }
+  }
+  if (!publication && isPending && status.pending && status.phase === "checking") {
+    await progress("deploying", { message: "Waiting for Nupix to publish the previous upload." });
   }
   if (errors.length) throw new Error(errors.join("; "));
+  if (requested && wanted.size && !attempted) throw new Error("Steam did not return a downloadable demo for this match.");
+  if (noClips) return "No qualifying plays were found in this match.";
   return `Published ${count} reviews and ${captured} first-person highlights. ${idle ? "Steam match list checked." : "Steam sync deferred until Steam is open and CS2 is closed."}`;
 }
 
 const temp = await mkdtemp(join(tmpdir(),"ka-hviss-demo-"));
 const statusFile = join(home, "last-sync.json");
 try {
-  const message = await sync(temp);
+  try { status = await readJson(recorderFile); } catch { /* First run. */ }
+  const requested = await takeRequestedMatch();
+  await progress("checking", { match: null, requested: requested ?? null, message: "Checking Nupix and Steam for demos." });
+  const message = await sync(temp, requested);
+  if (!["done", "deploying"].includes(status.phase)) await progress("done", { message });
   console.log(message);
   await writeFile(statusFile, JSON.stringify({ at: new Date(), ok: true, message }));
 } catch (error) {
   const message = error.message.split("\n")[0];
   console.error(message);
+  if (!["done", "deploying"].includes(status.phase)) await progress("error", { message });
   await writeFile(statusFile, JSON.stringify({ at: new Date(), ok: false, message }));
   process.exitCode = 1;
 }

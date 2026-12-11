@@ -82,7 +82,7 @@ main:focus { outline: none; }
 .team .player-profile, .team .rating-history { background: var(--panel); border-color: var(--line); }
 .team .rating-history { padding: clamp(15px, 3vw, 30px); border: 1px solid var(--line); border-radius: 14px; margin-top: 24px; }
 .team__eyebrow { background: transparent; border: 0; padding: 0; color: var(--muted); }
-.replay-file, .round-playback__controls button { background: var(--lime); border-color: var(--lime); color: #1b2213; }
+.replay-import button.surface-button, .round-playback__controls button { background: var(--lime); border-color: var(--lime); color: #1b2213; }
 .replay-review p { color: var(--muted); }
 .replay-review .round-playback { margin-top: 16px; border-color: var(--line); }
 .nupix-about { margin-block: 24px 34px; }

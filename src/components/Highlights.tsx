@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { highlightLibrary, type PublishedHighlight } from "../replay/videos";
+import { highlightTitle } from "../replay/video-format";
 import ShareHighlight from "./ShareHighlight";
 import "./Highlights.css";
 
@@ -12,7 +13,7 @@ function mapName(map: string) {
 }
 
 function clipName(clip: PublishedHighlight) {
-  return `${clip.player} · ${clip.kills} ${clip.kills === 1 ? "kill" : "kills"}`;
+  return `${clip.player} · ${highlightTitle(clip)}`;
 }
 
 export default function Highlights({ sharedClip }: { sharedClip?: PublishedHighlight | null }) {
@@ -103,7 +104,10 @@ export default function Highlights({ sharedClip }: { sharedClip?: PublishedHighl
           <h2 id="highlight-recorder-title">Record highlights</h2>
           <p>On the Windows PC set up for Nupix, leave Steam open and close CS2 to check for new clips.</p>
         </div>
-        <a className="surface-button" href="nupix-record://start">Record on this PC</a>
+        <div className="highlight-watch__actions">
+          <a className="surface-button" href="nupix-record://start">Record on this PC</a>
+          <a className="surface-button" href="nupix-recorder-status://open">Recorder status</a>
+        </div>
       </section>
   </section>;
 }

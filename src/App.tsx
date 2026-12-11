@@ -23,7 +23,7 @@ function App() {
   const previousComparison = useRef(false);
   const review = /^review-([\da-f-]{36})(\/highlights)?$/i.exec(view);
   const isShared = view.startsWith("highlights/");
-  const shared = /^highlights\/([\da-f-]{36})\/(\d+-\d+)$/i.exec(view);
+  const shared = /^highlights\/([\da-f-]{36})\/(\d+-\d+(?:-\d+)?)$/i.exec(view);
   const clip = shared ? sharedHighlight(shared[1].toLowerCase(), shared[2]) ?? null : isShared ? null : undefined;
   const highlightsPage = isShared || view === "highlights" || view === "replays";
   const playerPage = view.startsWith("player/");

@@ -1,4 +1,6 @@
 import type { Duel, Round } from "./review";
+import type { RecordingRoundEvidence } from "./highlight-evidence.ts";
+import type { HighlightKind } from "./video-format.ts";
 
 export type Highlight = {
   round: number;
@@ -24,11 +26,11 @@ function highlight(round: number, kills: Duel[]): Highlight {
   };
 }
 
-function collectHighlights(rounds: Round[], eligible?: ReadonlySet<string>) {
+function collectHighlights(rounds: Round[]) {
   const multikills: Highlight[] = [];
   const openers: Highlight[] = [];
   for (const round of rounds) {
-    const duels = eligible ? round.duels.filter(duel => eligible.has(duel.attacker.id)) : round.duels;
+    const duels = round.duels;
     if (duels[0]) openers.push(highlight(round.number, [duels[0]]));
     const streaks = new Map<string, Duel[]>();
     for (const duel of duels) {
@@ -55,14 +57,75 @@ export function findHighlights(rounds: Round[]) {
     : openers.slice(0, 6);
 }
 
-export function findRecordingHighlights(rounds: Round[], roster: ReadonlySet<string>) {
-  const { multikills, openers } = collectHighlights(rounds, roster);
-  multikills.sort((a, b) => b.kills - a.kills || (a.endMs - a.momentMs) - (b.endMs - b.momentMs) || a.round - b.round);
+type Segment = { startMs: number; endMs: number };
+type RecordingHighlight = Highlight & {
+  kind: HighlightKind;
+  segments: Segment[];
+  clutch?: number;
+};
 
-  const byRound = new Map<number, Highlight>();
-  for (const clip of [...multikills, ...openers]) {
-    if (!byRound.has(clip.round)) byRound.set(clip.round, clip);
-    if (byRound.size === 3) break;
+function recordingHighlight(round: Round, kills: Duel[], kind: HighlightKind, evidence?: RecordingRoundEvidence,
+  clutch?: NonNullable<RecordingRoundEvidence["clutch"]>): RecordingHighlight {
+  const summary = highlight(round.number, kills);
+  const moments = kills.map(duel => duel.seconds);
+  if (clutch) moments.push(clutch.from, clutch.to);
+  const segments: Segment[] = [];
+  for (const seconds of [...new Set(moments)].sort((a, b) => a - b)) {
+    const startMs = Math.max(0, Math.floor(seconds * 1000) - 3500);
+    const endMs = Math.ceil(seconds * 1000) + 2800;
+    const last = segments.at(-1);
+    if (last && startMs - last.endMs <= 3500) last.endMs = endMs;
+    else segments.push({ startMs, endMs });
   }
-  return [...byRound.values()];
+  if (evidence?.endSeconds !== undefined) {
+    const last = segments[segments.length - 1];
+    last.endMs = Math.min(last.endMs, Math.ceil(evidence.endSeconds * 1000) + 1800);
+  }
+  return { ...summary, kind, segments, clutch: clutch?.opponents };
+}
+
+export function findRecordingHighlights(rounds: Round[], roster: ReadonlySet<string>,
+  evidenceByRound?: ReadonlyMap<number, RecordingRoundEvidence>) {
+  const clips: RecordingHighlight[] = [];
+  for (const round of rounds) {
+    const players = new Map<string, Duel[]>();
+    for (const duel of round.duels) {
+      if (!roster.has(duel.attacker.id)) continue;
+      const kills = players.get(duel.attacker.id) ?? [];
+      kills.push(duel);
+      players.set(duel.attacker.id, kills);
+    }
+    const evidence = evidenceByRound?.get(round.number);
+    for (const [id, kills] of players) {
+      const clutch = evidence?.clutch?.player.id === id ? evidence.clutch : undefined;
+      const clutchKills = clutch && kills.filter(duel => duel.seconds >= clutch.from && duel.seconds <= clutch.to);
+      const confirmedClutch = clutchKills?.length ? clutch : undefined;
+      const distinctOpponents = new Set(kills.map(duel => duel.victim.id)).size;
+      if (distinctOpponents >= 4) {
+        clips.push(recordingHighlight(round, kills, distinctOpponents >= 5 ? "ace" : "multikill", evidence, confirmedClutch));
+        continue;
+      }
+      if (confirmedClutch && clutchKills?.length) {
+        clips.push(recordingHighlight(round, clutchKills, "clutch", evidence, confirmedClutch));
+      }
+      const remaining = confirmedClutch ? kills.filter(duel => duel.seconds < confirmedClutch.from) : kills;
+      const groups: Duel[][] = [];
+      for (const duel of remaining) {
+        const group = groups.at(-1);
+        const previous = group?.at(-1);
+        if (group && previous && duel.seconds - previous.seconds <= 12 && duel.seconds - group[0].seconds <= 24) {
+          group.push(duel);
+        } else groups.push([duel]);
+      }
+      for (const group of groups) {
+        const kind = group.length >= 2 ? "multikill" : group[0].style;
+        if (kind) clips.push(recordingHighlight(round, group, kind, evidence));
+      }
+    }
+  }
+  const priority: Record<HighlightKind, number> = {
+    ace: 5, clutch: 4, multikill: 3, "one-tap": 2, "no-scope": 2, "through-smoke": 2, wallbang: 2, knife: 2, grenade: 2,
+  };
+  return clips.sort((a, b) => priority[b.kind] - priority[a.kind] || b.kills - a.kills ||
+    a.round - b.round || a.momentMs - b.momentMs || a.attackerId.localeCompare(b.attackerId));
 }

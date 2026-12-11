@@ -6,6 +6,7 @@ export type Duel = {
   attacker: Combatant;
   victim: Combatant;
   weapon: string;
+  style?: "one-tap" | "no-scope" | "through-smoke" | "wallbang" | "knife" | "grenade";
   tradedVictim?: string;
   delay?: number;
 };

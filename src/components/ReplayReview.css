@@ -15,13 +15,11 @@
 }
 .replay-import { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; border-style: dashed; }
 .replay-import span { color: #c4cedb; overflow-wrap: anywhere; }
-.replay-file, .replay-review button, .replay-review select {
+.replay-review button, .replay-review select {
   padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px;
   font: inherit; color: #f2f7ff; background: var(--panel-raised); cursor: pointer;
 }
-.replay-file { position: relative; color: #031526; background: #77c9ff; font-weight: 700; }
-.replay-file:focus-within { outline: 2px solid white; outline-offset: 3px; }
-.replay-file input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.replay-import .surface-button { display: inline-flex; align-items: center; margin-top: 0; }
 .replay-result header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
 .replay-result h3 { text-transform: capitalize; font-size: 1.5rem; }
 .replay-result h3 small, .replay-timeline small { font-weight: 400; color: #b7c4d6; }

@@ -10,15 +10,23 @@ test("a shared match keeps each player's own Premier rating", async (t) => {
   const match = {
     id: "shared",
     finished_at: "2026-09-15T12:00:00Z",
-    stats: [first, second, third].map(steam64_id => ({ steam64_id })),
+    data_source: "matchmaking",
+    stats: [first, second, third].map(steam64_id => ({
+      steam64_id, leetify_rating: steam64_id === first ? 0.03 : -0.06,
+      accuracy_enemy_spotted: 0.51, he_foes_damage_avg: 12.5, flashbang_hit_foe: 5,
+    })),
   };
   t.mock.method(globalThis, "fetch", async (input) => {
     const url = new URL(input);
     const id = url.searchParams.get("steam64_id");
     const rank = ratings.get(id);
     if (rank === undefined) return new Response(null, { status: 404 });
-    if (url.pathname.endsWith("/matches")) return Response.json([match]);
-    return Response.json({ rating: { aim: id === first ? 82 : 70, utility: id === first ? 61 : 75 }, recent_matches: [
+    if (url.pathname.endsWith("/matches")) return Response.json([match, ...Array.from({ length: 6 }, (_, i) => ({
+      id: `older-${id}-${i}`, finished_at: `2026-09-0${i + 1}T12:00:00Z`,
+      data_source: i === 0 ? "faceit" : "matchmaking",
+      stats: [{ steam64_id: id, leetify_rating: i === 0 ? 0.9 : 0.01 }],
+    }))]);
+    return Response.json({ recent_matches: [
       { ...match, rank_type: 11, rank },
       { id: "older", finished_at: "2026-09-14T12:00:00Z", rank_type: 11, rank: rank - 100 },
     ] });
@@ -44,6 +52,7 @@ test("a shared match keeps each player's own Premier rating", async (t) => {
     [third, null, null, null],
   ]);
   assert.deepEqual(matches[0].stats.map(row => [
-    row.profile_aim_rating, row.profile_utility_rating,
-  ]), [[82, 61], [70, 75], [null, null]]);
+    row.accuracy_enemy_spotted, row.he_foes_damage_avg, row.flashbang_hit_foe,
+    row.form_delta == null ? null : Math.round(row.form_delta * 100), row.form_matches,
+  ]), [[0.51, 12.5, 5, 2, 5], [0.51, 12.5, 5, -7, 5], [0.51, 12.5, 5, null, undefined]]);
 });

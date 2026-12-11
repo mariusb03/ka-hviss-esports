@@ -2,6 +2,7 @@ import { DemoReader, EntityMode, type Player } from "cs2parser/browser";
 import { motionVersion, recordDuel, type Combatant, type Frame, type Motion, type Position, type Review, type Round } from "./review.ts";
 import { captureUtility } from "./utility.ts";
 import { captureEconomy } from "./economy.ts";
+import { captureHighlightEvidence, type RecordingRoundEvidence } from "./highlight-evidence.ts";
 
 function combatant(player: Player | null | undefined): Combatant | null {
   if (!player || (player.teamNumber !== 2 && player.teamNumber !== 3)) return null;
@@ -20,7 +21,7 @@ function position(player: Player): Position | undefined {
 }
 
 export async function parseReplay(file: Blob, progress: (percent: number) => void,
-  roundStartTicks?: Map<number, number>): Promise<Review> {
+  recordingRounds?: Map<number, RecordingRoundEvidence>): Promise<Review> {
   const header = await DemoReader.parseHeaderAsync(file);
   if (!header?.demo_file_stamp?.startsWith("PBDEMS2")) {
     throw new Error("Choose an extracted CS2 .dem replay.");
@@ -30,6 +31,8 @@ export async function parseReplay(file: Blob, progress: (percent: number) => voi
   const rounds = new Map<number, Round>();
   let current: Round | undefined;
   let liveAt = 0;
+  const evidence = recordingRounds && captureHighlightEvidence(parser, combatant, recordingRounds, () =>
+    current ? { number: current.number, seconds: parser.currentTime - liveAt } : undefined);
   let lastPercent = -1;
   let motion: Motion | undefined;
   const playerIndices = new Map<string, number>();
@@ -59,10 +62,6 @@ export async function parseReplay(file: Blob, progress: (percent: number) => voi
     const number = rules.roundsPlayed + 1;
     // A restarted round supersedes its earlier attempt.
     for (const previous of rounds.keys()) if (previous >= number) rounds.delete(previous);
-    if (roundStartTicks) {
-      for (const previous of roundStartTicks.keys()) if (previous >= number) roundStartTicks.delete(previous);
-      roundStartTicks.set(number, parser.currentTick);
-    }
     motion = { players: [], frames: [], deaths: [] };
     playerIndices.clear();
     lastPositions.clear();
@@ -71,8 +70,12 @@ export async function parseReplay(file: Blob, progress: (percent: number) => voi
     current = { number, duels: [], motion };
     rounds.set(number, current);
     liveAt = parser.currentTime;
+    evidence?.start(number);
   });
-  parser.gameEvents.on("round_end", () => { current = undefined; });
+  parser.gameEvents.on("round_end", event => {
+    if (current) evidence?.finish(current.number, event.winner, parser.currentTime - liveAt);
+    current = undefined;
+  });
   parser.gameEvents.on("round_prestart", () => { current = undefined; });
   parser.on("tickend", () => {
     if (!current || !motion || parser.gameRules?.roundsPlayed !== current.number - 1) return;
@@ -98,6 +101,7 @@ export async function parseReplay(file: Blob, progress: (percent: number) => voi
     const attacker = combatant(event.attackerPlayer);
     const victim = combatant(event.player);
     const seconds = parser.currentTime - liveAt;
+    if (victim) evidence?.eliminate(victim, seconds);
     if (motion && victim) {
       const victimIndex = playerIndex(victim, motion);
       motion.deaths.push({
@@ -109,7 +113,7 @@ export async function parseReplay(file: Blob, progress: (percent: number) => voi
       });
     }
     if (attacker && victim) {
-      recordDuel(current, { seconds, attacker, victim, weapon: event.weapon });
+      recordDuel(current, { seconds, attacker, victim, weapon: event.weapon, style: evidence?.style(attacker.id, event) });
     }
   });
   const result = await parser.parseDemo(file.stream());

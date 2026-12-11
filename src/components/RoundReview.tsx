@@ -4,6 +4,7 @@ import RoundPlayback from "./RoundPlayback";
 import RoundScoreboard from "./RoundScoreboard";
 import { findHighlights, type Highlight } from "../replay/highlights";
 import { replayVideos } from "../replay/videos";
+import { highlightTitle } from "../replay/video-format";
 import ShareHighlight from "./ShareHighlight";
 
 function clock(seconds: number) {
@@ -65,7 +66,7 @@ export default function RoundReview({ review, reportId, showHighlights = false }
             {videos.length > 1 && <ol className="pov-clip-list" aria-label="Choose a first-person clip">
               {videos.map((clip, index) => <li key={clip.src}>
                 <button type="button" aria-pressed={selectedClip === index} onClick={() => setSelectedClip(index)}>
-                  <strong>{clip.name} · {clip.kills === 1 ? "Kill" : `${clip.kills}K`}</strong>
+                  <strong>{clip.player} · {highlightTitle(clip)}</strong>
                   <span>Round {clip.round} · {clock(clip.momentMs / 1000)}</span>
                 </button>
                 <ShareHighlight clip={clip} />
@@ -73,7 +74,7 @@ export default function RoundReview({ review, reportId, showHighlights = false }
             </ol>}
             <div className="pov-highlight-heading">
               <div>
-                <p><strong id="pov-description">{video.name} · {video.kills === 1 ? "Kill" : `${video.kills}K`}
+                <p><strong id="pov-description">{video.player} · {highlightTitle(video)}
                   {` · Round ${video.round} · ${clock(video.momentMs / 1000)}`}</strong></p>
                 <p className="pov-audio-note">{video.gameAudio ? "Game audio · Voice chat muted" : "Silent clip"}</p>
               </div>
