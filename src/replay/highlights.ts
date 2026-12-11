@@ -1,6 +1,6 @@
 import type { Duel, Round } from "./review";
 import type { RecordingRoundEvidence } from "./highlight-evidence.ts";
-import type { ClipKind, HighlightKind } from "./video-format.ts";
+import type { ClipKind, HighlightKind, WhiffStats } from "./video-format.ts";
 
 export type Highlight = {
   round: number;
@@ -63,6 +63,7 @@ type RecordingHighlight = Highlight & {
   segments: Segment[];
   clutch?: number;
   affected?: number;
+  whiff?: WhiffStats;
 };
 
 function recordingHighlight(round: Round, kills: Duel[], kind: HighlightKind, evidence?: RecordingRoundEvidence,
@@ -137,11 +138,12 @@ export function findReverseHighlights(roster: ReadonlySet<string>, evidence: Rea
     for (const moment of details.reverse ?? []) {
       if (!roster.has(moment.player.id)) continue;
       const momentMs = Math.round(moment.seconds * 1000);
-      const startMs = Math.max(0, momentMs - 4500);
+      const startMs = Math.max(0, Math.min(momentMs - 4500, (moment.firstShot ?? Infinity) * 1000 - 1400));
       const endMs = Math.min(momentMs + 2800, (details.endSeconds ?? Infinity) * 1000 + 1800);
       clips.push({
         round, name: moment.player.name, attackerId: moment.player.id, side: moment.player.side, kills: 0,
-        startMs, endMs, momentMs, weapons: [], kind: moment.kind, affected: moment.affected, segments: [{ startMs, endMs }],
+        startMs, endMs, momentMs, weapons: [], kind: moment.kind, affected: moment.affected, whiff: moment.whiff,
+        segments: [{ startMs, endMs }],
       });
     }
   }

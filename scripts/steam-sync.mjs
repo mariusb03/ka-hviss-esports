@@ -7,7 +7,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { decodeMatchInfo } from "cs2parser/browser";
 import { parseReplay } from "../src/replay/parse.ts";
 import { motionVersion } from "../src/replay/review.ts";
-import { highlightClipKey, highlightPosterPath, highlightVideoPath, isReverseClip, videoVersion } from "../src/replay/video-format.ts";
+import { highlightClipKey, highlightPosterPath, highlightVideoPath, isReverseClip, reverseScanVersion, videoVersion } from "../src/replay/video-format.ts";
 import { matchTeamGame, readMatchList, replayUrl } from "./steam-matches.mjs";
 import { recordingPlan, recordHighlights } from "./record-highlight.mjs";
 
@@ -143,8 +143,9 @@ async function sync(temp, requested) {
         exists(join(work, "public", highlightVideoPath(game.id, clip, version)))))).every(Boolean);
       const positive = (requested && manifest?.version === 2) || !await haveFiles(manifest?.clips, manifest?.version);
       const reverse = !await haveFiles(manifest?.reverseClips, videoVersion);
-      if (positive || reverse) {
-        wanted.set(game.id, { manifest, positive, reverse });
+      const whiffsOnly = !reverse && manifest.reverseScanVersion !== reverseScanVersion;
+      if (positive || reverse || whiffsOnly) {
+        wanted.set(game.id, { manifest, positive, reverse, whiffsOnly });
       } else if (requested && (manifest.clips.length || manifest.reverseClips.length)) {
         const batch = manifest.clips.length ? publishedBatch(game, manifest.clips, manifest.version)
           : publishedBatch(game, manifest.reverseClips, videoVersion);
@@ -215,7 +216,9 @@ async function sync(temp, requested) {
         ...(selections?.positive ? [] : existing?.clips ?? []),
         ...(selections?.reverse ? [] : existing?.reverseClips ?? []),
       ];
-      const plan = needClip ? await recordingPlan(demo, game.map_name, { ...selections, reserved, aliases }) : undefined;
+      const plan = needClip ? await recordingPlan(demo, game.map_name, {
+        ...selections, reverse: selections.reverse || selections.whiffsOnly, reserved, aliases,
+      }) : undefined;
       const review = plan?.review ?? await parseReplay(await openAsBlob(demo), () => {}, undefined, aliases);
       if (review.map !== game.map_name) throw new Error("map mismatch");
       if (needClip) {
@@ -240,6 +243,7 @@ async function sync(temp, requested) {
             }
           }
           const newClips = rendered.map(({ clip }) => ({ ...clip, poster: true }));
+          const newReverse = newClips.filter(isReverseClip);
           const manifest = join(videoManifests, `${game.id}.json`);
           await mkdir(join(work, videoManifests), { recursive: true });
           const metadata = {
@@ -248,7 +252,8 @@ async function sync(temp, requested) {
             finishedAt: game.finished_at,
             score: identifyMatch(game).score,
             clips: selections.positive ? newClips.filter(clip => !isReverseClip(clip)) : existing.clips,
-            reverseClips: selections.reverse ? newClips.filter(isReverseClip) : existing.reverseClips,
+            reverseClips: selections.reverse ? newReverse : [...existing.reverseClips, ...newReverse],
+            reverseScanVersion,
             previousClips,
           };
           await writeFile(join(work, `${manifest}.tmp`), JSON.stringify(metadata) + "\n");

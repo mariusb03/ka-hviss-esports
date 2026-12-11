@@ -1,8 +1,10 @@
 import type { DemoReader, EntityMode, Player } from "cs2parser/browser";
 import type { Combatant, ReplayPlayerStats } from "./review.ts";
-import type { ReverseKind } from "./video-format.ts";
+import type { ReverseKind, WhiffStats } from "./video-format.ts";
+import { trackWhiffs } from "./whiffs.ts";
 
-export type ReverseMoment = { player: Combatant; seconds: number; kind: ReverseKind; affected?: number };
+export type ReverseMoment = { player: Combatant; seconds: number; kind: ReverseKind; affected?: number;
+  whiff?: WhiffStats; firstShot?: number };
 type Flash = { thrower: Combatant; seconds: number; team: Set<string>; enemy: boolean };
 type RoundEvents = {
   rows: Map<string, ReplayPlayerStats>;
@@ -26,6 +28,7 @@ export function captureMatchEvents(
   const selfBlindUntil = new Map<string, number>();
   const falls = new Map<string, number>();
   const dryFires = new Map<string, number>();
+  const whiffs = collectReverse ? trackWhiffs() : undefined;
 
   function active() {
     const sample = current();
@@ -50,9 +53,9 @@ export function captureMatchEvents(
     const context = active();
     const attacker = combatant(event.attackerPlayer);
     const victim = combatant(event.player);
-    if (context && attacker && victim && attacker.id !== victim.id && attacker.side === victim.side && event.dmg_health > 0) {
-      row(context.round, attacker).teamDamage += Math.min(100, event.dmg_health);
-    }
+    if (!context || !attacker || !victim || attacker.id === victim.id || !(event.dmg_health > 0)) return;
+    if (attacker.side === victim.side) row(context.round, attacker).teamDamage += Math.min(100, event.dmg_health);
+    if (event.weapon) whiffs?.hurt(attacker.id, victim, event.weapon, context.seconds, event.dmg_health);
   });
 
   parser.gameEvents.on("player_falldamage", event => {
@@ -61,11 +64,26 @@ export function captureMatchEvents(
     if (context && victim) falls.set(victim.id, context.seconds);
   });
 
-  if (collectReverse) parser.gameEvents.on("weapon_fire_on_empty", event => {
-    const context = active();
-    const player = combatant(event.player);
-    if (context && player) dryFires.set(player.id, context.seconds);
-  });
+  if (whiffs) {
+    parser.gameEvents.on("weapon_fire", event => {
+      const context = active();
+      const player = combatant(event.player);
+      if (context && player && event.weapon) whiffs.fire(player.id, event.weapon, {
+        seconds: context.seconds, position: event.player?.position, yaw: event.player?.eyeAngles?.yaw,
+      });
+    });
+    parser.gameEvents.on("weapon_fire_on_empty", event => {
+      const context = active();
+      const player = combatant(event.player);
+      if (context && player) dryFires.set(player.id, context.seconds);
+    });
+    const interrupt = (event: { player?: Player | null }) => {
+      const player = combatant(event.player);
+      if (player) whiffs.interrupt(player.id);
+    };
+    parser.gameEvents.on("weapon_reload", interrupt);
+    parser.gameEvents.on("item_equip", interrupt);
+  }
 
   parser.gameEvents.on("player_blind", event => {
     const context = active();
@@ -112,9 +130,11 @@ export function captureMatchEvents(
       row(round, attacker).teamKills++;
       mark(round, attacker, seconds, "teamkill");
     } else if (attacker) {
+      const whiff = whiffs?.finish(victim, attacker, seconds, event.attackerPlayer?.position);
       if (weapon.startsWith("knife") || weapon === "bayonet") mark(round, victim, seconds, "knifed");
       else if (weapon === "taser" || weapon === "zeus") mark(round, victim, seconds, "tased");
       else if ((selfBlindUntil.get(victim.id) ?? -1) > seconds) mark(round, victim, seconds, "self-flashed");
+      else if (whiff) round.moments.push({ player: victim, seconds, kind: "whiff", firstShot: whiff.firstShot, whiff: whiff.stats });
       else if (seconds - (dryFires.get(victim.id) ?? -Infinity) <= 0.8) mark(round, victim, seconds, "dry-fire");
     }
   });
@@ -127,6 +147,7 @@ export function captureMatchEvents(
       selfBlindUntil.clear();
       falls.clear();
       dryFires.clear();
+      whiffs?.reset();
       for (const player of parser.playerControllers) {
         const member = player.isConnected && combatant(player);
         if (member) row(round, member);

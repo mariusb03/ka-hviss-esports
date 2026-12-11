@@ -4,11 +4,12 @@ export const highlightKinds = {
 } as const;
 export const reverseKinds = {
   teamkill: "Team kills", "team-flash": "Team flashes", "self-flashed": "Self-flash deaths", "fall-death": "Fall deaths",
-  "self-elimination": "Self-eliminations", knifed: "Knifed", tased: "Tased", "dry-fire": "Empty magazine",
+  "self-elimination": "Self-eliminations", knifed: "Knifed", tased: "Tased", "dry-fire": "Empty magazine", whiff: "Big whiffs",
 } as const;
 export type HighlightKind = keyof typeof highlightKinds;
 export type ReverseKind = keyof typeof reverseKinds;
 export type ClipKind = HighlightKind | ReverseKind;
+export type WhiffStats = { shots: number; hits: number };
 
 export type ReplayVideo = {
   round: number;
@@ -20,15 +21,18 @@ export type ReplayVideo = {
   kind?: ClipKind;
   clutch?: number;
   affected?: number;
+  whiff?: WhiffStats;
   sequence?: number;
 };
 
 export const videoVersion = 3;
+export const reverseScanVersion = 2;
 
 export type VideoManifest = {
   version: 2 | typeof videoVersion;
   clips: ReplayVideo[];
   reverseClips?: ReplayVideo[];
+  reverseScanVersion?: number;
   previousClips?: ReplayVideo[];
   map?: string;
   finishedAt?: string;
@@ -54,6 +58,7 @@ export function highlightTitle(clip: ReplayVideo) {
     "team-flash": clip.affected ? `Flashed ${clip.affected} teammates` : "Team flash",
     "self-flashed": "Died while self-flashed", "fall-death": "Fall death", "self-elimination": "Self-elimination",
     knifed: "Got knifed", tased: "Got tased", "dry-fire": "Caught with an empty magazine",
+    whiff: clip.whiff ? `Big whiff · ${clip.whiff.hits}/${clip.whiff.shots} shots hit` : "Big whiff",
   };
   const kills = clip.kills === 1 ? "1 kill" : `${clip.kills} kills`;
   const clutch = clip.clutch ? `1v${clip.clutch} clutch` : undefined;

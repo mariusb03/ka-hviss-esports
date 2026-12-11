@@ -4,6 +4,7 @@ import test from "node:test";
 import { findHighlights, findRecordingHighlights, findReverseHighlights } from "../src/replay/highlights.ts";
 import { clipMatchesKind, highlightClipKey, highlightTitle, highlightVideoPath, isReverseClip } from "../src/replay/video-format.ts";
 import { captureMatchEvents } from "../src/replay/match-events.ts";
+import { trackWhiffs } from "../src/replay/whiffs.ts";
 
 const duel = (seconds, id, weapon = "ak47") => ({
   seconds, weapon,
@@ -140,4 +141,64 @@ test("demo evidence counts teamplay and selects roster mishaps without mixing he
   match.start(1);
   assert.equal(match.summarize()[0].teamKills, 0);
   assert.deepEqual(match.reverseMoments(1), []);
+});
+
+test("a nearly empty magazine into a lost duel records the entire spray and counts bullets, not impact events", () => {
+  const shooter = { id: "roster", name: "Roster", side: "T", isConnected: true, position: { x: 0, y: 0, z: 0 }, eyeAngles: { yaw: 0 } };
+  const killer = { id: "enemy", name: "Enemy", side: "CT", isConnected: true, position: { x: 300, y: 0, z: 0 } };
+  const other = { id: "other", name: "Other", side: "CT" };
+  const events = new EventEmitter();
+  let seconds;
+  const match = captureMatchEvents({ gameEvents: events, playerControllers: [shooter, killer] },
+    player => player ?? null, () => ({ number: 7, seconds }), true);
+  match.start(7);
+  for (let i = 0; i < 29; i++) {
+    seconds = 30 + i * 0.115;
+    if (i === 8) for (const player of [killer, other]) events.emit("player_hurt", {
+      attackerPlayer: shooter, player, weapon: "ak47", dmg_health: 11,
+    });
+    events.emit("weapon_fire", { player: shooter, weapon: "weapon_ak47" });
+  }
+  seconds += 0.2;
+  events.emit("weapon_fire_on_empty", { player: shooter });
+  seconds += 0.4;
+  events.emit("player_death", { attackerPlayer: killer, player: shooter, weapon: "m4a1" });
+  const [clip, ...otherClips] = findReverseHighlights(new Set([shooter.id]), new Map([[7, {
+    tick: 100, reverse: match.reverseMoments(7),
+  }]]));
+  assert.equal(otherClips.length, 0);
+  assert.equal(clip.kind, "whiff");
+  assert.deepEqual(clip.whiff, { shots: 29, hits: 1 });
+  assert.equal(clip.startMs, 28_600);
+  assert.ok(clip.endMs > seconds * 1000);
+  assert.equal(highlightTitle(clip), "Big whiff · 1/29 shots hit");
+  assert.ok(isReverseClip(clip));
+});
+
+test("big whiffs skip broken sprays, deaths after the fight, off-target spam, and damaging sprays", () => {
+  const shooter = { id: "roster", side: "T" };
+  const killer = { id: "enemy", side: "CT" };
+  const tracker = trackWhiffs();
+  const target = { x: 300, y: 0, z: 0 };
+  const spray = (start, shots, yaw = 0, weapon = "ak47") => {
+    for (let n = 0; n < shots; n++) tracker.fire(shooter.id, weapon,
+      { seconds: start + n * 0.1, position: { x: 0, y: 0, z: 0 }, yaw });
+  };
+  spray(1, 20, 180);
+  assert.equal(tracker.finish(shooter, killer, 3, target), undefined);
+  spray(1, 20);
+  tracker.hurt(shooter.id, killer, "ak47", 1.5, 47);
+  assert.equal(tracker.finish(shooter, killer, 3, target), undefined);
+  spray(1, 20);
+  assert.equal(tracker.finish(shooter, killer, 5, target), undefined);
+  spray(1, 10);
+  tracker.interrupt(shooter.id);
+  spray(2, 10);
+  assert.equal(tracker.finish(shooter, killer, 3, target), undefined);
+  spray(1, 10);
+  spray(2, 12, 0, "m4a1_silencer");
+  assert.equal(tracker.finish(shooter, killer, 3.2, target), undefined);
+  spray(1, 20);
+  tracker.interrupt(shooter.id);
+  assert.deepEqual(tracker.finish(shooter, killer, 3.2, target)?.stats, { shots: 20, hits: 0 });
 });

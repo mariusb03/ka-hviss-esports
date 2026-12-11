@@ -10,28 +10,28 @@ const rosterNames = new Map(players.map(player => [player.steamId, player.name])
 const roster = new Set(rosterNames.keys());
 const maxBytes = 8 * 1024 * 1024;
 
-export async function recordingPlan(demo, map, { reserved = [], positive = true, reverse = true, aliases } = {}) {
+export async function recordingPlan(demo, map, { reserved = [], positive = true, reverse = true, whiffsOnly = false, aliases } = {}) {
   const evidence = new Map();
   const review = await parseReplay(await openAsBlob(demo), () => {}, evidence, aliases);
   if (review.map !== map) throw new Error("map mismatch");
   const keys = new Set(reserved.map(highlightClipKey));
   const candidates = [
     ...(positive ? findRecordingHighlights(review.rounds, roster, evidence) : []),
-    ...(reverse ? findReverseHighlights(roster, evidence) : []),
+    ...(reverse ? findReverseHighlights(roster, evidence).filter(clip => !whiffsOnly || clip.kind === "whiff") : []),
   ];
-  const clips = candidates.map(({ attackerId, round, name, kills, momentMs, kind, clutch, affected, segments }) => {
-      let clip = { round, name, player: rosterNames.get(attackerId), kills, momentMs, kind, clutch, affected };
-      for (let sequence = 2; keys.has(highlightClipKey(clip)); sequence++) clip = { ...clip, sequence };
-      keys.add(highlightClipKey(clip));
-      const base = evidence.get(round).tick;
-      return {
-        clip,
-        steamId: attackerId,
-        segments: segments.map(({ startMs, endMs }) => ({
-          startTick: base + Math.floor(startMs * 64 / 1000),
-          endTick: base + Math.ceil(endMs * 64 / 1000),
-        })),
-      };
+  const clips = candidates.map(({ attackerId, round, name, kills, momentMs, kind, clutch, affected, whiff, segments }) => {
+    let clip = { round, name, player: rosterNames.get(attackerId), kills, momentMs, kind, clutch, affected, whiff };
+    for (let sequence = 2; keys.has(highlightClipKey(clip)); sequence++) clip = { ...clip, sequence };
+    keys.add(highlightClipKey(clip));
+    const base = evidence.get(round).tick;
+    return {
+      clip,
+      steamId: attackerId,
+      segments: segments.map(({ startMs, endMs }) => ({
+        startTick: base + Math.floor(startMs * 64 / 1000),
+        endTick: base + Math.ceil(endMs * 64 / 1000),
+      })),
+    };
   });
   return { review, clips };
 }
