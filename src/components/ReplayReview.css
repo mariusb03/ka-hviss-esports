@@ -30,6 +30,18 @@
 .replay-timeline time { font-variant-numeric: tabular-nums; color: #a8bed3; }
 .replay-opening, .replay-trade { display: block; color: #80cbff; font-size: .9rem; }
 .replay-review .replay-error { color: #ffb4ab; }
+.pov-highlight {
+  margin-block: 0 24px;
+  padding: clamp(12px, 2.5vw, 20px);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel-raised);
+}
+.pov-highlight-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; margin-block-end: 12px; }
+.pov-highlight-heading p { margin: 4px 0 0; }
+.pov-highlight-heading a { color: var(--lime); display: inline-flex; align-items: center; min-height: 44px; }
+.pov-highlight video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #080d16; border-radius: 8px; }
+.pov-tab-count { display: inline-block; margin-inline-start: .55em; padding-inline: .4em; border: 1px solid currentColor; border-radius: .3em; font-size: .78em; }
 @media (max-width: 540px) {
   .replay-timeline li { grid-template-columns: 2.7em minmax(0,1fr); gap: 5px 10px; }
   .replay-timeline small { grid-column: 2; }

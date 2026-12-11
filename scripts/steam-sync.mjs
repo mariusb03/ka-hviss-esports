@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { openAsBlob } from "node:fs";
-import { access, mkdtemp, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { access, copyFile, mkdtemp, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { setTimeout as delay } from "node:timers/promises";
@@ -8,16 +8,24 @@ import { decodeMatchInfo } from "cs2parser/browser";
 import { parseReplay } from "../src/replay/parse.ts";
 import { motionVersion } from "../src/replay/review.ts";
 import { matchTeamGame, readMatchList, replayUrl } from "./steam-matches.mjs";
+import { recordingPlan, recordHighlight } from "./record-highlight.mjs";
 
 const home = join(process.env.LOCALAPPDATA, "KaHvissReplaySync");
 const repository = "https://github.com/mariusb03/ka-hviss-esports.git";
 const target = join("src", "replay", "published");
 const motionTarget = join("public", "replay-data");
+const videoManifests = join("src", "replay", "video");
+const videoTarget = join("public", "highlight-videos");
 const run = (command, args, options = {}) => execFileSync(command, args, {
   windowsHide: true, timeout: 120_000, encoding: "utf8",
   env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never" }, ...options,
 });
 const exists = path => access(path).then(() => true, () => false);
+
+function steamIdle() {
+  const running = run("tasklist", ["/FO", "CSV", "/NH"]);
+  return !/^"cs2\.exe"/im.test(running) && /^"steam\.exe"/im.test(running);
+}
 
 async function loadTeamFeed() {
   for (let attempt = 0; attempt < 3; attempt++) {
@@ -56,7 +64,23 @@ async function sync(temp) {
     const review = JSON.parse(await readFile(join(directory, id + ".json"), "utf8"));
     if (review.motionVersion === motionVersion) published.add(id);
   }
-  if (feed.every(game => published.has(game.id))) return "All recent games already synced.";
+  const captureFile = join(home, "capture", "settings.json");
+  const capture = await exists(captureFile) ? JSON.parse(await readFile(captureFile, "utf8")) : undefined;
+  const idle = steamIdle();
+  const wanted = new Set();
+  const cooldownFile = join(home, "capture", "retry.json");
+  const cooldown = capture && await exists(cooldownFile)
+    ? JSON.parse(await readFile(cooldownFile, "utf8")) : {};
+  if (capture && idle) {
+    for (const game of feed) {
+      if (!/^[a-f0-9-]{36}$/i.test(game.id) || !game.data_source.startsWith("matchmaking")) continue;
+      if (!(Date.parse(game.finished_at) >= Date.now() - 7 * 86400_000) || cooldown[game.id] > Date.now()) continue;
+      const metadata = join(work, videoManifests, `${game.id}.json`);
+      const video = join(work, videoTarget, `${game.id}.mp4`);
+      if (!await exists(metadata) || !await exists(video)) wanted.add(game.id);
+    }
+  }
+  if (!wanted.size && feed.every(game => published.has(game.id))) return "All available recent replays already synced.";
 
   const entries = [];
   const errors = [];
@@ -69,9 +93,7 @@ async function sync(temp) {
       catch { console.warn("Skipped an unreadable local demo info file."); }
     }
   }
-  const running = run("tasklist", ["/FO","CSV","/NH"]);
-  const idle = !/^"cs2\.exe"/im.test(running) && /^"steam\.exe"/im.test(running);
-  if (idle) {
+  if (idle && steamIdle()) {
     const boiler = join(home, "boiler-1.7.0", "bin");
     const list = join(temp,"matches.info");
     try {
@@ -83,9 +105,16 @@ async function sync(temp) {
     }
   }
   let count = 0;
-  for (const entry of entries) {
+  let captured = 0;
+  let attempted = false;
+  const matched = entries.flatMap(entry => {
     const game = matchTeamGame(entry.info, feed);
-    if (!game || published.has(game.id)) continue;
+    return game ? [{ entry, game }] : [];
+  }).sort((a, b) => Date.parse(b.game.finished_at) - Date.parse(a.game.finished_at));
+  for (const { entry, game } of matched) {
+    const needReview = !published.has(game.id);
+    const needClip = !attempted && wanted.has(game.id) && steamIdle();
+    if (!needReview && !needClip) continue;
     const demo = entry.file ?? join(temp, "match.dem");
     try {
       if (!entry.file) {
@@ -94,8 +123,34 @@ async function sync(temp) {
         // Stream Valve's bzip2 archive directly to a temporary file.
         run("python", [resolve(import.meta.dirname, "unpack-demo.py"), url.href, demo], { timeout: 600_000 });
       }
-      const review = await parseReplay(await openAsBlob(demo), () => {});
+      const plan = needClip ? await recordingPlan(demo, game.map_name) : undefined;
+      const review = plan?.review ?? await parseReplay(await openAsBlob(demo), () => {});
       if (review.map !== game.map_name) throw new Error("map mismatch");
+      if (needClip) {
+        attempted = true;
+        try {
+          const output = plan.clip && await recordHighlight({ demo, plan, settings: capture, temp, run, steamIdle });
+          if (output) {
+            const manifest = join(videoManifests, `${game.id}.json`);
+            const video = join(videoTarget, `${game.id}.mp4`);
+            await mkdir(join(work, videoManifests), { recursive: true });
+            await mkdir(join(work, videoTarget), { recursive: true });
+            await copyFile(output, join(work, `${video}.tmp`));
+            await writeFile(join(work, `${manifest}.tmp`), JSON.stringify(plan.clip) + "\n");
+            await rename(join(work, `${video}.tmp`), join(work, video));
+            await rename(join(work, `${manifest}.tmp`), join(work, manifest));
+            git("add", "--", manifest, video);
+            captured++;
+          } else if (!plan.clip) {
+            cooldown[game.id] = Date.now() + 7 * 86400_000;
+          }
+        } catch (err) {
+          cooldown[game.id] = Date.now() + 4 * 3600_000;
+          const reason = [err.stderr?.trim(), err.stdout?.trim(), err.message].find(Boolean);
+          errors.push(`${game.id} video: ${reason.split(/\r?\n/).at(-1).slice(0, 300)}`);
+        }
+      }
+      if (!needReview) continue;
       const identities = new Map();
       for (const round of review.rounds) for (const duel of round.duels) for (const p of [duel.attacker, duel.victim]) {
         if (!identities.has(p.id)) identities.set(p.id, String(identities.size + 1));
@@ -121,15 +176,25 @@ async function sync(temp) {
       git("add","--",path,motionDir);
       published.add(game.id);
       count++;
-    } catch (err) { errors.push(`${game.id}: ${err.message.split("\n")[0]}`); }
+    } catch (err) {
+      if (needClip) cooldown[game.id] = Date.now() + 4 * 3600_000;
+      errors.push(`${game.id}: ${err.message.split("\n")[0]}`);
+    }
     finally { if (!entry.file) await rm(demo,{ force:true }); }
   }
-  if (count || git("diff","--cached","--name-only","--",target).trim()) {
-    git("commit","-m","Publish synced Ka Hviss 2D round reviews","--",target,motionTarget);
+  if (capture && wanted.size) {
+    await writeFile(`${cooldownFile}.tmp`, JSON.stringify(Object.fromEntries(Object.entries(cooldown)
+      .filter(([, expires]) => expires > Date.now()))));
+    await rename(`${cooldownFile}.tmp`, cooldownFile);
+  }
+  const publishPaths = [target, motionTarget, videoManifests, videoTarget];
+  if (git("diff", "--cached", "--name-only", "--", ...publishPaths).trim()) {
+    const staged = git("diff", "--cached", "--name-only", "-z", "--", ...publishPaths).split("\0").filter(Boolean);
+    git("commit", "-m", "Publish synced Nupix replays and highlights", "--", ...staged);
     git("push","origin","main");
   }
   if (errors.length) throw new Error(errors.join("; "));
-  return `Published ${count} reviews. ${idle ? "Steam match list checked." : "Steam sync deferred until Steam is open and CS2 is closed."}`;
+  return `Published ${count} reviews and ${captured} first-person highlights. ${idle ? "Steam match list checked." : "Steam sync deferred until Steam is open and CS2 is closed."}`;
 }
 
 const temp = await mkdtemp(join(tmpdir(),"ka-hviss-demo-"));

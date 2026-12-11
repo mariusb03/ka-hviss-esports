@@ -19,7 +19,8 @@ function position(player: Player): Position | undefined {
   }
 }
 
-export async function parseReplay(file: Blob, progress: (percent: number) => void): Promise<Review> {
+export async function parseReplay(file: Blob, progress: (percent: number) => void,
+  roundStartTicks?: Map<number, number>): Promise<Review> {
   const header = await DemoReader.parseHeaderAsync(file);
   if (!header?.demo_file_stamp?.startsWith("PBDEMS2")) {
     throw new Error("Choose an extracted CS2 .dem replay.");
@@ -58,6 +59,10 @@ export async function parseReplay(file: Blob, progress: (percent: number) => voi
     const number = rules.roundsPlayed + 1;
     // A restarted round supersedes its earlier attempt.
     for (const previous of rounds.keys()) if (previous >= number) rounds.delete(previous);
+    if (roundStartTicks) {
+      for (const previous of roundStartTicks.keys()) if (previous >= number) roundStartTicks.delete(previous);
+      roundStartTicks.set(number, parser.currentTick);
+    }
     motion = { players: [], frames: [], deaths: [] };
     playerIndices.clear();
     lastPositions.clear();

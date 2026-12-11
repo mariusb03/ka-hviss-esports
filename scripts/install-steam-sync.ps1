@@ -24,7 +24,8 @@ if (!(Test-Path -LiteralPath (Join-Path $boiler 'bin\boiler-writter.exe'))) {
 }
 # Keep the installed program independent of the editable project and the data publisher.
 foreach ($file in 'package.json','package-lock.json','scripts/steam-sync.mjs','scripts/steam-matches.mjs',
-  'scripts/unpack-demo.py','src/replay/parse.ts','src/replay/review.ts','src/replay/economy.ts','src/replay/utility.ts','src/data/players.ts') {
+  'scripts/unpack-demo.py','scripts/record-highlight.mjs','src/replay/highlights.ts','src/replay/parse.ts',
+  'src/replay/review.ts','src/replay/economy.ts','src/replay/utility.ts','src/data/players.ts') {
   $to = Join-Path $runtime $file
   New-Item -ItemType Directory -Force -Path (Split-Path $to -Parent) | Out-Null
   Copy-Item -LiteralPath (Join-Path $repo $file) -Destination $to -Force

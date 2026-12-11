@@ -3,6 +3,7 @@ import { tradeWindowSeconds, type Review } from "../replay/review";
 import RoundPlayback from "./RoundPlayback";
 import RoundScoreboard from "./RoundScoreboard";
 import { findHighlights, type Highlight } from "../replay/highlights";
+import { replayVideo } from "../replay/videos";
 
 function clock(seconds: number) {
   const whole = Math.floor(seconds);
@@ -14,6 +15,7 @@ export default function RoundReview({ review, reportId }: { review: Review; repo
   const [view, setView] = useState<"map" | "economy" | "log" | "highlights">("map");
   const [cue, setCue] = useState<{ highlight: Highlight; sequence: number }>();
   const highlights = useMemo(() => findHighlights(review.rounds), [review.rounds]);
+  const video = reportId && replayVideo(reportId);
   const round = review.rounds[selected];
   if (!round) return null;
   const opening = round.duels[0];
@@ -44,13 +46,30 @@ export default function RoundReview({ review, reportId }: { review: Review; repo
           <button type="button" aria-pressed={view === "map"} onClick={() => setView("map")}>2D map</button>
           <button type="button" aria-pressed={view === "economy"} onClick={() => { setCue(undefined); setView("economy"); }}>Scoreboard & economy</button>
           <button type="button" aria-pressed={view === "log"} onClick={() => { setCue(undefined); setView("log"); }}>Duel log</button>
-          <button type="button" aria-pressed={view === "highlights"} onClick={() => setView("highlights")}>Highlights</button>
+          <button type="button" aria-pressed={view === "highlights"} onClick={() => setView("highlights")}
+            aria-description={video ? "Includes one first-person clip" : undefined}>
+            Highlights{video && <span className="pov-tab-count" aria-hidden="true">1</span>}
+          </button>
         </div>
         {view === "map" ? <RoundPlayback key={`${round.number}-${cue?.sequence ?? 0}`} map={review.map} round={round}
           reportId={reportId} version={review.motionVersion} highlight={cue?.highlight} />
         : view === "economy" ? <RoundScoreboard economy={round.economy} /> :
-        view === "highlights" ? <section className="replay-highlights" aria-label="2D highlights">
-          <h4>Match highlights</h4>
+        view === "highlights" ? <section className="replay-highlights" aria-label="Match highlights">
+          {video ? <div className="pov-highlight">
+            <div className="pov-highlight-heading">
+              <div>
+                <h4>First-person highlight</h4>
+                <p id="pov-description">{video.name} · {video.kills === 1 ? "Kill" : `${video.kills}K`}
+                  {` · Round ${video.round} · ${clock(video.momentMs / 1000)}`}</p>
+              </div>
+              <a href={video.src} download>Download MP4</a>
+            </div>
+            <video controls playsInline preload="metadata" aria-labelledby="pov-description">
+              <source src={video.src} type="video/mp4" />
+            </video>
+          </div> : reportId && <p>A first-person clip isn’t available for this match yet.</p>}
+          <section aria-label="2D highlights">
+          <h4>2D highlights</h4>
           <p>Jump into quick multikills and opening picks on the 2D map.</p>
           {highlights.length ? <ul>{highlights.map(item => <li key={`${item.round}-${item.name}-${item.momentMs}`}>
             <button type="button" onClick={() => {
@@ -63,6 +82,7 @@ export default function RoundReview({ review, reportId }: { review: Review; repo
               <span>{item.side}{item.weapons.length ? ` · ${item.weapons.join(", ")}` : ""}</span>
             </button>
           </li>)}</ul> : <p>No recorded kills to highlight.</p>}
+          </section>
         </section> :
         <section className="duel-log" aria-label="Round duel log">
         <p>Time starts when freeze time ends. A trade means a teammate killed the opponent within {tradeWindowSeconds} seconds of the death.</p>

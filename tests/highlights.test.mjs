@@ -28,3 +28,12 @@ test("an isolated opening kill is still reviewable when there are no multikills"
   assert.equal(clips[0].kills, 1);
   assert.equal(clips[0].startMs, 8500);
 });
+
+test("a first-person candidate only comes from an eligible player", () => {
+  const [clip] = findHighlights([{ number: 2, duels: [
+    duel(1, "opponent"), duel(2, "opponent"), duel(3, "opponent"), duel(4, "roster"), duel(6, "roster"),
+  ] }], new Set(["roster"]));
+  assert.equal(clip.attackerId, "roster");
+  assert.equal(clip.kills, 2);
+  assert.equal(clip.momentMs, 4000);
+});
