@@ -1,28 +1,15 @@
 import {
   useEffect,
   useMemo,
+  useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
 } from "react";
 
 import { players as roster } from "../data/players";
+import type { RatingPlayer, RatingPoint } from "../data/premier";
 
 import "./RatingHistory.css";
-
-type RatingPoint = {
-  id: string;
-  date: string;
-  rating: number;
-  outcome: string;
-  mapName: string;
-};
-
-type RatingPlayer = {
-  name: string;
-  steamId: string;
-  currentRating: number | null;
-  history: RatingPoint[];
-};
 
 type ApiResponse = {
   players: RatingPlayer[];
@@ -200,15 +187,21 @@ function getPlayerColor(
   ];
 }
 
-function RatingHistory() {
-  const [data, setData] =
+function RatingHistory({ comparison, pending = false }: { comparison?: RatingPlayer[]; pending?: boolean }) {
+  const comparing = comparison !== undefined;
+  const chartContainer = useRef<HTMLDivElement>(null);
+  const [chartWidth, setChartWidth] = useState(1000);
+  const [teamData, setData] =
     useState<RatingPlayer[]>([]);
 
-  const [loading, setLoading] =
+  const [teamLoading, setLoading] =
     useState(true);
 
   const [error, setError] =
     useState(false);
+
+  const data = comparison ?? teamData;
+  const loading = comparing ? pending : teamLoading;
 
   const [period, setPeriod] =
     useState<Period>("30D");
@@ -235,11 +228,14 @@ function RatingHistory() {
     );
 
   useEffect(() => {
+    if (comparing) return;
+    const controller = new AbortController();
     async function loadRatings() {
       try {
         const response =
           await fetch(
             "/api/ratings",
+            { signal: controller.signal },
           );
 
         if (!response.ok) {
@@ -251,18 +247,27 @@ function RatingHistory() {
         const result =
           (await response.json()) as ApiResponse;
 
-        setData(result.players);
+        if (!controller.signal.aborted) setData(result.players);
       } catch (error) {
+        if (controller.signal.aborted) return;
         console.error(error);
 
         setError(true);
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     }
 
     loadRatings();
-  }, []);
+    return () => controller.abort();
+  }, [comparing]);
+
+  useEffect(() => {
+    if (!comparing || !chartContainer.current) return;
+    const observer = new ResizeObserver(([entry]) => setChartWidth(Math.floor(entry.contentRect.width)));
+    observer.observe(chartContainer.current);
+    return () => observer.disconnect();
+  }, [comparing]);
 
   function handlePlayerFilter(
     steamId: string,
@@ -389,11 +394,12 @@ function RatingHistory() {
     };
   }, [visiblePlayers]);
 
-  const width = 1000;
-  const height = 440;
+  const width = comparing ? Math.max(245, Math.min(1000, chartWidth - 18)) : 1000;
+  const compact = width < 550;
+  const height = compact ? 280 : 440;
 
-  const paddingLeft = 72;
-  const paddingRight = 28;
+  const paddingLeft = compact ? 39 : 72;
+  const paddingRight = compact ? 14 : 28;
   const paddingTop = 30;
   const paddingBottom = 52;
 
@@ -480,11 +486,12 @@ function RatingHistory() {
         return [];
       }
 
+      const count = compact ? 3 : 4;
       return Array.from(
-        { length: 4 },
+        { length: count },
         (_, index) => {
           const ratio =
-            index / 3;
+            index / (count - 1);
 
           return (
             graph.minTime +
@@ -494,12 +501,17 @@ function RatingHistory() {
           );
         },
       );
-    }, [graph]);
+    }, [graph, compact]);
+
+  function seriesColor(steamId: string) {
+    const index = comparison?.findIndex(player => player.steamId === steamId) ?? -1;
+    return index < 0 ? getPlayerColor(steamId) : `var(--comparison-player-${index + 1})`;
+  }
 
   const chartSeries: ChartSeries[] =
     visiblePlayers.map((player) => {
       const color =
-        getPlayerColor(
+        seriesColor(
           player.steamId,
         );
 
@@ -749,17 +761,15 @@ function RatingHistory() {
   }
 
   return (
-    <div className="rating-history">
+    <div className={`rating-history${comparing ? " rating-history--comparison" : ""}`} ref={chartContainer}>
       <div className="rating-history__header">
         <div>
-          <span>
+          {!comparing && <span>
             PREMIER /
             PERFORMANCE TRACKING
-          </span>
+          </span>}
 
-          <h3>
-            Premier rating history
-          </h3>
+          {comparing ? <h2>Premier rating over time</h2> : <h3>Premier rating history</h3>}
         </div>
 
         <p>
@@ -769,7 +779,7 @@ function RatingHistory() {
       </div>
 
       <div className="rating-history__controls">
-        <div className="rating-history__filters">
+        {!comparing && <div className="rating-history__filters">
           <button
             type="button"
             className={
@@ -810,7 +820,7 @@ function RatingHistory() {
               </button>
             ),
           )}
-        </div>
+        </div>}
 
         <div className="rating-history__periods">
           {(
@@ -823,6 +833,7 @@ function RatingHistory() {
             <button
               type="button"
               key={option}
+              aria-pressed={period === option}
               className={
                 period === option
                   ? "active"
@@ -1103,7 +1114,7 @@ function RatingHistory() {
               {visiblePlayers.map(
                 (player) => {
                   const color =
-                    getPlayerColor(
+                    seriesColor(
                       player.steamId,
                     );
 
@@ -1159,6 +1170,10 @@ function RatingHistory() {
                 },
               )}
             </div>
+            {comparing && visiblePlayers.length < data.length && <p className="rating-history__missing">
+              No rating points for {data.filter(player => !visiblePlayers.some(series => series.steamId === player.steamId))
+                .map(player => player.name).join(", ")} in this period.
+            </p>}
           </>
         )}
 
@@ -1205,6 +1220,7 @@ function RatingTooltip({
       tooltipWidth -
       offset;
   }
+  tooltipX = Math.max(8, tooltipX);
 
   let tooltipY =
     tooltip.y -

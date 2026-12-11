@@ -1,0 +1,155 @@
+import { useEffect, useState } from "react";
+import { players, type Player } from "../data/players";
+import { pairPlayerMaps, summarizePlayerMaps, type MapMatch, type PlayerMapRow } from "../data/player-maps";
+import { summarizePremierForm, type PremierProfile } from "../data/premier";
+import RatingHistory from "./RatingHistory";
+import "./PlayerComparison.css";
+
+type ComparisonData = {
+  premier: ReturnType<typeof summarizePremierForm>;
+  maps: ReturnType<typeof summarizePlayerMaps>;
+};
+
+type PlayerResult = { id: string; data?: ComparisonData; error?: string };
+
+const dateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
+const points = new Intl.NumberFormat("en-US");
+const delta = new Intl.NumberFormat("en-US", { signDisplay: "exceptZero" });
+const rating = new Intl.NumberFormat("en-US", { signDisplay: "exceptZero", minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const outcomes: Record<string, string> = { win: "Win", won: "Win", loss: "Loss", lost: "Loss", tie: "Draw", draw: "Draw" };
+
+function mapName(name: string) {
+  return name.replace(/^(de|cs)_/, "").replaceAll("_", " ").replace(/\b\w/g, letter => letter.toUpperCase());
+}
+
+function usePlayerData(steamId: string) {
+  const [result, setResult] = useState<PlayerResult>();
+  const [request, setRequest] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const response = await fetch(`/api/player?steamId=${steamId}`, { signal: controller.signal });
+        if (!response.ok) throw new Error("Player stats are temporarily unavailable.");
+        const { profile, matches } = await response.json() as { profile: PremierProfile; matches: MapMatch[] };
+        if (!controller.signal.aborted) setResult({ id: steamId, data: {
+          premier: summarizePremierForm(profile), maps: summarizePlayerMaps(matches, steamId),
+        } });
+      } catch {
+        if (!controller.signal.aborted) setResult({ id: steamId, error: "Player stats are temporarily unavailable." });
+      }
+    }
+    load();
+    return () => controller.abort();
+  }, [steamId, request]);
+
+  return {
+    result: result?.id === steamId ? result : undefined,
+    retry: () => { setResult(undefined); setRequest(current => current + 1); },
+  };
+}
+
+function RecentForm({ player, result, retry, index }: {
+  player: Player; result?: PlayerResult; retry: () => void; index: number;
+}) {
+  const premier = result?.data?.premier;
+  const currentRating = premier?.currentRating;
+  return <section className="comparison-form" aria-label={`${player.name} recent form`}>
+    <header>
+      <img src={player.image} alt="" width="44" height="44" />
+      <div>
+        <h3><a href={`#player/${player.steamId}`}><span className="comparison-dot" style={{ background: `var(--comparison-player-${index + 1})` }} />{player.name}</a></h3>
+        {typeof currentRating === "number" && currentRating > 0 && <p>{points.format(currentRating)} Premier</p>}
+      </div>
+    </header>
+    {!result && <p className="comparison-state" role="status">Loading player stats…</p>}
+    {result?.error && <div className="comparison-state">
+      <p role="status">{result.error}</p>
+      <button type="button" className="surface-button" onClick={retry}>Retry {player.name}</button>
+    </div>}
+    {premier && (premier.recent.length ? <>
+      <dl className="comparison-metrics">
+        <div><dt>Avg. Leetify</dt><dd>{premier.recentRating === null ? "—" : rating.format(premier.recentRating * 100)}</dd></div>
+        <div><dt>Last 5 rating change</dt><dd>{premier.ratingChange === null ? "—" : delta.format(premier.ratingChange)}</dd></div>
+      </dl>
+      <ol className="comparison-results">
+        {premier.recent.map(match => {
+          const outcome = outcomes[match.outcome] ?? "Unknown";
+          return <li key={match.id}>
+            <span className={`match-result match-result--${outcome.toLowerCase()}`}>{outcome}</span>
+            <span>{mapName(match.map_name)}<time dateTime={match.finished_at}>{dateFormat.format(new Date(match.finished_at))}</time></span>
+            <strong>{match.change === null ? "—" : delta.format(match.change)}</strong>
+          </li>;
+        })}
+      </ol>
+    </> : <p className="comparison-state">No rated Premier matches.</p>)}
+  </section>;
+}
+
+function MapPerformance({ map }: { map?: PlayerMapRow }) {
+  if (!map) return <span className="nupix-muted">—</span>;
+  return <>
+    <p className="comparison-map-record">{map.games} {map.games === 1 ? "game" : "games"} · {map.wins}W {map.draws}D {map.losses}L</p>
+    <dl className="comparison-map-metrics">
+      <div><dt>K/D</dt><dd>{map.kd?.toFixed(2) ?? "—"}</dd></div>
+      <div><dt>ADR</dt><dd>{map.adr?.toFixed(1) ?? "—"}</dd></div>
+      <div><dt>Leetify</dt><dd>{map.leetify === null ? "—" : rating.format(map.leetify * 100)}</dd></div>
+    </dl>
+  </>;
+}
+
+export default function PlayerComparison({ left, right }: { left: Player; right: Player }) {
+  const first = usePlayerData(left.steamId);
+  const second = usePlayerData(right.steamId);
+  const leftData = first.result?.data;
+  const rightData = second.result?.data;
+  const pending = !first.result || !second.result;
+  const maps = pairPlayerMaps(leftData?.maps.rows ?? [], rightData?.maps.rows ?? []);
+  const pair = [left, right].map((player, index) => {
+    const premier = (index === 0 ? leftData : rightData)?.premier;
+    return { name: player.name, steamId: player.steamId, currentRating: premier?.currentRating ?? null, history: premier?.history ?? [] };
+  });
+
+  function select(index: number, steamId: string) {
+    window.location.assign(index === 0 ? `#compare/${steamId}/${right.steamId}` : `#compare/${left.steamId}/${steamId}`);
+  }
+
+  return <section className="team player-comparison" aria-labelledby="comparison-title">
+    <a className="back-link" href="#teams">← Roster</a>
+    <header className="comparison-header">
+      <h1 id="comparison-title">Compare players</h1>
+      <div className="comparison-pair" role="group" aria-label="Players to compare">
+        {[left, right].map((player, index) => <label key={index}>
+          Player {index + 1}
+          <select value={player.steamId} onChange={event => select(index, event.target.value)}>
+            {players.map(option => <option key={option.steamId} value={option.steamId}
+              disabled={option.steamId === (index === 0 ? right.steamId : left.steamId)}>{option.name}</option>)}
+          </select>
+        </label>)}
+      </div>
+    </header>
+
+    <section className="comparison-section" aria-labelledby="comparison-form-title">
+      <h2 id="comparison-form-title">Recent form</h2>
+      <p>Up to five rated Premier matches per player, newest first.</p>
+      <div className="comparison-form-grid">
+        <RecentForm player={left} {...first} index={0} />
+        <RecentForm player={right} {...second} index={1} />
+      </div>
+    </section>
+
+    <RatingHistory key={`${left.steamId}/${right.steamId}`} comparison={pair} pending={pending} />
+
+    <section className="comparison-section" aria-labelledby="comparison-maps-title">
+      <h2 id="comparison-maps-title">Premier map performance</h2>
+      <p>Up to 30 scored Premier matches per player. W / D / L are wins, draws and losses.</p>
+      {maps.length ? <table className="comparison-maps" aria-labelledby="comparison-maps-title">
+        <thead><tr><th scope="col">Map</th><th scope="col">{left.name}</th><th scope="col">{right.name}</th></tr></thead>
+        <tbody>{maps.map(map => <tr key={map.name}>
+          <th scope="row">{mapName(map.name)}</th><td><MapPerformance map={map.left} /></td><td><MapPerformance map={map.right} /></td>
+        </tr>)}</tbody>
+      </table> : <p className="comparison-state" role="status">{pending ? "Loading map stats…" : "No scored Premier matches available."}</p>}
+    </section>
+  </section>;
+}

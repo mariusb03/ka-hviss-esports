@@ -1,4 +1,4 @@
-type MapMatch = {
+export type MapMatch = {
   map_name: string;
   data_source: string;
   finished_at: string;
@@ -68,4 +68,15 @@ export function summarizePlayerMaps(matches: MapMatch[], steamId: string) {
       leetify: row.rated > 0 ? row.rating / row.rated : null,
     })).sort((a, b) => b.games - a.games || a.name.localeCompare(b.name)),
   };
+}
+
+export type PlayerMapRow = ReturnType<typeof summarizePlayerMaps>["rows"][number];
+
+export function pairPlayerMaps(left: PlayerMapRow[], right: PlayerMapRow[]) {
+  const first = new Map(left.map(map => [map.name, map]));
+  const second = new Map(right.map(map => [map.name, map]));
+  return [...new Set([...first.keys(), ...second.keys()])]
+    .map(name => ({ name, left: first.get(name), right: second.get(name) }))
+    .sort((a, b) => (b.left?.games ?? 0) + (b.right?.games ?? 0) - (a.left?.games ?? 0) - (a.right?.games ?? 0)
+      || a.name.localeCompare(b.name));
 }

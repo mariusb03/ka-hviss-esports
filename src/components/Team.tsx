@@ -33,10 +33,13 @@ function RosterRow({ player, stats }: { player: Player; stats?: RosterRating }) 
   const leetify = stats?.overview?.recentLeetify;
 
   return <li className="roster-row">
-    <a className="roster-row__player" href={`#player/${player.steamId}`}>
-      <img src={player.image} alt="" width="56" height="56" />
-      <span><strong>{player.name}</strong><span>View report <span aria-hidden="true">→</span></span></span>
-    </a>
+    <div className="roster-row__identity">
+      <a className="roster-row__player" href={`#player/${player.steamId}`}>
+        <img src={player.image} alt="" width="56" height="56" />
+        <span><strong>{player.name}</strong><span>View report <span aria-hidden="true">→</span></span></span>
+      </a>
+      <a className="roster-compare-link" href={`#compare/${player.steamId}`} aria-label={`Compare ${player.name}`}>Compare</a>
+    </div>
     <dl className="roster-row__metrics">
       <div><dt>Premier rating</dt><dd>{premier && premier > 0 ? integer.format(premier) : "—"}</dd></div>
       <div><dt>Last rating change</dt><dd className={change ? (change > 0 ? "roster-up" : "roster-down") : undefined}>
@@ -109,6 +112,7 @@ export default function Team({ ratings = false }: { ratings?: boolean }) {
       <nav className="view-tabs" aria-label="Roster views">
         <a href="#teams" aria-current={!ratings ? "page" : undefined}>Players</a>
         <a href="#ratings" aria-current={ratings ? "page" : undefined}>Premier history</a>
+        <a href="#compare">Compare players</a>
       </nav>
     </div>
     {ratings ? <RatingHistory /> : <RosterList />}

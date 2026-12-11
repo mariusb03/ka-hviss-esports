@@ -5,6 +5,7 @@ import Matches from "./components/Matches";
 import Team from "./components/Team";
 import Highlights from "./components/Highlights";
 import PlayerProfile from "./components/PlayerProfile";
+import PlayerComparison from "./components/PlayerComparison";
 import ReplayReview from "./components/ReplayReview";
 import About from "./components/About";
 import Footer from "./components/Footer";
@@ -19,6 +20,7 @@ function currentView() {
 function App() {
   const [view, setView] = useState(currentView);
   const main = useRef<HTMLElement>(null);
+  const previousComparison = useRef(false);
   const review = /^review-([\da-f-]{36})(\/highlights)?$/i.exec(view);
   const isShared = view.startsWith("highlights/");
   const shared = /^highlights\/([\da-f-]{36})\/(\d+-\d+)$/i.exec(view);
@@ -26,7 +28,11 @@ function App() {
   const highlightsPage = isShared || view === "highlights" || view === "replays";
   const playerPage = view.startsWith("player/");
   const player = playerPage ? players.find(item => item.steamId === view.slice("player/".length)) : undefined;
-  const active = playerPage || view === "teams" || view === "ratings" ? "teams"
+  const comparePage = view === "compare" || view.startsWith("compare/");
+  const [, leftId, rightId] = comparePage ? view.split("/") : [];
+  const left = players.find(item => item.steamId === leftId) ?? players[0];
+  const right = players.find(item => item.steamId === rightId && item !== left) ?? players.find(item => item !== left);
+  const active = comparePage || playerPage || view === "teams" || view === "ratings" ? "teams"
     : view === "about" ? "about" : highlightsPage ? "highlights" : "matches";
 
   useEffect(() => {
@@ -36,6 +42,9 @@ function App() {
   }, []);
 
   useEffect(() => {
+    const changingPair = previousComparison.current && comparePage;
+    previousComparison.current = comparePage;
+    if (changingPair) return;
     if (view === "match-list") {
       const list = document.getElementById("match-list");
       list?.scrollIntoView({ block: "start", behavior: "instant" });
@@ -44,7 +53,7 @@ function App() {
     }
     window.scrollTo({ top: 0, behavior: "instant" });
     if (view !== "home") main.current?.focus({ preventScroll: true });
-  }, [view]);
+  }, [view, comparePage]);
 
   return (
     <>
@@ -57,6 +66,7 @@ function App() {
       <main id="content" ref={main} tabIndex={-1}>
         {review ? <ReplayReview key={view} id={review[1].toLowerCase()} showHighlights={Boolean(review[2])} />
           : view === "import" ? <ReplayReview />
+          : comparePage && right ? <PlayerComparison left={left} right={right} />
           : playerPage ? (player ? <section className="team" aria-label={`${player.name}’s player report`}>
             <a className="back-link" href="#teams">← Roster</a>
             <PlayerProfile key={player.steamId} player={player} />
