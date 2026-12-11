@@ -1,10 +1,12 @@
 import type { DemoReader, EntityMode, Player } from "cs2parser/browser";
 import type { Combatant, Duel } from "./review.ts";
+import type { ReverseMoment } from "./match-events.ts";
 
 export type RecordingRoundEvidence = {
   tick: number;
   endSeconds?: number;
   clutch?: { player: Combatant; opponents: number; from: number; to: number };
+  reverse?: ReverseMoment[];
 };
 
 const tapWeapons = new Set([

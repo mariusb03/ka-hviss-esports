@@ -2,8 +2,11 @@
 .highlights-header { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 18px 24px; margin-bottom: 20px; }
 .highlights-header h1 { font-size: clamp(2.15rem, 5vw, 3.85rem); line-height: 1.05; letter-spacing: -.065em; }
 .highlights-header p { color: var(--muted); margin-top: 6px; }
-.highlight-filters { display: flex; align-items: end; flex-wrap: wrap; gap: 8px 10px; }
-.highlight-filters label { display: grid; gap: 4px; color: var(--muted); font-size: .86rem; font-weight: 650; }
+.highlight-filters { display: flex; align-items: end; flex-wrap: wrap; gap: 8px 10px; margin-bottom: 16px; }
+.highlight-filters .highlight-filter-match { min-width: min(100%, 260px); }
+.highlight-modes.view-tabs { margin: 0; }
+.reverse-clip-label { display: inline-block; margin-bottom: 6px; color: #ffc7a4; font-size: .78rem; font-weight: 700; }
+.highlight-filters label { display: grid; min-width: 0; gap: 4px; color: var(--muted); font-size: .86rem; font-weight: 650; }
 .highlight-filters select { min-height: 44px; min-width: 120px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-raised); color: var(--ink); }
 .highlight-filters .surface-button { margin: 0; font-size: .86rem; }
 .highlight-filters .surface-button:disabled { color: var(--muted); cursor: default; opacity: .6; }
@@ -42,6 +45,7 @@
   .highlight-queue ol { max-height: 21rem; }
 }
 @media (max-width: 480px) {
-  .highlight-filters { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; }
+  .highlight-filters { display: grid; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .highlight-filter-match { grid-column: 1 / -1; }
   .highlight-filters select { width: 100%; min-width: 0; padding-inline: 6px; font-size: .88rem; }
 }

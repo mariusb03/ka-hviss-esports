@@ -23,9 +23,10 @@ function App() {
   const previousComparison = useRef(false);
   const review = /^review-([\da-f-]{36})(\/highlights)?$/i.exec(view);
   const isShared = view.startsWith("highlights/");
+  const highlightFilters = view.startsWith("highlights?") ? new URLSearchParams(view.slice("highlights?".length)) : undefined;
   const shared = /^highlights\/([\da-f-]{36})\/(\d+-\d+(?:-\d+)?)$/i.exec(view);
   const clip = shared ? sharedHighlight(shared[1].toLowerCase(), shared[2]) ?? null : isShared ? null : undefined;
-  const highlightsPage = isShared || view === "highlights" || view === "replays";
+  const highlightsPage = isShared || highlightFilters || view === "highlights" || view === "replays";
   const playerPage = view.startsWith("player/");
   const player = playerPage ? players.find(item => item.steamId === view.slice("player/".length)) : undefined;
   const comparePage = view === "compare" || view.startsWith("compare/");
@@ -73,7 +74,8 @@ function App() {
           </section> : <section className="team"><h1>Player unavailable</h1><a className="back-link" href="#teams">← Roster</a></section>)
           : view === "teams" || view === "ratings" ? <Team key={view} ratings={view === "ratings"} />
           : view === "about" ? <About />
-          : highlightsPage ? <Highlights key={view} sharedClip={clip} />
+          : highlightsPage ? <Highlights key={view} sharedClip={clip} initialMatch={highlightFilters?.get("match") ?? ""}
+            initialMode={highlightFilters?.get("view") === "reverse" ? "reverse" : undefined} />
           : <><Hero /><Matches /></>}
       </main>
 

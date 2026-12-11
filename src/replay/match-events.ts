@@ -1,0 +1,157 @@
+import type { DemoReader, EntityMode, Player } from "cs2parser/browser";
+import type { Combatant, ReplayPlayerStats } from "./review.ts";
+import type { ReverseKind } from "./video-format.ts";
+
+export type ReverseMoment = { player: Combatant; seconds: number; kind: ReverseKind; affected?: number };
+type Flash = { thrower: Combatant; seconds: number; team: Set<string>; enemy: boolean };
+type RoundEvents = {
+  rows: Map<string, ReplayPlayerStats>;
+  moments: ReverseMoment[];
+  flashes: Flash[];
+  latestFlash: Map<string, Flash>;
+};
+
+const emptyStats = (name: string, initialSide: Combatant["side"]): ReplayPlayerStats => ({
+  name, initialSide, teamKills: 0, teamDamage: 0, teamFlashes: 0, selfFlashes: 0, selfEliminations: 0, fallDeaths: 0,
+});
+const counters = ["teamKills", "teamDamage", "teamFlashes", "selfFlashes", "selfEliminations", "fallDeaths"] as const;
+
+export function captureMatchEvents(
+  parser: DemoReader<typeof EntityMode.GAMEPLAY>,
+  combatant: (player: Player | null | undefined) => Combatant | null,
+  current: () => { number: number; seconds: number } | undefined,
+  collectReverse: boolean,
+) {
+  const rounds = new Map<number, RoundEvents>();
+  const selfBlindUntil = new Map<string, number>();
+  const falls = new Map<string, number>();
+  const dryFires = new Map<string, number>();
+
+  function active() {
+    const sample = current();
+    const round = sample && rounds.get(sample.number);
+    if (sample && round) return { round, seconds: Math.max(0, sample.seconds) };
+  }
+
+  function row(round: RoundEvents, player: Combatant) {
+    let stats = round.rows.get(player.id);
+    if (!stats) {
+      stats = emptyStats(player.name, player.side);
+      round.rows.set(player.id, stats);
+    }
+    return stats;
+  }
+
+  function mark(round: RoundEvents, player: Combatant, seconds: number, kind: ReverseKind) {
+    if (collectReverse) round.moments.push({ player, seconds, kind });
+  }
+
+  parser.gameEvents.on("player_hurt", event => {
+    const context = active();
+    const attacker = combatant(event.attackerPlayer);
+    const victim = combatant(event.player);
+    if (context && attacker && victim && attacker.id !== victim.id && attacker.side === victim.side && event.dmg_health > 0) {
+      row(context.round, attacker).teamDamage += Math.min(100, event.dmg_health);
+    }
+  });
+
+  parser.gameEvents.on("player_falldamage", event => {
+    const context = active();
+    const victim = combatant(event.player);
+    if (context && victim) falls.set(victim.id, context.seconds);
+  });
+
+  if (collectReverse) parser.gameEvents.on("weapon_fire_on_empty", event => {
+    const context = active();
+    const player = combatant(event.player);
+    if (context && player) dryFires.set(player.id, context.seconds);
+  });
+
+  parser.gameEvents.on("player_blind", event => {
+    const context = active();
+    const thrower = combatant(event.attackerPlayer);
+    const victim = combatant(event.player);
+    const duration = event.blind_duration;
+    if (!context || !thrower || !victim || !(duration > 0)) return;
+    const { round, seconds } = context;
+    if (thrower.id === victim.id) {
+      row(round, thrower).selfFlashes++;
+      if (duration >= 1.25) selfBlindUntil.set(thrower.id, Math.max(selfBlindUntil.get(thrower.id) ?? 0, seconds + duration));
+      return;
+    }
+    if (thrower.side === victim.side) row(round, thrower).teamFlashes++;
+    if (!collectReverse) return;
+    // Entity IDs can be reused. Hits from one grenade detonation share an ID and arrive together.
+    const key = `${thrower.id}:${event.entityid}`;
+    let flash = round.latestFlash.get(key);
+    if (!flash || seconds - flash.seconds > 0.2) {
+      flash = { thrower, seconds, team: new Set(), enemy: false };
+      round.latestFlash.set(key, flash);
+      round.flashes.push(flash);
+    }
+    if (thrower.side !== victim.side && duration >= 0.5) flash.enemy = true;
+    if (thrower.side === victim.side && duration >= 1) flash.team.add(victim.id);
+  });
+
+  parser.gameEvents.on("player_death", event => {
+    const context = active();
+    const victim = combatant(event.player);
+    if (!context || !victim) return;
+    const { round, seconds } = context;
+    const attacker = combatant(event.attackerPlayer);
+    const weapon = (event.weapon || "").replace(/^weapon_/, "");
+    const isFall = weapon === "fall" || weapon === "falling" ||
+      ((!attacker || attacker.id === victim.id) && seconds - (falls.get(victim.id) ?? -Infinity) <= 0.15);
+    if (isFall) {
+      row(round, victim).fallDeaths++;
+      mark(round, victim, seconds, "fall-death");
+    } else if (attacker?.id === victim.id || weapon === "suicide") {
+      row(round, victim).selfEliminations++;
+      mark(round, victim, seconds, "self-elimination");
+    } else if (attacker?.side === victim.side) {
+      row(round, attacker).teamKills++;
+      mark(round, attacker, seconds, "teamkill");
+    } else if (attacker) {
+      if (weapon.startsWith("knife") || weapon === "bayonet") mark(round, victim, seconds, "knifed");
+      else if (weapon === "taser" || weapon === "zeus") mark(round, victim, seconds, "tased");
+      else if ((selfBlindUntil.get(victim.id) ?? -1) > seconds) mark(round, victim, seconds, "self-flashed");
+      else if (seconds - (dryFires.get(victim.id) ?? -Infinity) <= 0.8) mark(round, victim, seconds, "dry-fire");
+    }
+  });
+
+  return {
+    start(number: number) {
+      for (const previous of rounds.keys()) if (previous >= number) rounds.delete(previous);
+      const round: RoundEvents = { rows: new Map(), moments: [], flashes: [], latestFlash: new Map() };
+      rounds.set(number, round);
+      selfBlindUntil.clear();
+      falls.clear();
+      dryFires.clear();
+      for (const player of parser.playerControllers) {
+        const member = player.isConnected && combatant(player);
+        if (member) row(round, member);
+      }
+    },
+    summarize(aliases?: ReadonlyMap<string, string>): ReplayPlayerStats[] {
+      const totals = new Map<string, ReplayPlayerStats>();
+      for (const round of rounds.values()) {
+        for (const [id, stats] of round.rows) {
+          const total = totals.get(id) ?? emptyStats(aliases?.get(id) || stats.name, stats.initialSide);
+          for (const counter of counters) total[counter] += stats[counter];
+          totals.set(id, total);
+        }
+      }
+      return [...totals.values()];
+    },
+    reverseMoments(number: number) {
+      const round = rounds.get(number);
+      if (!round) return [];
+      const teamFlashes: ReverseMoment[] = round.flashes
+        .filter(flash => !flash.enemy && flash.team.size >= 2)
+        .map(flash => ({
+          player: flash.thrower, seconds: flash.seconds, kind: "team-flash", affected: flash.team.size,
+        }));
+      return [...round.moments, ...teamFlashes].sort((a, b) => a.seconds - b.seconds);
+    },
+  };
+}

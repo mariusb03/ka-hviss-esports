@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { players } from "../data/players";
 import { publishedReview } from "../replay/published";
 import { replayVideos } from "../replay/videos";
+import { isReverseClip } from "../replay/video-format";
+import { MoreMatchStats, type ExtraStatLine } from "./MoreMatchStats";
 
 import "./Matches.css";
 
@@ -13,12 +15,7 @@ type TeamScore = {
   score: number;
 };
 
-type PlayerStats = {
-  steam64_id: string;
-  name: string;
-
-  initial_team_number: number;
-
+type PlayerStats = ExtraStatLine & {
   total_kills: number;
   total_deaths: number;
   total_assists: number;
@@ -126,7 +123,9 @@ function MatchCard({ match }: { match: Match }) {
   const outcome = !side || !opponent ? "Unknown" : side.score > opponent.score ? "Win" : side.score < opponent.score ? "Loss" : "Draw";
   const map = formatMapName(match.map_name);
   const hasReview = publishedReview(match.id);
-  const clipCount = replayVideos(match.id).length;
+  const clips = replayVideos(match.id);
+  const reverseCount = clips.filter(isReverseClip).length;
+  const clipCount = clips.length - reverseCount;
   return (
     <article className="match-row" aria-labelledby={`match-${match.id}`}>
       <div className="match-row__info">
@@ -141,6 +140,7 @@ function MatchCard({ match }: { match: Match }) {
             ? <a className="nupix-action" href={`#review-${match.id}`}>Review match <span aria-hidden="true">→</span></a>
             : <span className="nupix-muted">Replay pending</span>}
           {hasReview && clipCount > 0 && <a href={`#review-${match.id}/highlights`}>Match highlights ({clipCount})</a>}
+          {reverseCount > 0 && <a href={`#highlights?match=${match.id}&view=reverse`}>Reverse highlights ({reverseCount})</a>}
           {match.data_source.startsWith("matchmaking") && <a
             href={`nupix-record-match://${match.id}`}
             aria-label={`Record highlights for ${map}, ${score}, ${formatDate(match.finished_at)}`}>
@@ -185,6 +185,7 @@ function MatchCard({ match }: { match: Match }) {
           </tbody>
         </table>
       </div>
+      <MoreMatchStats players={teammates} matchId={match.id} map={map} />
     </article>
   );
 }

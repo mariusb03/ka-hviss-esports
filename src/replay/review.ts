@@ -42,7 +42,17 @@ export type RoundPlayer = {
 };
 export type RoundEconomy = { winner?: Combatant["side"]; players: RoundPlayer[] };
 export type Round = { number: number; duels: Duel[]; motion?: Motion; hasMotion?: boolean; economy?: RoundEconomy };
-export type Review = { map: string; rounds: Round[]; motionVersion?: number };
+export type ReplayPlayerStats = {
+  name: string;
+  initialSide: Combatant["side"];
+  teamKills: number;
+  teamDamage: number;
+  teamFlashes: number;
+  selfFlashes: number;
+  selfEliminations: number;
+  fallDeaths: number;
+};
+export type Review = { map: string; rounds: Round[]; motionVersion?: number; matchStats?: ReplayPlayerStats[] };
 export type WorkerUpdate =
   | { type: "progress"; percent: number }
   | { type: "complete"; review: Review }

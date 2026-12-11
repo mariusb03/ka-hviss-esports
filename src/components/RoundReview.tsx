@@ -4,7 +4,7 @@ import RoundPlayback from "./RoundPlayback";
 import RoundScoreboard from "./RoundScoreboard";
 import { findHighlights, type Highlight } from "../replay/highlights";
 import { replayVideos } from "../replay/videos";
-import { highlightTitle } from "../replay/video-format";
+import { highlightTitle, isReverseClip } from "../replay/video-format";
 import ShareHighlight from "./ShareHighlight";
 
 function clock(seconds: number) {
@@ -20,7 +20,9 @@ export default function RoundReview({ review, reportId, showHighlights = false }
   const [view, setView] = useState<"map" | "economy" | "log" | "highlights">(showHighlights ? "highlights" : "map");
   const [cue, setCue] = useState<{ highlight: Highlight; sequence: number }>();
   const highlights = useMemo(() => findHighlights(review.rounds), [review.rounds]);
-  const videos = reportId ? replayVideos(reportId) : [];
+  const matchVideos = reportId ? replayVideos(reportId) : [];
+  const videos = matchVideos.filter(clip => !isReverseClip(clip));
+  const reverseCount = matchVideos.length - videos.length;
   const video = videos[selectedClip];
   const round = review.rounds[selected];
   if (!round) return null;
@@ -61,6 +63,9 @@ export default function RoundReview({ review, reportId, showHighlights = false }
           reportId={reportId} version={review.motionVersion} highlight={cue?.highlight} />
         : view === "economy" ? <RoundScoreboard economy={round.economy} /> :
         view === "highlights" ? <section className="replay-highlights" aria-label="Match highlights">
+          {reverseCount > 0 && <a className="back-link" href={`#highlights?match=${reportId}&view=reverse`}>
+            Watch reverse highlights ({reverseCount})
+          </a>}
           {video ? <div className="pov-highlight">
             <h4>First-person highlights</h4>
             {videos.length > 1 && <ol className="pov-clip-list" aria-label="Choose a first-person clip">

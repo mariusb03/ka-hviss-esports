@@ -1,6 +1,6 @@
 import type { Duel, Round } from "./review";
 import type { RecordingRoundEvidence } from "./highlight-evidence.ts";
-import type { HighlightKind } from "./video-format.ts";
+import type { ClipKind, HighlightKind } from "./video-format.ts";
 
 export type Highlight = {
   round: number;
@@ -59,13 +59,14 @@ export function findHighlights(rounds: Round[]) {
 
 type Segment = { startMs: number; endMs: number };
 type RecordingHighlight = Highlight & {
-  kind: HighlightKind;
+  kind: ClipKind;
   segments: Segment[];
   clutch?: number;
+  affected?: number;
 };
 
 function recordingHighlight(round: Round, kills: Duel[], kind: HighlightKind, evidence?: RecordingRoundEvidence,
-  clutch?: NonNullable<RecordingRoundEvidence["clutch"]>): RecordingHighlight {
+  clutch?: NonNullable<RecordingRoundEvidence["clutch"]>): RecordingHighlight & { kind: HighlightKind } {
   const summary = highlight(round.number, kills);
   const moments = kills.map(duel => duel.seconds);
   if (clutch) moments.push(clutch.from, clutch.to);
@@ -86,7 +87,7 @@ function recordingHighlight(round: Round, kills: Duel[], kind: HighlightKind, ev
 
 export function findRecordingHighlights(rounds: Round[], roster: ReadonlySet<string>,
   evidenceByRound?: ReadonlyMap<number, RecordingRoundEvidence>) {
-  const clips: RecordingHighlight[] = [];
+  const clips: (RecordingHighlight & { kind: HighlightKind })[] = [];
   for (const round of rounds) {
     const players = new Map<string, Duel[]>();
     for (const duel of round.duels) {
@@ -128,4 +129,21 @@ export function findRecordingHighlights(rounds: Round[], roster: ReadonlySet<str
   };
   return clips.sort((a, b) => priority[b.kind] - priority[a.kind] || b.kills - a.kills ||
     a.round - b.round || a.momentMs - b.momentMs || a.attackerId.localeCompare(b.attackerId));
+}
+
+export function findReverseHighlights(roster: ReadonlySet<string>, evidence: ReadonlyMap<number, RecordingRoundEvidence>) {
+  const clips: RecordingHighlight[] = [];
+  for (const [round, details] of evidence) {
+    for (const moment of details.reverse ?? []) {
+      if (!roster.has(moment.player.id)) continue;
+      const momentMs = Math.round(moment.seconds * 1000);
+      const startMs = Math.max(0, momentMs - 4500);
+      const endMs = Math.min(momentMs + 2800, (details.endSeconds ?? Infinity) * 1000 + 1800);
+      clips.push({
+        round, name: moment.player.name, attackerId: moment.player.id, side: moment.player.side, kills: 0,
+        startMs, endMs, momentMs, weapons: [], kind: moment.kind, affected: moment.affected, segments: [{ startMs, endMs }],
+      });
+    }
+  }
+  return clips.sort((a, b) => a.round - b.round || a.momentMs - b.momentMs);
 }

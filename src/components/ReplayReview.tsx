@@ -3,6 +3,7 @@ import { type Review, type WorkerUpdate } from "../replay/review";
 import "./ReplayReview.css";
 import RoundReview from "./RoundReview";
 import { publishedReview } from "../replay/published";
+import { ReplayExtraStats } from "./MoreMatchStats";
 
 type DemoPicker = (options: {
   id: string; types: { description: string; accept: Record<string, string[]> }[];
@@ -93,7 +94,7 @@ function LocalReplay() {
         {percent !== null && <p>Reading replay… {percent}%</p>}
         {error && <p className="replay-error">{error}</p>}
       </div>
-      {review && <RoundReview review={review} />}
+      {review && <><RoundReview review={review} /><ReplayExtraStats stats={review.matchStats} /></>}
     </section>
   );
 }
@@ -115,7 +116,8 @@ function TeamReplay({ id, showHighlights }: { id: string; showHighlights?: boole
   return <section className="replay-review" id={`review-${id}`}>
     <div className="detail-crumbs"><a href="#matches">← Matches</a><a href="#highlights">All highlights</a></div>
     <h2 ref={heading} tabIndex={-1}>{review ? review.map.replace(/^(de|cs)_/, "").replaceAll("_", " ") : "Team replay review"}</h2>
-    {review ? <RoundReview review={review} reportId={id} showHighlights={showHighlights} /> : <p role="status">{error
+    {review ? <><RoundReview review={review} reportId={id} showHighlights={showHighlights} />
+      <ReplayExtraStats stats={review.matchStats} /></> : <p role="status">{error
       ? "Couldn’t load this review. Refresh the page to retry."
       : publishedReview(id) ? "Loading round review…" : "This match hasn’t synced yet."}</p>}
   </section>;

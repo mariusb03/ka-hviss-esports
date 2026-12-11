@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
 import test from "node:test";
-import { findHighlights, findRecordingHighlights } from "../src/replay/highlights.ts";
-import { highlightClipKey, highlightVideoPath } from "../src/replay/video-format.ts";
+import { findHighlights, findRecordingHighlights, findReverseHighlights } from "../src/replay/highlights.ts";
+import { clipMatchesKind, highlightClipKey, highlightTitle, highlightVideoPath, isReverseClip } from "../src/replay/video-format.ts";
+import { captureMatchEvents } from "../src/replay/match-events.ts";
 
 const duel = (seconds, id, weapon = "ak47") => ({
   seconds, weapon,
@@ -85,4 +87,57 @@ test("modern assets distinguish two plays at the same time and preserve v2 paths
   assert.equal(highlightVideoPath("match", clip, 2), "highlight-videos/match/v2/round-4.mp4");
   assert.equal(highlightClipKey(clip), "4-1600");
   assert.equal(highlightVideoPath("match", { ...clip, sequence: 2 }), "highlight-videos/match/v3/round-4-1600-2.mp4");
+});
+
+test("the type selector handles legacy multikills, clutch aces, and reverse clips", () => {
+  assert.ok(clipMatchesKind({ kills: 3 }, "multikill"));
+  assert.ok(clipMatchesKind({ kind: "ace", clutch: 3 }, "clutch"));
+  assert.ok(clipMatchesKind({ kind: "ace", clutch: 3 }, "ace"));
+  assert.ok(isReverseClip({ kind: "team-flash" }));
+  assert.equal(highlightTitle({ kind: "team-flash", affected: 2 }), "Flashed 2 teammates");
+});
+
+test("demo evidence counts teamplay and selects roster mishaps without mixing helpful flashes", () => {
+  const [a, b, c, d, enemy] = [
+    ["a", "T"], ["b", "T"], ["c", "T"], ["d", "T"], ["enemy", "CT"],
+  ].map(([id, side]) => ({ id, name: id, side, isConnected: true }));
+  const events = new EventEmitter();
+  const reader = { gameEvents: events, playerControllers: [a,b,c,d,enemy] };
+  let time;
+  const match = captureMatchEvents(reader, player => player ?? null, () => time, true);
+  const emit = (seconds, event, payload) => {
+    time = { number: 1, seconds };
+    events.emit(event, payload);
+  };
+  const flash = (seconds, attackerPlayer, player, entityid, blind_duration = 2) =>
+    emit(seconds, "player_blind", { attackerPlayer, player, entityid, blind_duration });
+  match.start(1);
+  flash(9, a, b, 10);
+  flash(9, a, c, 10);
+  flash(9, a, enemy, 10);
+  flash(12, a, b, 10);
+  flash(12, a, c, 10);
+  flash(12, a, a, 10);
+  flash(15, a, b, 10);
+  flash(15, a, c, 10);
+  emit(18, "player_hurt", { attackerPlayer: a, player: b, dmg_health: 22 });
+  emit(18, "player_death", { attackerPlayer: a, player: b, weapon: "hegrenade" });
+  emit(21, "player_falldamage", { player: c });
+  emit(21, "player_death", { player: c, weapon: "world" });
+  emit(23, "player_death", { attackerPlayer: enemy, player: a, weapon: "knife" });
+  emit(24, "player_death", { attackerPlayer: d, player: d, weapon: "hegrenade" });
+  const stats = match.summarize(new Map([["a", "Roster alias"]]));
+  assert.deepEqual(stats[0], {
+    name: "Roster alias", initialSide: "T", teamKills: 1, teamDamage: 22,
+    teamFlashes: 6, selfFlashes: 1, selfEliminations: 0, fallDeaths: 0,
+  });
+  assert.equal(stats.find(player => player.name === "c").fallDeaths, 1);
+  assert.equal(stats.find(player => player.name === "d").selfEliminations, 1);
+  const clips = findReverseHighlights(new Set(["a"]), new Map([[1, { tick: 100, endSeconds: 24, reverse: match.reverseMoments(1) }]]));
+  assert.deepEqual(clips.map(clip => [clip.momentMs, clip.kind, clip.affected]), [
+    [12_000, "team-flash", 2], [15_000, "team-flash", 2], [18_000, "teamkill", undefined], [23_000, "knifed", undefined],
+  ]);
+  match.start(1);
+  assert.equal(match.summarize()[0].teamKills, 0);
+  assert.deepEqual(match.reverseMoments(1), []);
 });

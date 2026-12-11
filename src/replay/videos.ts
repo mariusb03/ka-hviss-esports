@@ -7,6 +7,7 @@ export type PublishedHighlight = ReplayVideo & {
   player: string;
   map?: string;
   finishedAt?: string;
+  score?: string;
   src: string;
   posterSrc?: string;
   gameAudio: boolean;
@@ -14,7 +15,7 @@ export type PublishedHighlight = ReplayVideo & {
 
 function publishedClip(id: string, clip: ReplayVideo, manifest: VideoManifest, version = manifest.version): PublishedHighlight {
   return {
-    ...clip, matchId: id, player: clip.player ?? clip.name, map: manifest.map, finishedAt: manifest.finishedAt,
+    ...clip, matchId: id, player: clip.player ?? clip.name, map: manifest.map, finishedAt: manifest.finishedAt, score: manifest.score,
     src: `/${highlightVideoPath(id, clip, version)}`,
     posterSrc: clip.poster ? `/${highlightPosterPath(id, clip, version)}` : undefined,
     gameAudio: true,
@@ -26,7 +27,10 @@ export function replayVideos(id: string): PublishedHighlight[] {
   if (!video) return [];
   if ("version" in video) {
     return video.version === 2 || video.version === videoVersion
-      ? video.clips.map(clip => publishedClip(id, clip, video))
+      ? [
+        ...video.clips.map(clip => publishedClip(id, clip, video)),
+        ...(video.reverseClips ?? []).map(clip => publishedClip(id, clip, video, videoVersion)),
+      ]
       : [];
   }
   return [{ ...video, matchId: id, player: video.player ?? video.name, src: `/highlight-videos/${id}.mp4`, gameAudio: false }];

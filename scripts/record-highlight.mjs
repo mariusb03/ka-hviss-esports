@@ -1,7 +1,7 @@
 import { openAsBlob } from "node:fs";
 import { mkdir, readdir, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
-import { findRecordingHighlights } from "../src/replay/highlights.ts";
+import { findRecordingHighlights, findReverseHighlights } from "../src/replay/highlights.ts";
 import { parseReplay } from "../src/replay/parse.ts";
 import { players } from "../src/data/players.ts";
 import { highlightClipKey } from "../src/replay/video-format.ts";
@@ -10,27 +10,29 @@ const rosterNames = new Map(players.map(player => [player.steamId, player.name])
 const roster = new Set(rosterNames.keys());
 const maxBytes = 8 * 1024 * 1024;
 
-export async function recordingPlan(demo, map, previousClips = []) {
+export async function recordingPlan(demo, map, { reserved = [], positive = true, reverse = true, aliases } = {}) {
   const evidence = new Map();
-  const review = await parseReplay(await openAsBlob(demo), () => {}, evidence);
+  const review = await parseReplay(await openAsBlob(demo), () => {}, evidence, aliases);
   if (review.map !== map) throw new Error("map mismatch");
-  const keys = new Map(previousClips.map(clip => [highlightClipKey(clip), 1]));
-  const clips = findRecordingHighlights(review.rounds, roster, evidence)
-    .map(({ attackerId, round, name, kills, momentMs, kind, clutch, segments }) => {
-      const key = highlightClipKey({ round, momentMs });
-      const collision = (keys.get(key) ?? 0) + 1;
-      keys.set(key, collision);
+  const keys = new Set(reserved.map(highlightClipKey));
+  const candidates = [
+    ...(positive ? findRecordingHighlights(review.rounds, roster, evidence) : []),
+    ...(reverse ? findReverseHighlights(roster, evidence) : []),
+  ];
+  const clips = candidates.map(({ attackerId, round, name, kills, momentMs, kind, clutch, affected, segments }) => {
+      let clip = { round, name, player: rosterNames.get(attackerId), kills, momentMs, kind, clutch, affected };
+      for (let sequence = 2; keys.has(highlightClipKey(clip)); sequence++) clip = { ...clip, sequence };
+      keys.add(highlightClipKey(clip));
       const base = evidence.get(round).tick;
       return {
-        clip: { round, name, player: rosterNames.get(attackerId), kills, momentMs, kind, clutch,
-          sequence: collision > 1 ? collision : undefined },
+        clip,
         steamId: attackerId,
         segments: segments.map(({ startMs, endMs }) => ({
           startTick: base + Math.floor(startMs * 64 / 1000),
           endTick: base + Math.ceil(endMs * 64 / 1000),
         })),
       };
-    });
+  });
   return { review, clips };
 }
 

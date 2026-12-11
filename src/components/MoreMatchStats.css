@@ -1,0 +1,8 @@
+.more-stats { grid-column: 1 / -1; min-width: 0; padding-top: 9px; border-top: 1px solid var(--line); }
+.more-stats summary { width: fit-content; min-height: 44px; padding: 10px 4px; cursor: pointer; color: var(--ink); font-weight: 650; }
+.more-stats summary::marker { color: var(--lime); }
+.more-stats summary:hover { color: var(--lime); }
+.more-stats__tabs.view-tabs { margin: 0 0 8px; }
+.more-stats__scroll { max-width: 100%; }
+.more-stats__note { margin: 8px 4px 2px; color: var(--muted); font-size: .83rem; }
+.replay-review > .more-stats { margin-block: 16px; }
