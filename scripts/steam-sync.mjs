@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { openAsBlob } from "node:fs";
-import { access, copyFile, mkdtemp, mkdir, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { access, copyFile, mkdtemp, mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { setTimeout as delay } from "node:timers/promises";
@@ -13,6 +13,7 @@ import {
 } from "../src/replay/video-format.ts";
 import { matchTeamGame, readMatchList, replayUrl } from "./steam-matches.mjs";
 import { recordingPlan, recordHighlights } from "./record-highlight.mjs";
+import { applyClipRefresh, clipsToRefresh } from "./highlight-refresh.mjs";
 import { archiveMatchStats, archivePath } from "./archive-match-stats.mjs";
 
 const home = join(process.env.LOCALAPPDATA, "KaHvissReplaySync");
@@ -51,8 +52,8 @@ function identifyMatch(game) {
   return { id: game.id, map: game.map_name, finishedAt: game.finished_at, score: game.team_scores.map(team => team.score).join("–") };
 }
 
-function publishedBatch(game, clips, version) {
-  return { ...identifyMatch(game), count: clips.length, key: highlightClipKey(clips[0]),
+function publishedBatch(game, clips, version, bytes) {
+  return { ...identifyMatch(game), count: clips.length, key: highlightClipKey(clips[0]), bytes,
     asset: `/${highlightVideoPath(game.id, clips[0], version)}` };
 }
 
@@ -60,7 +61,8 @@ async function confirmClips(batch, attempts = 1) {
   for (let attempt = 0; attempt < attempts; attempt++) {
     try {
       const response = await fetch(new URL(batch.asset, site), { method: "HEAD", signal: AbortSignal.timeout(4_000) });
-      if (response.ok && response.headers.get("content-type")?.startsWith("video/mp4")) {
+      if (response.ok && response.headers.get("content-type")?.startsWith("video/mp4") &&
+          (!batch.bytes || Number(response.headers.get("content-length")) === batch.bytes)) {
         await progress("done", { latest: batch, pending: null, message: `${batch.count} clips are ready to watch.` });
         return true;
       }
@@ -159,10 +161,16 @@ async function sync(temp, request, paused) {
   if (capture && idle) {
     for (const game of feed) {
       if (!idPattern.test(game.id) || !game.data_source.startsWith("matchmaking")) continue;
-      if (!requested && (!(Date.parse(game.finished_at) >= Date.now() - 7 * 86400_000) || cooldown[game.id] > Date.now())) continue;
+      if (!requested && cooldown[game.id] > Date.now()) continue;
       const metadata = join(work, videoManifests, `${game.id}.json`);
       const stored = await exists(metadata) ? await readJson(metadata) : undefined;
       const manifest = stored?.version === 2 || stored?.version === videoVersion ? stored : undefined;
+      const refresh = clipsToRefresh(manifest);
+      if (refresh.length) {
+        wanted.set(game.id, { manifest, refresh });
+        continue;
+      }
+      if (!requested && !(Date.parse(game.finished_at) >= Date.now() - 7 * 86400_000)) continue;
       const haveFiles = async (clips, version) => Array.isArray(clips) && (await Promise.all(clips.map(clip =>
         exists(join(work, "public", highlightVideoPath(game.id, clip, version)))))).every(Boolean);
       const positive = (requested && manifest?.version === 2) || !await haveFiles(manifest?.clips, manifest?.version);
@@ -217,7 +225,12 @@ async function sync(temp, request, paused) {
   const matched = entries.flatMap(entry => {
     const game = matchTeamGame(entry.info, feed);
     return game ? [{ entry, game }] : [];
-  }).sort((a, b) => Date.parse(b.game.finished_at) - Date.parse(a.game.finished_at));
+  }).sort((a, b) => {
+    const aRefresh = Boolean(wanted.get(a.game.id)?.refresh);
+    const bRefresh = Boolean(wanted.get(b.game.id)?.refresh);
+    return Number(bRefresh) - Number(aRefresh) ||
+      (Date.parse(a.game.finished_at) - Date.parse(b.game.finished_at)) * (aRefresh ? 1 : -1);
+  });
   for (const { entry, game } of matched) {
     const needReview = !published.has(game.id);
     const needClip = !attempted && wanted.has(game.id) && steamIdle();
@@ -251,21 +264,24 @@ async function sync(temp, request, paused) {
         attempted = true;
         try {
           let rendered = [];
+          const assets = [];
           if (plan.clips.length) {
-            await progress("preparing", { message: `Preparing ${plan.clips.length} first-person clips.` });
+            await progress("preparing", { message: `${selections.refresh ? "Refreshing" : "Preparing"} ${plan.clips.length} first-person clips.` });
             rendered = await recordHighlights({ demo, plan, settings: capture, temp, run, steamIdle,
               progress: (phase, complete, total) => progress(phase, {
                 message: phase === "recording" ? `${complete} of ${total} camera segments captured.` : `${complete} of ${total} clips edited.`,
               }),
             });
-            for (const { clip, output, poster } of rendered) {
-              const video = join("public", highlightVideoPath(game.id, clip));
-              const image = join("public", highlightPosterPath(game.id, clip));
+            for (const { clip, output, poster, assetVersion } of rendered) {
+              const video = join("public", highlightVideoPath(game.id, clip, assetVersion));
+              const image = join("public", highlightPosterPath(game.id, clip, assetVersion));
               await mkdir(join(work, dirname(video)), { recursive: true });
               await copyFile(output, join(work, `${video}.tmp`));
               await rename(join(work, `${video}.tmp`), join(work, video));
               await copyFile(poster, join(work, `${image}.tmp`));
               await rename(join(work, `${image}.tmp`), join(work, image));
+              clip.poster = true;
+              assets.push(video, image);
             }
           }
           const newClips = rendered.map(({ clip }) => ({ ...clip, poster: true }));
@@ -273,7 +289,7 @@ async function sync(temp, request, paused) {
           const newReverse = newClips.filter(isReverseClip);
           const manifest = join(videoManifests, `${game.id}.json`);
           await mkdir(join(work, videoManifests), { recursive: true });
-          const metadata = {
+          const metadata = selections.refresh ? applyClipRefresh(existing, rendered, plan.skipped) : {
             version: selections.positive ? videoVersion : existing.version,
             map: game.map_name,
             finishedAt: game.finished_at,
@@ -284,15 +300,16 @@ async function sync(temp, request, paused) {
             reverseClips: selections.reverse ? newReverse : [...existing.reverseClips, ...newReverse],
             reverseScanVersion: Math.max(existing?.reverseScanVersion ?? 0, reverseScanVersion),
             editorialVersion: highlightEditorialVersion,
+            hudRefreshSkipped: existing?.hudRefreshSkipped,
             previousClips,
           };
           await writeFile(join(work, `${manifest}.tmp`), JSON.stringify(metadata) + "\n");
           await rename(join(work, `${manifest}.tmp`), join(work, manifest));
-          const assets = newClips.length ? [dirname(join("public", highlightVideoPath(game.id, newClips[0])))] : [];
           git("add", "--", manifest, ...assets);
           captured += newClips.length;
           delete cooldown[game.id];
-          if (newClips.length) publication = publishedBatch(game, newClips, videoVersion);
+          if (newClips.length) publication = publishedBatch(game, newClips, rendered[0].assetVersion ?? videoVersion,
+            selections.refresh ? (await stat(rendered[0].output)).size : undefined);
           else noClips = true;
         } catch (err) {
           if (request && !steamIdle()) throw new WaitForSteam();

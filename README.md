@@ -16,7 +16,7 @@ Use Node.js 24 or newer. Run `npm ci` to install dependencies, `npm run dev` for
 
 The sync checks every 30 minutes while the Windows user is signed in. It can archive stats while CS2 is open. Capturing first-person video requires Steam to be open and CS2 to be closed. The scheduled launcher runs without a console, and the on-demand action queues work through the same task.
 
-The recorder can select multiple plays in one round, including clutches, aces, isolated one-taps, flash setups, ninja defuses, and reverse highlights. For new captures, FFmpeg adds a running enemy count and a persistent kill feed for the featured player. The MP4s preserve game audio and mute team voice chat. Existing MP4s and their share URLs are retained.
+The recorder can select multiple plays in one round, including clutches, aces, isolated one-taps, flash setups, ninja defuses, and reverse highlights. FFmpeg adds a persistent kill feed for the featured player. The MP4s preserve the game HUD and game audio and mute team voice chat. The sync refreshes each published match it can verify against an original demo, keeping its existing share URLs.
 
 For a fresh setup, install [CS Demo Manager](https://cs-demo-manager.com/docs/installation) and an FFmpeg build with the ASS subtitle filter and `ffprobe.exe` in the same directory. Run `scripts/install-steam-sync.ps1` and configure absolute `csdm` and `ffmpeg` executable paths in `%LOCALAPPDATA%\KaHvissReplaySync\capture\settings.json`. Run `scripts/install-nupix-highlight-launcher.ps1` to enable the site's **Record on this PC**, **Record this match**, and **Recorder status** links.
 

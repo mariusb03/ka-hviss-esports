@@ -80,7 +80,7 @@ export function enemiesAndTeammates(seconds: number, side: Duel["attacker"]["sid
   return { opponents: Math.max(0, remaining[other]), teammates: Math.max(0, remaining[side]) };
 }
 
-function cutAroundEvents(moments: number[], endSeconds?: number) {
+export function cutAroundEvents(moments: number[], endSeconds?: number) {
   const segments: Segment[] = [];
   for (const seconds of [...new Set(moments)].sort((a, b) => a - b)) {
     const startMs = Math.max(0, Math.floor(seconds * 1000) - 3500);

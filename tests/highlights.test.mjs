@@ -8,6 +8,7 @@ import { trackWhiffs } from "../src/replay/whiffs.ts";
 import { captureHighlightEvidence } from "../src/replay/highlight-evidence.ts";
 import { bestPlayerHighlights } from "../src/replay/highlight-quality.ts";
 import { clipHud, clipHudSubtitles } from "../scripts/clip-hud.mjs";
+import { applyClipRefresh, clipsToRefresh, rebuildClip } from "../scripts/highlight-refresh.mjs";
 
 const duel = (seconds, id, weapon = "ak47") => ({
   seconds, weapon,
@@ -239,20 +240,43 @@ test("player rankings reward objective play, exclude mishaps and avoid overlappi
   assert.deepEqual(bestPlayerHighlights(plays, "solo").map(clip => clip.matchId), ["c", "b", "a", "f", "g"]);
 });
 
-test("the POV HUD counts every opposing death across cuts and only retains in-clip POV kills", () => {
+test("the sticky feed only retains in-clip POV kills across cuts and styles headshots", () => {
   const { solo, teammate, enemy1, enemy2, enemy3, evidence, fireEvent } = clutchRound();
   fireEvent("player_death", 12, solo, enemy1, { weapon: "ak47" });
   fireEvent("player_death", 25, teammate, enemy2, { weapon: "m4a1" });
-  fireEvent("player_death", 33, solo, enemy3, { weapon: "glock" });
-  const cues = clipHud({ playerId: solo.id, side: "T", round: evidence.get(3),
+  fireEvent("player_death", 33, solo, enemy3, { weapon: "glock", headshot: true });
+  const cues = clipHud({ playerId: solo.id, round: evidence.get(3),
     segments: [{ startTick: 740, endTick: 1060 }, { startTick: 2020, endTick: 2340 }] });
-  assert.deepEqual(cues.map(cue => [cue.start, cue.end, cue.enemies, cue.feed.map(item => item.victim)]), [
-    [0, 200, 3, []], [200, 500, 2, ["enemy1"]], [500, 800, 1, ["enemy1"]], [800, 1000, 0, ["enemy1", "enemy3"]],
+  assert.deepEqual(cues.map(cue => [cue.start, cue.end, cue.feed.map(item => item.victim.name)]), [
+    [200, 500, ["enemy1"]], [500, 800, ["enemy1"]], [800, 1000, ["enemy1", "enemy3"]],
   ]);
-  const subtitles = clipHudSubtitles(cues, "{solo}\\N", "T");
+  const subtitles = clipHudSubtitles(cues, "{solo}\\N");
   assert.match(subtitles, /0:00:08\.00,0:00:10\.00,Feed/);
-  assert.match(subtitles, /soloN .*GLOCK .*enemy3/);
-  assert.doesNotMatch(subtitles, /enemy2|\{solo\}/);
+  assert.match(subtitles, /soloN.*⊙.*enemy3/);
+  assert.match(subtitles, /\\p1\}m /);
+  assert.doesNotMatch(subtitles, /enemy2|\{solo\}|enemies left/);
+});
+
+test("a refreshed legacy MP4 keeps its path, while unverified records remain playable", () => {
+  const old = { round: 4, momentMs: 6400, name: "Roster", kills: 1 };
+  const unsupported = { ...old, round: 5 };
+  const manifest = { version: 2, clips: [old, unsupported], reverseClips: [] };
+  const [target, skipped] = clipsToRefresh(manifest);
+  assert.equal(highlightVideoPath("match", target.clip, target.version), "highlight-videos/match/v2/round-4.mp4");
+  const reencoded = { ...old, hudVersion: 1, poster: true };
+  const finished = applyClipRefresh(manifest, [{ clip: reencoded, assetVersion: 2 }], [skipped]);
+  assert.deepEqual(finished.clips, [reencoded, unsupported]);
+  assert.deepEqual(clipsToRefresh(finished), []);
+  assert.notEqual(clipsToRefresh(manifest).length, 0);
+});
+
+test("legacy clips can be rebuilt from demo frags when a label changed", () => {
+  const old = { round: 4, momentMs: 6400, name: "Roster", kills: 1, kind: "one-tap" };
+  const event = { ...duel(6.4, "a"), attacker: { id: "a", side: "T", name: "New alias" } };
+  const round = { tick: 100, eliminations: [event] };
+  const rebuilt = rebuildClip({ clip: old }, [], round, new Map([["a", "Roster"]]));
+  assert.deepEqual(rebuilt, { attackerId: "a", segments: [{ startMs: 2900, endMs: 9200 }] });
+  assert.equal(rebuildClip({ clip: { ...old, player: "Other", name: "Other" } }, [], round, new Map()), undefined);
 });
 
 test("the type selector handles legacy multikills, clutch aces, and reverse clips", () => {
