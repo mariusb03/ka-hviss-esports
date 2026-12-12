@@ -1,6 +1,5 @@
 import { formatExtraStat, type ExtraStatLine } from "./extra-match-stats.ts";
 import { formatCsRating, formatLeetifyRating, formatMetric, formatRatingChange } from "./match-format.ts";
-import type { CompetitionPlayer } from "../replay/competition.ts";
 
 export type ScoreboardPlayer = ExtraStatLine & {
   total_kills: number;
@@ -12,7 +11,6 @@ export type ScoreboardPlayer = ExtraStatLine & {
   cs_rating_after?: number | null;
   cs_rating_change?: number | null;
   form_delta?: number | null;
-  competition?: CompetitionPlayer;
 };
 
 type StatValue = number | null | undefined;
@@ -55,13 +53,6 @@ export const scoreboardStats: readonly ScoreboardStat[] = [
   { id: "time-to-damage", label: "Time to damage", description: "Average time from spotting an enemy to damaging them",
     read: ({ reaction_time }) => knownNumber(reaction_time) && reaction_time > 0 ? reaction_time : undefined,
     format: value => formatExtraStat(value, "ms"), lowerIsBetter: true },
-  { id: "opening-wins", label: "Opening", name: "Opening duel wins", subtitle: "wins",
-    description: "First enemy kills in a round, from the demo", read: player => player.competition?.openingWins },
-  { id: "opening-losses", label: "Opening", name: "Opening duel losses", subtitle: "losses",
-    description: "Deaths to the first enemy kill of a round, from the demo",
-    read: player => player.competition?.openingLosses, lowerIsBetter: true },
-  { id: "clutch-wins", label: "Clutch wins", description: "Rounds won as the last player alive against at least one enemy, from the demo",
-    read: player => player.competition?.clutchWins },
 ];
 
 export function nextScoreboardSort(current: ScoreboardSort | undefined, column: ScoreboardColumn): ScoreboardSort {
