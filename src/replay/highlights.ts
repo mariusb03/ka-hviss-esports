@@ -75,12 +75,12 @@ export function enemiesAndTeammates(seconds: number, side: Duel["attacker"]["sid
   const remaining = { ...evidence.openingAlive };
   for (const kill of evidence.eliminations ?? []) {
     if (kill.seconds >= seconds) break;
-    remaining[kill.victim.side]--;
+    remaining[kill.side]--;
   }
   return { opponents: Math.max(0, remaining[other]), teammates: Math.max(0, remaining[side]) };
 }
 
-export function cutAroundEvents(moments: number[], endSeconds?: number) {
+function cutAroundEvents(moments: number[], endSeconds?: number) {
   const segments: Segment[] = [];
   for (const seconds of [...new Set(moments)].sort((a, b) => a - b)) {
     const startMs = Math.max(0, Math.floor(seconds * 1000) - 3500);

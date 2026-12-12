@@ -5,13 +5,19 @@ import type { MatchInfo } from "../data/match-info";
 import { formatCsRating, formatDate, formatGameMode, formatLeetifyRating, formatMapName, formatMetric, formatRatingChange } from "../data/match-format";
 import { publishedReview } from "../replay/published";
 import { replayVideos } from "../replay/videos";
-import { isReverseClip } from "../replay/video-format";
+import { canRecordHighlight, isReverseClip } from "../replay/video-format";
 import { MoreMatchStats } from "./MoreMatchStats";
 import type { ExtraStatLine } from "../data/extra-match-stats";
+import verifiedRatings from "../data/verified-match-ratings.json";
 
 import "./Matches.css";
 
 const PLAYER_IDS = new Set(players.map((player) => player.steamId));
+type MatchRatings = { aim: number; utility: number; personalPerformance: number };
+const matchRatings: Record<string, Record<string, MatchRatings>> = verifiedRatings;
+const performanceFormat = new Intl.NumberFormat("en-US", {
+  minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero",
+});
 
 type PlayerStats = ExtraStatLine & {
   total_kills: number;
@@ -23,8 +29,6 @@ type PlayerStats = ExtraStatLine & {
   leetify_rating: number | null;
   dpr?: number | null;
   flashbang_thrown?: number | null;
-  form_delta?: number | null;
-  form_matches?: number;
 
   cs_rating_before?: number | null;
   cs_rating_after?: number | null;
@@ -51,6 +55,7 @@ function MatchCard({ match }: { match: Match }) {
   const clips = replayVideos(match.id);
   const reverseCount = clips.filter(isReverseClip).length;
   const clipCount = clips.length - reverseCount;
+  const ratings = matchRatings[match.id];
   return (
     <article className="match-row" aria-labelledby={`match-${match.id}`}>
       <div className="match-row__info">
@@ -66,12 +71,12 @@ function MatchCard({ match }: { match: Match }) {
             : <span className="nupix-muted">Replay pending</span>}
           {clipCount > 0 && <a href={`#review-${match.id}/highlights`}>Match highlights ({clipCount})</a>}
           {reverseCount > 0 && <a href={`#review-${match.id}/highlights/reverse`}>Reverse highlights ({reverseCount})</a>}
-          {match.data_source.startsWith("matchmaking") && <a
+          {canRecordHighlight(match.finished_at) && match.data_source.startsWith("matchmaking") && <a
             href={`nupix-record-match://${match.id}`}
             aria-label={`Record highlights for ${map}, ${score}, ${formatDate(match.finished_at)}`}>
             Record highlights
           </a>}
-          <a href={`https://leetify.com/app/match-details/${match.id}/overview`}>Aim &amp; Utility ratings on Leetify ↗</a>
+          <a href={`https://leetify.com/app/match-details/${match.id}/overview`}>View on Leetify ↗</a>
         </div>
       </div>
       <div className="scoreboard-scroll" tabIndex={0} role="region" aria-label={`${map} team scoreboard`}>
@@ -79,28 +84,30 @@ function MatchCard({ match }: { match: Match }) {
           <caption className="sr-only">{map} team scoreboard</caption>
           <thead><tr><th scope="col">Player</th><th scope="col">K / D / A</th>
             <th scope="col">CS Rating</th><th scope="col">Change</th><th scope="col">Leetify <small>Match rating</small></th>
-            <th scope="col">Personal form <small>vs. own average</small></th>
-            <th scope="col">K/D</th><th scope="col">ADR</th></tr></thead>
+            <th scope="col">Personal Performance</th>
+            <th scope="col">K/D</th><th scope="col">ADR</th>
+            <th scope="col">Aim</th><th scope="col">Utility Rating</th></tr></thead>
           <tbody>
             {teammates.map(player => {
               const isRoster = PLAYER_IDS.has(player.steam64_id);
               const change = player.cs_rating_change;
               const rating = player.leetify_rating;
-              const form = player.form_delta;
+              const verified = ratings?.[player.steam64_id];
+              const performance = verified?.personalPerformance;
               return <tr key={player.steam64_id}>
                 <th scope="row">{player.name}{isRoster && <span className="roster-tag">Nupix</span>}</th>
                 <td>{player.total_kills} / {player.total_deaths} / {player.total_assists}</td>
                 <td>{formatCsRating(player.cs_rating_after)}</td>
                 <td className={change == null || change === 0 ? "" : change > 0 ? "stat-up" : "stat-down"}>{formatRatingChange(change)}</td>
                 <td className={rating == null || rating === 0 ? "" : rating > 0 ? "stat-up" : "stat-down"}>{formatLeetifyRating(rating)}</td>
-                <td className={form == null || form === 0 ? "" : form > 0 ? "stat-up" : "stat-down"}
-                  title={player.form_matches ? `Compared with ${player.form_matches} previous games in this mode` : undefined}>
-                  {formatLeetifyRating(form)}
+                <td className={performance == null || performance === 0 ? "" : performance > 0 ? "stat-up" : "stat-down"}>
+                  {performance === undefined ? "—" : performanceFormat.format(performance)}
                 </td>
                 <td>{formatMetric(player.kd_ratio, 2)}</td><td>{formatMetric(player.dpr, 1)}</td>
+                <td>{verified?.aim ?? "—"}</td><td>{verified?.utility ?? "—"}</td>
               </tr>;
             })}
-            {teammates.length === 0 && <tr><td colSpan={8}>Team stats unavailable for this game.</td></tr>}
+            {teammates.length === 0 && <tr><td colSpan={10}>Team stats unavailable for this game.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -126,7 +133,7 @@ function Matches() {
     const controller = new AbortController();
     async function loadMatches() {
       try {
-        const response = await fetch("/api/matches", { signal: controller.signal });
+        const response = await fetch("/api/matches?limit=18", { signal: controller.signal });
 
         if (!response.ok) {
           throw new Error("Could not load matches");

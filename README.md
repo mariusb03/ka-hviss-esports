@@ -12,12 +12,14 @@ Use Node.js 24 or newer. Run `npm ci` to install dependencies, `npm run dev` for
 - `src/replay/` parses demos, models playback, selects highlight candidates, and reads published clip manifests. `public/replay-data/` and `public/highlight-videos/` hold the corresponding web assets.
 - `scripts/` contains the Windows sync, capture and publishing tools.
 
+The match scoreboard's Aim, Utility Rating and Personal Performance columns use values verified from the corresponding Leetify match reports. `src/data/verified-match-ratings.json` joins those values by match ID and Steam ID. Matches without verified values show dashes and retain the link to the report.
+
 ## Windows highlight recorder
 
 The sync checks every 30 minutes while the Windows user is signed in. It can archive stats while CS2 is open. Capturing first-person video requires Steam to be open and CS2 to be closed. The scheduled launcher runs without a console, and the on-demand action queues work through the same task.
 
-The recorder can select multiple plays in one round, including clutches, aces, isolated one-taps, flash setups, ninja defuses, and reverse highlights. FFmpeg adds a persistent kill feed for the featured player. The MP4s preserve the game HUD and game audio and mute team voice chat. The sync refreshes each published match it can verify against an original demo, keeping its existing share URLs.
+The recorder selects first-person highlights from matches completed on or after 12 December 2026 in Oslo. The MP4s preserve the native CS2 HUD, kill feed, and game audio, with team voice chat muted. Published clips and their share URLs stay available.
 
-For a fresh setup, install [CS Demo Manager](https://cs-demo-manager.com/docs/installation) and an FFmpeg build with the ASS subtitle filter and `ffprobe.exe` in the same directory. Run `scripts/install-steam-sync.ps1` and configure absolute `csdm` and `ffmpeg` executable paths in `%LOCALAPPDATA%\KaHvissReplaySync\capture\settings.json`. Run `scripts/install-nupix-highlight-launcher.ps1` to enable the site's **Record on this PC**, **Record this match**, and **Recorder status** links.
+For a fresh setup, install [CS Demo Manager](https://cs-demo-manager.com/docs/installation) and FFmpeg with `ffprobe.exe` in the same directory. Run `scripts/install-steam-sync.ps1` and configure absolute `csdm` and `ffmpeg` executable paths in `%LOCALAPPDATA%\KaHvissReplaySync\capture\settings.json`. Run `scripts/install-nupix-highlight-launcher.ps1` to enable the site's **Record on this PC**, **Record this match**, and **Recorder status** links.
 
 Open **Recorder status** to follow the active match, capture and upload progress, and the link to its published clips. The worker writes its latest result to `%LOCALAPPDATA%\KaHvissReplaySync\last-sync.json`.

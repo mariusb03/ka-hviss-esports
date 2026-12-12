@@ -411,7 +411,7 @@ export default async function handler(
       finishedAt: match.finished_at,
       mode: match.data_source,
       stats: match.stats.filter(player => PLAYER_IDS.has(player.steam64_id)),
-    })) : teamMatches.slice(0, 9);
+    })) : teamMatches.slice(0, req.query?.limit === "18" ? 18 : 9);
     if (result.length > 0) {
       res.setHeader("Vercel-CDN-Cache-Control", "s-maxage=180, stale-while-revalidate=60");
     }

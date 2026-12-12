@@ -1,14 +1,17 @@
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
+import { readFileSync } from "node:fs";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 import { findHighlights, findRecordingHighlights, findReverseHighlights } from "../src/replay/highlights.ts";
-import { clipMatchesKind, highlightClipKey, highlightTitle, highlightVideoPath, isReverseClip, newReverseKinds } from "../src/replay/video-format.ts";
+import { canRecordHighlight, clipMatchesKind, highlightClipKey, highlightTitle, highlightVideoPath, isReverseClip, newReverseKinds } from "../src/replay/video-format.ts";
 import { captureMatchEvents } from "../src/replay/match-events.ts";
 import { trackWhiffs } from "../src/replay/whiffs.ts";
 import { captureHighlightEvidence } from "../src/replay/highlight-evidence.ts";
 import { bestPlayerHighlights } from "../src/replay/highlight-quality.ts";
-import { clipHud, clipHudSubtitles } from "../scripts/clip-hud.mjs";
-import { applyClipRefresh, clipsToRefresh, rebuildClip } from "../scripts/highlight-refresh.mjs";
+import { recordHighlights } from "../scripts/record-highlight.mjs";
 
 const duel = (seconds, id, weapon = "ak47") => ({
   seconds, weapon,
@@ -240,43 +243,35 @@ test("player rankings reward objective play, exclude mishaps and avoid overlappi
   assert.deepEqual(bestPlayerHighlights(plays, "solo").map(clip => clip.matchId), ["c", "b", "a", "f", "g"]);
 });
 
-test("the sticky feed only retains in-clip POV kills across cuts and styles headshots", () => {
-  const { solo, teammate, enemy1, enemy2, enemy3, evidence, fireEvent } = clutchRound();
-  fireEvent("player_death", 12, solo, enemy1, { weapon: "ak47" });
-  fireEvent("player_death", 25, teammate, enemy2, { weapon: "m4a1" });
-  fireEvent("player_death", 33, solo, enemy3, { weapon: "glock", headshot: true });
-  const cues = clipHud({ playerId: solo.id, round: evidence.get(3),
-    segments: [{ startTick: 740, endTick: 1060 }, { startTick: 2020, endTick: 2340 }] });
-  assert.deepEqual(cues.map(cue => [cue.start, cue.end, cue.feed.map(item => item.victim.name)]), [
-    [200, 500, ["enemy1"]], [500, 800, ["enemy1"]], [800, 1000, ["enemy1", "enemy3"]],
-  ]);
-  const subtitles = clipHudSubtitles(cues, "{solo}\\N");
-  assert.match(subtitles, /0:00:08\.00,0:00:10\.00,Feed/);
-  assert.match(subtitles, /soloN.*⊙.*enemy3/);
-  assert.match(subtitles, /\\p1\}m /);
-  assert.doesNotMatch(subtitles, /enemy2|\{solo\}|enemies left/);
+test("the recorder preserves CS2's native HUD and kill feed while muting team voice", async t => {
+  const temp = await mkdtemp(join(tmpdir(), "nupix-native-hud-"));
+  t.after(() => rm(temp, { recursive: true, force: true }));
+  const finished = new Error("Capture configuration checked");
+  const plan = { clips: [{
+    clip: { round: 4, name: "Player" }, steamId: "123", segments: [{ startTick: 100, endTick: 400 }],
+  }] };
+  await assert.rejects(recordHighlights({
+    demo: "demo.dem", plan, settings: { csdm: "csdm.exe", ffmpeg: "ffmpeg.exe" }, temp, steamIdle: () => true,
+    run: (_command, args) => {
+      if (args[1] !== "video") return;
+      const [sequence] = JSON.parse(readFileSync(args.at(-1), "utf8")).sequences;
+      assert.equal(sequence.showOnlyDeathNotices, false);
+      assert.equal(sequence.deathNoticesDuration, 5);
+      assert.equal(sequence.recordAudio, true);
+      assert.equal(sequence.playerVoicesEnabled, false);
+      assert.match(sequence.cfg, /cl_drawhud_force_deathnotices 0/);
+      assert.match(sequence.cfg, /tv_listen_voice_indices 0/);
+      throw finished;
+    },
+  }), finished);
 });
 
-test("a refreshed legacy MP4 keeps its path, while unverified records remain playable", () => {
-  const old = { round: 4, momentMs: 6400, name: "Roster", kills: 1 };
-  const unsupported = { ...old, round: 5 };
-  const manifest = { version: 2, clips: [old, unsupported], reverseClips: [] };
-  const [target, skipped] = clipsToRefresh(manifest);
-  assert.equal(highlightVideoPath("match", target.clip, target.version), "highlight-videos/match/v2/round-4.mp4");
-  const reencoded = { ...old, hudVersion: 1, poster: true };
-  const finished = applyClipRefresh(manifest, [{ clip: reencoded, assetVersion: 2 }], [skipped]);
-  assert.deepEqual(finished.clips, [reencoded, unsupported]);
-  assert.deepEqual(clipsToRefresh(finished), []);
-  assert.notEqual(clipsToRefresh(manifest).length, 0);
-});
-
-test("legacy clips can be rebuilt from demo frags when a label changed", () => {
-  const old = { round: 4, momentMs: 6400, name: "Roster", kills: 1, kind: "one-tap" };
-  const event = { ...duel(6.4, "a"), attacker: { id: "a", side: "T", name: "New alias" } };
-  const round = { tick: 100, eliminations: [event] };
-  const rebuilt = rebuildClip({ clip: old }, [], round, new Map([["a", "Roster"]]));
-  assert.deepEqual(rebuilt, { attackerId: "a", segments: [{ startMs: 2900, endMs: 9200 }] });
-  assert.equal(rebuildClip({ clip: { ...old, player: "Other", name: "Other" } }, [], round, new Map()), undefined);
+test("the highlight recorder cutoff is midnight on 12 December in Oslo", () => {
+  assert.equal(canRecordHighlight("2026-12-11T22:59:59.999Z"), false);
+  assert.equal(canRecordHighlight("2026-12-11T23:00:00.000Z"), true);
+  assert.equal(canRecordHighlight("2026-12-12T23:00:00.000Z"), true);
+  assert.equal(canRecordHighlight("invalid"), false);
+  assert.equal(canRecordHighlight(undefined), false);
 });
 
 test("the type selector handles legacy multikills, clutch aces, and reverse clips", () => {

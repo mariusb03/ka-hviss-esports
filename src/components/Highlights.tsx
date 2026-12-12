@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { mapLabel } from "../data/match-format";
 import { highlightLibrary, replayVideos, type PublishedHighlight } from "../replay/videos";
-import { clipMatchesKind, highlightKinds, highlightTitle, isReverseClip, reverseKinds, type ClipKind } from "../replay/video-format";
+import { canRecordHighlight, clipMatchesKind, highlightKinds, highlightTitle, isReverseClip, reverseKinds, type ClipKind } from "../replay/video-format";
 import { compareHighlightQuality } from "../replay/highlight-quality";
 import ShareHighlight from "./ShareHighlight";
 import "./Highlights.css";
@@ -175,7 +175,7 @@ export default function Highlights({ sharedClip, initialMatch = "", initialMode 
           : "Team clips will appear here after the next highlight sync."}
       </p>}
 
-      <section className="highlight-recorder" aria-labelledby="highlight-recorder-title">
+      {(!matchId || canRecordHighlight(finishedAt)) && <section className="highlight-recorder" aria-labelledby="highlight-recorder-title">
         <div>
           <h2 id="highlight-recorder-title">Record highlights</h2>
           <p>Queue clips from your Windows recorder PC anytime. Rendering starts once CS2 is closed and Steam is open.</p>
@@ -186,6 +186,6 @@ export default function Highlights({ sharedClip, initialMatch = "", initialMode 
           </a>
           <a className="surface-button" href="nupix-recorder-status://open">Recorder status</a>
         </div>
-      </section>
+      </section>}
   </section>;
 }

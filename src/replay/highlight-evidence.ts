@@ -5,7 +5,7 @@ import type { ReverseMoment } from "./match-events.ts";
 type Clutch = { player: Combatant; opponents: number; from: number; to: number };
 type ClutchAttempt = Omit<Clutch, "to"> & { kills: number[]; fights: number[] };
 type FailedClutch = ClutchAttempt & { to: number };
-export type RoundElimination = { seconds: number; victim: Combatant; attacker?: Combatant; weapon: string; headshot?: boolean };
+type RoundElimination = { seconds: number; side: Combatant["side"] };
 type TacticalPlay = {
   player: Combatant; kind: "ninja-defuse" | "flash-setup"; from: number; moments: number[]; affected: number; alone?: boolean;
 };
@@ -149,9 +149,7 @@ export function captureHighlightEvidence(
     if (!sample || !victim || !alive.delete(victim.id)) return;
     const { seconds } = sample;
     const attacker = combatant(event.attackerPlayer);
-    rounds.get(sample.number)?.eliminations?.push({
-      seconds, victim, attacker: attacker ?? undefined, weapon: normalizeWeapon(event.weapon || ""), headshot: event.headshot,
-    });
+    rounds.get(sample.number)?.eliminations?.push({ seconds, side: victim.side });
     const flash = blinded.get(victim.id);
     const assister = combatant(event.assisterPlayer);
     if (attacker && attacker.side !== victim.side && event.assistedflash && flash && flash.until >= seconds &&

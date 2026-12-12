@@ -27,14 +27,17 @@ export type ReplayVideo = {
   whiff?: WhiffStats;
   context?: HighlightContext;
   singleShot?: boolean;
-  hasHud?: boolean;
-  hudVersion?: number;
   assetVersion?: 3;
   sequence?: number;
 };
 
 export const videoVersion = 3;
-export const clipHudVersion = 1;
+export const highlightRecordingStart = "2026-12-12T00:00:00+01:00";
+const recordingStart = Date.parse(highlightRecordingStart);
+
+export function canRecordHighlight(finishedAt: string | undefined) {
+  return finishedAt !== undefined && Date.parse(finishedAt) >= recordingStart;
+}
 export const highlightEditorialVersion = 1;
 const reverseAdditions = ["whiff", "failed-clutch"] as const satisfies readonly ReverseKind[];
 export const reverseScanVersion = 1 + reverseAdditions.length;
@@ -48,7 +51,6 @@ export type VideoManifest = {
   reverseClips?: ReplayVideo[];
   reverseScanVersion?: number;
   editorialVersion?: number;
-  hudRefreshSkipped?: string[];
   previousClips?: ReplayVideo[];
   map?: string;
   finishedAt?: string;
