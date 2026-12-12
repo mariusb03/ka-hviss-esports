@@ -189,7 +189,7 @@ function Matches() {
       {!loading && !error && visibleMatches.length === 0 && <p className="matches__state" role="status">
         {matches.length ? "No matches fit those filters." : "No recent team matches found."}
       </p>}
-      <p className="matches__note">Personal form compares the match’s Leetify Rating with up to 20 earlier games in the same mode, starting after five games.</p>
+      <p className="matches__note">Aim, Utility Rating, and Personal Performance come from verified Leetify match reports. A dash marks a score pending verification.</p>
       <a className="matches__credit" href="https://leetify.com/">Data provided by Leetify</a>
     </section>
   );
