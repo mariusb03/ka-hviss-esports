@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { buildExtraLeaders, formatExtraStat, isAverage, teamplayMetrics, utilityMetrics,
   type ExtraMetric, type StatLeader } from "../data/extra-match-stats";
 import { mergeStatHistory, type ArchivedStatMatch } from "../data/match-stat-history";
+import { filterLeaderboardMatches, leaderboardYears, premierSeasons } from "../data/leaderboard-periods";
 import { players } from "../data/players";
 import { publishedReview } from "../replay/published";
 import type { ReplayPlayerStats } from "../replay/review";
@@ -14,6 +15,13 @@ const groups = [
   { id: "utility", name: "Aim & utility", metrics: utilityMetrics },
 ] as const;
 const historyFiles = import.meta.glob<ArchivedStatMatch[]>("../data/stat-history/*.json", { import: "default" });
+type LeaderboardHistory = {
+  matches: ArchivedStatMatch[];
+  archived: Set<string>;
+  replays: Map<string, ReplayPlayerStats[]>;
+  live: boolean;
+};
+
 function Rankings({ rows, metric }: { rows: StatLeader[]; metric: ExtraMetric }) {
   return <ol className="leaderboard-positions" aria-label={`${metric.label} ranking`}>
     {rows.map(row => <li key={row.id} className={row.rank === 1 && row.value > 0 ? "leaderboard-position--first" : undefined}>
@@ -46,10 +54,27 @@ function StatCard({ metric, rows }: { metric: ExtraMetric; rows: StatLeader[] })
 }
 
 export default function Leaderboards() {
-  const [result, setResult] = useState<(ReturnType<typeof buildExtraLeaders> & { saved: number; live: boolean }) | null>(null);
+  const [history, setHistory] = useState<LeaderboardHistory | null>(null);
   const [error, setError] = useState(false);
   const [request, setRequest] = useState(0);
   const [group, setGroup] = useState<"all" | "teamplay" | "utility">("all");
+  const [year, setYear] = useState("");
+  const [season, setSeason] = useState<number>();
+  const filtering = Boolean(year) || season !== undefined;
+  const years = useMemo(() => leaderboardYears(history?.matches ?? []), [history]);
+  const result = useMemo(() => {
+    if (!history) return null;
+    const matches = filterLeaderboardMatches(history.matches, year, season);
+    const saved = matches.filter(({ key, id, previousIds }) =>
+      [key, id, ...(previousIds ?? [])].some(match => history.archived.has(match))).length;
+    return { ...buildExtraLeaders(matches, history.replays, roster), saved };
+  }, [history, year, season]);
+
+  function clearPeriod() {
+    setYear("");
+    setSeason(undefined);
+  }
+
   useEffect(() => {
     const controller = new AbortController();
     async function liveHistory() {
@@ -81,8 +106,11 @@ export default function Leaderboards() {
             }
           }
         }));
-        if (!controller.signal.aborted) setResult({
-          ...buildExtraLeaders(matches, stats, roster), saved: archive.length, live: recent.ok,
+        if (!controller.signal.aborted) setHistory({
+          matches,
+          archived: new Set(archive.flatMap(({ id, key, previousIds }) => [key, id, ...(previousIds ?? [])])),
+          replays: stats,
+          live: recent.ok,
         });
       } catch {
         if (!controller.signal.aborted) setError(true);
@@ -98,7 +126,7 @@ export default function Leaderboards() {
         <h1 id="leaderboards-title">Leaderboards</h1>
         <p>Who did the most across your team’s match history?</p>
       </div>
-      {result && <div className="leaderboard-coverage">
+      {result && <div className="leaderboard-coverage" aria-live="polite" aria-atomic="true">
         <span><strong>{result.matchCount}</strong> {result.matchCount === 1 ? "team match" : "team matches"}</span>
         <span><strong>{result.saved}</strong> saved in the archive</span>
         <span><strong>{result.replayCount}</strong> with demo stats</span>
@@ -107,9 +135,26 @@ export default function Leaderboards() {
     {error ? <div className="leaderboard-status">
       <p role="status">Match history is temporarily unavailable.</p>
       <button className="surface-button" type="button" onClick={() => { setError(false); setRequest(value => value + 1); }}>Retry</button>
-    </div> : !result ? <p className="leaderboard-status" role="status">Loading leaderboards…</p> : result.matchCount === 0 ?
-      <p className="leaderboard-status" role="status">No team matches are available yet.</p> : <>
-        {!result.live && <p className="leaderboard-status" role="status">Showing saved history while the live feed is unavailable.</p>}
+    </div> : !result || !history ? <p className="leaderboard-status" role="status">Loading leaderboards…</p> : <>
+      {!history.live && <p className="leaderboard-status" role="status">Showing saved history while the live feed is unavailable.</p>}
+      {history.matches.length > 0 && <div className="leaderboard-periods" role="group" aria-label="Match period">
+        <label>Year
+          <select value={year} onChange={event => setYear(event.target.value)}>
+            <option value="">All-time</option>
+            {years.map(value => <option key={value} value={value}>{value}</option>)}
+          </select>
+        </label>
+        <label>Premier season
+          <select value={season ?? ""} onChange={event => setSeason(event.target.value ? Number(event.target.value) : undefined)}>
+            <option value="">All seasons and modes</option>
+            {premierSeasons.map(value => <option key={value} value={value}>Season {value}</option>)}
+          </select>
+        </label>
+        <button className="surface-button" type="button" disabled={!filtering} onClick={clearPeriod}>Clear filters</button>
+      </div>}
+      {result.matchCount === 0 ? <p className="leaderboard-status" role="status">
+        {filtering ? "No team matches in this period." : "No team matches are available yet."}
+      </p> : <>
         <div className="view-tabs leaderboard-groups" role="group" aria-label="Leaderboard stat groups">
           <button type="button" aria-pressed={group === "all"} onClick={() => setGroup("all")}>All stats</button>
           {groups.map(item => <button key={item.id} type="button" aria-pressed={group === item.id}
@@ -125,5 +170,6 @@ export default function Leaderboards() {
           Demo cards use analyzed CS2 replays. Team flashed counts flashes of teammates separately from self-flashes.</p>
         <a className="matches__credit" href="https://leetify.com/">Data provided by Leetify</a>
       </>}
+    </>}
   </section>;
 }

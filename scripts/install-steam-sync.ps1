@@ -24,6 +24,7 @@ if (!(Test-Path -LiteralPath (Join-Path $boiler 'bin\boiler-writter.exe'))) {
 }
 # Keep the installed program independent of the editable project and the data publisher.
 foreach ($file in 'package.json','package-lock.json','scripts/steam-sync.mjs','scripts/steam-matches.mjs','scripts/archive-match-stats.mjs',
+  'scripts/run-steam-sync-hidden.vbs',
   'scripts/unpack-demo.py','scripts/record-highlight.mjs','src/replay/highlights.ts','src/replay/video-format.ts','src/replay/parse.ts',
   'src/replay/review.ts','src/replay/highlight-evidence.ts','src/replay/match-events.ts','src/replay/whiffs.ts',
   'src/replay/economy.ts','src/replay/utility.ts','src/data/players.ts','src/data/match-stat-history.ts') {
@@ -34,7 +35,9 @@ foreach ($file in 'package.json','package-lock.json','scripts/steam-sync.mjs','s
 & npm.cmd ci --prefix $runtime --omit=dev --ignore-scripts --no-audit --no-fund
 if ($LASTEXITCODE -ne 0) { throw 'Could not install the sync dependencies.' }
 $worker = Join-Path $runtime 'scripts\steam-sync.mjs'
-$action = New-ScheduledTaskAction -Execute $node -Argument ('"' + $worker + '"') -WorkingDirectory $runtime
+$wscript = Join-Path $env:SystemRoot 'System32\wscript.exe'
+$hidden = Join-Path $runtime 'scripts\run-steam-sync-hidden.vbs'
+$action = New-ScheduledTaskAction -Execute $wscript -Argument ('//B //NoLogo "{0}" "{1}" "{2}"' -f $hidden,$node,$worker) -WorkingDirectory $runtime
 $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(2) -RepetitionInterval (New-TimeSpan -Minutes 30)
 $principal = New-ScheduledTaskPrincipal -UserId ([Security.Principal.WindowsIdentity]::GetCurrent().Name) -LogonType Interactive -RunLevel Limited
 $settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 2)
