@@ -2,33 +2,19 @@ import { useEffect, useState } from "react";
 
 import { players } from "../data/players";
 import type { MatchInfo } from "../data/match-info";
-import { formatCsRating, formatDate, formatGameMode, formatLeetifyRating, formatMapName, formatMetric, formatRatingChange } from "../data/match-format";
+import { formatDate, formatGameMode, formatMapName } from "../data/match-format";
+import type { ScoreboardPlayer } from "../data/match-scoreboard";
 import { publishedReview } from "../replay/published";
 import { replayVideos } from "../replay/videos";
 import { canRecordHighlight, isReverseClip } from "../replay/video-format";
 import { MoreMatchStats } from "./MoreMatchStats";
-import { formatExtraStat, type ExtraStatLine } from "../data/extra-match-stats";
+import MatchScoreboard from "./MatchScoreboard";
 
 import "./Matches.css";
 
 const PLAYER_IDS = new Set(players.map((player) => player.steamId));
 
-type PlayerStats = ExtraStatLine & {
-  total_kills: number;
-  total_deaths: number;
-  total_assists: number;
-
-  kd_ratio: number;
-  leetify_rating: number | null;
-  dpr?: number | null;
-  flashbang_thrown?: number | null;
-
-  cs_rating_before?: number | null;
-  cs_rating_after?: number | null;
-  cs_rating_change?: number | null;
-};
-
-type Match = MatchInfo<PlayerStats>;
+type Match = MatchInfo<ScoreboardPlayer>;
 
 function MatchCard({ match }: { match: Match }) {
   const roster = match.stats.filter(player => PLAYER_IDS.has(player.steam64_id));
@@ -71,37 +57,7 @@ function MatchCard({ match }: { match: Match }) {
           <a href={`https://leetify.com/app/match-details/${match.id}/overview`}>View on Leetify ↗</a>
         </div>
       </div>
-      <div className="scoreboard-scroll" tabIndex={0} role="region" aria-label={`${map} team scoreboard`}>
-        <table className="scoreboard match-scoreboard">
-          <caption className="sr-only">{map} team scoreboard</caption>
-          <thead><tr><th scope="col">Player</th><th scope="col">K / D / A</th>
-            <th scope="col">CS Rating</th><th scope="col">Change</th><th scope="col">Leetify <small>Match rating</small></th>
-            <th scope="col">K/D</th><th scope="col">ADR</th>
-            <th scope="col"><abbr title="Headshot kills as a percentage of all kills">HS%</abbr></th>
-            <th scope="col">Trade kills</th><th scope="col">Enemies flashed</th></tr></thead>
-          <tbody>
-            {teammates.map(player => {
-              const isRoster = PLAYER_IDS.has(player.steam64_id);
-              const change = player.cs_rating_change;
-              const rating = player.leetify_rating;
-              const headshotShare = typeof player.total_hs_kills === "number" && player.total_kills > 0
-                ? player.total_hs_kills / player.total_kills : undefined;
-              return <tr key={player.steam64_id}>
-                <th scope="row">{player.name}{isRoster && <span className="roster-tag">Nupix</span>}</th>
-                <td>{player.total_kills} / {player.total_deaths} / {player.total_assists}</td>
-                <td>{formatCsRating(player.cs_rating_after)}</td>
-                <td className={change == null || change === 0 ? "" : change > 0 ? "stat-up" : "stat-down"}>{formatRatingChange(change)}</td>
-                <td className={rating == null || rating === 0 ? "" : rating > 0 ? "stat-up" : "stat-down"}>{formatLeetifyRating(rating)}</td>
-                <td>{formatMetric(player.kd_ratio, 2)}</td><td>{formatMetric(player.dpr, 1)}</td>
-                <td>{formatExtraStat(headshotShare, "percent")}</td>
-                <td>{formatExtraStat(player.trade_kills_succeed)}</td>
-                <td>{formatExtraStat(player.flashbang_hit_foe)}</td>
-              </tr>;
-            })}
-            {teammates.length === 0 && <tr><td colSpan={10}>Team stats unavailable for this game.</td></tr>}
-          </tbody>
-        </table>
-      </div>
+      <MatchScoreboard players={teammates} map={map} rosterIds={PLAYER_IDS} />
       <MoreMatchStats players={teammates} matchId={match.id} map={map} />
     </article>
   );

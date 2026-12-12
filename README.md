@@ -12,7 +12,7 @@ Use Node.js 24 or newer. Run `npm ci` to install dependencies, `npm run dev` for
 - `src/replay/` parses demos, models playback, selects highlight candidates, and reads published clip manifests. `public/replay-data/` and `public/highlight-videos/` hold the corresponding web assets.
 - `scripts/` contains the Windows sync, capture and publishing tools.
 
-The match scoreboard uses the Leetify match feed for headshot percentage, trade kills, and enemies flashed.
+Match scoreboards use the Leetify feed for headshot percentage, rounds with two or more kills, and time to damage. Each scoreboard can be sorted independently, and stars mark the best values on the displayed team.
 
 ## Windows highlight recorder
 

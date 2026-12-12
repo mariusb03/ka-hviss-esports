@@ -12,6 +12,15 @@
 .match-row__actions { display: flex; flex-wrap: wrap; align-items: baseline; gap: 7px 12px; }
 .match-row__actions > a:not(.nupix-action) { color: var(--muted); font-size: .8rem; text-underline-offset: 3px; }
 .roster-tag { margin-left: 6px; color: var(--lime); font-size: .7rem; white-space: nowrap; }
+.match-scoreboard thead th { padding: 0; }
+.match-scoreboard__sort { display: flex; align-items: center; justify-content: flex-end; gap: 4px; width: 100%; min-height: 44px; padding: 6px 8px; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.match-scoreboard th:first-child .match-scoreboard__sort { justify-content: flex-start; padding-inline: 10px; }
+.match-scoreboard__sort:hover, .match-scoreboard th[aria-sort] .match-scoreboard__sort { color: var(--ink); }
+.match-scoreboard__sort:focus-visible { outline-offset: -3px; }
+.match-scoreboard__arrow { color: var(--muted); font-size: .72rem; }
+.match-scoreboard th[aria-sort] .match-scoreboard__arrow { color: var(--lime); }
+.match-scoreboard td:nth-child(n+2):nth-child(-n+4) { padding-inline: 7px; }
+.match-scoreboard__star { margin-inline-start: 4px; color: var(--color-warning); font-size: .8em; }
 @media (max-width: 790px) {
   .match-row { grid-template-columns: minmax(0, 1fr); }
   .match-row__info h3 strong { display: inline; margin-left: 5px; font-size: 1.55rem; }
