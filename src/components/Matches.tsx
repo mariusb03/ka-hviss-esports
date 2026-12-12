@@ -7,23 +7,16 @@ import { publishedReview } from "../replay/published";
 import { replayVideos } from "../replay/videos";
 import { canRecordHighlight, isReverseClip } from "../replay/video-format";
 import { MoreMatchStats } from "./MoreMatchStats";
-import type { ExtraStatLine } from "../data/extra-match-stats";
-import verifiedRatings from "../data/verified-match-ratings.json";
+import { formatExtraStat, type ExtraStatLine } from "../data/extra-match-stats";
 
 import "./Matches.css";
 
 const PLAYER_IDS = new Set(players.map((player) => player.steamId));
-type MatchRatings = { aim: number; utility: number; personalPerformance: number };
-const matchRatings: Record<string, Record<string, MatchRatings>> = verifiedRatings;
-const performanceFormat = new Intl.NumberFormat("en-US", {
-  minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: "exceptZero",
-});
 
 type PlayerStats = ExtraStatLine & {
   total_kills: number;
   total_deaths: number;
   total_assists: number;
-  total_hs_kills: number;
 
   kd_ratio: number;
   leetify_rating: number | null;
@@ -55,7 +48,6 @@ function MatchCard({ match }: { match: Match }) {
   const clips = replayVideos(match.id);
   const reverseCount = clips.filter(isReverseClip).length;
   const clipCount = clips.length - reverseCount;
-  const ratings = matchRatings[match.id];
   return (
     <article className="match-row" aria-labelledby={`match-${match.id}`}>
       <div className="match-row__info">
@@ -84,27 +76,26 @@ function MatchCard({ match }: { match: Match }) {
           <caption className="sr-only">{map} team scoreboard</caption>
           <thead><tr><th scope="col">Player</th><th scope="col">K / D / A</th>
             <th scope="col">CS Rating</th><th scope="col">Change</th><th scope="col">Leetify <small>Match rating</small></th>
-            <th scope="col">Personal Performance</th>
             <th scope="col">K/D</th><th scope="col">ADR</th>
-            <th scope="col">Aim</th><th scope="col">Utility Rating</th></tr></thead>
+            <th scope="col"><abbr title="Headshot kills as a percentage of all kills">HS%</abbr></th>
+            <th scope="col">Trade kills</th><th scope="col">Enemies flashed</th></tr></thead>
           <tbody>
             {teammates.map(player => {
               const isRoster = PLAYER_IDS.has(player.steam64_id);
               const change = player.cs_rating_change;
               const rating = player.leetify_rating;
-              const verified = ratings?.[player.steam64_id];
-              const performance = verified?.personalPerformance;
+              const headshotShare = typeof player.total_hs_kills === "number" && player.total_kills > 0
+                ? player.total_hs_kills / player.total_kills : undefined;
               return <tr key={player.steam64_id}>
                 <th scope="row">{player.name}{isRoster && <span className="roster-tag">Nupix</span>}</th>
                 <td>{player.total_kills} / {player.total_deaths} / {player.total_assists}</td>
                 <td>{formatCsRating(player.cs_rating_after)}</td>
                 <td className={change == null || change === 0 ? "" : change > 0 ? "stat-up" : "stat-down"}>{formatRatingChange(change)}</td>
                 <td className={rating == null || rating === 0 ? "" : rating > 0 ? "stat-up" : "stat-down"}>{formatLeetifyRating(rating)}</td>
-                <td className={performance == null || performance === 0 ? "" : performance > 0 ? "stat-up" : "stat-down"}>
-                  {performance === undefined ? "—" : performanceFormat.format(performance)}
-                </td>
                 <td>{formatMetric(player.kd_ratio, 2)}</td><td>{formatMetric(player.dpr, 1)}</td>
-                <td>{verified?.aim ?? "—"}</td><td>{verified?.utility ?? "—"}</td>
+                <td>{formatExtraStat(headshotShare, "percent")}</td>
+                <td>{formatExtraStat(player.trade_kills_succeed)}</td>
+                <td>{formatExtraStat(player.flashbang_hit_foe)}</td>
               </tr>;
             })}
             {teammates.length === 0 && <tr><td colSpan={10}>Team stats unavailable for this game.</td></tr>}
@@ -189,7 +180,6 @@ function Matches() {
       {!loading && !error && visibleMatches.length === 0 && <p className="matches__state" role="status">
         {matches.length ? "No matches fit those filters." : "No recent team matches found."}
       </p>}
-      <p className="matches__note">Aim, Utility Rating, and Personal Performance come from verified Leetify match reports. A dash marks a score pending verification.</p>
       <a className="matches__credit" href="https://leetify.com/">Data provided by Leetify</a>
     </section>
   );

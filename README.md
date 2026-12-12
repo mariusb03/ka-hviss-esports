@@ -12,7 +12,7 @@ Use Node.js 24 or newer. Run `npm ci` to install dependencies, `npm run dev` for
 - `src/replay/` parses demos, models playback, selects highlight candidates, and reads published clip manifests. `public/replay-data/` and `public/highlight-videos/` hold the corresponding web assets.
 - `scripts/` contains the Windows sync, capture and publishing tools.
 
-The match scoreboard's Aim, Utility Rating and Personal Performance columns use values verified from the corresponding Leetify match reports. `src/data/verified-match-ratings.json` joins those values by match ID and Steam ID. Matches without verified values show dashes and retain the link to the report.
+The match scoreboard uses the Leetify match feed for headshot percentage, trade kills, and enemies flashed.
 
 ## Windows highlight recorder
 

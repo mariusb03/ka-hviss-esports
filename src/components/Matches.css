@@ -11,7 +11,6 @@
 .match-result--loss { background: #462a37; color: #ffb5c1; }
 .match-row__actions { display: flex; flex-wrap: wrap; align-items: baseline; gap: 7px 12px; }
 .match-row__actions > a:not(.nupix-action) { color: var(--muted); font-size: .8rem; text-underline-offset: 3px; }
-.matches__note { color: var(--muted); font-size: .86rem; margin-top: 14px; }
 .roster-tag { margin-left: 6px; color: var(--lime); font-size: .7rem; white-space: nowrap; }
 @media (max-width: 790px) {
   .match-row { grid-template-columns: minmax(0, 1fr); }
