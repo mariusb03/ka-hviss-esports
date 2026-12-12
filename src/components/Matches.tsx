@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import competitionByMatch from "virtual:nupix-replay-competition";
 
+import { lookupReplayRow } from "../data/extra-match-stats";
 import { players } from "../data/players";
 import type { MatchInfo } from "../data/match-info";
 import { formatDate, formatGameMode, formatMapName } from "../data/match-format";
@@ -57,7 +59,9 @@ function MatchCard({ match }: { match: Match }) {
           <a href={`https://leetify.com/app/match-details/${match.id}/overview`}>View on Leetify ↗</a>
         </div>
       </div>
-      <MatchScoreboard players={teammates} map={map} rosterIds={PLAYER_IDS} />
+      <MatchScoreboard players={teammates.map(player => ({
+        ...player, competition: lookupReplayRow(player, competitionByMatch[match.id]),
+      }))} map={map} rosterIds={PLAYER_IDS} />
       <MoreMatchStats players={teammates} matchId={match.id} map={map} />
     </article>
   );

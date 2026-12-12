@@ -1,4 +1,4 @@
-import type { ReplayPlayerStats } from "../replay/review.ts";
+import { normalizeDemoName, type ReplayPlayerStats } from "../replay/review.ts";
 
 export type ExtraStatLine = {
   steam64_id: string;
@@ -76,11 +76,13 @@ export function formatExtraStat(value: Value, unit: StatUnit = "count") {
   return integer.format(value);
 }
 
-const normalized = (name: string) => name.normalize("NFKC").trim().toLowerCase();
-
-export function lookupReplayRow(player: ExtraStatLine, stats?: ReplayPlayerStats[]) {
+export function lookupReplayRow<T extends Pick<ReplayPlayerStats, "name" | "initialSide">>(
+  player: ExtraStatLine, stats?: readonly T[],
+) {
+  if (!stats?.length || typeof player.name !== "string") return;
   const side = player.initial_team_number === 2 ? "T" : player.initial_team_number === 3 ? "CT" : undefined;
-  const teammates = stats?.filter(row => normalized(row.name) === normalized(player.name) && (!side || row.initialSide === side)) ?? [];
+  const name = normalizeDemoName(player.name);
+  const teammates = stats.filter(row => normalizeDemoName(row.name) === name && (!side || row.initialSide === side));
   return teammates.length === 1 ? teammates[0] : undefined;
 }
 

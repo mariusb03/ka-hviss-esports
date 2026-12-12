@@ -38,10 +38,17 @@ test("leaders are independent of sort order and lower values lead deaths and tim
   assert.equal(bestScoreboardValue(rows, stat("adr")), undefined);
 });
 
-test("multi-kill rounds count each qualifying round once and require all buckets", () => {
-  const multikills = stat("multikills");
-  assert.equal(multikills.read({ multi2k: 2, multi3k: 1, multi4k: 0, multi5k: 1 }), 4);
-  assert.equal(multikills.read({ multi2k: 0, multi3k: 0, multi4k: 0, multi5k: 0 }), 0);
-  assert.equal(multikills.read({ multi2k: 2, multi3k: 1, multi4k: null, multi5k: 0 }), undefined);
+test("personal form displays the existing rating delta and demo losses rank lower first", () => {
+  const form = stat("personal-form");
+  assert.equal(form.format(form.read({ form_delta: 0.081395 })), "+8.1");
+  assert.equal(form.format(form.read({ form_delta: null })), "—");
   assert.equal(stat("headshots").read({ total_kills: 0, total_hs_kills: 0 }), undefined);
+  const players = [
+    { name: "Pending" }, { name: "Player A", competition: { openingLosses: 2 } },
+    { name: "Player B", competition: { openingLosses: 0 } },
+  ];
+  const losses = stat("opening-losses");
+  assert.equal(bestScoreboardValue(players, losses), 0);
+  assert.deepEqual(sortScoreboardPlayers(players, nextScoreboardSort(undefined, losses)).map(player => player.name),
+    ["Player B", "Player A", "Pending"]);
 });

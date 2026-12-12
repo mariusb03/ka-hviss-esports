@@ -1,5 +1,7 @@
 export const tradeWindowSeconds = 5;
 
+export const normalizeDemoName = (name: string) => name.normalize("NFKC").trim().toLowerCase();
+
 export type Combatant = { id: string; name: string; side: "CT" | "T" };
 export type Duel = {
   seconds: number;
