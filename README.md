@@ -1,5 +1,21 @@
 # React + TypeScript + Vite
 
+## Quality checks
+
+Use Node.js 22.24.0 to match CI. Install the locked dependencies with
+`npm ci --ignore-scripts --no-audit`, then run `npm run check` for TypeScript,
+ESLint, tests, and the production build. The checks use test fixtures and need
+no live Leetify API key.
+
+Use `npm test` for the test suite and `npm run typecheck` for the frontend,
+Vite config, and strict API and shared TypeScript checks. The backend project
+also includes TypeScript under `server/` when that directory is added.
+
+`npm run coverage` excludes files under `tests/` from the coverage totals.
+`npm run coverage:historical` includes those files for comparison with earlier
+reports. Both commands measure only files loaded by the tests. For example,
+React UI components that the tests never import are absent from the report.
+
 ## Nupix first-person highlights
 
 The Windows Steam replay sync can publish up to three first-person clips per recent team match. It prioritizes roster multikills and picks one clip per round. The task checks every 30 minutes while the Windows user is signed in. Steam must be open and CS2 must be closed for the task to start a capture. CS Demo Manager opens the demo and disables all player voices before recording. FFmpeg produces 720p MP4s with game audio. Published clips appear in the Highlights collection and in each match replay. Use **Share** on a clip to copy its direct link. The worker publishes each clip's player, map, and match date for filtering and sorting. Recent silent clips are upgraded when the original demo is still available.

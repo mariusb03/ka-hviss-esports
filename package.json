@@ -7,6 +7,11 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "test": "node --test \"tests/*.test.mjs\"",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-exclude=\"tests/**\" \"tests/*.test.mjs\"",
+    "coverage:historical": "node --test --experimental-test-coverage \"tests/*.test.mjs\"",
+    "typecheck": "tsc -b",
+    "check": "npm run typecheck && npm run lint && npm test && npm run build",
     "preview": "vite preview"
   },
   "dependencies": {

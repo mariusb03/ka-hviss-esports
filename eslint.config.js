@@ -12,11 +12,26 @@ export default defineConfig([
     extends: [
       js.configs.recommended,
       tseslint.configs.recommended,
+    ],
+  },
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    extends: [
       reactHooks.configs.flat.recommended,
       reactRefresh.configs.vite,
     ],
     languageOptions: {
       globals: globals.browser,
     },
+  },
+  {
+    files: ['api/**/*.ts', 'server/**/*.ts', 'vite.config.ts', 'eslint.config.js', 'scripts/**/*.mjs', 'tests/**/*.mjs'],
+    languageOptions: {
+      globals: globals.nodeBuiltin,
+    },
+  },
+  {
+    files: ['eslint.config.js', 'scripts/**/*.mjs', 'tests/**/*.mjs'],
+    extends: [js.configs.recommended],
   },
 ])
