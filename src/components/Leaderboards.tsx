@@ -138,14 +138,14 @@ export default function Leaderboards() {
     </div> : !result || !history ? <p className="leaderboard-status" role="status">Loading leaderboards…</p> : <>
       {!history.live && <p className="leaderboard-status" role="status">Showing saved history while the live feed is unavailable.</p>}
       {history.matches.length > 0 && <div className="leaderboard-periods" role="group" aria-label="Match period">
-        <label>Year
-          <select value={year} onChange={event => setYear(event.target.value)}>
+        <label><span id="leaderboard-year-label">Year</span>
+          <select aria-labelledby="leaderboard-year-label" value={year} onChange={event => setYear(event.target.value)}>
             <option value="">All-time</option>
             {years.map(value => <option key={value} value={value}>{value}</option>)}
           </select>
         </label>
-        <label>Premier season
-          <select value={season ?? ""} onChange={event => setSeason(event.target.value ? Number(event.target.value) : undefined)}>
+        <label><span id="leaderboard-season-label">Premier season</span>
+          <select aria-labelledby="leaderboard-season-label" value={season ?? ""} onChange={event => setSeason(event.target.value ? Number(event.target.value) : undefined)}>
             <option value="">All seasons and modes</option>
             {premierSeasons.map(value => <option key={value} value={value}>Season {value}</option>)}
           </select>

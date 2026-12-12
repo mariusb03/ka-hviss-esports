@@ -86,8 +86,8 @@ export default function Highlights({ sharedClip, initialMatch = "", initialMode 
         </div>
       </header>
       {(library.length > 0 || hasFilters) && <div className="highlight-filters" role="group" aria-label="Clip filters">
-          {!matchId && <label>Map
-            <select value={map} onChange={event => {
+          {!matchId && <label><span id="highlight-filter-map">Map</span>
+            <select aria-labelledby="highlight-filter-map" value={map} onChange={event => {
               const next = event.target.value;
               changeScope(next, match && (!next || library.some(clip => clip.matchId === match && clip.map === next)) ? match : "");
             }}>
@@ -95,8 +95,8 @@ export default function Highlights({ sharedClip, initialMatch = "", initialMode 
               {mapOptions.map(code => <option key={code} value={code}>{mapLabel(code)}</option>)}
             </select>
           </label>}
-          {!matchId && <label className="highlight-filter-match">Match
-            <select value={match} onChange={event => changeScope(map, event.target.value)}>
+          {!matchId && <label className="highlight-filter-match"><span id="highlight-filter-match">Match</span>
+            <select aria-labelledby="highlight-filter-match" value={match} onChange={event => changeScope(map, event.target.value)}>
               <option value="">All matches</option>
               {matchOptions.map(clip => <option key={clip.matchId} value={clip.matchId}>
                 {clip.map && mapLabel(clip.map)}{clip.score && ` ${clip.score}`}{clip.finishedAt && ` · ${matchTime.format(new Date(clip.finishedAt))}`}
@@ -104,14 +104,14 @@ export default function Highlights({ sharedClip, initialMatch = "", initialMode 
               {match && !matchOptions.some(clip => clip.matchId === match) && <option value={match}>Selected match</option>}
             </select>
           </label>}
-          <label>Player
-            <select value={player} onChange={event => setPlayer(event.target.value)}>
+          <label><span id="highlight-filter-player">Player</span>
+            <select aria-labelledby="highlight-filter-player" value={player} onChange={event => setPlayer(event.target.value)}>
               <option value="">All players</option>
               {playerOptions.map(name => <option key={name} value={name}>{name}</option>)}
             </select>
           </label>
-          <label>Type
-            <select value={kind} onChange={event => setKind(event.target.value as ClipKind | "")}>
+          <label><span id="highlight-filter-type">Type</span>
+            <select aria-labelledby="highlight-filter-type" value={kind} onChange={event => setKind(event.target.value as ClipKind | "")}>
               <option value="">All types</option>
               {Object.entries(kinds).map(([key, label]) => {
                 const count = byPlayer.filter(clip => clipMatchesKind(clip, key as ClipKind)).length;
@@ -119,8 +119,8 @@ export default function Highlights({ sharedClip, initialMatch = "", initialMode 
               })}
             </select>
           </label>
-          <label>Sort by
-            <select value={order} onChange={event => setOrder(event.target.value === "best" ? "best" : "latest")} disabled={mode === "reverse"}>
+          <label><span id="highlight-filter-sort">Sort by</span>
+            <select aria-labelledby="highlight-filter-sort" value={order} onChange={event => setOrder(event.target.value === "best" ? "best" : "latest")} disabled={mode === "reverse"}>
               <option value="latest">Newest</option>
               <option value="best">Best plays</option>
             </select>
