@@ -1,6 +1,7 @@
 import type { Duel, Round } from "./review";
 import type { RecordingRoundEvidence } from "./highlight-evidence.ts";
-import type { ClipKind, HighlightKind, WhiffStats } from "./video-format.ts";
+import { compareHighlightQuality } from "./highlight-quality.ts";
+import type { ClipKind, HighlightContext, HighlightKind, WhiffStats } from "./video-format.ts";
 
 export type Highlight = {
   round: number;
@@ -64,7 +65,20 @@ type RecordingHighlight = Highlight & {
   clutch?: number;
   affected?: number;
   whiff?: WhiffStats;
+  context?: HighlightContext;
+  singleShot?: boolean;
 };
+
+export function enemiesAndTeammates(seconds: number, side: Duel["attacker"]["side"], evidence?: RecordingRoundEvidence) {
+  if (!evidence?.openingAlive) return;
+  const other = side === "T" ? "CT" : "T";
+  const remaining = { ...evidence.openingAlive };
+  for (const kill of evidence.eliminations ?? []) {
+    if (kill.seconds >= seconds) break;
+    remaining[kill.victim.side]--;
+  }
+  return { opponents: Math.max(0, remaining[other]), teammates: Math.max(0, remaining[side]) };
+}
 
 function cutAroundEvents(moments: number[], endSeconds?: number) {
   const segments: Segment[] = [];
@@ -88,7 +102,27 @@ function recordingHighlight(round: Round, kills: Duel[], kind: HighlightKind, ev
   const moments = kills.map(duel => duel.seconds);
   if (clutch) moments.push(clutch.from, clutch.to);
   const segments = cutAroundEvents(moments, evidence?.endSeconds);
-  return { ...summary, kind, segments, clutch: clutch?.opponents };
+  const first = kills[0].seconds;
+  const balance = enemiesAndTeammates(first, summary.side, evidence);
+  const context = balance && { ...balance, paceMs: Math.round((kills.at(-1)!.seconds - first) * 1000),
+    trades: kills.filter(duel => duel.delay !== undefined).length };
+  return { ...summary, kind, segments, clutch: clutch?.opponents, context, singleShot: kind === "one-tap" || undefined };
+}
+
+function smokeCoversDefuse(round: Round, from: number, end: number) {
+  const at = round.motion?.bomb?.at;
+  return at && round.motion?.utility?.some(effect => effect.kind === "smoke" && effect.ms <= from * 1000 + 250 &&
+    (effect.end ?? effect.ms + 18000) >= end * 1000 - 250 &&
+    Math.hypot(effect.at[0] - at[0], effect.at[1] - at[1]) < 135 && Math.abs(effect.at[2] - at[2]) < 80);
+}
+
+function enemiesNearBomb(round: Round, from: number, end: number) {
+  const motion = round.motion;
+  if (!motion?.bomb) return false;
+  const [bombX, bombY, bombZ] = motion.bomb.at;
+  return motion.frames.some(([ms, ...positions]) => ms >= from * 1000 && ms <= end * 1000 &&
+    positions.some(([id, x, y, z]) => motion.players[id]?.side === "T" &&
+      Math.hypot(x - bombX, y - bombY) <= 850 && Math.abs(z - bombZ) <= 128));
 }
 
 export function findRecordingHighlights(rounds: Round[], roster: ReadonlySet<string>,
@@ -103,6 +137,19 @@ export function findRecordingHighlights(rounds: Round[], roster: ReadonlySet<str
       players.set(duel.attacker.id, kills);
     }
     const evidence = evidenceByRound?.get(round.number);
+    for (const play of evidence?.tactical ?? []) {
+      if (!roster.has(play.player.id)) continue;
+      const last = play.moments.at(-1)!;
+      if (play.kind === "ninja-defuse" &&
+          !(smokeCoversDefuse(round, play.from, last) || play.alone && enemiesNearBomb(round, play.from, last))) continue;
+      const segments = cutAroundEvents([play.from, ...play.moments], evidence?.endSeconds);
+      clips.push({
+        round: round.number, name: play.player.name, attackerId: play.player.id, side: play.player.side,
+        kills: 0, weapons: [], momentMs: Math.round(last * 1000), affected: play.affected, kind: play.kind, segments,
+        startMs: segments[0].startMs, endMs: segments[segments.length - 1].endMs,
+        context: enemiesAndTeammates(play.from, play.player.side, evidence),
+      });
+    }
     for (const [id, kills] of players) {
       const clutch = evidence?.clutch?.player.id === id ? evidence.clutch : undefined;
       const clutchKills = clutch && kills.filter(duel => duel.seconds >= clutch.from && duel.seconds <= clutch.to);
@@ -130,10 +177,7 @@ export function findRecordingHighlights(rounds: Round[], roster: ReadonlySet<str
       }
     }
   }
-  const priority: Record<HighlightKind, number> = {
-    ace: 5, clutch: 4, multikill: 3, "one-tap": 2, "no-scope": 2, "through-smoke": 2, wallbang: 2, knife: 2, grenade: 2,
-  };
-  return clips.sort((a, b) => priority[b.kind] - priority[a.kind] || b.kills - a.kills ||
+  return clips.sort((a, b) => compareHighlightQuality(a, b) || b.kills - a.kills ||
     a.round - b.round || a.momentMs - b.momentMs || a.attackerId.localeCompare(b.attackerId));
 }
 

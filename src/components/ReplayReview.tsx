@@ -99,7 +99,7 @@ function LocalReplay() {
   );
 }
 
-function TeamReplay({ id, showHighlights }: { id: string; showHighlights?: boolean }) {
+function TeamReplay({ id }: { id: string }) {
   const [review, setReview] = useState<Review | null>(null);
   const [error, setError] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -116,13 +116,13 @@ function TeamReplay({ id, showHighlights }: { id: string; showHighlights?: boole
   return <section className="replay-review" id={`review-${id}`}>
     <div className="detail-crumbs"><a href="#matches">← Matches</a><a href="#highlights">All highlights</a></div>
     <h2 ref={heading} tabIndex={-1}>{review ? review.map.replace(/^(de|cs)_/, "").replaceAll("_", " ") : "Team replay review"}</h2>
-    {review ? <><RoundReview review={review} reportId={id} showHighlights={showHighlights} />
+    {review ? <><RoundReview review={review} reportId={id} />
       <ReplayExtraStats stats={review.matchStats} /></> : <p role="status">{error
       ? "Couldn’t load this review. Refresh the page to retry."
       : publishedReview(id) ? "Loading round review…" : "This match hasn’t synced yet."}</p>}
   </section>;
 }
 
-export default function ReplayReview({ id, showHighlights }: { id?: string; showHighlights?: boolean }) {
-  return id ? <TeamReplay key={id} id={id} showHighlights={showHighlights} /> : <LocalReplay />;
+export default function ReplayReview({ id }: { id?: string }) {
+  return id ? <TeamReplay key={id} id={id} /> : <LocalReplay />;
 }

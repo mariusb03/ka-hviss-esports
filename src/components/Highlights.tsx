@@ -1,27 +1,23 @@
 import { useRef, useState } from "react";
-import { highlightLibrary, type PublishedHighlight } from "../replay/videos";
+import { mapLabel } from "../data/match-format";
+import { highlightLibrary, replayVideos, type PublishedHighlight } from "../replay/videos";
 import { clipMatchesKind, highlightKinds, highlightTitle, isReverseClip, reverseKinds, type ClipKind } from "../replay/video-format";
+import { compareHighlightQuality } from "../replay/highlight-quality";
 import ShareHighlight from "./ShareHighlight";
 import "./Highlights.css";
 
-const playerOptions = [...new Set(highlightLibrary.map(clip => clip.player))].sort((a, b) => a.localeCompare(b));
-const mapOptions = [...new Set(highlightLibrary.map(clip => clip.map))].sort();
-const matchDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
-const matchTime = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const dateFormat = { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Oslo" } as const;
+const matchDate = new Intl.DateTimeFormat("en-GB", dateFormat);
+const matchTime = new Intl.DateTimeFormat("en-GB", { ...dateFormat, hour: "2-digit", minute: "2-digit" });
 const modes = { highlights: "Highlights", reverse: "Reverse highlights", all: "All clips" } as const;
 type Mode = keyof typeof modes;
-const libraryMatches = [...new Map(highlightLibrary.map(clip => [clip.matchId, clip])).values()];
-
-function mapName(map: string) {
-  return map.replace(/^(de|cs)_/, "").replaceAll("_", " ").replace(/\b\w/g, letter => letter.toUpperCase());
-}
 
 function clipName(clip: PublishedHighlight) {
   return `${clip.player} · ${highlightTitle(clip)}`;
 }
 
-export default function Highlights({ sharedClip, initialMatch = "", initialMode = "highlights" }: {
-  sharedClip?: PublishedHighlight | null; initialMatch?: string; initialMode?: Mode;
+export default function Highlights({ sharedClip, initialMatch = "", initialMode = "highlights", matchId }: {
+  sharedClip?: PublishedHighlight | null; initialMatch?: string; initialMode?: Mode; matchId?: string;
 }) {
   const [player, setPlayer] = useState("");
   const [map, setMap] = useState("");
@@ -29,18 +25,36 @@ export default function Highlights({ sharedClip, initialMatch = "", initialMode 
   const [kind, setKind] = useState<ClipKind | "">("");
   const [mode, setMode] = useState<Mode>(sharedClip && isReverseClip(sharedClip) ? "reverse" : initialMode);
   const [selected, setSelected] = useState(sharedClip?.src ?? "");
+  const [order, setOrder] = useState<"latest" | "best">("latest");
   const panel = useRef<HTMLElement>(null);
-  const matchOptions = sharedClip && !libraryMatches.some(clip => clip.matchId === sharedClip.matchId) && sharedClip.map && sharedClip.finishedAt
-    ? [sharedClip, ...libraryMatches] : libraryMatches;
   const hasFilters = Boolean(player || map || match || kind);
   const kinds = mode === "reverse" ? reverseKinds : mode === "highlights" ? highlightKinds : { ...highlightKinds, ...reverseKinds };
-  const library: PublishedHighlight[] = sharedClip && !highlightLibrary.some(clip => clip.src === sharedClip.src)
-    ? [sharedClip, ...highlightLibrary] : highlightLibrary;
-  const clips = library.filter(clip =>
-    (mode === "all" || isReverseClip(clip) === (mode === "reverse")) &&
-    (!player || clip.player === player) && (!map || clip.map === map) &&
-    (!match || clip.matchId === match) && (!kind || clipMatchesKind(clip, kind)));
+  const base = matchId ? replayVideos(matchId) : highlightLibrary;
+  const library = sharedClip && !base.some(clip => clip.src === sharedClip.src) ? [sharedClip, ...base] : base;
+  const modeClips = library.filter(clip => mode === "all" || isReverseClip(clip) === (mode === "reverse"));
+  const matchOptions = [...new Map(modeClips.filter(clip => !map || clip.map === map)
+    .map(clip => [clip.matchId, clip])).values()];
+  const mapOptions = [...new Set(modeClips.flatMap(clip => clip.map ? [clip.map] : []))].sort();
+  if (map && !mapOptions.includes(map)) mapOptions.unshift(map);
+  const byScope = modeClips.filter(clip => (!map || clip.map === map) && (!match || clip.matchId === match));
+  const playerOptions = [...new Set(byScope.filter(clip => !kind || clipMatchesKind(clip, kind)).map(clip => clip.player))]
+    .sort((a, b) => a.localeCompare(b));
+  if (player && !playerOptions.includes(player)) playerOptions.unshift(player);
+  const byPlayer = byScope.filter(clip => !player || clip.player === player);
+  const clips = byPlayer.filter(clip => !kind || clipMatchesKind(clip, kind));
+  if (order === "best") clips.sort(compareHighlightQuality);
   const active = clips.find(clip => clip.src === selected) ?? clips[0];
+  const matchMap = base[0]?.map;
+  const matchScore = base[0]?.score;
+  const finishedAt = base[0]?.finishedAt;
+  const categoryName = mode === "reverse" ? "Latest reverse highlights" : order === "best" ? "Best plays" : "Latest clips";
+
+  function changeScope(nextMap: string, nextMatch: string) {
+    setMap(nextMap);
+    setMatch(nextMatch);
+    setPlayer("");
+    setKind("");
+  }
 
   function clearFilters() {
     setPlayer("");
@@ -50,43 +64,65 @@ export default function Highlights({ sharedClip, initialMatch = "", initialMode 
     setSelected("");
   }
 
+  function changeMode(next: Mode) {
+    if (next === mode) return;
+    setMode(next);
+    setKind("");
+    setPlayer("");
+    if (next === "reverse") setOrder("latest");
+  }
+
   return <section className="highlights-page" aria-labelledby="highlights-title">
+      {matchId && <div className="detail-crumbs"><a href={`#review-${matchId}`}>← Match replay</a><a href="#highlights">All highlights</a></div>}
       <header className="highlights-header">
         <div>
-          <h1 id="highlights-title">Highlights</h1>
-          <p>{mode === "reverse" ? "Team flashes, team kills, and other replay-verified mishaps." : "First-person clips from Nupix matches."}</p>
+          <h1 id="highlights-title">{matchId && matchMap ? `${mapLabel(matchMap)} highlights` : matchId ? "Match highlights" : "Highlights"}</h1>
+          <p>{matchId ? [matchScore, finishedAt && matchTime.format(new Date(finishedAt))].filter(Boolean).join(" · ")
+            : mode === "reverse" ? "Team flashes, team kills, and other replay-verified mishaps." : "First-person clips from Nupix matches."}</p>
         </div>
         <div className="highlight-modes view-tabs" role="group" aria-label="Clip collection">
           {(Object.keys(modes) as Mode[]).map(value => <button key={value} type="button" aria-pressed={value === mode}
-            onClick={() => { if (value !== mode) { setMode(value); setKind(""); } }}>{modes[value]}</button>)}
+            onClick={() => changeMode(value)}>{modes[value]}</button>)}
         </div>
       </header>
       {(library.length > 0 || hasFilters) && <div className="highlight-filters" role="group" aria-label="Clip filters">
-          <label className="highlight-filter-match">Match
-            <select value={match} onChange={event => setMatch(event.target.value)}>
+          {!matchId && <label>Map
+            <select value={map} onChange={event => {
+              const next = event.target.value;
+              changeScope(next, match && (!next || library.some(clip => clip.matchId === match && clip.map === next)) ? match : "");
+            }}>
+              <option value="">All maps</option>
+              {mapOptions.map(code => <option key={code} value={code}>{mapLabel(code)}</option>)}
+            </select>
+          </label>}
+          {!matchId && <label className="highlight-filter-match">Match
+            <select value={match} onChange={event => changeScope(map, event.target.value)}>
               <option value="">All matches</option>
               {matchOptions.map(clip => <option key={clip.matchId} value={clip.matchId}>
-                {clip.map && mapName(clip.map)}{clip.score && ` ${clip.score}`}{clip.finishedAt && ` · ${matchTime.format(new Date(clip.finishedAt))}`}
+                {clip.map && mapLabel(clip.map)}{clip.score && ` ${clip.score}`}{clip.finishedAt && ` · ${matchTime.format(new Date(clip.finishedAt))}`}
               </option>)}
               {match && !matchOptions.some(clip => clip.matchId === match) && <option value={match}>Selected match</option>}
             </select>
-          </label>
-          <label>Type
-            <select value={kind} onChange={event => setKind(event.target.value as ClipKind | "")}>
-              <option value="">All types</option>
-              {Object.entries(kinds).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-            </select>
-          </label>
+          </label>}
           <label>Player
             <select value={player} onChange={event => setPlayer(event.target.value)}>
               <option value="">All players</option>
               {playerOptions.map(name => <option key={name} value={name}>{name}</option>)}
             </select>
           </label>
-          <label>Map
-            <select value={map} onChange={event => setMap(event.target.value)}>
-              <option value="">All maps</option>
-              {mapOptions.map(code => <option key={code} value={code}>{mapName(code)}</option>)}
+          <label>Type
+            <select value={kind} onChange={event => setKind(event.target.value as ClipKind | "")}>
+              <option value="">All types</option>
+              {Object.entries(kinds).map(([key, label]) => {
+                const count = byPlayer.filter(clip => clipMatchesKind(clip, key as ClipKind)).length;
+                return <option key={key} value={key} disabled={!count && kind !== key}>{label} ({count})</option>;
+              })}
+            </select>
+          </label>
+          <label>Sort by
+            <select value={order} onChange={event => setOrder(event.target.value === "best" ? "best" : "latest")} disabled={mode === "reverse"}>
+              <option value="latest">Newest</option>
+              <option value="best">Best plays</option>
             </select>
           </label>
           <button type="button" className="surface-button" aria-label="Clear filters" onClick={clearFilters} disabled={!hasFilters}>Clear</button>
@@ -102,7 +138,7 @@ export default function Highlights({ sharedClip, initialMatch = "", initialMode 
             <div>
               {isReverseClip(active) && <span className="reverse-clip-label">Reverse highlight</span>}
               <h2 id="active-highlight">{clipName(active)}</h2>
-              <p>{active.map && `${mapName(active.map)} · `}Round {active.round}
+              <p>{active.map && `${mapLabel(active.map)} · `}Round {active.round}
                 {active.finishedAt && <> · <time dateTime={active.finishedAt}>{matchDate.format(new Date(active.finishedAt))}</time></>}</p>
               <p>{active.gameAudio ? "Game audio · Voice chat muted" : "Silent clip"}</p>
             </div>
@@ -115,7 +151,7 @@ export default function Highlights({ sharedClip, initialMatch = "", initialMode 
         </article>
         <section className="highlight-queue" aria-labelledby="highlight-queue-title">
           <header>
-            <h2 id="highlight-queue-title">{hasFilters ? "Matching clips" : mode === "reverse" ? "Latest reverse highlights" : "Latest clips"}</h2>
+            <h2 id="highlight-queue-title">{hasFilters ? "Matching clips" : matchId && order === "latest" ? "Match clips" : categoryName}</h2>
             <span role="status">{clips.length} {clips.length === 1 ? "clip" : "clips"}</span>
           </header>
           <ol>
@@ -127,7 +163,7 @@ export default function Highlights({ sharedClip, initialMatch = "", initialMode 
                   panel.current.focus({ preventScroll: true });
                 }
               }}>
-                <span><strong>{clipName(clip)}</strong><span>{clip.map && `${mapName(clip.map)} · `}Round {clip.round}</span></span>
+                <span><strong>{clipName(clip)}</strong><span>{clip.map && `${mapLabel(clip.map)} · `}Round {clip.round}</span></span>
                 {clip.finishedAt && <time dateTime={clip.finishedAt}>{matchDate.format(new Date(clip.finishedAt))}</time>}
               </button>
               <ShareHighlight clip={clip} />
@@ -145,7 +181,9 @@ export default function Highlights({ sharedClip, initialMatch = "", initialMode 
           <p>Queue clips from your Windows recorder PC anytime. Rendering starts once CS2 is closed and Steam is open.</p>
         </div>
         <div className="highlight-watch__actions">
-          <a className="surface-button" href="nupix-record://start">Record on this PC</a>
+          <a className="surface-button" href={matchId ? `nupix-record-match://${matchId}` : "nupix-record://start"}>
+            {matchId ? "Record this match" : "Record on this PC"}
+          </a>
           <a className="surface-button" href="nupix-recorder-status://open">Recorder status</a>
         </div>
       </section>

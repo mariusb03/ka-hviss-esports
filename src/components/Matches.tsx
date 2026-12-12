@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 
 import { players } from "../data/players";
+import type { MatchInfo } from "../data/match-info";
+import { formatCsRating, formatDate, formatGameMode, formatLeetifyRating, formatMapName, formatMetric, formatRatingChange } from "../data/match-format";
 import { publishedReview } from "../replay/published";
 import { replayVideos } from "../replay/videos";
 import { isReverseClip } from "../replay/video-format";
@@ -11,11 +13,6 @@ import "./Matches.css";
 
 const PLAYER_IDS = new Set(players.map((player) => player.steamId));
 
-type TeamScore = {
-  team_number: number;
-  score: number;
-};
-
 type PlayerStats = ExtraStatLine & {
   total_kills: number;
   total_deaths: number;
@@ -25,10 +22,6 @@ type PlayerStats = ExtraStatLine & {
   kd_ratio: number;
   leetify_rating: number | null;
   dpr?: number | null;
-  accuracy_enemy_spotted?: number | null;
-  he_foes_damage_avg?: number | null;
-  he_thrown?: number | null;
-  flashbang_hit_foe?: number | null;
   flashbang_thrown?: number | null;
   form_delta?: number | null;
   form_matches?: number;
@@ -38,76 +31,7 @@ type PlayerStats = ExtraStatLine & {
   cs_rating_change?: number | null;
 };
 
-type Match = {
-  id: string;
-
-  finished_at: string;
-  data_source: string;
-  map_name: string;
-
-  team_scores: TeamScore[];
-  stats: PlayerStats[];
-};
-
-function formatMapName(mapName: string) {
-  return mapName.replace("de_", "").replace("cs_", "").toUpperCase();
-}
-
-function formatDate(date: string) {
-  return new Intl.DateTimeFormat("no-NO", {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(new Date(date));
-}
-
-function formatGameMode(dataSource: string) {
-  switch (dataSource) {
-    case "matchmaking":
-      return "PREMIER";
-
-    case "matchmaking_competitive":
-      return "COMPETITIVE";
-
-    case "matchmaking_wingman":
-      return "WINGMAN";
-
-    default:
-      return dataSource.replaceAll("_", " ").toUpperCase();
-  }
-}
-
-function formatLeetifyRating(rating: number | null | undefined) {
-  if (typeof rating !== "number" || !Number.isFinite(rating)) return "—";
-  const value = rating * 100;
-
-  return `${value > 0 ? "+" : ""}${value.toFixed(1)}`;
-}
-
-function formatCsRating(rating: number | null | undefined) {
-  if (rating === null || rating === undefined) {
-    return "—";
-  }
-
-  return rating.toLocaleString("en-US");
-}
-
-function formatRatingChange(change: number | null | undefined) {
-  if (change === null || change === undefined) {
-    return "—";
-  }
-
-  if (change > 0) {
-    return `+${change.toLocaleString("en-US")}`;
-  }
-
-  return change.toLocaleString("en-US");
-}
-
-function formatStat(value: number | null | undefined, digits: number) {
-  return typeof value === "number" && Number.isFinite(value) ? value.toFixed(digits) : "—";
-}
+type Match = MatchInfo<PlayerStats>;
 
 function MatchCard({ match }: { match: Match }) {
   const roster = match.stats.filter(player => PLAYER_IDS.has(player.steam64_id));
@@ -140,14 +64,14 @@ function MatchCard({ match }: { match: Match }) {
           {hasReview
             ? <a className="nupix-action" href={`#review-${match.id}`}>Review match <span aria-hidden="true">→</span></a>
             : <span className="nupix-muted">Replay pending</span>}
-          {hasReview && clipCount > 0 && <a href={`#review-${match.id}/highlights`}>Match highlights ({clipCount})</a>}
-          {reverseCount > 0 && <a href={`#highlights?match=${match.id}&view=reverse`}>Reverse highlights ({reverseCount})</a>}
+          {clipCount > 0 && <a href={`#review-${match.id}/highlights`}>Match highlights ({clipCount})</a>}
+          {reverseCount > 0 && <a href={`#review-${match.id}/highlights/reverse`}>Reverse highlights ({reverseCount})</a>}
           {match.data_source.startsWith("matchmaking") && <a
             href={`nupix-record-match://${match.id}`}
             aria-label={`Record highlights for ${map}, ${score}, ${formatDate(match.finished_at)}`}>
             Record highlights
           </a>}
-          <a href={`https://leetify.com/app/match-details/${match.id}/overview`}>View on Leetify ↗</a>
+          <a href={`https://leetify.com/app/match-details/${match.id}/overview`}>Aim &amp; Utility ratings on Leetify ↗</a>
         </div>
       </div>
       <div className="scoreboard-scroll" tabIndex={0} role="region" aria-label={`${map} team scoreboard`}>
@@ -156,17 +80,13 @@ function MatchCard({ match }: { match: Match }) {
           <thead><tr><th scope="col">Player</th><th scope="col">K / D / A</th>
             <th scope="col">CS Rating</th><th scope="col">Change</th><th scope="col">Leetify <small>Match rating</small></th>
             <th scope="col">Personal form <small>vs. own average</small></th>
-            <th scope="col">K/D</th><th scope="col">ADR</th><th scope="col">Aim <small>Spotted accuracy</small></th>
-            <th scope="col">Utility <small>Enemy flashes / HE dmg</small></th></tr></thead>
+            <th scope="col">K/D</th><th scope="col">ADR</th></tr></thead>
           <tbody>
             {teammates.map(player => {
               const isRoster = PLAYER_IDS.has(player.steam64_id);
               const change = player.cs_rating_change;
               const rating = player.leetify_rating;
               const form = player.form_delta;
-              const accuracy = player.accuracy_enemy_spotted;
-              const flashes = player.flashbang_hit_foe;
-              const he = player.he_thrown ? player.he_foes_damage_avg : null;
               return <tr key={player.steam64_id}>
                 <th scope="row">{player.name}{isRoster && <span className="roster-tag">Nupix</span>}</th>
                 <td>{player.total_kills} / {player.total_deaths} / {player.total_assists}</td>
@@ -177,12 +97,10 @@ function MatchCard({ match }: { match: Match }) {
                   title={player.form_matches ? `Compared with ${player.form_matches} previous games in this mode` : undefined}>
                   {formatLeetifyRating(form)}
                 </td>
-                <td>{formatStat(player.kd_ratio, 2)}</td><td>{formatStat(player.dpr, 1)}</td>
-                <td>{typeof accuracy === "number" && Number.isFinite(accuracy) ? `${(accuracy * 100).toFixed(1)}%` : "—"}</td>
-                <td>{formatStat(flashes, 0)} / {formatStat(he, 1)}</td>
+                <td>{formatMetric(player.kd_ratio, 2)}</td><td>{formatMetric(player.dpr, 1)}</td>
               </tr>;
             })}
-            {teammates.length === 0 && <tr><td colSpan={10}>Team stats unavailable for this game.</td></tr>}
+            {teammates.length === 0 && <tr><td colSpan={8}>Team stats unavailable for this game.</td></tr>}
           </tbody>
         </table>
       </div>
@@ -264,8 +182,7 @@ function Matches() {
       {!loading && !error && visibleMatches.length === 0 && <p className="matches__state" role="status">
         {matches.length ? "No matches fit those filters." : "No recent team matches found."}
       </p>}
-      <p className="matches__note">Aim is accuracy against spotted enemies. Utility shows enemies flashed and average enemy damage per HE grenade.
-        Personal form compares the match’s Leetify Rating with up to 20 earlier games in the same mode, starting after five games.</p>
+      <p className="matches__note">Personal form compares the match’s Leetify Rating with up to 20 earlier games in the same mode, starting after five games.</p>
       <a className="matches__credit" href="https://leetify.com/">Data provided by Leetify</a>
     </section>
   );

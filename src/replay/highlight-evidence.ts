@@ -5,6 +5,13 @@ import type { ReverseMoment } from "./match-events.ts";
 type Clutch = { player: Combatant; opponents: number; from: number; to: number };
 type ClutchAttempt = Omit<Clutch, "to"> & { kills: number[]; fights: number[] };
 type FailedClutch = ClutchAttempt & { to: number };
+export type RoundElimination = { seconds: number; victim: Combatant; attacker?: Combatant; weapon: string };
+type TacticalPlay = {
+  player: Combatant; kind: "ninja-defuse" | "flash-setup"; from: number; moments: number[]; affected: number; alone?: boolean;
+};
+type Shot = { weapon: string; tick: number };
+type TapRound = { shots: Map<string, Shot[]>; candidates: { duel: Duel; tick: number; weapon: string }[] };
+type FlashSetup = { player: Combatant; from: number; detonated: number; moments: number[] };
 
 export type RecordingRoundEvidence = {
   tick: number;
@@ -12,6 +19,9 @@ export type RecordingRoundEvidence = {
   clutch?: Clutch;
   failedClutch?: FailedClutch;
   reverse?: ReverseMoment[];
+  openingAlive?: Record<Combatant["side"], number>;
+  eliminations?: RoundElimination[];
+  tactical?: TacticalPlay[];
 };
 
 const tapWeapons = new Set([
@@ -21,6 +31,11 @@ const tapWeapons = new Set([
 const grenadeWeapons = new Set(["hegrenade", "inferno", "molotov", "incgrenade", "flashbang", "smokegrenade", "decoy"]);
 const normalizeWeapon = (weapon: string) => weapon.replace(/^weapon_/, "");
 
+export function isSingleShot(shots: readonly Shot[], tick: number, weapon: string) {
+  const nearby = shots.filter(shot => shot.weapon === weapon && shot.tick >= tick - 50 && shot.tick <= tick + 25);
+  return nearby.length === 1 && Math.abs(nearby[0].tick - tick) <= 4;
+}
+
 export function captureHighlightEvidence(
   parser: DemoReader<typeof EntityMode.GAMEPLAY>,
   combatant: (player: Player | null | undefined) => Combatant | null,
@@ -28,8 +43,13 @@ export function captureHighlightEvidence(
   current: () => { number: number; seconds: number } | undefined,
 ) {
   const alive = new Map<string, Combatant>();
-  const lastShot = new Map<string, { weapon: string; tick: number; previousTick?: number }>();
+  const tapRounds = new Map<number, TapRound>();
   const clutches = new Map<Combatant["side"], ClutchAttempt>();
+  const flashThrows = new Map<string, number>();
+  const flashRounds = new Map<number, FlashSetup[]>();
+  const latestFlash = new Map<string, FlashSetup>();
+  const blinded = new Map<string, { setup: FlashSetup; until: number }>();
+  const defuses = new Map<string, number>();
   let failed: FailedClutch | undefined;
   let ended: { number: number; seconds: number; tick: number; winner?: Combatant["side"] } | undefined;
   let seeded = false;
@@ -42,15 +62,67 @@ export function captureHighlightEvidence(
     }
     seeded = [...alive.values()].some(player => player.side === "T") && [...alive.values()].some(player => player.side === "CT");
     if (!seeded) alive.clear();
+    const sample = current();
+    const round = sample && rounds.get(sample.number);
+    if (seeded && round) {
+      const ct = [...alive.values()].filter(player => player.side === "CT").length;
+      round.openingAlive = { CT: ct, T: alive.size - ct };
+    }
   }
   parser.on("tickend", () => { if (current()) seed(); });
   parser.gameEvents.on("weapon_fire", event => {
-    if (!current() || !event.weapon) return;
+    const sample = current() ?? (ended && parser.currentTick - ended.tick <= 25 ? ended : undefined);
+    if (!sample || !event.weapon) return;
     const player = combatant(event.player);
-    if (!player) return;
-    lastShot.set(player.id, {
-      weapon: normalizeWeapon(event.weapon), tick: parser.currentTick, previousTick: lastShot.get(player.id)?.tick,
-    });
+    const tap = tapRounds.get(sample.number);
+    const weapon = normalizeWeapon(event.weapon);
+    if (!player || !tap || !tapWeapons.has(weapon)) return;
+    const shots = tap.shots.get(player.id) ?? [];
+    shots.push({ weapon, tick: parser.currentTick });
+    tap.shots.set(player.id, shots);
+  });
+  parser.gameEvents.on("grenade_thrown", event => {
+    const sample = current();
+    const player = combatant(event.player);
+    if (sample && player && normalizeWeapon(event.weapon || "") === "flashbang") flashThrows.set(player.id, sample.seconds);
+  });
+  parser.gameEvents.on("player_blind", event => {
+    const sample = current();
+    const thrower = combatant(event.attackerPlayer);
+    const victim = combatant(event.player);
+    if (!sample || !thrower || !victim || thrower.side === victim.side || !(event.blind_duration >= 1.1)) return;
+    const key = `${thrower.id}:${event.entityid}`;
+    let setup = latestFlash.get(key);
+    if (!setup || sample.seconds - setup.detonated > 0.15) {
+      const throwTime = flashThrows.get(thrower.id);
+      setup = { player: thrower, from: throwTime !== undefined && sample.seconds - throwTime <= 4 ? throwTime : sample.seconds,
+        detonated: sample.seconds, moments: [] };
+      latestFlash.set(key, setup);
+      flashRounds.get(sample.number)?.push(setup);
+    }
+    blinded.set(victim.id, { setup, until: sample.seconds + event.blind_duration });
+  });
+  parser.gameEvents.on("bomb_begindefuse", event => {
+    const sample = current();
+    const player = combatant(event.player);
+    if (sample && player) defuses.set(player.id, sample.seconds);
+  });
+  parser.gameEvents.on("bomb_abortdefuse", event => {
+    const player = combatant(event.player);
+    if (player) defuses.delete(player.id);
+  });
+  parser.gameEvents.on("bomb_defused", event => {
+    const sample = current() ?? (ended?.tick === parser.currentTick ? ended : undefined);
+    const player = combatant(event.player);
+    if (!sample || player?.side !== "CT" || !alive.has(player.id)) return;
+    const from = defuses.get(player.id);
+    const enemies = [...alive.values()].filter(other => other.side === "T").length;
+    const alone = alive.size - enemies === 1;
+    if (from !== undefined && from < sample.seconds && enemies > 0) {
+      rounds.get(sample.number)?.tactical?.push({
+        player, kind: "ninja-defuse", from, moments: [sample.seconds], affected: enemies, alone,
+      });
+    }
   });
   parser.gameEvents.on("player_hurt", event => {
     const sample = current();
@@ -77,6 +149,11 @@ export function captureHighlightEvidence(
     if (!sample || !victim || !alive.delete(victim.id)) return;
     const { seconds } = sample;
     const attacker = combatant(event.attackerPlayer);
+    rounds.get(sample.number)?.eliminations?.push({ seconds, victim, attacker: attacker ?? undefined, weapon: normalizeWeapon(event.weapon || "") });
+    const flash = blinded.get(victim.id);
+    const assister = combatant(event.assisterPlayer);
+    if (attacker && attacker.side !== victim.side && event.assistedflash && flash && flash.until >= seconds &&
+        assister?.id === flash.setup.player.id) flash.setup.moments.push(seconds);
     const sides = {
       CT: [...alive.values()].filter(player => player.side === "CT"),
       T: [...alive.values()].filter(player => player.side === "T"),
@@ -102,10 +179,17 @@ export function captureHighlightEvidence(
   return {
     start(number: number) {
       for (const previous of rounds.keys()) if (previous >= number) rounds.delete(previous);
-      rounds.set(number, { tick: parser.currentTick });
+      for (const previous of tapRounds.keys()) if (previous >= number) tapRounds.delete(previous);
+      for (const previous of flashRounds.keys()) if (previous >= number) flashRounds.delete(previous);
+      rounds.set(number, { tick: parser.currentTick, eliminations: [], tactical: [] });
+      tapRounds.set(number, { shots: new Map(), candidates: [] });
+      flashRounds.set(number, []);
       alive.clear();
       clutches.clear();
-      lastShot.clear();
+      flashThrows.clear();
+      latestFlash.clear();
+      blinded.clear();
+      defuses.clear();
       failed = undefined;
       ended = undefined;
       seeded = false;
@@ -123,19 +207,29 @@ export function captureHighlightEvidence(
       }
       confirmLoss();
     },
-    style(id: string, event: {
+    style(round: number, duel: Duel, event: {
       weapon: string; noscope: boolean; thrusmoke: boolean; penetrated: number; headshot: boolean; dmg_health: number;
-    }): Duel["style"] {
+    }) {
       const weapon = normalizeWeapon(event.weapon || "");
-      if (weapon.startsWith("knife") || weapon === "bayonet") return "knife";
-      if (grenadeWeapons.has(weapon)) return "grenade";
-      if (event.noscope) return "no-scope";
-      if (event.thrusmoke) return "through-smoke";
-      if (event.penetrated > 0) return "wallbang";
-      const shot = lastShot.get(id);
-      if (event.headshot && event.dmg_health >= 100 && tapWeapons.has(weapon) && shot?.weapon === weapon &&
-          parser.currentTick - shot.tick <= 12 && (shot.previousTick === undefined || shot.tick - shot.previousTick >= 50)) {
-        return "one-tap";
+      if (weapon.startsWith("knife") || weapon === "bayonet") duel.style = "knife";
+      else if (grenadeWeapons.has(weapon)) duel.style = "grenade";
+      else if (event.noscope) duel.style = "no-scope";
+      else if (event.thrusmoke) duel.style = "through-smoke";
+      else if (event.penetrated > 0) duel.style = "wallbang";
+      else if (event.headshot && event.dmg_health >= 100 && tapWeapons.has(weapon)) {
+        tapRounds.get(round)?.candidates.push({ duel, tick: parser.currentTick, weapon });
+      }
+    },
+    complete() {
+      for (const tap of tapRounds.values()) {
+        for (const { duel, tick, weapon } of tap.candidates) {
+          if (isSingleShot(tap.shots.get(duel.attacker.id) ?? [], tick, weapon)) duel.style = "one-tap";
+        }
+      }
+      for (const [number, setups] of flashRounds) {
+        for (const setup of setups) if (setup.moments.length >= 2) rounds.get(number)?.tactical?.push({
+          player: setup.player, kind: "flash-setup", from: setup.from, moments: setup.moments, affected: setup.moments.length,
+        });
       }
     },
   };

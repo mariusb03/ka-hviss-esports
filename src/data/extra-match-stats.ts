@@ -18,11 +18,13 @@ export type ExtraStatLine = {
   spray_accuracy?: number | null;
   reaction_time?: number | null;
   mvps?: number | null;
+  accuracy_enemy_spotted?: number | null;
+  he_foes_damage_avg?: number | null;
 };
 export type ExtraStatMatch = { id: string; stats: ExtraStatLine[] };
 export type StatRow = { feed?: ExtraStatLine; replay?: ReplayPlayerStats };
 type Value = number | null | undefined;
-type StatUnit = "count" | "money" | "percent" | "ms";
+type StatUnit = "count" | "money" | "percent" | "ms" | "decimal";
 export type ExtraMetric = {
   id: string;
   label: string;
@@ -69,6 +71,7 @@ export function formatExtraStat(value: Value, unit: StatUnit = "count") {
   if (typeof value !== "number" || !Number.isFinite(value)) return "—";
   if (unit === "money") return money.format(value);
   if (unit === "percent") return `${(value * 100).toFixed(1)}%`;
+  if (unit === "decimal") return value.toFixed(1);
   if (unit === "ms") return `${integer.format(value * 1000)} ms`;
   return integer.format(value);
 }

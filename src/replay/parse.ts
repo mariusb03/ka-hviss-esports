@@ -31,6 +31,7 @@ export async function parseReplay(file: Blob, progress: (percent: number) => voi
   const roundEconomy = captureEconomy(parser, combatant);
   const rounds = new Map<number, Round>();
   let current: Round | undefined;
+  let ended: { round: Round; tick: number } | undefined;
   let liveAt = 0;
   const liveRound = () => current ? { number: current.number, seconds: parser.currentTime - liveAt } : undefined;
   const evidence = recordingRounds && captureHighlightEvidence(parser, combatant, recordingRounds, liveRound);
@@ -60,6 +61,7 @@ export async function parseReplay(file: Blob, progress: (percent: number) => voi
   parser.gameEvents.on("round_freeze_end", () => {
     const rules = parser.gameRules;
     current = undefined;
+    ended = undefined;
     if (!rules || rules.isWarmup) return;
     const number = rules.roundsPlayed + 1;
     // A restarted round supersedes its earlier attempt.
@@ -76,10 +78,13 @@ export async function parseReplay(file: Blob, progress: (percent: number) => voi
     matchEvents.start(number);
   });
   parser.gameEvents.on("round_end", event => {
-    if (current) evidence?.finish(current.number, event.winner, parser.currentTime - liveAt);
+    if (current) {
+      evidence?.finish(current.number, event.winner, parser.currentTime - liveAt);
+      ended = { round: current, tick: parser.currentTick };
+    }
     current = undefined;
   });
-  parser.gameEvents.on("round_prestart", () => { current = undefined; });
+  parser.gameEvents.on("round_prestart", () => { current = undefined; ended = undefined; });
   parser.on("tickend", () => {
     if (!current || !motion || parser.gameRules?.roundsPlayed !== current.number - 1) return;
     const ms = Math.max(0, Math.round((parser.currentTime - liveAt) * 1000));
@@ -99,8 +104,8 @@ export async function parseReplay(file: Blob, progress: (percent: number) => voi
     utility.sample(ms);
   });
   parser.gameEvents.on("player_death", event => {
-    const rules = parser.gameRules;
-    if (!current || !rules || rules.isWarmup || rules.roundsPlayed + 1 !== current.number) return;
+    const round = current ?? (ended?.tick === parser.currentTick ? ended.round : undefined);
+    if (!round || parser.gameRules?.isWarmup) return;
     const attacker = combatant(event.attackerPlayer);
     const victim = combatant(event.player);
     const seconds = parser.currentTime - liveAt;
@@ -115,12 +120,15 @@ export async function parseReplay(file: Blob, progress: (percent: number) => voi
       });
     }
     if (attacker && victim) {
-      recordDuel(current, { seconds, attacker, victim, weapon: event.weapon, style: evidence?.style(attacker.id, event) });
+      const duel = { seconds, attacker, victim, weapon: event.weapon };
+      evidence?.style(round.number, duel, event);
+      recordDuel(round, duel);
     }
   });
   const result = await parser.parseDemo(file.stream());
   if (result.status !== "complete") throw new Error("This replay is incomplete. Download the full demo and try again.");
   if (!rounds.size) throw new Error("No live competitive rounds were found in this replay.");
+  evidence?.complete();
   for (const round of rounds.values()) {
     round.economy = roundEconomy(round.number);
     const captured = recordingRounds?.get(round.number);

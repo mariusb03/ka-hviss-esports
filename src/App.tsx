@@ -8,7 +8,6 @@ import Leaderboards from "./components/Leaderboards";
 import PlayerProfile from "./components/PlayerProfile";
 import PlayerComparison from "./components/PlayerComparison";
 import ReplayReview from "./components/ReplayReview";
-import About from "./components/About";
 import Footer from "./components/Footer";
 import { sharedHighlight } from "./replay/videos";
 import { players } from "./data/players";
@@ -22,7 +21,7 @@ function App() {
   const [view, setView] = useState(currentView);
   const main = useRef<HTMLElement>(null);
   const previousComparison = useRef(false);
-  const review = /^review-([\da-f-]{36})(\/highlights)?$/i.exec(view);
+  const review = /^review-([\da-f-]{36})(\/highlights(?:\/(reverse))?)?$/i.exec(view);
   const isShared = view.startsWith("highlights/");
   const highlightFilters = view.startsWith("highlights?") ? new URLSearchParams(view.slice("highlights?".length)) : undefined;
   const shared = /^highlights\/([\da-f-]{36})\/(\d+-\d+(?:-\d+)?)$/i.exec(view);
@@ -35,7 +34,7 @@ function App() {
   const left = players.find(item => item.steamId === leftId) ?? players[0];
   const right = players.find(item => item.steamId === rightId && item !== left) ?? players.find(item => item !== left);
   const active = comparePage || playerPage || view === "teams" || view === "ratings" ? "teams"
-    : view === "about" || view === "leaderboards" ? view : highlightsPage ? "highlights" : "matches";
+    : view === "leaderboards" ? view : highlightsPage ? "highlights" : "matches";
 
   useEffect(() => {
     const onNavigate = () => setView(currentView());
@@ -66,7 +65,8 @@ function App() {
       <Navigation active={active} />
 
       <main id="content" ref={main} tabIndex={-1}>
-        {review ? <ReplayReview key={view} id={review[1].toLowerCase()} showHighlights={Boolean(review[2])} />
+        {review?.[2] ? <Highlights key={view} matchId={review[1].toLowerCase()} initialMode={review[3] ? "reverse" : undefined} />
+          : review ? <ReplayReview key={view} id={review[1].toLowerCase()} />
           : view === "import" ? <ReplayReview />
           : comparePage && right ? <PlayerComparison left={left} right={right} />
           : playerPage ? (player ? <section className="team" aria-label={`${player.name}’s player report`}>
@@ -74,7 +74,6 @@ function App() {
             <PlayerProfile key={player.steamId} player={player} />
           </section> : <section className="team"><h1>Player unavailable</h1><a className="back-link" href="#teams">← Roster</a></section>)
           : view === "teams" || view === "ratings" ? <Team key={view} ratings={view === "ratings"} />
-          : view === "about" ? <About />
           : view === "leaderboards" ? <Leaderboards />
           : highlightsPage ? <Highlights key={view} sharedClip={clip} initialMatch={highlightFilters?.get("match") ?? ""}
             initialMode={highlightFilters?.get("view") === "reverse" ? "reverse" : undefined} />

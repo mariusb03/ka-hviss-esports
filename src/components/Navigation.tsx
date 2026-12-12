@@ -1,6 +1,6 @@
 import "./Navigation.css";
 
-const links = [["matches", "Matches"], ["highlights", "Highlights"], ["leaderboards", "Leaderboards"], ["teams", "Roster"], ["about", "About"]];
+const links = [["matches", "Matches"], ["highlights", "Highlights"], ["leaderboards", "Leaderboards"], ["teams", "Roster"]];
 
 export default function Navigation({ active }: { active: string }) {
   return (

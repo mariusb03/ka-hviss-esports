@@ -1,6 +1,7 @@
 export const highlightKinds = {
   ace: "Aces", clutch: "Clutches", multikill: "Multikills", "one-tap": "One-taps", "no-scope": "No-scopes",
   "through-smoke": "Smoke kills", wallbang: "Wallbangs", knife: "Knife kills", grenade: "Utility kills",
+  "ninja-defuse": "Ninja defuses", "flash-setup": "Flash setups",
 } as const;
 export const reverseKinds = {
   teamkill: "Team kills", "team-flash": "Team flashes", "self-flashed": "Self-flash deaths", "fall-death": "Fall deaths",
@@ -11,6 +12,7 @@ export type HighlightKind = keyof typeof highlightKinds;
 export type ReverseKind = keyof typeof reverseKinds;
 export type ClipKind = HighlightKind | ReverseKind;
 export type WhiffStats = { shots: number; hits: number };
+export type HighlightContext = { opponents: number; teammates: number; paceMs?: number; trades?: number };
 
 export type ReplayVideo = {
   round: number;
@@ -23,10 +25,15 @@ export type ReplayVideo = {
   clutch?: number;
   affected?: number;
   whiff?: WhiffStats;
+  context?: HighlightContext;
+  singleShot?: boolean;
+  hasHud?: boolean;
+  assetVersion?: 3;
   sequence?: number;
 };
 
 export const videoVersion = 3;
+export const highlightEditorialVersion = 1;
 const reverseAdditions = ["whiff", "failed-clutch"] as const satisfies readonly ReverseKind[];
 export const reverseScanVersion = 1 + reverseAdditions.length;
 export function newReverseKinds(previousVersion = 1): readonly ReverseKind[] {
@@ -38,6 +45,7 @@ export type VideoManifest = {
   clips: ReplayVideo[];
   reverseClips?: ReplayVideo[];
   reverseScanVersion?: number;
+  editorialVersion?: number;
   previousClips?: ReplayVideo[];
   map?: string;
   finishedAt?: string;
@@ -45,6 +53,7 @@ export type VideoManifest = {
 };
 
 export function highlightVideoPath(id: string, clip: ReplayVideo, version: VideoManifest["version"] = videoVersion) {
+  version = clip.assetVersion ?? version;
   return `highlight-videos/${id}/v${version}/round-${version === 2 ? clip.round : highlightClipKey(clip)}.mp4`;
 }
 
@@ -64,6 +73,8 @@ export function highlightTitle(clip: ReplayVideo) {
     "self-flashed": "Died while self-flashed", "fall-death": "Fall death", "self-elimination": "Self-elimination",
     knifed: "Got knifed", tased: "Got tased", "dry-fire": "Caught with an empty magazine",
     whiff: clip.whiff ? `Big whiff · ${clip.whiff.hits}/${clip.whiff.shots} shots hit` : "Big whiff",
+    "ninja-defuse": clip.affected ? `Ninja defuse · ${clip.affected} ${clip.affected === 1 ? "enemy" : "enemies"} alive` : "Ninja defuse",
+    "flash-setup": clip.affected ? `Flash setup · ${clip.affected} ${clip.affected === 1 ? "kill" : "kills"} enabled` : "Flash setup",
   };
   const kills = clip.kills === 1 ? "1 kill" : `${clip.kills} kills`;
   const clutch = clip.clutch ? `1v${clip.clutch} clutch` : undefined;

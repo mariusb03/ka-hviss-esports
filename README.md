@@ -1,83 +1,23 @@
-# React + TypeScript + Vite
+# Nupix
 
-## Nupix first-person highlights
+Nupix is a CS2 team site for match scoreboards, roster comparisons, 2D replay reviews, first-person highlights, and all-time leaderboards.
 
-The Windows Steam replay sync can publish up to three first-person clips per recent team match. It prioritizes roster multikills and picks one clip per round. The task checks every 30 minutes while the Windows user is signed in. Steam must be open and CS2 must be closed for the task to start a capture. CS Demo Manager opens the demo and disables all player voices before recording. FFmpeg produces 720p MP4s with game audio. Published clips appear in the Highlights collection and in each match replay. Use **Share** on a clip to copy its direct link. The worker publishes each clip's player, map, and match date for filtering and sorting. Recent silent clips are upgraded when the original demo is still available.
+## Development
 
-For a fresh setup, install [CS Demo Manager](https://cs-demo-manager.com/docs/installation) and Windows FFmpeg with `ffprobe.exe` in the same directory. Configure FFmpeg in CS Demo Manager or install it using CS Demo Manager’s video settings. Run `scripts/install-steam-sync.ps1`, then create `%LOCALAPPDATA%\KaHvissReplaySync\capture\settings.json` with absolute `csdm` and `ffmpeg` executable paths. This file enables captures. The worker writes its latest result to `%LOCALAPPDATA%\KaHvissReplaySync\last-sync.json`.
+Use Node.js 24 or newer. Run `npm ci` to install dependencies, `npm run dev` for Vite, and `npm run lint`, `npm test` and `npm run build` before publishing.
 
-Run `scripts/install-nupix-highlight-launcher.ps1` once on the Windows account that runs the recorder. **Record on this PC** on the Highlights page then starts the existing replay task on demand. The browser may ask to open the local recorder the first time.
+- `api/` serves normalized Leetify match and roster data through Vercel.
+- `src/components/` contains the views. The team-wide Highlights page and every match gallery share the same viewer.
+- `src/data/` defines the roster, match archive, statistics, and leaderboard periods. Leaderboards keep archived matches after they leave the recent feed.
+- `src/replay/` parses demos, models playback, selects highlight candidates, and reads published clip manifests. `public/replay-data/` and `public/highlight-videos/` hold the corresponding web assets.
+- `scripts/` contains the Windows sync, capture and publishing tools.
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## Windows highlight recorder
 
-Currently, two official plugins are available:
+The sync checks every 30 minutes while the Windows user is signed in. It can archive stats while CS2 is open. Capturing first-person video requires Steam to be open and CS2 to be closed. The scheduled launcher runs without a console, and the on-demand action queues work through the same task.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+The recorder can select multiple plays in one round, including clutches, aces, isolated one-taps, flash setups, ninja defuses, and reverse highlights. For new captures, FFmpeg adds a running enemy count and a persistent kill feed for the featured player. The MP4s preserve game audio and mute team voice chat. Existing MP4s and their share URLs are retained.
 
-## React Compiler
+For a fresh setup, install [CS Demo Manager](https://cs-demo-manager.com/docs/installation) and an FFmpeg build with the ASS subtitle filter and `ffprobe.exe` in the same directory. Run `scripts/install-steam-sync.ps1` and configure absolute `csdm` and `ffmpeg` executable paths in `%LOCALAPPDATA%\KaHvissReplaySync\capture\settings.json`. Run `scripts/install-nupix-highlight-launcher.ps1` to enable the site's **Record on this PC**, **Record this match**, and **Recorder status** links.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
-
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
+Open **Recorder status** to follow the active match, capture and upload progress, and the link to its published clips. The worker writes its latest result to `%LOCALAPPDATA%\KaHvissReplaySync\last-sync.json`.

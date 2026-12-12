@@ -5,35 +5,44 @@ import { findRecordingHighlights, findReverseHighlights } from "../src/replay/hi
 import { parseReplay } from "../src/replay/parse.ts";
 import { players } from "../src/data/players.ts";
 import { highlightClipKey } from "../src/replay/video-format.ts";
+import { clipHud, clipHudSubtitles } from "./clip-hud.mjs";
 
 const rosterNames = new Map(players.map(player => [player.steamId, player.name]));
 const roster = new Set(rosterNames.keys());
 const maxBytes = 8 * 1024 * 1024;
 
-export async function recordingPlan(demo, map, { reserved = [], positive = true, reverse = true, reverseKinds, aliases } = {}) {
+export async function recordingPlan(demo, map, {
+  reserved = [], positive = true, reverse = true, reverseKinds, editorial = false, existingClips = [], aliases,
+} = {}) {
   const evidence = new Map();
   const review = await parseReplay(await openAsBlob(demo), () => {}, evidence, aliases);
   if (review.map !== map) throw new Error("map mismatch");
   const keys = new Set(reserved.map(highlightClipKey));
+  const plays = positive || editorial ? findRecordingHighlights(review.rounds, roster, evidence) : [];
+  const revisedClips = editorial ? existingClips.map(clip => {
+    const play = plays.find(candidate => candidate.round === clip.round && candidate.momentMs === clip.momentMs &&
+      (clip.player === rosterNames.get(candidate.attackerId) || clip.name === candidate.name));
+    if (!play) return clip;
+    return { ...clip, context: play.context, singleShot: clip.kind === "one-tap" ? play.singleShot : undefined };
+  }) : existingClips;
   const candidates = [
-    ...(positive ? findRecordingHighlights(review.rounds, roster, evidence) : []),
+    ...plays.filter(play => positive || play.kind === "ninja-defuse" || play.kind === "flash-setup"),
     ...(reverse ? findReverseHighlights(roster, evidence).filter(clip => !reverseKinds || reverseKinds.includes(clip.kind)) : []),
   ];
-  const clips = candidates.map(({ attackerId, round, name, kills, momentMs, kind, clutch, affected, whiff, segments }) => {
-    let clip = { round, name, player: rosterNames.get(attackerId), kills, momentMs, kind, clutch, affected, whiff };
+  const clips = candidates.map(({ attackerId, side, round, name, kills, momentMs, kind, clutch, affected, whiff, segments, context, singleShot }) => {
+    let clip = { round, name, player: rosterNames.get(attackerId), kills, momentMs, kind, clutch, affected, whiff, context, singleShot };
     for (let sequence = 2; keys.has(highlightClipKey(clip)); sequence++) clip = { ...clip, sequence };
     keys.add(highlightClipKey(clip));
-    const base = evidence.get(round).tick;
-    return {
-      clip,
-      steamId: attackerId,
-      segments: segments.map(({ startMs, endMs }) => ({
-        startTick: base + Math.floor(startMs * 64 / 1000),
-        endTick: base + Math.ceil(endMs * 64 / 1000),
-      })),
-    };
+    const details = evidence.get(round);
+    const windows = segments.map(({ startMs, endMs }) => ({
+      startTick: details.tick + Math.floor(startMs * 64 / 1000),
+      endTick: details.tick + Math.ceil(endMs * 64 / 1000),
+    }));
+    const cues = clipHud({ side, playerId: attackerId, round: details, segments: windows });
+    const subtitles = cues.length ? clipHudSubtitles(cues, clip.player ?? name, side) : undefined;
+    return { clip: { ...clip, hasHud: Boolean(subtitles) }, steamId: attackerId, segments: windows, subtitles };
   });
-  return { review, clips };
+  return { review, clips, revisedClips };
 }
 
 export async function recordHighlights({ demo, plan, settings, temp, run, steamIdle, progress = () => {} }) {
@@ -68,12 +77,14 @@ export async function recordHighlights({ demo, plan, settings, temp, run, steamI
   }
   const rendered = [];
   for (const sequence of plan.clips) {
-    const { clip, segments } = sequence;
+    const { clip, segments, subtitles } = sequence;
     await progress("editing", rendered.length, plan.clips.length);
     const file = `round-${highlightClipKey(clip)}`;
     const output = join(temp, `${file}.mp4`);
     const inputs = segments.map(segment => captured.get(segment));
-    await encodeHighlight({ inputs, output, segments, ffmpeg, run });
+    const hud = subtitles ? `${file}.ass` : undefined;
+    if (hud) await writeFile(join(temp, hud), subtitles);
+    await encodeHighlight({ inputs, output, segments, ffmpeg, run, hud });
     const poster = join(temp, `${file}.jpg`);
     run(ffmpeg, ["-v", "error", "-nostdin", "-y", "-ss", "2.5", "-i", output, "-frames:v", "1",
       "-vf", "scale=960:-2", "-q:v", "4", poster], { timeout: 30_000 });
@@ -114,30 +125,35 @@ function captureConfig(demoPath, outputFolderPath, ffmpeg, batch) {
       recordAudio: true,
       showXRay: false,
       showAssists: true,
-      showOnlyDeathNotices: true,
-      deathNoticesDuration: 5,
+      showOnlyDeathNotices: !clip.hasHud,
+      deathNoticesDuration: clip.hasHud ? 0 : 5,
       playersOptions: [],
       cameras: [],
-      // Reapply both demo-voice masks before each capture starts.
-      cfg: "tv_listen_voice_indices 0\ntv_listen_voice_indices_h 0\nhud_saytext_time 0",
+      cfg: [
+        "tv_listen_voice_indices 0", "tv_listen_voice_indices_h 0", "hud_saytext_time 0",
+        ...(clip.hasHud ? ["hud_deathnotice_time 0", "cl_drawhud_force_deathnotices -1"] : []),
+      ].join("\n"),
     })),
   };
 }
 
-export async function encodeHighlight({ inputs, output, segments, ffmpeg, run }) {
+export async function encodeHighlight({ inputs, output, segments, ffmpeg, run, hud }) {
   const expected = segments.reduce((sum, part) => sum + (part.endTick - part.startTick) / 64, 0);
   const maxRate = Math.min(1750, Math.floor(7 * 1024 * 1024 * 8 / (expected * 1000) - 128));
-  const maps = inputs.length === 1 ? ["-map", "0:v:0", "-map", "0:a:0", "-af", "volume=0.75"] : [
+  const maps = inputs.length === 1 ? [
+    "-map", "0:v:0", "-map", "0:a:0", "-af", "volume=0.75", ...(hud ? ["-vf", `ass=${hud}`] : []),
+  ] : [
     "-filter_complex", inputs.map((_, index) =>
       `[${index}:v]setpts=PTS-STARTPTS[v${index}];[${index}:a]asetpts=PTS-STARTPTS[a${index}];`).join("") +
       inputs.map((_, index) => `[v${index}][a${index}]`).join("") +
-      `concat=n=${inputs.length}:v=1:a=1[video][mixed];[mixed]volume=0.75[audio]`,
+      `concat=n=${inputs.length}:v=1:a=1[${hud ? "joined" : "video"}][mixed];[mixed]volume=0.75[audio]` +
+      (hud ? `;[joined]ass=${hud}[video]` : ""),
     "-map", "[video]", "-map", "[audio]",
   ];
   run(ffmpeg, ["-hide_banner", "-loglevel", "error", "-nostdin", "-xerror", "-y", ...inputs.flatMap(input => ["-i", input]),
     ...maps, "-c:a", "aac", "-b:a", "128k", "-shortest",
     "-c:v", "libx264", "-preset", "fast", "-crf", "24", "-maxrate", `${maxRate}k`, "-bufsize", `${2 * maxRate}k`,
-    "-pix_fmt", "yuv420p", "-movflags", "+faststart", output], { timeout: 180_000 });
+    "-pix_fmt", "yuv420p", "-movflags", "+faststart", output], { timeout: 180_000, cwd: dirname(output) });
   const probe = JSON.parse(run(join(dirname(ffmpeg), "ffprobe.exe"), ["-v", "error", "-show_streams",
     "-show_format", "-of", "json", output]));
   const [video, audio] = probe.streams ?? [];

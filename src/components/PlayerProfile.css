@@ -885,3 +885,9 @@
     transition: none;
   }
 }
+.player-highlight-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 10px; list-style: none; padding: 0; margin: 12px 0 0; }
+.player-highlight-grid a { display: grid; gap: 4px; height: 100%; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-raised); color: var(--ink); text-decoration: none; }
+.player-highlight-grid a:hover { border-color: var(--lime); }
+.player-highlight-grid img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+.player-highlight-grid strong, .player-highlight-grid span { margin-inline: 9px; overflow-wrap: anywhere; }
+.player-highlight-grid span { margin-bottom: 8px; color: var(--muted); font-size: .8rem; text-transform: capitalize; }
