@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { players } from "../data/players";
+import { playerIds } from "../data/players";
 import { publishedReview } from "../replay/published";
 import { replayVideos } from "../replay/videos";
 import { isReverseClip } from "../replay/video-format";
@@ -8,8 +8,6 @@ import { MoreMatchStats } from "./MoreMatchStats";
 import type { ExtraStatLine } from "../data/extra-match-stats";
 
 import "./Matches.css";
-
-const PLAYER_IDS = new Set(players.map((player) => player.steamId));
 
 type TeamScore = {
   team_number: number;
@@ -110,7 +108,7 @@ function formatStat(value: number | null | undefined, digits: number) {
 }
 
 function MatchCard({ match }: { match: Match }) {
-  const roster = match.stats.filter(player => PLAYER_IDS.has(player.steam64_id));
+  const roster = match.stats.filter(player => playerIds.has(player.steam64_id));
   // Pick the side with the most Nupix players when roster members played against each other.
   const side = [...match.team_scores].sort((a, b) =>
     roster.filter(player => player.initial_team_number === b.team_number).length -
@@ -118,7 +116,7 @@ function MatchCard({ match }: { match: Match }) {
   )[0];
   const opponent = match.team_scores.find(team => team.team_number !== side?.team_number);
   const teammates = match.stats.filter(player => player.initial_team_number === side?.team_number)
-    .sort((a, b) => Number(PLAYER_IDS.has(b.steam64_id)) - Number(PLAYER_IDS.has(a.steam64_id)) ||
+    .sort((a, b) => Number(playerIds.has(b.steam64_id)) - Number(playerIds.has(a.steam64_id)) ||
       (b.leetify_rating ?? -Infinity) - (a.leetify_rating ?? -Infinity));
   const score = side && opponent ? `${side.score}–${opponent.score}` : "—";
   const outcome = !side || !opponent ? "Unknown" : side.score > opponent.score ? "Win" : side.score < opponent.score ? "Loss" : "Draw";
@@ -160,7 +158,7 @@ function MatchCard({ match }: { match: Match }) {
             <th scope="col">Utility <small>Enemy flashes / HE dmg</small></th></tr></thead>
           <tbody>
             {teammates.map(player => {
-              const isRoster = PLAYER_IDS.has(player.steam64_id);
+              const isRoster = playerIds.has(player.steam64_id);
               const change = player.cs_rating_change;
               const rating = player.leetify_rating;
               const form = player.form_delta;

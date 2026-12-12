@@ -3,11 +3,10 @@ import { mkdir, readdir, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { findRecordingHighlights, findReverseHighlights } from "../src/replay/highlights.ts";
 import { parseReplay } from "../src/replay/parse.ts";
-import { players } from "../src/data/players.ts";
+import { playerIds, players } from "../shared/players.ts";
 import { highlightClipKey } from "../src/replay/video-format.ts";
 
 const rosterNames = new Map(players.map(player => [player.steamId, player.name]));
-const roster = new Set(rosterNames.keys());
 const maxBytes = 8 * 1024 * 1024;
 
 export async function recordingPlan(demo, map, { reserved = [], positive = true, reverse = true, reverseKinds, aliases } = {}) {
@@ -16,8 +15,8 @@ export async function recordingPlan(demo, map, { reserved = [], positive = true,
   if (review.map !== map) throw new Error("map mismatch");
   const keys = new Set(reserved.map(highlightClipKey));
   const candidates = [
-    ...(positive ? findRecordingHighlights(review.rounds, roster, evidence) : []),
-    ...(reverse ? findReverseHighlights(roster, evidence).filter(clip => !reverseKinds || reverseKinds.includes(clip.kind)) : []),
+    ...(positive ? findRecordingHighlights(review.rounds, playerIds, evidence) : []),
+    ...(reverse ? findReverseHighlights(playerIds, evidence).filter(clip => !reverseKinds || reverseKinds.includes(clip.kind)) : []),
   ];
   const clips = candidates.map(({ attackerId, round, name, kills, momentMs, kind, clutch, affected, whiff, segments }) => {
     let clip = { round, name, player: rosterNames.get(attackerId), kills, momentMs, kind, clutch, affected, whiff };

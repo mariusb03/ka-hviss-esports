@@ -3,44 +3,7 @@ import type {
   VercelResponse,
 } from "@vercel/node";
 
-const PLAYERS = [
-  {
-    name: "Brotato",
-    steamId: "76561198285667407",
-  },
-  {
-    name: "Selnes",
-    steamId: "76561198815099525",
-  },
-  {
-    name: "Toonga",
-    steamId: "76561198170149487",
-  },
-  {
-    name: "Ewan M+cgregor",
-    steamId: "76561198176454129",
-  },
-  {
-    name: "Gutta",
-    steamId: "76561198297944771",
-  },
-  {
-    name: "PetterJY",
-    steamId: "76561198390883769",
-  },
-  {
-    name: "evgiS",
-    steamId: "76561198171470569",
-  },
-  {
-    name: "Nøkken",
-    steamId: "76561199196096381",
-  },
-];
-
-const PLAYER_IDS = new Set(
-  PLAYERS.map((player) => player.steamId),
-);
+import { playerIds, players } from "../shared/players.ts";
 
 type TeamScore = {
   team_number: number;
@@ -205,7 +168,7 @@ export default async function handler(
 
     const requests =
       await Promise.allSettled(
-        PLAYERS.map(async (player) => {
+        players.map(async (player) => {
           const [
             profileResponse,
             matchesResponse,
@@ -386,7 +349,7 @@ export default async function handler(
       .filter((match) => {
         const rosterPlayers =
           match.stats.filter((stats) =>
-            PLAYER_IDS.has(
+            playerIds.has(
               stats.steam64_id,
             ),
           );
@@ -410,7 +373,7 @@ export default async function handler(
       key: match.data_source_match_id ? `${match.data_source}:${match.data_source_match_id}` : match.id,
       finishedAt: match.finished_at,
       mode: match.data_source,
-      stats: match.stats.filter(player => PLAYER_IDS.has(player.steam64_id)),
+      stats: match.stats.filter(player => playerIds.has(player.steam64_id)),
     })) : teamMatches.slice(0, 9);
     if (result.length > 0) {
       res.setHeader("Vercel-CDN-Cache-Control", "s-maxage=180, stale-while-revalidate=60");

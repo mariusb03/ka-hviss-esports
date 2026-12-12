@@ -3,40 +3,7 @@ import type {
   VercelResponse,
 } from "@vercel/node";
 
-const PLAYERS = [
-  {
-    name: "Brotato",
-    steamId: "76561198285667407",
-  },
-  {
-    name: "Selnes",
-    steamId: "76561198815099525",
-  },
-  {
-    name: "Toonga",
-    steamId: "76561198170149487",
-  },
-  {
-    name: "Ewan M+cgregor",
-    steamId: "76561198176454129",
-  },
-  {
-    name: "Gutta",
-    steamId: "76561198297944771",
-  },
-  {
-    name: "PetterJY",
-    steamId: "76561198390883769",
-  },
-  {
-    name: "evgiS",
-    steamId: "76561198171470569",
-  },
-  {
-    name: "Nøkken",
-    steamId: "76561199196096381",
-  },
-];
+import { players as roster } from "../shared/players.ts";
 
 type RecentMatch = {
   id: string;
@@ -81,7 +48,7 @@ export default async function handler(
 
     const results =
       await Promise.allSettled(
-        PLAYERS.map(async (player) => {
+        roster.map(async (player) => {
           const response = await fetch(
             `https://api-public.cs-prod.leetify.com/v3/profile?steam64_id=${player.steamId}`,
             {
@@ -157,7 +124,7 @@ export default async function handler(
       )
       .map((result) => result.value);
 
-    if (players.length === PLAYERS.length) {
+    if (players.length === roster.length) {
       res.setHeader("Vercel-CDN-Cache-Control", "s-maxage=180, stale-while-revalidate=60");
     }
     return res.status(200).json({

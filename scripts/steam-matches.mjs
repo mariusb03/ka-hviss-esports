@@ -1,8 +1,7 @@
 import { BinaryReader } from "@bufbuild/protobuf/wire";
 import { decodeMatchInfo } from "cs2parser/browser";
-import { players } from "../src/data/players.ts";
+import { playerIds } from "../shared/players.ts";
 
-const roster = new Set(players.map(player => player.steamId));
 export function readMatchList(bytes) {
   const reader = new BinaryReader(bytes);
   const matches = [];
@@ -27,7 +26,7 @@ export function matchTeamGame(info, feed) {
     const sameTeam = new Map();
     for (const player of game.stats) {
       if (!steamIds.has(player.steam64_id)) return false;
-      if (roster.has(player.steam64_id)) {
+      if (playerIds.has(player.steam64_id)) {
         const side = player.initial_team_number;
         sameTeam.set(side, (sameTeam.get(side) ?? 0) + 1);
       }

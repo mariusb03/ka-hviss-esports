@@ -1,11 +1,10 @@
 import { mkdir, readFile, readdir, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { mergeStatHistory } from "../src/data/match-stat-history.ts";
-import { players } from "../src/data/players.ts";
+import { playerIds } from "../shared/players.ts";
 
 export const archivePath = "src/data/stat-history";
 const endpoint = "https://nupix.vercel.app/api/matches?scope=leaderboards";
-const roster = new Set(players.map(player => player.steamId));
 
 export async function archiveMatchStats(work, fetcher = fetch) {
   const response = await fetcher(endpoint, { signal: AbortSignal.timeout(15_000) });
@@ -17,7 +16,7 @@ export async function archiveMatchStats(work, fetcher = fetch) {
     throw new Error("The match history feed has no complete snapshots.");
   }
   const current = valid.map(match => ({
-    ...match, stats: match.stats.filter(row => roster.has(row.steam64_id)),
+    ...match, stats: match.stats.filter(row => playerIds.has(row.steam64_id)),
   }));
   const directory = join(work, archivePath);
   await mkdir(directory, { recursive: true });

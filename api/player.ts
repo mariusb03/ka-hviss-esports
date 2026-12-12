@@ -3,16 +3,7 @@ import type {
   VercelResponse,
 } from "@vercel/node";
 
-const ALLOWED_PLAYERS = new Set([
-  "76561198285667407",
-  "76561198815099525",
-  "76561198170149487",
-  "76561198176454129",
-  "76561198297944771",
-  "76561198390883769",
-  "76561198171470569",
-  "76561199196096381",
-]);
+import { playerIds } from "../shared/players.ts";
 
 const LEETIFY_BASE_URL =
   "https://api-public.cs-prod.leetify.com";
@@ -29,7 +20,7 @@ export default async function handler(
 
     if (
       !steamId ||
-      !ALLOWED_PLAYERS.has(steamId)
+      !playerIds.has(steamId)
     ) {
       return res.status(400).json({
         error: "Invalid player",
