@@ -138,3 +138,40 @@ test("leaderboards use the full team history while the match feed keeps its rece
   assert.equal(recent.length, 9);
   assert.equal(recent[0].stats.length, 3);
 });
+
+test("direct reviews find older matches and merge alternate IDs from teammates' histories", async t => {
+  const first = "76561198285667407";
+  const second = "76561198815099525";
+  const id = "08ef8491-0c95-4cbb-8ab8-538a38ccc111";
+  const alias = "08ef8491-0c95-4cbb-8ab8-538a38ccc123";
+  const older = { finished_at: "2026-11-10T14:00:00Z", data_source: "matchmaking", data_source_match_id: "steam-match" };
+  const recent = Array.from({ length: 24 }, (_, index) => ({
+    id: `j-${index}`, finished_at: "2026-12-12T10:00:00Z", data_source: "matchmaking",
+    stats: [first, second].map(steam64_id => ({ steam64_id })),
+  }));
+  t.mock.method(globalThis, "fetch", async input => {
+    const url = new URL(input);
+    const steam64_id = url.searchParams.get("steam64_id");
+    if (steam64_id !== first && steam64_id !== second) return new Response(null, { status: 404 });
+    if (url.pathname.endsWith("/profile")) return Response.json({});
+    return Response.json([...recent, { ...older, id: steam64_id === first ? id : alias, stats: [{ steam64_id }] }]);
+  });
+  const previousKey = process.env.LEETIFY_API_KEY;
+  process.env.LEETIFY_API_KEY = "fixture";
+  t.after(() => {
+    if (previousKey === undefined) delete process.env.LEETIFY_API_KEY;
+    else process.env.LEETIFY_API_KEY = previousKey;
+  });
+  const response = expected => ({
+    setHeader() {},
+    status(code) { assert.equal(code, expected); return this; },
+    json(body) { return body; },
+  });
+  const result = await handler({ query: { match: alias } }, response(200));
+  assert.equal(result.id, id);
+  assert.deepEqual(result.stats.map(row => row.steam64_id), [first, second]);
+  const list = await handler({ query: { limit: "18" } }, response(200));
+  assert.equal(list.some(match => match.id === id), false);
+  await handler({ query: { match: "not-a-uuid" } }, response(400));
+  await handler({ query: { match: "08ef8491-0c95-4cbb-8ab8-538a38ccc999" } }, response(404));
+});

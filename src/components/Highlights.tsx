@@ -16,8 +16,10 @@ function clipName(clip: PublishedHighlight) {
   return `${clip.player} · ${highlightTitle(clip)}`;
 }
 
-export default function Highlights({ sharedClip, initialMatch = "", initialMode = "highlights", matchId }: {
+export default function Highlights({ sharedClip, initialMatch = "", initialMode = "highlights", matchId,
+  finishedAt: matchFinishedAt, embedded }: {
   sharedClip?: PublishedHighlight | null; initialMatch?: string; initialMode?: Mode; matchId?: string;
+  finishedAt?: string; embedded?: boolean;
 }) {
   const [player, setPlayer] = useState("");
   const [map, setMap] = useState("");
@@ -44,9 +46,7 @@ export default function Highlights({ sharedClip, initialMatch = "", initialMode 
   const clips = byPlayer.filter(clip => !kind || clipMatchesKind(clip, kind));
   if (order === "best") clips.sort(compareHighlightQuality);
   const active = clips.find(clip => clip.src === selected) ?? clips[0];
-  const matchMap = base[0]?.map;
-  const matchScore = base[0]?.score;
-  const finishedAt = base[0]?.finishedAt;
+  const finishedAt = matchFinishedAt ?? base[0]?.finishedAt;
   const categoryName = mode === "reverse" ? "Latest reverse highlights" : order === "best" ? "Best plays" : "Latest clips";
 
   function changeScope(nextMap: string, nextMatch: string) {
@@ -72,13 +72,11 @@ export default function Highlights({ sharedClip, initialMatch = "", initialMode 
     if (next === "reverse") setOrder("latest");
   }
 
-  return <section className="highlights-page" aria-labelledby="highlights-title">
-      {matchId && <div className="detail-crumbs"><a href={`#review-${matchId}`}>← Match replay</a><a href="#highlights">All highlights</a></div>}
+  return <section className={`highlights-page${embedded ? " highlights-page--embedded" : ""}`} aria-labelledby="highlights-title">
       <header className="highlights-header">
         <div>
-          <h1 id="highlights-title">{matchId && matchMap ? `${mapLabel(matchMap)} highlights` : matchId ? "Match highlights" : "Highlights"}</h1>
-          <p>{matchId ? [matchScore, finishedAt && matchTime.format(new Date(finishedAt))].filter(Boolean).join(" · ")
-            : mode === "reverse" ? "Team flashes, team kills, and other replay-verified mishaps." : "First-person clips from Nupix matches."}</p>
+          {embedded ? <h2 id="highlights-title">Match clips</h2> : <h1 id="highlights-title">Highlights</h1>}
+          {!embedded && <p>{mode === "reverse" ? "Team flashes, team kills, and other replay-verified mishaps." : "First-person clips from Nupix matches."}</p>}
         </div>
         <div className="highlight-modes view-tabs" role="group" aria-label="Clip collection">
           {(Object.keys(modes) as Mode[]).map(value => <button key={value} type="button" aria-pressed={value === mode}
@@ -143,7 +141,9 @@ export default function Highlights({ sharedClip, initialMatch = "", initialMode 
               <p>{active.gameAudio ? "Game audio · Voice chat muted" : "Silent clip"}</p>
             </div>
             <div className="highlight-watch__actions">
-              <a className="nupix-action" href={`#review-${active.matchId}`}>View match replay <span aria-hidden="true">→</span></a>
+              {embedded
+                ? <a className="surface-button" href={`#review-${active.matchId}/rounds/${active.round}`}>Open round in 2D <span aria-hidden="true">→</span></a>
+                : <a className="nupix-action" href={`#review-${active.matchId}`}>Review match <span aria-hidden="true">→</span></a>}
               <ShareHighlight key={active.src} clip={active} />
               <a className="highlight-download" href={active.src} download>Download MP4</a>
             </div>

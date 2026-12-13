@@ -10,10 +10,10 @@ function clock(seconds: number) {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 }
 
-export default function RoundReview({ review, reportId }: {
-  review: Review; reportId?: string;
+export default function RoundReview({ review, reportId, initialRound }: {
+  review: Review; reportId?: string; initialRound?: number;
 }) {
-  const [selected, setSelected] = useState(0);
+  const [selected, setSelected] = useState(() => Math.max(0, review.rounds.findIndex(round => round.number === initialRound)));
   const [view, setView] = useState<"map" | "economy" | "log" | "highlights">("map");
   const [cue, setCue] = useState<{ highlight: Highlight; sequence: number }>();
   const highlights = useMemo(() => findHighlights(review.rounds), [review.rounds]);
@@ -27,7 +27,8 @@ export default function RoundReview({ review, reportId }: {
   }
   return (<div className="replay-result">
         <header>
-          <h3>{reportId ? "Match replay" : review.map.replace(/^(de|cs)_/, "")} <small>· {review.rounds.length} rounds</small></h3>
+          {reportId ? <h2>Match replay <small>· {review.rounds.length} rounds</small></h2>
+            : <h3>{review.map.replace(/^(de|cs)_/, "")} <small>· {review.rounds.length} rounds</small></h3>}
           <div className="round-select">
           <button type="button" aria-label="Previous round" disabled={selected === 0}
             onClick={() => selectRound(selected - 1)}>← Previous round</button>

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { formatExtraStat } from "../data/extra-match-stats";
 import {
   bestScoreboardValue, nextScoreboardSort, scoreboardStats, sortScoreboardPlayers,
-  type ScoreboardColumn, type ScoreboardPlayer, type ScoreboardSort,
+  type ScoreboardColumn, type ScoreboardPlayer, type ScoreboardSort, type ScoreboardStat,
 } from "../data/match-scoreboard";
 
 function SortableHeader({ column, sort, onSort }: {
@@ -24,24 +24,27 @@ function SortableHeader({ column, sort, onSort }: {
   </th>;
 }
 
-export default function MatchScoreboard({ players, map, rosterIds }: {
-  players: ScoreboardPlayer[]; map: string; rosterIds: ReadonlySet<string>;
+export default function MatchScoreboard({ players, map, rosterIds, label = `${map} team scoreboard`,
+  columns = scoreboardStats, playerLink }: {
+  players: ScoreboardPlayer[]; map: string; rosterIds: ReadonlySet<string>; label?: string;
+  columns?: readonly ScoreboardStat[]; playerLink?: (player: ScoreboardPlayer) => string;
 }) {
   const [sort, setSort] = useState<ScoreboardSort>();
   const rows = sortScoreboardPlayers(players, sort);
-  const stats = scoreboardStats.map(column => ({ column, best: bestScoreboardValue(players, column) }));
+  const stats = columns.map(column => ({ column, best: bestScoreboardValue(players, column) }));
   const onSort = (column: ScoreboardColumn) => setSort(current => nextScoreboardSort(current, column));
 
-  return <div className="scoreboard-scroll" tabIndex={0} role="region" aria-label={`${map} team scoreboard`}>
+  return <div className="scoreboard-scroll" tabIndex={0} role="region" aria-label={label}>
     <table className="scoreboard match-scoreboard">
-      <caption className="sr-only">{map} team scoreboard. Select a column to sort.</caption>
+      <caption className="sr-only">{label}. Select a column to sort.</caption>
       <thead><tr>
         <SortableHeader column="player" sort={sort} onSort={onSort} />
         {stats.map(({ column }) => <SortableHeader key={column.id} column={column} sort={sort} onSort={onSort} />)}
       </tr></thead>
       <tbody>
         {rows.map(player => <tr key={player.steam64_id}>
-          <th scope="row">{player.name}{rosterIds.has(player.steam64_id) && <span className="roster-tag">Nupix</span>}</th>
+          <th scope="row">{playerLink ? <a className="match-scoreboard__player" href={playerLink(player)}>{player.name}</a> : player.name}
+            {rosterIds.has(player.steam64_id) && <span className="roster-tag">Nupix</span>}</th>
           {stats.map(({ column, best }) => {
             const raw = column.read(player);
             const value = typeof raw === "number" && Number.isFinite(raw) ? raw : undefined;
@@ -55,7 +58,7 @@ export default function MatchScoreboard({ players, map, rosterIds }: {
             </td>;
           })}
         </tr>)}
-        {rows.length === 0 && <tr><td colSpan={scoreboardStats.length + 1}>Team stats unavailable for this game.</td></tr>}
+        {rows.length === 0 && <tr><td colSpan={columns.length + 1}>Team stats unavailable for this game.</td></tr>}
       </tbody>
     </table>
   </div>;

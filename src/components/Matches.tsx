@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
 
-import { players } from "../data/players";
-import type { MatchInfo } from "../data/match-info";
 import { formatDate, formatGameMode, formatMapName } from "../data/match-format";
-import type { ScoreboardPlayer } from "../data/match-scoreboard";
+import { matchTeams, rememberRecentMatches, rosterIds, teamPlayers, type TeamMatch } from "../data/team-match";
 import { publishedReview } from "../replay/published";
 import { replayVideos } from "../replay/videos";
 import { canRecordHighlight, isReverseClip } from "../replay/video-format";
@@ -12,21 +10,9 @@ import MatchScoreboard from "./MatchScoreboard";
 
 import "./Matches.css";
 
-const PLAYER_IDS = new Set(players.map((player) => player.steamId));
-
-type Match = MatchInfo<ScoreboardPlayer>;
-
-function MatchCard({ match }: { match: Match }) {
-  const roster = match.stats.filter(player => PLAYER_IDS.has(player.steam64_id));
-  // Pick the side with the most Nupix players when roster members played against each other.
-  const side = [...match.team_scores].sort((a, b) =>
-    roster.filter(player => player.initial_team_number === b.team_number).length -
-    roster.filter(player => player.initial_team_number === a.team_number).length
-  )[0];
-  const opponent = match.team_scores.find(team => team.team_number !== side?.team_number);
-  const teammates = match.stats.filter(player => player.initial_team_number === side?.team_number)
-    .sort((a, b) => Number(PLAYER_IDS.has(b.steam64_id)) - Number(PLAYER_IDS.has(a.steam64_id)) ||
-      (b.leetify_rating ?? -Infinity) - (a.leetify_rating ?? -Infinity));
+function MatchCard({ match }: { match: TeamMatch }) {
+  const { main: side, opponent } = matchTeams(match);
+  const teammates = teamPlayers(match, side?.team_number);
   const score = side && opponent ? `${side.score}–${opponent.score}` : "—";
   const outcome = !side || !opponent ? "Unknown" : side.score > opponent.score ? "Win" : side.score < opponent.score ? "Loss" : "Draw";
   const map = formatMapName(match.map_name);
@@ -44,9 +30,8 @@ function MatchCard({ match }: { match: Match }) {
         <h3 id={`match-${match.id}`}>{map} <strong>{score}</strong></h3>
         <time dateTime={match.finished_at}>{formatDate(match.finished_at)}</time>
         <div className="match-row__actions">
-          {hasReview
-            ? <a className="nupix-action" href={`#review-${match.id}`}>Review match <span aria-hidden="true">→</span></a>
-            : <span className="nupix-muted">Replay pending</span>}
+          <a className="nupix-action" href={`#review-${match.id}`}>Review match <span aria-hidden="true">→</span></a>
+          {!hasReview && <span className="nupix-muted">Replay pending</span>}
           {clipCount > 0 && <a href={`#review-${match.id}/highlights`}>Match highlights ({clipCount})</a>}
           {reverseCount > 0 && <a href={`#review-${match.id}/highlights/reverse`}>Reverse highlights ({reverseCount})</a>}
           {canRecordHighlight(match.finished_at) && match.data_source.startsWith("matchmaking") && <a
@@ -57,14 +42,14 @@ function MatchCard({ match }: { match: Match }) {
           <a href={`https://leetify.com/app/match-details/${match.id}/overview`}>View on Leetify ↗</a>
         </div>
       </div>
-      <MatchScoreboard players={teammates} map={map} rosterIds={PLAYER_IDS} />
+      <MatchScoreboard players={teammates} map={map} rosterIds={rosterIds} />
       <MoreMatchStats players={teammates} matchId={match.id} map={map} />
     </article>
   );
 }
 
 function Matches() {
-  const [matches, setMatches] = useState<Match[]>([]);
+  const [matches, setMatches] = useState<TeamMatch[]>([]);
 
   const [loading, setLoading] = useState(true);
 
@@ -86,9 +71,11 @@ function Matches() {
           throw new Error("Could not load matches");
         }
 
-        const data = await response.json();
-
-        if (!controller.signal.aborted) setMatches(data);
+        const data: TeamMatch[] = await response.json();
+        if (!controller.signal.aborted) {
+          rememberRecentMatches(data);
+          setMatches(data);
+        }
       } catch (error) {
         if (controller.signal.aborted) return;
         console.error(error);

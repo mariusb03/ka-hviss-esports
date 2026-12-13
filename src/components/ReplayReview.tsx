@@ -2,14 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { type Review, type WorkerUpdate } from "../replay/review";
 import "./ReplayReview.css";
 import RoundReview from "./RoundReview";
-import { publishedReview } from "../replay/published";
 import { ReplayExtraStats } from "./MoreMatchStats";
 
 type DemoPicker = (options: {
   id: string; types: { description: string; accept: Record<string, string[]> }[];
 }) => Promise<FileSystemFileHandle[]>;
 
-function LocalReplay() {
+export default function ReplayReview() {
   const worker = useRef<Worker | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const [review, setReview] = useState<Review | null>(null);
@@ -97,32 +96,4 @@ function LocalReplay() {
       {review && <><RoundReview review={review} /><ReplayExtraStats stats={review.matchStats} /></>}
     </section>
   );
-}
-
-function TeamReplay({ id }: { id: string }) {
-  const [review, setReview] = useState<Review | null>(null);
-  const [error, setError] = useState(false);
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => {
-    let active = true;
-    const load = publishedReview(id);
-    if (load) load().then(data => { if (active) setReview(data); })
-      .catch(() => { if (active) setError(true); });
-    heading.current?.focus({ preventScroll: true });
-    heading.current?.closest("section")?.scrollIntoView({ block: "start" });
-    return () => { active = false; };
-  }, [id]);
-
-  return <section className="replay-review" id={`review-${id}`}>
-    <div className="detail-crumbs"><a href="#matches">← Matches</a><a href="#highlights">All highlights</a></div>
-    <h2 ref={heading} tabIndex={-1}>{review ? review.map.replace(/^(de|cs)_/, "").replaceAll("_", " ") : "Team replay review"}</h2>
-    {review ? <><RoundReview review={review} reportId={id} />
-      <ReplayExtraStats stats={review.matchStats} /></> : <p role="status">{error
-      ? "Couldn’t load this review. Refresh the page to retry."
-      : publishedReview(id) ? "Loading round review…" : "This match hasn’t synced yet."}</p>}
-  </section>;
-}
-
-export default function ReplayReview({ id }: { id?: string }) {
-  return id ? <TeamReplay key={id} id={id} /> : <LocalReplay />;
 }

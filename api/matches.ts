@@ -189,6 +189,12 @@ export default async function handler(
 ) {
   try {
     const leaderboards = req.query?.scope === "leaderboards";
+    const requestedMatch = req.query?.match;
+    if (requestedMatch !== undefined && (typeof requestedMatch !== "string" ||
+      !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(requestedMatch))) {
+      return res.status(400).json({ error: "Invalid match ID" });
+    }
+    const matchId = requestedMatch?.toLowerCase();
     const apiKey =
       process.env.LEETIFY_API_KEY;
 
@@ -222,10 +228,18 @@ export default async function handler(
       });
     }
 
+    const matchKey = matchId && available.flatMap(result => result.matches).find(match => match.id === matchId);
+    const groupKey = matchKey && (matchKey.data_source_match_id || matchKey.id);
+    if (matchId && !groupKey) {
+      return res.status(404).json({ error: "Match not found in the available history" });
+    }
+    const selectedHistories = groupKey ? available.filter(({ matches }) =>
+      matches.some(match => (match.data_source_match_id || match.id) === groupKey)) : available;
+
     // Fetch match history first. Rank is optional and must never remove a player’s match rows.
-    const successfulResults = await Promise.all(available.map(async ({ steamId, matches }): Promise<PlayerResult> => {
+    const successfulResults = await Promise.all(selectedHistories.map(async ({ steamId, matches }): Promise<PlayerResult> => {
       let ratings: PlayerResult["ratings"] = new Map();
-      if (!leaderboards) {
+      if (matchId || !leaderboards) {
         try {
           const response = await fetch(
             `https://api-public.cs-prod.leetify.com/v3/profile?steam64_id=${steamId}`,
@@ -239,7 +253,8 @@ export default async function handler(
           // The match and personal form are still available.
         }
       }
-      return { steamId, matches, ratings, form: leaderboards ? new Map() : buildPersonalForm(matches, steamId) };
+      return { steamId, matches: groupKey ? matches.filter(match => (match.data_source_match_id || match.id) === groupKey) : matches,
+        ratings, form: !matchId && leaderboards ? new Map() : buildPersonalForm(matches, steamId) };
     }));
 
     /*
@@ -370,6 +385,15 @@ export default async function handler(
           ).getTime(),
       );
 
+    const cache = available.length < PLAYERS.length
+      ? "s-maxage=30" : "s-maxage=180, stale-while-revalidate=60";
+    if (groupKey) {
+      const match = teamMatches[0];
+      if (!match) return res.status(404).json({ error: "Team match not found" });
+      res.setHeader("Vercel-CDN-Cache-Control", cache);
+      return res.status(200).json(match);
+    }
+
     const result = leaderboards ? teamMatches.map(match => ({
       id: match.id,
       key: match.data_source_match_id ? `${match.data_source}:${match.data_source_match_id}` : match.id,
@@ -378,9 +402,7 @@ export default async function handler(
       stats: match.stats.filter(player => PLAYER_IDS.has(player.steam64_id)),
     })) : teamMatches.slice(0, req.query?.limit === "18" ? 18 : 9);
     if (result.length > 0) {
-      const partialMatchFeed = !leaderboards && available.length < PLAYERS.length;
-      res.setHeader("Vercel-CDN-Cache-Control", partialMatchFeed
-        ? "s-maxage=30" : "s-maxage=180, stale-while-revalidate=60");
+      res.setHeader("Vercel-CDN-Cache-Control", leaderboards ? "s-maxage=180, stale-while-revalidate=60" : cache);
     }
     return res
       .status(200)

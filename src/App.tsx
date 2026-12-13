@@ -8,6 +8,7 @@ import Leaderboards from "./components/Leaderboards";
 import PlayerProfile from "./components/PlayerProfile";
 import PlayerComparison from "./components/PlayerComparison";
 import ReplayReview from "./components/ReplayReview";
+import MatchReview from "./components/MatchReview";
 import Footer from "./components/Footer";
 import { sharedHighlight } from "./replay/videos";
 import { players } from "./data/players";
@@ -21,7 +22,8 @@ function App() {
   const [view, setView] = useState(currentView);
   const main = useRef<HTMLElement>(null);
   const previousComparison = useRef(false);
-  const review = /^review-([\da-f-]{36})(\/highlights(?:\/(reverse))?)?$/i.exec(view);
+  const [path, query] = view.split("?", 2);
+  const review = /^review-([\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12})(?:\/(stats|rounds|highlights)(?:\/(\d+|reverse))?)?$/.exec(path.toLowerCase());
   const isShared = view.startsWith("highlights/");
   const highlightFilters = view.startsWith("highlights?") ? new URLSearchParams(view.slice("highlights?".length)) : undefined;
   const shared = /^highlights\/([\da-f-]{36})\/(\d+-\d+(?:-\d+)?)$/i.exec(view);
@@ -65,8 +67,11 @@ function App() {
       <Navigation active={active} />
 
       <main id="content" ref={main} tabIndex={-1}>
-        {review?.[2] ? <Highlights key={view} matchId={review[1].toLowerCase()} initialMode={review[3] ? "reverse" : undefined} />
-          : review ? <ReplayReview key={view} id={review[1].toLowerCase()} />
+        {review ? <MatchReview key={review[1]} id={review[1]}
+          tab={review[2] === "stats" || review[2] === "rounds" || review[2] === "highlights" ? review[2] : "overview"}
+          round={review[2] === "rounds" && review[3] ? Number(review[3]) : undefined}
+          reverse={review[2] === "highlights" && review[3] === "reverse"}
+          player={new URLSearchParams(query).get("player") ?? undefined} />
           : view === "import" ? <ReplayReview />
           : comparePage && right ? <PlayerComparison left={left} right={right} />
           : playerPage ? (player ? <section className="team" aria-label={`${player.name}’s player report`}>

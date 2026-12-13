@@ -11,6 +11,16 @@ export type ScoreboardPlayer = ExtraStatLine & {
   cs_rating_after?: number | null;
   cs_rating_change?: number | null;
   form_delta?: number | null;
+  form_matches?: number;
+  accuracy?: number | null;
+  preaim?: number | null;
+  counter_strafing_shots_good_ratio?: number | null;
+  total_damage?: number | null;
+  rounds_survived_percentage?: number | null;
+  flashbang_hit_foe_avg_duration?: number | null;
+  ct_leetify_rating?: number | null;
+  t_leetify_rating?: number | null;
+  competition?: { openingWins: number; openingLosses: number; clutchWins: number };
 };
 
 type StatValue = number | null | undefined;
