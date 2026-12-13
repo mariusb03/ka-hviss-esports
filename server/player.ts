@@ -1,0 +1,126 @@
+import {
+  getMatchResult,
+  getPlayerStats,
+  getRatingChange,
+  type PlayerApiResponse,
+  type PlayerStats,
+} from "../src/data/player-report.ts";
+import { summarizePlayerMaps } from "../src/data/player-maps.ts";
+import { buildRatingMap, summarizePremierForm } from "./domain/rating/premierRating.ts";
+
+function average(sample: (number | null | undefined)[]) {
+  const values = sample.filter((value): value is number => typeof value === "number" && Number.isFinite(value));
+  return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
+}
+
+function recentForm(rows: PlayerStats[]) {
+  const kills = rows.reduce((sum, row) => sum + row.total_kills, 0);
+  const deaths = rows.reduce((sum, row) => sum + row.total_deaths, 0);
+  const headshots = rows.reduce((sum, row) => sum + row.total_hs_kills, 0);
+  return {
+    kd: deaths > 0 ? kills / deaths : null,
+    hsPercentage: kills > 0 ? (headshots / kills) * 100 : null,
+    leetifyRating: average(rows.map((row) => row.leetify_rating)),
+    damagePerRound: average(rows.map((row) => row.dpr)),
+  };
+}
+
+function matchStats(row: PlayerStats) {
+  const {
+    steam64_id,
+    initial_team_number,
+    total_kills,
+    total_deaths,
+    total_assists,
+    kd_ratio,
+    dpr,
+    leetify_rating,
+  } = row;
+  return {
+    steam64_id,
+    initial_team_number,
+    total_kills,
+    total_deaths,
+    total_assists,
+    kd_ratio,
+    dpr,
+    leetify_rating,
+  };
+}
+
+// Keep every match ID for pairing, but only send this player's line.
+export function comparison({ profile, matches }: PlayerApiResponse, steamId: string) {
+  const premier = summarizePremierForm(profile);
+  return {
+    premier: {
+      ...premier,
+      recent: premier.recent.map(({ id, map_name, finished_at, outcome, change }) => ({
+        id,
+        map_name,
+        finished_at,
+        outcome,
+        change,
+      })),
+    },
+    maps: summarizePlayerMaps(matches, steamId),
+    matches: matches.flatMap((match) => {
+      const row = getPlayerStats(match, steamId);
+      if (!row) return [];
+      const { id, map_name, data_source, finished_at, team_scores } = match;
+      return [{ id, map_name, data_source, finished_at, team_scores, stats: [matchStats(row)] }];
+    }),
+  };
+}
+
+export function playerReport({ profile, matches }: PlayerApiResponse, steamId: string, now = Date.now()) {
+  const changes = buildRatingMap(profile.recent_matches ?? []);
+  const currentRating = profile.ranks?.premier ?? null;
+  const ratings = [...changes.values()].map((entry) => entry.after);
+  if (currentRating !== null) ratings.push(currentRating);
+  const recent = matches
+    .flatMap((match) => {
+      const stats = getPlayerStats(match, steamId);
+      return stats ? [{ match, stats }] : [];
+    })
+    .sort((a, b) => Date.parse(b.match.finished_at) - Date.parse(a.match.finished_at))
+    .slice(0, 10);
+  const { aim, positioning, utility } = profile.rating ?? {};
+  const { reaction_time_ms, accuracy_head, spray_accuracy } = profile.stats ?? {};
+  return {
+    currentRating,
+    peakRating: ratings.length ? Math.max(...ratings) : null,
+    changes: [1, 7, 30].map((days) => getRatingChange(profile.recent_matches ?? [], currentRating, days, now)),
+    profile: { rating: { aim, positioning, utility }, stats: { reaction_time_ms, accuracy_head, spray_accuracy } },
+    summary: recentForm(recent.map((row) => row.stats)),
+    mapPerformance: summarizePlayerMaps(matches, steamId),
+    detailedMatches: recent.map(({ match, stats }) => {
+      const { id, map_name, data_source, finished_at } = match;
+      const {
+        trade_kill_opportunities,
+        trade_kill_attempts,
+        trade_kills_succeed,
+        flash_assist,
+        utility_on_death_avg,
+      } = stats;
+      return {
+        id,
+        map_name,
+        data_source,
+        finished_at,
+        ...getMatchResult(match, steamId),
+        ratingData: changes.get(id),
+        stats: {
+          ...matchStats(stats),
+          trade_kill_opportunities,
+          trade_kill_attempts,
+          trade_kills_succeed,
+          flash_assist,
+          utility_on_death_avg,
+        },
+      };
+    }),
+  };
+}
+
+export type PlayerReport = ReturnType<typeof playerReport>;
+export type ComparisonData = ReturnType<typeof comparison>;

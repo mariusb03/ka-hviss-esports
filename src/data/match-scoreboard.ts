@@ -8,6 +8,7 @@ export type ScoreboardPlayer = ExtraStatLine & {
   kd_ratio?: number | null;
   leetify_rating: number | null;
   dpr?: number | null;
+  cs_rating_before?: number | null;
   cs_rating_after?: number | null;
   cs_rating_change?: number | null;
   form_delta?: number | null;
@@ -42,31 +43,62 @@ const knownNumber = (value: StatValue): value is number => typeof value === "num
 const playerName = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
 
 export const scoreboardStats: readonly ScoreboardStat[] = [
-  { id: "kills", label: "K", name: "Kills", read: player => player.total_kills },
-  { id: "deaths", label: "D", name: "Deaths", read: player => player.total_deaths, lowerIsBetter: true },
-  { id: "assists", label: "A", name: "Assists", read: player => player.total_assists },
-  { id: "cs-rating", label: "CS Rating", read: player => player.cs_rating_after, format: formatCsRating },
-  { id: "change", label: "Change", name: "CS Rating change", read: player => player.cs_rating_change,
-    format: formatRatingChange, signed: true },
-  { id: "leetify", label: "Leetify", name: "Leetify match rating", subtitle: "Match rating",
-    read: player => player.leetify_rating, format: formatLeetifyRating, signed: true },
-  { id: "personal-form", label: "Personal form", subtitle: "vs. own average",
+  { id: "kills", label: "K", name: "Kills", read: (player) => player.total_kills },
+  { id: "deaths", label: "D", name: "Deaths", read: (player) => player.total_deaths, lowerIsBetter: true },
+  { id: "assists", label: "A", name: "Assists", read: (player) => player.total_assists },
+  { id: "cs-rating", label: "CS Rating", read: (player) => player.cs_rating_after, format: formatCsRating },
+  {
+    id: "change",
+    label: "Change",
+    name: "CS Rating change",
+    read: (player) => player.cs_rating_change,
+    format: formatRatingChange,
+    signed: true,
+  },
+  {
+    id: "leetify",
+    label: "Leetify",
+    name: "Leetify match rating",
+    subtitle: "Match rating",
+    read: (player) => player.leetify_rating,
+    format: formatLeetifyRating,
+    signed: true,
+  },
+  {
+    id: "personal-form",
+    label: "Personal form",
+    subtitle: "vs. own average",
     description: "This match’s Leetify Rating compared with the player’s previous 5–20 matches in this mode",
-    read: player => player.form_delta, format: formatLeetifyRating, signed: true },
-  { id: "kd", label: "K/D", read: player => player.kd_ratio, format: value => formatMetric(value, 2) },
-  { id: "adr", label: "ADR", read: player => player.dpr, format: value => formatMetric(value, 1) },
-  { id: "headshots", label: "HS%", name: "Headshot percentage", description: "Headshot kills as a share of all kills",
-    read: player => knownNumber(player.total_hs_kills) && player.total_kills > 0
-      ? player.total_hs_kills / player.total_kills : undefined,
-    format: value => formatExtraStat(value, "percent") },
-  { id: "time-to-damage", label: "Time to damage", description: "Average time from spotting an enemy to damaging them",
-    read: ({ reaction_time }) => knownNumber(reaction_time) && reaction_time > 0 ? reaction_time : undefined,
-    format: value => formatExtraStat(value, "ms"), lowerIsBetter: true },
+    read: (player) => player.form_delta,
+    format: formatLeetifyRating,
+    signed: true,
+  },
+  { id: "kd", label: "K/D", read: (player) => player.kd_ratio, format: (value) => formatMetric(value, 2) },
+  { id: "adr", label: "ADR", read: (player) => player.dpr, format: (value) => formatMetric(value, 1) },
+  {
+    id: "headshots",
+    label: "HS%",
+    name: "Headshot percentage",
+    description: "Headshot kills as a share of all kills",
+    read: (player) =>
+      knownNumber(player.total_hs_kills) && player.total_kills > 0
+        ? player.total_hs_kills / player.total_kills
+        : undefined,
+    format: (value) => formatExtraStat(value, "percent"),
+  },
+  {
+    id: "time-to-damage",
+    label: "Time to damage",
+    description: "Average time from spotting an enemy to damaging them",
+    read: ({ reaction_time }) => (knownNumber(reaction_time) && reaction_time > 0 ? reaction_time : undefined),
+    format: (value) => formatExtraStat(value, "ms"),
+    lowerIsBetter: true,
+  },
 ];
 
 export function nextScoreboardSort(current: ScoreboardSort | undefined, column: ScoreboardColumn): ScoreboardSort {
-  const ascending = current?.column === column
-    ? current.direction === "descending" : column === "player" || column.lowerIsBetter;
+  const ascending =
+    current?.column === column ? current.direction === "descending" : column === "player" || column.lowerIsBetter;
   return { column, direction: ascending ? "ascending" : "descending" };
 }
 

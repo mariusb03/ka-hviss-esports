@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { pairPlayerMaps } from "../src/data/player-maps.ts";
-import { summarizePremierForm } from "../src/data/premier.ts";
+import { summarizePremierForm } from "../server/domain/rating/premierRating.ts";
 
 function match(day, rank, leetify, type = 11) {
   return { id: String(day), finished_at: `2026-12-${String(day).padStart(2, "0")}T12:00:00Z`,

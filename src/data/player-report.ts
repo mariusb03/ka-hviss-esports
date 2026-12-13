@@ -1,4 +1,4 @@
-import type { MatchInfo } from "./match-info";
+import type { MatchInfo } from "./match-info.ts";
 
 export type PlayerStats = {
   steam64_id: string;
@@ -20,18 +20,8 @@ export type PlayerStats = {
   utility_on_death_avg?: number | null;
 };
 
-type Match = MatchInfo<PlayerStats>;
-type ProfileRecentMatch = {
-  id: string;
-  finished_at: string;
-  data_source: string;
-  outcome: "win" | "loss" | "tie";
-  rank: number;
-  rank_type: number;
-  map_name: string;
-  leetify_rating: number;
-  score: [number, number];
-};
+type Match = MatchInfo<PlayerStats> & { data_source_match_id?: string };
+import type { ProfileMatch as ProfileRecentMatch } from "../../shared/premier.ts";
 
 export type PlayerApiResponse = {
   profile: {
@@ -53,23 +43,30 @@ export type PlayerApiResponse = {
 export type RatingChange = { value: number | null; available: boolean };
 
 export function getPlayerStats(match: Match, steamId: string) {
-  return match.stats.find(stats => stats.steam64_id === steamId);
+  return match.stats.find((stats) => stats.steam64_id === steamId);
 }
 
 export function getMatchResult(match: Match, steamId: string) {
   const stats = getPlayerStats(match, steamId);
   if (!stats) return { result: "DRAW", playerScore: 0, opponentScore: 0 };
-  const playerScore = match.team_scores.find(team => team.team_number === stats.initial_team_number)?.score ?? 0;
-  const opponentScore = match.team_scores.find(team => team.team_number !== stats.initial_team_number)?.score ?? 0;
+  const playerScore = match.team_scores.find((team) => team.team_number === stats.initial_team_number)?.score ?? 0;
+  const opponentScore =
+    match.team_scores.find((team) => team.team_number !== stats.initial_team_number)?.score ?? 0;
   const result = playerScore > opponentScore ? "WIN" : playerScore < opponentScore ? "LOSS" : "DRAW";
   return { result, playerScore, opponentScore };
 }
 
-export function getRatingChange(history: ProfileRecentMatch[], currentRating: number | null, days: number): RatingChange {
+export function getRatingChange(
+  history: ProfileRecentMatch[],
+  currentRating: number | null,
+  days: number,
+  now = Date.now(),
+): RatingChange {
   if (currentRating === null) return { value: null, available: false };
-  const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
+  const cutoff = now - days * 24 * 60 * 60 * 1000;
   const baseline = history
-    .filter(match => match.rank_type === 11 && match.rank > 0 && Date.parse(match.finished_at) <= cutoff)
-    .sort((a, b) => Date.parse(a.finished_at) - Date.parse(b.finished_at)).at(-1);
+    .filter((match) => match.rank_type === 11 && match.rank > 0 && Date.parse(match.finished_at) <= cutoff)
+    .sort((a, b) => Date.parse(a.finished_at) - Date.parse(b.finished_at))
+    .at(-1);
   return baseline ? { value: currentRating - baseline.rank, available: true } : { value: null, available: false };
 }

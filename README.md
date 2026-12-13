@@ -11,7 +11,7 @@ no live Leetify API key.
 
 Use `npm test` for the test suite and `npm run typecheck` for the frontend,
 Vite config, and strict API and shared TypeScript checks. The backend project
-also includes TypeScript under `server/` when that directory is added.
+includes TypeScript under `server/`.
 
 `npm run coverage` excludes files under `tests/` from the coverage totals.
 `npm run coverage:historical` includes those files for comparison with earlier
@@ -20,14 +20,31 @@ React UI components that the tests never import are absent from the report.
 
 ## Development
 
-Use `npm run dev` for Vite and `npm run check` before publishing. The Windows recorder requires Node.js 24 or newer.
+The Windows recorder requires Node.js 24 or newer. Run `npm run dev` for the Vite UI. The live data endpoints require a Vercel functions environment with `LEETIFY_API_KEY` set on the server. Plain Vite only serves the UI and static assets.
 
-- `api/` serves normalized Leetify match and roster data through Vercel.
-- `src/components/` contains the views. The team-wide Highlights page and every match gallery share the same viewer.
-- `shared/players.ts` defines the active roster and Steam ID lookup for the API, frontend, and recorder.
-- `src/data/` re-exports the roster and defines the match archive, statistics, and leaderboard periods. Leaderboards keep archived matches after they leave the recent feed.
-- `src/replay/` parses demos, models playback, selects highlight candidates, and reads published clip manifests. `public/replay-data/` and `public/highlight-videos/` hold the corresponding web assets.
-- `scripts/` contains the Windows sync, capture and publishing tools.
+Run `npm run format` to format source files and `npm run check` before publishing. The check runs formatting verification, lint, Node tests, TypeScript checks for both browser and server, and the production build. Generated match data and media stay outside the formatter.
+
+## Where changes belong
+
+- **Roster** lives in `shared/players.ts`. The UI, API allowlist, match aggregation and Steam tools use this list. Update the installed recorder after roster or recorder changes.
+- **Data services** live in `server/`. The three thin handlers in `api/` validate query parameters and select the response. `server/leetify.ts` owns upstream requests and caching policy. `team-matches.ts` uses the match and rating rules in `server/domain/` to merge teammate histories by source game ID. `player.ts` creates compact report and comparison responses. Keep Leetify credentials in Vercel.
+- **Navigation** goes through `src/routes.ts` and `src/Page.tsx`. Preserve existing hash URLs when adding routes. Matches loads first, with secondary views loaded on demand. `src/data/use-resource.ts` handles request cancellation and retries. Browser code may import server types only.
+- **Views** live in `src/components/`. Keep calculations independent of React in `src/data/` and `src/replay/`. The UI owns interactions, local playbook entries, collections, chart geometry and playback. Shared links carry a snapshot. Notes are not stored on Vercel.
+- **Replays** use the same parser in the browser worker and Windows recorder. `scripts/replay-competition-plugin.ts` builds aggregate stats for Leaderboards and round evidence for reviews and Map Prep. Full reports and individual motion files load on demand.
+- **Publishing** starts with `scripts/steam-sync.mjs`. `scripts/replay-publisher.mjs` stages summaries, motion, video manifests and rendered assets in a dedicated checkout. When adding recorder imports, update the file list in `scripts/install-steam-sync.ps1`. Tests use temporary folders and simulated Git commands.
+- **Archives** are generated under `src/data/stat-history/`, `src/replay/published/`, `src/replay/video/`, `public/replay-data/` and `public/highlight-videos/`. Keep old entries to preserve shared links and all-time records.
+
+## Data endpoints
+
+| Request | Response |
+| --- | --- |
+| `/api/matches` | Nine recent team games, or up to eighteen with `?limit=18` |
+| `/api/matches?match=<uuid>` | One team match, including older games available in the upstream history |
+| `/api/matches?scope=leaderboards` | Full available team history for archive and leaderboard updates |
+| `/api/ratings` | Roster ratings, recent form and Premier chart histories |
+| `/api/player?steamId=<id>&view=report` | Profile summary, map performance and ten recent match details |
+| `/api/player?steamId=<id>&view=comparison` | Form, maps and player-specific match rows for pairing |
+| `/api/player?steamId=<id>` | Original profile and history for older clients |
 
 Match scoreboards use the Leetify feed for headshot percentage, personal form, and time to damage. Each scoreboard can be sorted independently, and stars mark the best values on the displayed team. Synced reports add opening duels, clutch wins, and head-to-head records with links to the exact moment of each duel. Leaderboards preserve performance stats and map results across years and Premier seasons.
 

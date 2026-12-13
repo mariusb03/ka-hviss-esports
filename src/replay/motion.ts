@@ -1,4 +1,4 @@
-import type { Motion, Position } from "./review";
+import type { Motion, Position } from "./review.ts";
 
 export function nukeFloor(at: Position): "upper" | "lower" {
   return at[2] < -495 ? "lower" : "upper";
@@ -17,13 +17,18 @@ export function positionsAt(motion: Motion, ms: number) {
   const [nextTime, ...next] = frames[lo + 1] ?? frames[lo];
   const ratio = nextTime > time ? Math.max(0, Math.min(1, (ms - time) / (nextTime - time))) : 0;
   return players.flatMap(([id, x, y, z]) => {
-    if (deaths.some(death => death.victim === id && death.seconds * 1000 <= ms)) return [];
+    if (deaths.some((death) => death.victim === id && death.seconds * 1000 <= ms)) return [];
     const following = next.find(([index]) => index === id);
     if (!following) return [{ id, at: [x, y, z] as Position }];
-    return [{ id, at: [
-      x + (following[1] - x) * ratio,
-      y + (following[2] - y) * ratio,
-      z + (following[3] - z) * ratio,
-    ] as Position }];
+    return [
+      {
+        id,
+        at: [
+          x + (following[1] - x) * ratio,
+          y + (following[2] - y) * ratio,
+          z + (following[3] - z) * ratio,
+        ] as Position,
+      },
+    ];
   });
 }

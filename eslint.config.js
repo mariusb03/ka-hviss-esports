@@ -20,12 +20,25 @@ export default defineConfig([
       reactHooks.configs.flat.recommended,
       reactRefresh.configs.vite,
     ],
-    languageOptions: {
-      globals: globals.browser,
+    languageOptions: { globals: globals.browser },
+    rules: {
+      "no-restricted-imports": "off",
+      "@typescript-eslint/no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/server/**", "**/api/**", "node:*"],
+              allowTypeImports: true,
+              message: "Browser modules may only import types from the server. Use an API route for runtime data.",
+            },
+          ],
+        },
+      ],
     },
   },
   {
-    files: ['api/**/*.ts', 'server/**/*.ts', 'vite.config.ts', 'eslint.config.js', 'scripts/**/*.mjs', 'tests/**/*.mjs'],
+    files: ['api/**/*.ts', 'server/**/*.ts','scripts/**/*.ts', 'vite.config.ts', 'eslint.config.js', 'scripts/**/*.mjs', 'tests/**/*.mjs'],
     languageOptions: {
       globals: globals.nodeBuiltin,
     },

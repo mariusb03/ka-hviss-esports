@@ -1,16 +1,7 @@
+import type {ProfileMatch, PremierProfile} from "../../../shared/premier.ts";
+export type {ProfileMatch};
 const PREMIER_RANK_TYPE = 11;
 const RECENT_MATCHES = 5;
-
-export type ProfileMatch = {
-  id: string;
-  finished_at: string;
-  outcome: string;
-  rank: number;
-  rank_type: number;
-  map_name: string;
-  leetify_rating?: number | null;
-};
-
 export type RatingChange = {
   before: number | null;
   after: number;
@@ -49,10 +40,29 @@ export function buildPremierHistory(matches: ProfileMatch[]) {
   }));
 
   // Missing ratings still occupy a place in the five-match window.
-  const recent = premier.slice(-RECENT_MATCHES).flatMap(({ leetify_rating: rating }) =>
+  const recent = premier.slice(-RECENT_MATCHES).reverse().flatMap(({ leetify_rating: rating }) =>
     typeof rating === "number" && Number.isFinite(rating) ? [rating] : []);
   const recentLeetify = recent.length
     ? recent.reduce((sum, rating) => sum + rating, 0) / recent.length
     : null;
   return { history, recentLeetify };
+}
+
+// Comparison needs a baseline immediately before the five-game form window.
+export function summarizePremierForm(profile:PremierProfile){
+  const rated=(profile.recent_matches??[]).filter(match=>isPremierMatch(match)&&Number.isFinite(match.rank)&&Number.isFinite(Date.parse(match.finished_at)))
+    .sort((a,b)=>Date.parse(a.finished_at)-Date.parse(b.finished_at));
+  const {history,recentLeetify}=buildPremierHistory(rated);
+  const baseline=rated.at(-RECENT_MATCHES-1);
+  const latest=rated.at(-1);
+  const recent=rated.slice(-RECENT_MATCHES).reverse();
+  return {
+    currentRating:profile.ranks?.premier??null, history,
+    recent:recent.map((match,index)=>{
+      const previous=recent[index+1]??baseline;
+      return {...match,change:previous?match.rank-previous.rank:null};
+    }),
+    recentRating:recentLeetify,
+    ratingChange:latest && baseline ? latest.rank-baseline.rank:null,
+  };
 }
