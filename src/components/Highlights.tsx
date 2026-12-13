@@ -75,7 +75,7 @@ export default function Highlights({ sharedClip, initialMatch = "", initialMode 
   return <section className={`highlights-page${embedded ? " highlights-page--embedded" : ""}`} aria-labelledby="highlights-title">
       <header className="highlights-header">
         <div>
-          {embedded ? <h2 id="highlights-title">Match clips</h2> : <h1 id="highlights-title">Highlights</h1>}
+          {embedded ? <h2 id="highlights-title">Match highlights</h2> : <h1 id="highlights-title">Highlights</h1>}
           {!embedded && <p>{mode === "reverse" ? "Team flashes, team kills, and other replay-verified mishaps." : "First-person clips from Nupix matches."}</p>}
         </div>
         <div className="highlight-modes view-tabs" role="group" aria-label="Clip collection">
