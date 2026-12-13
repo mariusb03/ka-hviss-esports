@@ -1,18 +1,17 @@
 :root {
-  --color-bg: #02040a;
-  --color-surface: #080d18;
-  --color-surface-soft: rgba(255, 255, 255, 0.02);
-
-  --color-text: #ffffff;
-  --color-text-muted: #8995aa;
-  --color-text-soft: #a0aabb;
-
-  --color-accent: #35a7ff;
-  --color-accent-strong: #1478ff;
-
-  --color-success: #43ff9a;
-  --color-danger: #ff5263;
-  --color-warning: #f4c542;
+  --color-bg: #08151c;
+  --surface-deep: #0a1a22;
+  --panel: #10222b;
+  --panel-raised: #182f39;
+  --line: #304d59;
+  --ink: #f3fafb;
+  --muted: #b4c9d2;
+  --accent-rgb: 163 215 226;
+  --accent: rgb(var(--accent-rgb));
+  --accent-hover: #c3edf3;
+  --on-accent: #10262e;
+  --color-warning: #ffc787;
+  --overlay: rgb(4 12 17 / .76);
 
   --radius-sm: 7px;
   --radius-md: 10px;
@@ -48,7 +47,7 @@ body {
   overflow-x: hidden;
 
   background: var(--color-bg);
-  color: var(--color-text);
+  color: var(--ink);
 
   font-family:
     Arial,
@@ -109,12 +108,12 @@ video {
 }
 
 ::selection {
-  background: rgba(53, 167, 255, 0.35);
-  color: #ffffff;
+  background: rgb(var(--accent-rgb) / .34);
+  color: var(--ink);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 

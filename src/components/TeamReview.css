@@ -2,17 +2,17 @@
 .review-availability > div { display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; padding: 8px 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
 .review-availability span { color: var(--muted); font-size: .82rem; }
 .review-availability strong, .review-availability a { font-size: .86rem; font-weight: 650; }
-.review-availability a[data-ready] { color: var(--lime); }
+.review-availability a[data-ready] { color: var(--accent); }
 .review-availability--compact { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; margin-block: 8px; }
 .review-availability--compact > div { padding: 0; background: none; border: 0; }
 
 .review-debrief__moments { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 205px), 1fr)); gap: 10px; margin-top: 12px; }
 .review-debrief__moments > li { min-width: 0; }
 .review-debrief__moments a { min-height: 100%; display: grid; gap: 5px; align-content: start; padding: 13px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-raised); text-decoration: none; color: var(--ink); }
-.review-debrief__moments a:hover { border-color: var(--lime); }
+.review-debrief__moments a:hover { border-color: var(--accent); }
 .review-debrief__moments strong { font-size: 1.13rem; letter-spacing: -.025em; }
 .review-debrief__moments span { color: var(--muted); font-size: .9rem; }
-.review-debrief__moments .review-moment__link { margin-top: 2px; color: var(--lime); font-weight: 700; }
+.review-debrief__moments .review-moment__link { margin-top: 2px; color: var(--accent); font-weight: 700; }
 .review-moment__meta, .review-debrief__moments .review-moment__meta { color: var(--muted); font-size: .82rem; font-weight: 650; }
 .review-moment__meta[data-outcome="win"], .review-debrief__moments .review-moment__meta[data-outcome="win"] { color: #afdfac; }
 .review-moment__meta[data-outcome="loss"], .review-debrief__moments .review-moment__meta[data-outcome="loss"] { color: #ffb6be; }
@@ -35,7 +35,7 @@
 .review-library__items, .review-library__details, .review-library__shared { display: grid; gap: 10px; margin-block: 15px; }
 .review-library__group { display: grid; gap: 9px; }
 .review-library__group > h2 { font-size: 1rem; color: var(--muted); }
-.review-library__shared { border-inline-start: 2px solid var(--lime); padding-inline-start: 12px; }
+.review-library__shared { border-inline-start: 2px solid var(--accent); padding-inline-start: 12px; }
 .review-library-card { display: grid; gap: 9px; min-width: 0; padding: clamp(12px, 2.15vw, 20px); margin-block: 0 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
 .review-library__items .review-library-card { margin-bottom: 0; }
 .review-library-card h2, .review-library-card h3, .review-library nav a { overflow-wrap: anywhere; max-width: 100%; }
@@ -50,7 +50,7 @@
 .review-actions a.surface-button, .review-filters a.surface-button { display: inline-flex; align-items: center; }
 .review-actions button:disabled { opacity: .55; cursor: default; }
 .review-dialog { width: min(94vw, 510px); max-height: calc(100vh - 36px); overflow: auto; margin: auto; padding: clamp(13px, 4vw, 24px); border: 1px solid var(--line); border-radius: 12px; color: var(--ink); background: var(--panel); }
-.review-dialog::backdrop { background: #030509bb; }
+.review-dialog::backdrop { background: var(--overlay); }
 .review-form { display: grid; justify-items: start; gap: 10px; margin-top: 12px; min-width: 0; }
 .review-form label, .review-form__row { width: 100%; }
 .review-form__row { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
@@ -58,7 +58,7 @@
 .round-save-actions { padding-block: 5px 8px; }
 .review-save-clip { flex-basis: 100%; max-width: 320px; }
 .review-save-clip summary, .review-debrief__conversion summary, .review-library-card summary { cursor: pointer; width: fit-content; font-weight: 650; }
-.review-save-clip summary { color: var(--lime); }
+.review-save-clip summary { color: var(--accent); }
 .review-sort-list { padding-left: 20px; }
 .review-sort-list li { margin: 10px 0; }
 .review-sort-list li .review-actions { margin-top: 4px; }
