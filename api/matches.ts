@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { availableRoster, cacheFeed, withLeetify } from "../server/leetify.ts";
+import { availableRoster } from "../server/application/availableRoster.ts";
+import { cacheFeed, withLeetify } from "../server/http/leetify.ts";
 import { leaderboardRow, loadTeamMatches } from "../server/team-matches.ts";
 
 export { buildPersonalForm } from "../server/domain/rating/personalForm.ts";

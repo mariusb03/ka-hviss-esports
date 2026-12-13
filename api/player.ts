@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { playerIds } from "../shared/players.ts";
-import { cacheFeed, withLeetify } from "../server/leetify.ts";
+import { cacheFeed, withLeetify } from "../server/http/leetify.ts";
 import { comparison, playerReport } from "../server/player.ts";
 
 export default function handler(req: VercelRequest, res: VercelResponse) {
