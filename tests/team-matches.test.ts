@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { PlayerDataProvider } from "../server/application/ports/PlayerDataProvider.ts";
-import { loadTeamMatches } from "../server/team-matches.ts";
+import { loadTeamMatches } from "../server/application/teamMatches.ts";
 import { players } from "../shared/players.ts";
 
 test("team loading needs only profiles and keeps both players when one lookup fails", async () => {

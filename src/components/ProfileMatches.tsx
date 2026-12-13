@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { PlayerReport } from "../../server/player";
+import type { PlayerReport } from "../../server/application/playerService";
 import { publishedReview } from "../replay/published";
 import {
   formatCsRating,
