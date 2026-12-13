@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Motion, Position, Round, RoundEconomy, UtilityKind } from "../replay/review";
 import type { Highlight } from "../replay/highlights";
 import { nukeFloor, positionsAt } from "../replay/motion";
+import { replayKey } from "../replay/replay-key";
 import maps from "../replay/maps.json";
 import ReplayLiveScoreboard from "./ReplayLiveScoreboard";
-import RoundScoreboard from "./RoundScoreboard";
 import "./RoundPlayback.css";
 
 const utilityStyles: Record<UtilityKind, { label: string; mark: string; radius: number; hold: number }> = {
@@ -152,8 +152,17 @@ function Playback({ map, motion, economy, highlight, startMs }: {
     return [...kills, ...utility, ...objective].sort((a, b) => a.ms - b.ms);
   }, [motion]);
   const events = moments.filter(event => feed === "all" || feed === event.kind);
+  const timeline = moments.filter(event => event.kind !== "utility");
+  const previousEvent = timeline.findLast(event => event.ms < ms);
+  const nextEvent = timeline.find(event => event.ms > ms);
   const aliveCT = visible.filter(({ id }) => motion.players[id].side === "CT").length;
   const aliveT = visible.length - aliveCT;
+
+  function togglePlayback() {
+    if (ms >= end) setMs(0);
+    if (!active) setClipEnd(undefined);
+    setPlaying(!active);
+  }
 
   function renderMap(floor: Floor) {
     const onFloor = (at: Position) => !nuke || nukeFloor(at) === floor;
@@ -240,7 +249,18 @@ function Playback({ map, motion, economy, highlight, startMs }: {
   }
 
   return (
-    <div className="round-playback">
+    <div className="round-playback" role="region" aria-label="2D map playback" tabIndex={0} onKeyDown={event => {
+      const key = replayKey(event);
+      if (key === " ") { event.preventDefault(); togglePlayback(); }
+      if (key === "arrowleft" || key === "arrowright") {
+        event.preventDefault();
+        seek(Math.max(0, ms + (key === "arrowleft" ? -1000 : 1000)), undefined, false);
+      }
+      if (key === "l" && nuke) {
+        event.preventDefault();
+        setFloorMode(shownFloor === "both" ? "upper" : shownFloor === "upper" ? "lower" : "both");
+      }
+    }}>
       {highlight && clipEnd !== undefined && <p className="round-highlight-status" role="status">
         {ms >= stopAt ? "Highlight ended" : active ? "Playing 2D highlight" : "2D highlight paused"} · {highlight.name}
       </p>}
@@ -270,21 +290,31 @@ function Playback({ map, motion, economy, highlight, startMs }: {
         <div className="replay-transport" role="group" aria-label="Playback controls">
           <button type="button" aria-label="Back 15 seconds" disabled={ms <= 0} onClick={() => setMs(value => Math.max(0, value - 15_000))}>−15s</button>
           <button type="button" aria-label="Back 5 seconds" disabled={ms <= 0} onClick={() => setMs(value => Math.max(0, value - 5000))}>−5s</button>
-          <button type="button" className="transport-play" onClick={() => {
-            if (ms >= end) setMs(0);
-            if (!active) setClipEnd(undefined);
-            setPlaying(!active);
-          }}>{active ? "Pause" : ms >= end ? "Replay" : "Play"}</button>
+          <button type="button" className="transport-play" onClick={togglePlayback}>{active ? "Pause" : ms >= end ? "Replay" : "Play"}</button>
           <button type="button" aria-label="Forward 5 seconds" disabled={ms >= end} onClick={() => setMs(value => Math.min(end, value + 5000))}>+5s</button>
           <button type="button" aria-label="Forward 15 seconds" disabled={ms >= end} onClick={() => setMs(value => Math.min(end, value + 15_000))}>+15s</button>
         </div>
-        <span>{time(ms)} / {time(end)}</span>
-        <input type="range" aria-label="Replay time" min="0" max={end} step="any" value={ms}
-          aria-valuetext={`${time(ms)} of ${time(end)}`}
-          onChange={event => seek(event.target.valueAsNumber, undefined, false)} />
+        <span title="Elapsed time since freeze time ended">{time(ms)} / {time(end)}</span>
         <label>Speed <select value={speed} onChange={event => setSpeed(Number(event.target.value))}>
           <option value={0.5}>0.5×</option><option value={1}>1×</option><option value={2}>2×</option>
         </select></label>
+      </div>
+      <div className="round-seek">
+        <input type="range" aria-label="Replay time" min="0" max={end} step="any" value={ms}
+          aria-valuetext={`${time(ms)} of ${time(end)} elapsed`}
+          onChange={event => seek(event.target.valueAsNumber, undefined, false)} />
+        {timeline.length > 0 && <div className="round-seek__marks" role="group" aria-label="Kills and bomb events on the timeline">
+          {timeline.map((event, index) => <button type="button" key={index} data-kind={event.kind}
+            style={{ left: `${end ? event.ms * 100 / end : 0}%` }}
+            title={`${time(event.ms)} · ${event.label}`} aria-label={`Jump to ${event.label} at ${time(event.ms)}`}
+            onClick={() => seek(event.ms, event.at, false)}>{event.kind === "objective" ? "◆" : "×"}</button>)}
+        </div>}
+        {timeline.length > 0 && <div className="round-seek__steps">
+          <button className="surface-button" type="button" disabled={!previousEvent}
+            onClick={() => previousEvent && seek(previousEvent.ms, previousEvent.at, false)}>← Previous event</button>
+          <button className="surface-button" type="button" disabled={!nextEvent}
+            onClick={() => nextEvent && seek(nextEvent.ms, nextEvent.at, false)}>Next event →</button>
+        </div>}
       </div>
       <div className="round-playback__layout">
         <div ref={mapPanel} className={`round-maps${nuke && shownFloor === "both" ? " round-maps--split" : ""}`}>
@@ -317,10 +347,6 @@ function Playback({ map, motion, economy, highlight, startMs }: {
         </aside>
         </div>
       </div>
-      {economy && <details className="round-live-economy">
-        <summary>Purchases and loadouts</summary>
-        <RoundScoreboard economy={economy} />
-      </details>}
       {hasUtility && <div className="round-utility__legend">
         <label><input type="checkbox" checked={showUtility} onChange={event => setShowUtility(event.target.checked)} /> Utility</label>
         {Object.entries(utilityStyles).map(([kind, { label, mark }]) => (

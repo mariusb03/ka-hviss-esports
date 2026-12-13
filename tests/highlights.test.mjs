@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { findHighlights, findRecordingHighlights, findReverseHighlights } from "../src/replay/highlights.ts";
-import { canRecordHighlight, clipMatchesKind, highlightClipKey, highlightTitle, highlightVideoPath, isReverseClip, newReverseKinds } from "../src/replay/video-format.ts";
+import { canRecordHighlight, clipContextLabels, clipMatchesKind, highlightClipKey, highlightTitle, highlightVideoPath, isReverseClip, newReverseKinds } from "../src/replay/video-format.ts";
 import { captureMatchEvents } from "../src/replay/match-events.ts";
 import { trackWhiffs } from "../src/replay/whiffs.ts";
 import { captureHighlightEvidence } from "../src/replay/highlight-evidence.ts";
@@ -38,6 +38,16 @@ test("an isolated opening kill is still reviewable when there are no multikills"
   assert.equal(clips.length, 1);
   assert.equal(clips[0].kills, 1);
   assert.equal(clips[0].startMs, 8500);
+});
+
+test("highlight context labels come from recorded opening, bomb, and trade events", () => {
+  const first = duel(10, "a");
+  const second = { ...duel(14, "a"), delay: 1 };
+  const round = { number: 2, duels: [first, second], motion: { bomb: { ms: 7000 } } };
+  const evidence = new Map([[2, { openingAlive: { T: 5, CT: 5 } }]]);
+  const [clip] = findRecordingHighlights([round], new Set(["a"]), evidence);
+  assert.deepEqual(clipContextLabels(clip), ["Opening kill", "After the plant", "1 trade", "2 kills in 4.0s"]);
+  assert.deepEqual(clipContextLabels({ ...clip, context: undefined }), []);
 });
 
 test("a first-person candidate only comes from an eligible player", () => {

@@ -1,6 +1,6 @@
 import type { CompetitionPlayer } from "../replay/competition.ts";
 import { normalizeDemoName, type Combatant, type Review, type Round } from "../replay/review.ts";
-import { lookupReplayRow } from "./extra-match-stats.ts";
+import { formatExtraStat, lookupReplayRow } from "./extra-match-stats.ts";
 import { scoreboardStats, type ScoreboardPlayer, type ScoreboardStat } from "./match-scoreboard.ts";
 import { players } from "./players.ts";
 import { matchTeams, teamPlayers, type TeamMatch } from "./team-match.ts";
@@ -15,8 +15,19 @@ export const competitionColumns: readonly ScoreboardStat[] = [
   { id: "clutch-wins", label: "Clutches", name: "Clutch wins", read: player => player.competition?.clutchWins },
 ];
 
-export const reviewColumns = [
-  ...scoreboardStats.filter(column => !["change", "kd", "headshots", "time-to-damage"].includes(column.id)),
+export const reviewColumns = scoreboardStats.filter(column => !["kd", "headshots", "time-to-damage"].includes(column.id));
+
+export const aimComparison: readonly ScoreboardStat[] = [
+  { id: "spotted-accuracy", label: "Spotted accuracy", name: "Accuracy on spotted enemies",
+    read: player => player.accuracy_enemy_spotted, format: value => formatExtraStat(value, "percent") },
+  ...scoreboardStats.filter(column => column.id === "time-to-damage"),
+  { id: "counter-strafe", label: "Counter-strafing", name: "Good counter-strafes",
+    read: player => player.counter_strafing_shots_good_ratio, format: value => formatExtraStat(value, "percent") },
+];
+
+export const impactComparison: readonly ScoreboardStat[] = [
+  { id: "survived", label: "Rounds survived", read: player => player.rounds_survived_percentage, format: value => formatExtraStat(value, "percent") },
+  { id: "flash-assists", label: "Flash assists", read: player => player.flash_assist },
   ...competitionColumns,
 ];
 

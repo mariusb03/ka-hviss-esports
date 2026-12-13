@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildMatchReview, reviewColumns } from "../src/data/match-review.ts";
+import { buildMatchReview, impactComparison } from "../src/data/match-review.ts";
 import { scoreboardStats } from "../src/data/match-scoreboard.ts";
 import { buildHeadToHead } from "../src/replay/head-to-head.ts";
 
@@ -27,7 +27,7 @@ test("official stats remain available when a match has no synced demo", () => {
   assert.equal(review.mainPlayers[0].competition, undefined);
   assert.equal(review.opponentPlayers.length, 0);
   assert.deepEqual(review.rounds, []);
-  assert.ok(reviewColumns.some(column => column.id === "opening-wins"));
+  assert.ok(impactComparison.some(column => column.id === "opening-wins"));
   assert.ok(!scoreboardStats.some(column => column.id === "opening-wins"));
 });
 

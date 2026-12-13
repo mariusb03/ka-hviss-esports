@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import competition from "virtual:nupix-replay-competition";
-import { buildMatchReview, reviewColumns, type ReviewRound } from "../data/match-review";
+import { aimComparison, buildMatchReview, impactComparison, reviewColumns, type ReviewRound } from "../data/match-review";
 import { formatGameMode, formatLeetifyRating, formatMetric, mapLabel } from "../data/match-format";
 import type { ScoreboardPlayer } from "../data/match-scoreboard";
 import { recentMatch, rosterIds, type TeamMatch } from "../data/team-match";
@@ -85,8 +85,8 @@ function RoundsStrip({ rounds, base }: { rounds: ReviewRound[]; base: string }) 
 
 type LoadStatus = "loading" | "ready" | "missing" | "error";
 
-export default function MatchReview({ id, tab, round, reverse, player, startMs }: {
-  id: string; tab: MatchReviewTab; round?: number; reverse?: boolean; player?: string; startMs?: number;
+export default function MatchReview({ id, tab, round, reverse, player, startMs, highlightRound }: {
+  id: string; tab: MatchReviewTab; round?: number; reverse?: boolean; player?: string; startMs?: number; highlightRound?: number;
 }) {
   const loadDemo = publishedReview(id);
   const [summary, setSummary] = useState(() => recentMatch(id));
@@ -135,8 +135,7 @@ export default function MatchReview({ id, tab, round, reverse, player, startMs }
     buildMatchReview(id, summary, demo, demo && competition[id]);
   const base = `#review-${id}`;
   const lineupReady = mainPlayers.length > 0 || opponentPlayers.length > 0;
-  const expectedPlayers = mode === "matchmaking_wingman" ? 2 : mode?.startsWith("matchmaking") ? 5 : undefined;
-  const scoreboards = [["Nupix side", mainPlayers], ["Opponents", opponentPlayers]] as const;
+  const nupixPlayers = [...mainPlayers, ...opponentPlayers].filter(row => rosterIds.has(row.steam64_id));
 
   function retrySummary() {
     setSummaryStatus("loading");
@@ -172,32 +171,39 @@ export default function MatchReview({ id, tab, round, reverse, player, startMs }
     </nav>
     {tab === "overview" && <div className="match-review__body">
       {mode?.startsWith("matchmaking") && <MatchShareCode matchId={summary?.id ?? id} matchLabel={name} />}
-      {!lineupReady && <div className="match-review__message" role="status">
+      {nupixPlayers.length === 0 && <div className="match-review__message" role="status">
         <p>{summaryStatus === "loading" || demoStatus === "loading" ? "Loading match stats…"
           : summaryStatus === "error" ? "Match stats couldn’t load right now."
-          : "Match stats aren’t available in the current history."}</p>
+          : "Nupix player stats aren’t available in the current history."}</p>
         {summaryStatus === "error" && <button type="button" className="surface-button" onClick={retrySummary}>Retry match stats</button>}
       </div>}
-      <Standouts players={mainPlayers} base={base} />
-      {lineupReady && <section className="match-review__panel" aria-labelledby="match-scoreboards-title">
+      <Standouts players={nupixPlayers} base={base} />
+      {nupixPlayers.length > 0 && <section className="match-review__panel" aria-labelledby="match-scoreboards-title">
         <header className="match-review__section-heading">
-          <h2 id="match-scoreboards-title">Scoreboards</h2>
+          <h2 id="match-scoreboards-title">Nupix scoreboard</h2>
           <a href={`${base}/stats`}>Explore player stats <span aria-hidden="true">→</span></a>
         </header>
-        {scoreboards.map(([label, team]) =>
-          <section className="match-review__lineup" key={label} aria-label={label}>
-            <h3>{label}{expectedPlayers && team.length < expectedPlayers
-              ? <small>{team.length} of {expectedPlayers} players with stats</small> : null}</h3>
-            <MatchScoreboard players={team} columns={reviewColumns} map={name} label={`${label} scoreboard`}
-              rosterIds={rosterIds} playerLink={row => playerUrl(base, row)} />
-          </section>
-        )}
+        <MatchScoreboard players={nupixPlayers} columns={reviewColumns} map={name} label="Nupix scoreboard"
+          rosterIds={rosterIds} playerLink={row => playerUrl(base, row)} />
         <p className="match-review__legend">{summary ? "Data provided by Leetify. " : ""}
-          {recovered.size ? "The CS2 demo fills in K/D/A for additional players. " : ""}
+          {nupixPlayers.some(row => recovered.has(row.steam64_id)) ? "The CS2 demo fills in K/D/A for additional players. " : ""}
           {demoStatus === "loading" ? "Loading demo stats…" : "— means the stat is unavailable."}</p>
       </section>}
       {rounds.length > 0 ? <RoundsStrip rounds={rounds} base={base} /> : demoStatus === "missing" ?
         <p className="match-review__legend">Round history and demo stats will appear after the CS2 replay syncs.</p> : null}
+      {nupixPlayers.length > 0 && <section className="match-review__panel" aria-labelledby="match-comparison-title">
+        <header className="match-review__section-heading"><h2 id="match-comparison-title">Compare Nupix players</h2></header>
+        <div className="match-review__comparisons">
+          {([["Aim", aimComparison], ["Round impact", impactComparison]] as const).map(([label, columns]) =>
+            <section className="match-review__lineup" key={label}>
+              <h3>{label}</h3>
+              <MatchScoreboard players={nupixPlayers} map={name} label={`Nupix ${label.toLowerCase()} comparison`}
+                columns={columns} rosterIds={rosterIds} playerLink={row => playerUrl(base, row)} />
+            </section>
+          )}
+        </div>
+        <p className="match-review__legend">Opening duels and clutch wins require verified round data from the CS2 demo.</p>
+      </section>}
     </div>}
     {tab === "stats" && <div className="match-review__body">
       {!lineupReady && (summaryStatus === "loading" || demoStatus === "loading") ?
@@ -210,14 +216,15 @@ export default function MatchReview({ id, tab, round, reverse, player, startMs }
           replayStats={demo?.matchStats} recovered={recovered} initialPlayer={player} />}
     </div>}
     {tab === "duels" && <div className="match-review__body">
-      {demo ? <MatchDuels demo={demo} base={base} teammates={mainPlayers.map(row => row.name)} /> :
+      {demo ? <MatchDuels demo={demo} base={base} teammates={nupixPlayers.map(row => row.name)} /> :
         <div className="match-review__message"><h2>Head to head</h2>
           <p role="status">{demoStatus === "loading" ? "Loading demo duels…" : "Head-to-head stats need the CS2 demo."}</p>
           {demoStatus !== "loading" && <a href={`${base}/rounds`}>Check the 2D replay</a>}
         </div>}
     </div>}
     {tab === "rounds" && <section className="match-review__body match-review__replay" aria-label="2D replay">
-      {demo ? <RoundReview key={`${round}-${startMs}`} review={demo} reportId={id} initialRound={round} startMs={startMs} /> :
+      {demo ? <RoundReview key={`${round}-${startMs}`} review={demo} reportId={id} initialRound={round} startMs={startMs}
+        roundResults={rounds} /> :
         <div className="match-review__message">
           <h2>{demoStatus === "missing" ? "Replay pending" : "2D replay"}</h2>
           <p role="status">{demoStatus === "error" ? "The CS2 demo couldn’t load right now."
@@ -232,6 +239,7 @@ export default function MatchReview({ id, tab, round, reverse, player, startMs }
           </>}
         </div>}
     </section>}
-    {tab === "highlights" && <Highlights key={String(reverse)} matchId={id} finishedAt={finishedAt} initialMode={reverse ? "reverse" : undefined} embedded />}
+    {tab === "highlights" && <Highlights key={`${reverse}-${highlightRound}`} matchId={id} finishedAt={finishedAt}
+      initialRound={highlightRound} initialMode={reverse ? "reverse" : highlightRound ? "all" : undefined} embedded />}
   </section>;
 }

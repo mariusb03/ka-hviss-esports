@@ -104,8 +104,11 @@ function recordingHighlight(round: Round, kills: Duel[], kind: HighlightKind, ev
   const segments = cutAroundEvents(moments, evidence?.endSeconds);
   const first = kills[0].seconds;
   const balance = enemiesAndTeammates(first, summary.side, evidence);
+  const plant = round.motion?.bomb?.ms;
   const context = balance && { ...balance, paceMs: Math.round((kills.at(-1)!.seconds - first) * 1000),
-    trades: kills.filter(duel => duel.delay !== undefined).length };
+    trades: kills.filter(duel => duel.delay !== undefined).length,
+    opening: kills.includes(round.duels[0]) || undefined,
+    afterPlant: plant !== undefined && plant <= first * 1000 || undefined };
   return { ...summary, kind, segments, clutch: clutch?.opponents, context, singleShot: kind === "one-tap" || undefined };
 }
 

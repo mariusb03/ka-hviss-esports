@@ -26,6 +26,7 @@ function App() {
   const review = /^review-([\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12})(?:\/(stats|duels|rounds|highlights)(?:\/(\d+|reverse))?)?$/.exec(path.toLowerCase());
   const params = new URLSearchParams(query);
   const at = params.get("at");
+  const highlightRound = params.get("round");
   const isShared = view.startsWith("highlights/");
   const highlightFilters = view.startsWith("highlights?") ? new URLSearchParams(view.slice("highlights?".length)) : undefined;
   const shared = /^highlights\/([\da-f-]{36})\/(\d+-\d+(?:-\d+)?)$/i.exec(view);
@@ -74,6 +75,7 @@ function App() {
           round={review[2] === "rounds" && review[3] ? Number(review[3]) : undefined}
           reverse={review[2] === "highlights" && review[3] === "reverse"}
           player={params.get("player") ?? undefined}
+          highlightRound={highlightRound && /^\d{1,3}$/.test(highlightRound) ? Number(highlightRound) : undefined}
           startMs={at && /^\d{1,9}$/.test(at) ? Number(at) : undefined} />
           : view === "import" ? <ReplayReview />
           : comparePage && right ? <PlayerComparison left={left} right={right} />

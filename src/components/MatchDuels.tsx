@@ -1,25 +1,43 @@
 import { useMemo, useState } from "react";
 import { buildHeadToHead } from "../replay/head-to-head";
 import { normalizeDemoName, type Review } from "../replay/review";
+import { players } from "../data/players";
+import MatchPlayerButtons from "./MatchPlayerButtons";
 
 export default function MatchDuels({ demo, base, teammates }: { demo: Review; base: string; teammates: string[] }) {
-  const contestants = useMemo(() => buildHeadToHead(demo.rounds), [demo]);
+  const contestants = useMemo(() => {
+    const rows = buildHeadToHead(demo.rounds);
+    const names = new Set(rows.map(row => normalizeDemoName(row.name)));
+    for (const round of demo.rounds) {
+      for (const { name } of round.economy?.players ?? round.motion?.players ?? []) {
+        const normalized = normalizeDemoName(name);
+        if (!normalized || names.has(normalized)) continue;
+        names.add(normalized);
+        rows.push({ id: `lineup-${normalized}`, name, opponents: [] });
+      }
+    }
+    return rows;
+  }, [demo]);
   const [selected, setSelected] = useState("");
   const [opponent, setOpponent] = useState("");
+  const roster = new Set(teammates.map(normalizeDemoName));
+  const options = contestants.map(({ id, name }) => ({
+    id, name, member: roster.has(normalizeDemoName(name)),
+    image: players.find(item => normalizeDemoName(item.name) === normalizeDemoName(name))?.image,
+  }));
   const player = contestants.find(entry => entry.id === selected)
-    ?? contestants.find(entry => teammates.some(name => normalizeDemoName(name) === normalizeDemoName(entry.name)))
+    ?? contestants.find(entry => roster.has(normalizeDemoName(entry.name)))
     ?? contestants[0];
   const matchup = player?.opponents.find(entry => entry.id === opponent) ?? player?.opponents[0];
 
   return <section className="match-review__panel" aria-labelledby="match-duels-title">
     <header className="match-review__section-heading">
       <h2 id="match-duels-title">Head to head</h2>
-      {player && <label className="match-review__picker">Player
-        <select value={player.id} onChange={event => { setSelected(event.target.value); setOpponent(""); }}>
-          {contestants.map(entry => <option key={entry.id} value={entry.id}>{entry.name}</option>)}
-        </select>
-      </label>}
     </header>
+    {player && <MatchPlayerButtons selected={player.id} onSelect={id => { setSelected(id); setOpponent(""); }} groups={[
+      { label: "Nupix players", options: options.filter(item => item.member) },
+      { label: "Other players", options: options.filter(item => !item.member) },
+    ]} />}
     {player && matchup ? <>
       <p className="match-review__legend">Kills and deaths between opposing players, from the CS2 demo.</p>
       <div className="match-duels">
@@ -47,6 +65,7 @@ export default function MatchDuels({ demo, base, teammates }: { demo: Review; ba
             </a></li>)}</ol>
         </div>
       </div>
-    </> : <p>No kills between opposing players were recorded in this demo.</p>}
+    </> : <p role="status">{player ? `No kills or deaths against opponents were recorded for ${player.name}.`
+      : "No players were recorded in this demo."}</p>}
   </section>;
 }

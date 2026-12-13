@@ -4,6 +4,7 @@ import { formatCsRating, formatLeetifyRating, formatMetric, formatRatingChange }
 import type { ScoreboardPlayer } from "../data/match-scoreboard";
 import { players } from "../data/players";
 import type { ReplayPlayerStats } from "../replay/review";
+import MatchPlayerButtons from "./MatchPlayerButtons";
 
 const roster = new Map(players.map(player => [player.steamId, player]));
 type Stat = [label: string, value: string];
@@ -36,16 +37,19 @@ export default function MatchReviewPlayer({ main, opponent, replayStats, recover
   const member = roster.get(player.steam64_id);
   const row = { feed: player, replay: lookupReplayRow(player, replayStats) };
   const fromDemo = recovered.has(player.steam64_id);
+  const rosterOptions = [...main, ...opponent].filter(item => roster.has(item.steam64_id));
+  const options = (rows: ScoreboardPlayer[]) => rows.map(item => ({
+    id: item.steam64_id, name: item.name, image: roster.get(item.steam64_id)?.image,
+  }));
   return <section className="match-review__panel" aria-labelledby="player-stats-title">
     <header className="match-review__section-heading">
       <h2 id="player-stats-title">Player stats</h2>
-      <label className="match-review__picker">Player
-        <select value={player.steam64_id} onChange={event => setSelected(event.target.value)}>
-          {main.length > 0 && <optgroup label="Nupix side">{main.map(item => <option key={item.steam64_id} value={item.steam64_id}>{item.name}</option>)}</optgroup>}
-          {opponent.length > 0 && <optgroup label="Opponents">{opponent.map(item => <option key={item.steam64_id} value={item.steam64_id}>{item.name}</option>)}</optgroup>}
-        </select>
-      </label>
     </header>
+    <MatchPlayerButtons selected={player.steam64_id} onSelect={setSelected} groups={[
+      { label: "Nupix players", options: options(rosterOptions) },
+      { label: "Other teammates", options: options(main.filter(item => !roster.has(item.steam64_id))) },
+      { label: "Opponents", options: options(opponent.filter(item => !roster.has(item.steam64_id))) },
+    ]} />
     <div className="match-review__player">
       {member && <img src={member.image} alt="" width="52" height="52" />}
       <div><h3>{player.name}</h3>

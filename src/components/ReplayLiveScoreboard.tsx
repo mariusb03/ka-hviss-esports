@@ -14,15 +14,17 @@ export default function ReplayLiveScoreboard({ motion, economy, casualties, aliv
   return <section className="live-scoreboard" aria-label="Live scoreboard">
     <div className="live-scoreboard__heading">
       <h4>Live scoreboard</h4>
-      {economy?.winner && <span title="Recorded result for this round">{economy.winner} won the round</span>}
+      <span>{economy ? "Cash at start of play" : "Round kills and deaths"}</span>
     </div>
     <table>
-      <thead><tr><th scope="col">Player</th><th scope="col" title="Kills at this point in the round">Kills</th>
-        {economy && <th scope="col" title="Cash at the end of freeze time">Cash at live</th>}
-        {economy && <th scope="col" title="Recorded spend for the full round">Spent</th>}
+      <thead><tr><th scope="col">Player</th><th scope="col" title="Kills and deaths at this point in the round">K / D</th>
+        {economy && <th scope="col">Cash</th>}
       </tr></thead>
-      <tbody>
-        {(["CT", "T"] as const).flatMap(side => motion.players.map((player, index) => {
+      {(["CT", "T"] as const).map(side => <tbody key={side}>
+        <tr className="live-scoreboard__team" data-side={side}><th scope="rowgroup" colSpan={economy ? 3 : 2}>
+          {side === "CT" ? "Counter-Terrorists" : "Terrorists"}
+        </th></tr>
+        {motion.players.map((player, index) => {
           if (player.side !== side) return null;
           const out = casualties.some(death => death.victim === index);
           const kills = casualties.filter(death => death.attacker === index &&
@@ -34,17 +36,15 @@ export default function ReplayLiveScoreboard({ motion, economy, casualties, aliv
             <th scope="row">
               <button className="live-scoreboard__player" aria-pressed={follow === index} type="button"
                 onClick={() => onFollow(follow === index ? null : index)}>
-                <span className={`live-scoreboard__side round-playback__${side.toLowerCase()}`}>{side}</span>
                 <span className="live-scoreboard__name" title={player.name}>{player.name}</span>
                 <small>{status}</small>
               </button>
             </th>
-            <td>{kills}</td>
+            <td>{kills} / {out ? 1 : 0}</td>
             {economy && <td>{formatCash(wallet?.cashAtLive)}</td>}
-            {economy && <td>{formatCash(wallet?.spent)}</td>}
           </tr>;
-        }))}
-      </tbody>
+        })}
+      </tbody>)}
     </table>
   </section>;
 }

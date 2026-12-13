@@ -28,8 +28,9 @@ export async function recordingPlan(demo, map, {
     ...plays.filter(play => positive || play.kind === "ninja-defuse" || play.kind === "flash-setup"),
     ...(reverse ? findReverseHighlights(roster, evidence).filter(clip => !reverseKinds || reverseKinds.includes(clip.kind)) : []),
   ];
-  const clips = candidates.map(({ attackerId, round, name, kills, momentMs, kind, clutch, affected, whiff, segments, context, singleShot }) => {
-    let clip = { round, name, player: rosterNames.get(attackerId), kills, momentMs, kind, clutch, affected, whiff, context, singleShot };
+  const clips = candidates.map(({ attackerId, round, name, kills, momentMs, kind, clutch, affected, whiff, segments, context, singleShot, weapons }) => {
+    let clip = { round, name, player: rosterNames.get(attackerId), kills, momentMs, kind, clutch, affected, whiff, context, singleShot,
+      weapons: weapons.length ? weapons : undefined, sourceSegments: segments };
     for (let sequence = 2; keys.has(highlightClipKey(clip)); sequence++) clip = { ...clip, sequence };
     keys.add(highlightClipKey(clip));
     const details = evidence.get(round);

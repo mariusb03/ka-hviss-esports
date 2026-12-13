@@ -12,7 +12,8 @@ export type HighlightKind = keyof typeof highlightKinds;
 export type ReverseKind = keyof typeof reverseKinds;
 export type ClipKind = HighlightKind | ReverseKind;
 export type WhiffStats = { shots: number; hits: number };
-export type HighlightContext = { opponents: number; teammates: number; paceMs?: number; trades?: number };
+export type HighlightContext = { opponents: number; teammates: number; paceMs?: number; trades?: number;
+  opening?: boolean; afterPlant?: boolean };
 
 export type ReplayVideo = {
   round: number;
@@ -26,6 +27,8 @@ export type ReplayVideo = {
   affected?: number;
   whiff?: WhiffStats;
   context?: HighlightContext;
+  weapons?: string[];
+  sourceSegments?: { startMs: number; endMs: number }[];
   singleShot?: boolean;
   assetVersion?: 3;
   sequence?: number;
@@ -96,4 +99,15 @@ export function clipMatchesKind(clip: ReplayVideo, kind: ClipKind) {
   if (kind === "clutch" && clip.clutch && !isReverseClip(clip)) return true;
   if (kind === "multikill" && !clip.kind) return clip.kills >= 2;
   return clip.kind === kind;
+}
+
+export function clipContextLabels(clip: ReplayVideo) {
+  const labels: string[] = [];
+  if (clip.context?.opening) labels.push("Opening kill");
+  if (clip.context?.afterPlant) labels.push("After the plant");
+  if (clip.context?.trades) labels.push(`${clip.context.trades} ${clip.context.trades === 1 ? "trade" : "trades"}`);
+  if (clip.kills >= 2 && clip.context?.paceMs && clip.context.paceMs <= 10_000) {
+    labels.push(`${clip.kills} kills in ${(clip.context.paceMs / 1000).toFixed(1)}s`);
+  }
+  return labels;
 }
