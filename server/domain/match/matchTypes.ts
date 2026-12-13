@@ -1,0 +1,37 @@
+// Keep the feed's field names so extra provider statistics survive aggregation.
+type TeamScore = {
+  team_number: number;
+  score: number;
+};
+
+export type PlayerStats = {
+  steam64_id: string;
+  name: string;
+  initial_team_number: number;
+  total_kills: number;
+  total_deaths: number;
+  total_assists: number;
+  total_hs_kills: number;
+  kd_ratio: number;
+  leetify_rating: number | null;
+  form_delta?: number | null;
+  form_matches?: number;
+  cs_rating_before?: number | null;
+  cs_rating_after?: number | null;
+  cs_rating_change?: number | null;
+};
+
+export type Match = {
+  id: string;
+  finished_at: string;
+  data_source: string;
+  data_source_match_id?: string;
+  map_name: string;
+  team_scores: TeamScore[];
+  stats: PlayerStats[];
+};
+
+export type PlayerHistory = {
+  steamId: string;
+  matches: Match[];
+};

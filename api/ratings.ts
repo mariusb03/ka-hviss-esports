@@ -4,17 +4,7 @@ import type {
 } from "@vercel/node";
 
 import { players as roster } from "../shared/players.ts";
-
-type RecentMatch = {
-  id: string;
-  finished_at: string;
-  data_source: string;
-  outcome: string;
-  rank: number;
-  rank_type: number;
-  map_name: string;
-  leetify_rating?: number | null;
-};
+import { buildPremierHistory, type ProfileMatch } from "../server/domain/rating/premierRating.ts";
 
 type ProfileResponse = {
   name: string;
@@ -29,7 +19,7 @@ type ProfileResponse = {
     utility?: number | null;
   };
 
-  recent_matches?: RecentMatch[];
+  recent_matches?: ProfileMatch[];
 };
 
 export default async function handler(
@@ -67,25 +57,7 @@ export default async function handler(
           const profile =
             (await response.json()) as ProfileResponse;
 
-          const premierMatches = (
-            profile.recent_matches ?? []
-          )
-            .filter(
-              (match) =>
-                match.rank_type === 11 &&
-                match.rank > 0,
-            )
-            .sort((a, b) => Date.parse(a.finished_at) - Date.parse(b.finished_at));
-
-          const history = premierMatches.map((match) => ({
-              id: match.id,
-              date: match.finished_at,
-              rating: match.rank,
-              outcome: match.outcome,
-              mapName: match.map_name,
-            }));
-          const recentRatings = premierMatches.slice(-5).flatMap(({ leetify_rating: rating }) =>
-            typeof rating === "number" && Number.isFinite(rating) ? [rating] : []);
+          const { history, recentLeetify } = buildPremierHistory(profile.recent_matches ?? []);
 
           return {
             name: player.name,
@@ -96,33 +68,13 @@ export default async function handler(
             overview: {
               aim: profile.rating?.aim ?? null,
               utility: profile.rating?.utility ?? null,
-              recentLeetify: recentRatings.length
-                ? recentRatings.reduce((sum, rating) => sum + rating, 0) / recentRatings.length
-                : null,
+              recentLeetify,
             },
           };
         }),
       );
 
-    const players = results
-      .filter(
-        (
-          result,
-        ): result is PromiseFulfilledResult<{
-          name: string;
-          steamId: string;
-          currentRating: number | null;
-          overview: { aim: number | null; utility: number | null; recentLeetify: number | null };
-          history: {
-            id: string;
-            date: string;
-            rating: number;
-            outcome: string;
-            mapName: string;
-          }[];
-        }> => result.status === "fulfilled",
-      )
-      .map((result) => result.value);
+    const players = results.flatMap(result => result.status === "fulfilled" ? [result.value] : []);
 
     if (players.length === roster.length) {
       res.setHeader("Vercel-CDN-Cache-Control", "s-maxage=180, stale-while-revalidate=60");

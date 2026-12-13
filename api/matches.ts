@@ -4,156 +4,18 @@ import type {
 } from "@vercel/node";
 
 import { playerIds, players } from "../shared/players.ts";
+import { groupMatches, type PlayerResult } from "../server/domain/match/matchAggregation.ts";
+import { findMatchGroup, leaderboardKey } from "../server/domain/match/matchIdentity.ts";
+import { leaderboardMapResult, rosterStats, teamMatchesNewestFirst } from "../server/domain/match/matchRules.ts";
+import type { Match } from "../server/domain/match/matchTypes.ts";
+import { buildPersonalForm } from "../server/domain/rating/personalForm.ts";
+import { buildRatingMap, type ProfileMatch } from "../server/domain/rating/premierRating.ts";
 
-type TeamScore = {
-  team_number: number;
-  score: number;
-};
-
-type PlayerStats = {
-  steam64_id: string;
-  name: string;
-
-  initial_team_number: number;
-
-  total_kills: number;
-  total_deaths: number;
-  total_assists: number;
-  total_hs_kills: number;
-
-  kd_ratio: number;
-  leetify_rating: number | null;
-  form_delta?: number | null;
-  form_matches?: number;
-
-  cs_rating_before?: number | null;
-  cs_rating_after?: number | null;
-  cs_rating_change?: number | null;
-};
-
-type LeetifyMatch = {
-  id: string;
-
-  finished_at: string;
-
-  data_source: string;
-  data_source_match_id: string;
-
-  map_name: string;
-
-  team_scores: TeamScore[];
-  stats: PlayerStats[];
-};
-
-type ProfileRecentMatch = {
-  id: string;
-  finished_at: string;
-
-  data_source: string;
-  outcome: string;
-
-  rank: number;
-  rank_type: number;
-
-  map_name: string;
-};
+export { buildPersonalForm };
 
 type ProfileResponse = {
-  recent_matches?: ProfileRecentMatch[];
+  recent_matches?: ProfileMatch[];
 };
-
-type PlayerResult = {
-  steamId: string;
-  matches: LeetifyMatch[];
-  form: Map<string, { delta: number; matches: number }>;
-  ratings: Map<
-    string,
-    {
-      before: number | null;
-      after: number;
-      change: number | null;
-    }
-  >;
-};
-
-export function buildPersonalForm(matches: LeetifyMatch[], steamId: string) {
-  const historyByMode = new Map<string, number[]>();
-  const form = new Map<string, { delta: number; matches: number }>();
-  const seen = new Set<string>();
-  const ordered = matches.filter(match => Number.isFinite(Date.parse(match.finished_at)))
-    .sort((a, b) => Date.parse(a.finished_at) - Date.parse(b.finished_at));
-  for (const match of ordered) {
-    const key = match.data_source_match_id || match.id;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    const score = match.stats.find(player => player.steam64_id === steamId)?.leetify_rating;
-    if (typeof score !== "number" || !Number.isFinite(score)) continue;
-    const history = historyByMode.get(match.data_source) ?? [];
-    if (history.length >= 5) {
-      form.set(key, { delta: score - history.reduce((sum, rating) => sum + rating, 0) / history.length, matches: history.length });
-    }
-    history.push(score);
-    if (history.length > 20) history.shift();
-    historyByMode.set(match.data_source, history);
-  }
-  return form;
-}
-
-function buildRatingMap(
-  matches: ProfileRecentMatch[],
-) {
-  const premierMatches = matches
-    .filter(
-      (match) =>
-        match.rank_type === 11 &&
-        match.rank > 0,
-    )
-    .sort(
-      (a, b) =>
-        new Date(b.finished_at).getTime() -
-        new Date(a.finished_at).getTime(),
-    );
-
-  const ratings = new Map<
-    string,
-    {
-      before: number | null;
-      after: number;
-      change: number | null;
-    }
-  >();
-
-  premierMatches.forEach(
-    (match, index) => {
-      const olderMatch =
-        premierMatches[index + 1];
-
-      const before =
-        olderMatch?.rank ?? null;
-
-      ratings.set(match.id, {
-        before,
-        after: match.rank,
-
-        change:
-          before !== null
-            ? match.rank - before
-            : null,
-      });
-    },
-  );
-
-  return ratings;
-}
-
-function leaderboardMapResult(match: LeetifyMatch, roster: PlayerStats[]) {
-  if (match.team_scores?.length !== 2) return undefined;
-  const [first, second] = match.team_scores;
-  const firstCount = roster.filter(player => player.initial_team_number === first.team_number).length;
-  const secondCount = roster.filter(player => player.initial_team_number === second.team_number).length;
-  if (firstCount === secondCount || Math.max(firstCount, secondCount) < 2) return undefined;
-  return firstCount > secondCount ? [first.score, second.score] : [second.score, first.score];
-}
 
 export default async function handler(
   req: VercelRequest,
@@ -192,7 +54,7 @@ export default async function handler(
       if (!response.ok) throw new Error(`Could not fetch matches for ${player.name}`);
       const matches: unknown = await response.json();
       if (!Array.isArray(matches)) throw new Error(`Invalid match history for ${player.name}`);
-      return { steamId: player.steamId, matches: matches as LeetifyMatch[] };
+      return { steamId: player.steamId, matches: matches as Match[] };
     }));
     const available = histories.flatMap(result => result.status === "fulfilled" ? [result.value] : []);
 
@@ -203,13 +65,11 @@ export default async function handler(
       });
     }
 
-    const matchKey = matchId && available.flatMap(result => result.matches).find(match => match.id === matchId);
-    const groupKey = matchKey && (matchKey.data_source_match_id || matchKey.id);
-    if (matchId && !groupKey) {
+    const group = matchId ? findMatchGroup(available, matchId) : undefined;
+    if (matchId && !group) {
       return res.status(404).json({ error: "Match not found in the available history" });
     }
-    const selectedHistories = groupKey ? available.filter(({ matches }) =>
-      matches.some(match => (match.data_source_match_id || match.id) === groupKey)) : available;
+    const selectedHistories = group?.histories ?? available;
 
     // Fetch match history first. Rank is optional and must never remove a player’s match rows.
     const successfulResults = await Promise.all(selectedHistories.map(async ({ steamId, matches }): Promise<PlayerResult> => {
@@ -228,141 +88,20 @@ export default async function handler(
           // The match and personal form are still available.
         }
       }
-      return { steamId, matches: groupKey ? matches.filter(match => (match.data_source_match_id || match.id) === groupKey) : matches,
-        ratings, form: !matchId && leaderboards ? new Map() : buildPersonalForm(matches, steamId) };
+      return {
+        steamId,
+        matches,
+        ratings,
+        form: !matchId && leaderboards ? new Map() : buildPersonalForm(matches, steamId),
+      };
     }));
 
-    /*
-     * Attach each player's CS Rating
-     * data to their stats before merging
-     * duplicate matches.
-     */
-    const enrichedMatches =
-      successfulResults.flatMap(
-        (result) =>
-          result.matches.map(
-            (match) => ({
-              ...match,
-
-              stats: match.stats.map(
-                (stats) => {
-                  const rating = stats.steam64_id === result.steamId
-                    ? result.ratings.get(match.id)
-                    : undefined;
-                  const form = stats.steam64_id === result.steamId
-                    ? result.form.get(match.data_source_match_id || match.id)
-                    : undefined;
-
-                  return {
-                    ...stats,
-
-                    cs_rating_before:
-                      rating?.before ??
-                      null,
-
-                    cs_rating_after:
-                      rating?.after ??
-                      null,
-
-                    cs_rating_change:
-                      rating?.change ??
-                      null,
-                    form_delta: form?.delta ?? null,
-                    form_matches: form?.matches,
-                  };
-                },
-              ),
-            }),
-          ),
-      );
-
-    const groupedMatches =
-      new Map<string, LeetifyMatch>();
-
-    for (const match of enrichedMatches) {
-      const key =
-        match.data_source_match_id ||
-        match.id;
-
-      const existing =
-        groupedMatches.get(key);
-
-      if (!existing) {
-        groupedMatches.set(key, {
-          ...match,
-          stats: [...match.stats],
-        });
-
-        continue;
-      }
-
-      for (const stats of match.stats) {
-        const existingStats =
-          existing.stats.find(
-            (existingPlayer) =>
-              existingPlayer.steam64_id ===
-              stats.steam64_id,
-          );
-
-        if (!existingStats) {
-          existing.stats.push(stats);
-
-          continue;
-        }
-
-        /*
-         * Preserve rating information
-         * if one copy contains it.
-         */
-        if (
-          existingStats.cs_rating_after ==
-            null &&
-          stats.cs_rating_after != null
-        ) {
-          existingStats.cs_rating_before =
-            stats.cs_rating_before;
-
-          existingStats.cs_rating_after =
-            stats.cs_rating_after;
-
-          existingStats.cs_rating_change =
-            stats.cs_rating_change;
-        }
-        if (existingStats.form_delta == null && stats.form_delta != null) {
-          existingStats.form_delta = stats.form_delta;
-          existingStats.form_matches = stats.form_matches;
-        }
-      }
-    }
-
-    const teamMatches = Array.from(
-      groupedMatches.values(),
-    )
-      .filter((match) => {
-        const rosterPlayers =
-          match.stats.filter((stats) =>
-            playerIds.has(
-              stats.steam64_id,
-            ),
-          );
-
-        return (
-          rosterPlayers.length >= 2
-        );
-      })
-      .sort(
-        (a, b) =>
-          new Date(
-            b.finished_at,
-          ).getTime() -
-          new Date(
-            a.finished_at,
-          ).getTime(),
-      );
+    const grouped = groupMatches(successfulResults, group?.key);
+    const teamMatches = teamMatchesNewestFirst(grouped.values(), playerIds);
 
     const cache = available.length < players.length
       ? "s-maxage=30" : "s-maxage=180, stale-while-revalidate=60";
-    if (groupKey) {
+    if (group) {
       const match = teamMatches[0];
       if (!match) return res.status(404).json({ error: "Team match not found" });
       res.setHeader("Vercel-CDN-Cache-Control", cache);
@@ -370,10 +109,10 @@ export default async function handler(
     }
 
     const result = leaderboards ? teamMatches.map(match => {
-      const roster = match.stats.filter(player => playerIds.has(player.steam64_id));
+      const roster = rosterStats(match, playerIds);
       return {
         id: match.id,
-        key: match.data_source_match_id ? `${match.data_source}:${match.data_source_match_id}` : match.id,
+        key: leaderboardKey(match),
         finishedAt: match.finished_at,
         mode: match.data_source,
         map: match.map_name,
