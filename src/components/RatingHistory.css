@@ -123,12 +123,22 @@
 
   color: var(--accent);
 
-  box-shadow:
-    0 0 18px rgb(var(--accent-rgb) / 0.06);
+  box-shadow: 0 0 18px rgb(var(--accent-rgb) / 0.06);
 }
-.rating-history__details { margin-top: 14px; }
-.rating-history__details summary { width: fit-content; cursor: pointer; padding-block: 8px; font-size: .9rem; font-weight: 650; color: var(--accent); }
-.rating-history__details .scoreboard-scroll { margin-top: 6px; }
+.rating-history__details {
+  margin-top: 14px;
+}
+.rating-history__details summary {
+  width: fit-content;
+  cursor: pointer;
+  padding-block: 8px;
+  font-size: 0.9rem;
+  font-weight: 650;
+  color: var(--accent);
+}
+.rating-history__details .scoreboard-scroll {
+  margin-top: 6px;
+}
 
 /* GRAPH */
 
@@ -142,18 +152,10 @@
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 14px;
 
-  background:
-    radial-gradient(
-      circle at 50% 0%,
-      rgb(var(--accent-rgb) / 0.06),
-      transparent 55%
-    ),
-    var(--panel);
+  background: radial-gradient(circle at 50% 0%, rgb(var(--accent-rgb) / 0.06), transparent 55%), var(--panel);
 
   scrollbar-width: thin;
-  scrollbar-color:
-    rgb(var(--accent-rgb) / 0.3)
-    rgba(255, 255, 255, 0.03);
+  scrollbar-color: rgb(var(--accent-rgb) / 0.3) rgba(255, 255, 255, 0.03);
 }
 
 .rating-history__chart svg {
@@ -185,8 +187,7 @@
 .rating-history__series {
   opacity: 1;
 
-  transition:
-    opacity 0.18s ease;
+  transition: opacity 0.18s ease;
 }
 
 .rating-history__series--muted {
@@ -220,12 +221,8 @@
     filter 0.16s ease;
 }
 
-.rating-history__point--active
-  .rating-history__point-dot {
-  filter:
-    drop-shadow(
-      0 0 7px currentColor
-    );
+.rating-history__point--active .rating-history__point-dot {
+  filter: drop-shadow(0 0 7px currentColor);
 }
 
 .rating-history__point-halo {
@@ -233,8 +230,7 @@
 
   opacity: 0.14;
 
-  filter:
-    blur(1px);
+  filter: blur(1px);
 }
 
 /* INTERACTION */
@@ -250,10 +246,7 @@
 /* TOOLTIP */
 
 .rating-history__tooltip {
-  filter:
-    drop-shadow(
-      0 10px 24px rgba(0, 0, 0, 0.4)
-    );
+  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.4));
 }
 
 .rating-history__tooltip-bg {
@@ -270,7 +263,6 @@
   font-weight: 800;
 
   letter-spacing: 0.06em;
-
 }
 
 .rating-history__tooltip-label {
@@ -376,11 +368,9 @@
 }
 
 .rating-history__legend-item--active {
-  border-color:
-    rgb(var(--accent-rgb) / 0.26) !important;
+  border-color: rgb(var(--accent-rgb) / 0.26) !important;
 
-  background:
-    rgb(var(--accent-rgb) / 0.055) !important;
+  background: rgb(var(--accent-rgb) / 0.055) !important;
 }
 
 .rating-history__legend-item--muted {
@@ -401,7 +391,6 @@
 
   font-size: 0.78rem;
   font-weight: 700;
-
 }
 
 .rating-history__legend strong {

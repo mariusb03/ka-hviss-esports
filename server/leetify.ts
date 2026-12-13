@@ -31,8 +31,8 @@ export function leetifyClient(apiKey: string) {
       if (!profile || typeof profile !== "object" || Array.isArray(profile)) throw new Error("Invalid profile");
       return profile as PlayerApiResponse["profile"];
     },
-    async rawMatches(id:string) {
-      return request("matches",id);
+    async rawMatches(id: string) {
+      return request("matches", id);
     },
     async matches(id: string) {
       const matches = await request("matches", id);

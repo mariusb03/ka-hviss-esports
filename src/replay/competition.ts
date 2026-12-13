@@ -34,9 +34,14 @@ export function summarizeReplayCompetition(rounds: readonly CompetitionRound[]):
       alive[member.side].add(index);
       if (names.has(name)) ambiguous.add(name);
       names.add(name);
-      if (!players.has(name)) players.set(name, {
-        name: member.name, initialSide: member.side, openingWins: 0, openingLosses: 0, clutchWins: 0,
-      });
+      if (!players.has(name))
+        players.set(name, {
+          name: member.name,
+          initialSide: member.side,
+          openingWins: 0,
+          openingLosses: 0,
+          clutchWins: 0,
+        });
     }
     if (!alive.CT.size || !alive.T.size || motion.players.length !== lineup.size) return;
 
@@ -53,8 +58,13 @@ export function summarizeReplayCompetition(rounds: readonly CompetitionRound[]):
       if (!lineup.has(victim) || (attacker !== undefined && !lineup.has(attacker))) return;
       const victimSide = motion.players[victim].side;
       if (!alive[victimSide].delete(victim)) continue;
-      if (!opened && attacker !== undefined && motion.players[attacker].side !== victimSide &&
-          weapon !== "planted_c4" && weapon !== "world") {
+      if (
+        !opened &&
+        attacker !== undefined &&
+        motion.players[attacker].side !== victimSide &&
+        weapon !== "planted_c4" &&
+        weapon !== "world"
+      ) {
         statsFor(attacker).openingWins++;
         statsFor(victim).openingLosses++;
         opened = true;
@@ -65,13 +75,18 @@ export function summarizeReplayCompetition(rounds: readonly CompetitionRound[]):
     // If the sampled survivors disagree with the death log, someone may have disconnected.
     const [latestMs, ...latestPositions] = motion.frames.at(-1)!;
     const latestAlive = new Set(latestPositions.map(([index]) => index));
-    const diedByLatest = new Set(motion.deaths.filter(death => death.seconds * 1000 <= latestMs + 0.5).map(death => death.victim));
-    if (latestAlive.size + diedByLatest.size !== lineup.size ||
-        [...latestAlive].some(index => !lineup.has(index) || diedByLatest.has(index))) return;
+    const diedByLatest = new Set(
+      motion.deaths.filter((death) => death.seconds * 1000 <= latestMs + 0.5).map((death) => death.victim),
+    );
+    if (
+      latestAlive.size + diedByLatest.size !== lineup.size ||
+      [...latestAlive].some((index) => !lineup.has(index) || diedByLatest.has(index))
+    )
+      return;
 
     const [survivor] = alive[winner];
     if (alive[winner].size === 1 && solo.has(survivor)) statsFor(survivor).clutchWins++;
   }
 
-  return [...players].flatMap(([name, player]) => ambiguous.has(name) ? [] : [player]);
+  return [...players].flatMap(([name, player]) => (ambiguous.has(name) ? [] : [player]));
 }

@@ -17,8 +17,12 @@ function snapshot(id, month, stats, key = id) {
 
 function row(steam64_id, headshots, flashes = 3) {
   return {
-    steam64_id, name: steam64_id === first ? "First" : "Second", initial_team_number: 2,
-    total_hs_kills: headshots, flashbang_thrown: flashes, unused_field: "ignore",
+    steam64_id,
+    name: steam64_id === first ? "First" : "Second",
+    initial_team_number: 2,
+    total_hs_kills: headshots,
+    flashbang_thrown: flashes,
+    unused_field: "ignore",
   };
 }
 
@@ -26,7 +30,7 @@ test("a permanent archive keeps games after they drop out of the live feed", asy
   const directory = await mkdtemp(join(tmpdir(), "nupix-history-test-"));
   const older = snapshot("older", "10", [row(first, 9), row(guest, 100)]);
   const newer = snapshot("newer", "11", [row(first, 11), row(second, 12)]);
-  const response = matches => async () => Response.json(matches);
+  const response = (matches) => async () => Response.json(matches);
   try {
     assert.deepEqual(await archiveMatchStats(directory, response([older])), { matches: 1, changed: 1 });
     assert.deepEqual(await archiveMatchStats(directory, response([newer])), { matches: 2, changed: 1 });
@@ -40,7 +44,9 @@ test("a permanent archive keeps games after they drop out of the live feed", asy
     assert.equal(saved.stats.length, 1);
     assert.equal(saved.stats[0].total_hs_kills, 9);
     assert.equal(saved.stats[0].unused_field, undefined);
-  } finally { await rm(directory, { recursive: true, force: true }); }
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
 });
 
 test("a corrected or partially hidden match counts once and retains known values", () => {
@@ -50,7 +56,13 @@ test("a corrected or partially hidden match counts once and retains known values
   assert.equal(others.length, 0);
   assert.equal(match.id, "reprocessed");
   assert.deepEqual(match.previousIds, ["original"]);
-  assert.deepEqual(match.stats.map(player => [player.total_hs_kills, player.flashbang_thrown]), [[10, 3], [12, 3]]);
+  assert.deepEqual(
+    match.stats.map((player) => [player.total_hs_kills, player.flashbang_thrown]),
+    [
+      [10, 3],
+      [12, 3],
+    ],
+  );
 });
 test("map records retain earlier known scores and skip games with incomplete map data", () => {
   const win = { ...snapshot("win", "10", [row(first, 10)]), map: "de_nuke", teamScore: [13, 9] };
@@ -58,5 +70,7 @@ test("map records retain earlier known scores and skip games with incomplete map
   const loss = { ...snapshot("loss", "11", [row(second, 11)]), map: "de_nuke", teamScore: [4, 13] };
   const unknown = { ...snapshot("unknown", "11", [row(second, 11)]), map: "de_nuke" };
   const merged = mergeStatHistory([win, draw, loss, unknown], [{ ...win, map: undefined, teamScore: undefined }]);
-  assert.deepEqual(buildTeamMapRecord(merged), [{ map: "de_nuke", played: 3, wins: 1, draws: 1, losses: 1, difference: -5 }]);
+  assert.deepEqual(buildTeamMapRecord(merged), [
+    { map: "de_nuke", played: 3, wins: 1, draws: 1, losses: 1, difference: -5 },
+  ]);
 });

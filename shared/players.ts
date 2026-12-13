@@ -65,6 +65,4 @@ export const players: Player[] = [
   },
 ];
 
-export const playerIds: ReadonlySet<string> = new Set(
-  players.map((player) => player.steamId),
-);
+export const playerIds: ReadonlySet<string> = new Set(players.map((player) => player.steamId));

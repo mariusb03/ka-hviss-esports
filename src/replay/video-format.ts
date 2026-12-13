@@ -1,19 +1,40 @@
 export const highlightKinds = {
-  ace: "Aces", clutch: "Clutches", multikill: "Multikills", "one-tap": "One-taps", "no-scope": "No-scopes",
-  "through-smoke": "Smoke kills", wallbang: "Wallbangs", knife: "Knife kills", grenade: "Utility kills",
-  "ninja-defuse": "Ninja defuses", "flash-setup": "Flash setups",
+  ace: "Aces",
+  clutch: "Clutches",
+  multikill: "Multikills",
+  "one-tap": "One-taps",
+  "no-scope": "No-scopes",
+  "through-smoke": "Smoke kills",
+  wallbang: "Wallbangs",
+  knife: "Knife kills",
+  grenade: "Utility kills",
+  "ninja-defuse": "Ninja defuses",
+  "flash-setup": "Flash setups",
 } as const;
 export const reverseKinds = {
-  teamkill: "Team kills", "team-flash": "Team flashes", "self-flashed": "Self-flash deaths", "fall-death": "Fall deaths",
-  "self-elimination": "Self-eliminations", knifed: "Knifed", tased: "Tased", "dry-fire": "Empty magazine", whiff: "Big whiffs",
+  teamkill: "Team kills",
+  "team-flash": "Team flashes",
+  "self-flashed": "Self-flash deaths",
+  "fall-death": "Fall deaths",
+  "self-elimination": "Self-eliminations",
+  knifed: "Knifed",
+  tased: "Tased",
+  "dry-fire": "Empty magazine",
+  whiff: "Big whiffs",
   "failed-clutch": "Failed clutches",
 } as const;
 export type HighlightKind = keyof typeof highlightKinds;
 export type ReverseKind = keyof typeof reverseKinds;
 export type ClipKind = HighlightKind | ReverseKind;
 export type WhiffStats = { shots: number; hits: number };
-export type HighlightContext = { opponents: number; teammates: number; paceMs?: number; trades?: number;
-  opening?: boolean; afterPlant?: boolean };
+export type HighlightContext = {
+  opponents: number;
+  teammates: number;
+  paceMs?: number;
+  trades?: number;
+  opening?: boolean;
+  afterPlant?: boolean;
+};
 
 export type ReplayVideo = {
   round: number;
@@ -60,7 +81,11 @@ export type VideoManifest = {
   score?: string;
 };
 
-export function highlightVideoPath(id: string, clip: ReplayVideo, version: VideoManifest["version"] = videoVersion) {
+export function highlightVideoPath(
+  id: string,
+  clip: ReplayVideo,
+  version: VideoManifest["version"] = videoVersion,
+) {
   version = clip.assetVersion ?? version;
   return `highlight-videos/${id}/v${version}/round-${version === 2 ? clip.round : highlightClipKey(clip)}.mp4`;
 }
@@ -75,20 +100,34 @@ export function highlightClipKey(clip: Pick<ReplayVideo, "round" | "momentMs" | 
 
 export function highlightTitle(clip: ReplayVideo) {
   const titles: Partial<Record<ClipKind, string>> = {
-    ace: "Ace", "one-tap": "One-tap", "no-scope": "No-scope", "through-smoke": "Smoke kill",
-    wallbang: "Wallbang", knife: "Knife kill", grenade: "Utility kill", teamkill: "Team kill",
+    ace: "Ace",
+    "one-tap": "One-tap",
+    "no-scope": "No-scope",
+    "through-smoke": "Smoke kill",
+    wallbang: "Wallbang",
+    knife: "Knife kill",
+    grenade: "Utility kill",
+    teamkill: "Team kill",
     "team-flash": clip.affected ? `Flashed ${clip.affected} teammates` : "Team flash",
-    "self-flashed": "Died while self-flashed", "fall-death": "Fall death", "self-elimination": "Self-elimination",
-    knifed: "Got knifed", tased: "Got tased", "dry-fire": "Caught with an empty magazine",
+    "self-flashed": "Died while self-flashed",
+    "fall-death": "Fall death",
+    "self-elimination": "Self-elimination",
+    knifed: "Got knifed",
+    tased: "Got tased",
+    "dry-fire": "Caught with an empty magazine",
     whiff: clip.whiff ? `Big whiff · ${clip.whiff.hits}/${clip.whiff.shots} shots hit` : "Big whiff",
-    "ninja-defuse": clip.affected ? `Ninja defuse · ${clip.affected} ${clip.affected === 1 ? "enemy" : "enemies"} alive` : "Ninja defuse",
-    "flash-setup": clip.affected ? `Flash setup · ${clip.affected} ${clip.affected === 1 ? "kill" : "kills"} enabled` : "Flash setup",
+    "ninja-defuse": clip.affected
+      ? `Ninja defuse · ${clip.affected} ${clip.affected === 1 ? "enemy" : "enemies"} alive`
+      : "Ninja defuse",
+    "flash-setup": clip.affected
+      ? `Flash setup · ${clip.affected} ${clip.affected === 1 ? "kill" : "kills"} enabled`
+      : "Flash setup",
   };
   const kills = clip.kills === 1 ? "1 kill" : `${clip.kills} kills`;
   const clutch = clip.clutch ? `1v${clip.clutch} clutch` : undefined;
   if (clip.kind === "clutch") return clutch ?? "Clutch";
   if (clip.kind === "failed-clutch") return [clutch ? `Failed ${clutch}` : "Failed clutch", kills].join(" · ");
-  return [clip.kind && titles[clip.kind] || kills, clutch].filter(Boolean).join(" · ");
+  return [(clip.kind && titles[clip.kind]) || kills, clutch].filter(Boolean).join(" · ");
 }
 
 export function isReverseClip(clip: Pick<ReplayVideo, "kind">) {
@@ -105,7 +144,8 @@ export function clipContextLabels(clip: ReplayVideo) {
   const labels: string[] = [];
   if (clip.context?.opening) labels.push("Opening kill");
   if (clip.context?.afterPlant) labels.push("After the plant");
-  if (clip.context?.trades) labels.push(`${clip.context.trades} ${clip.context.trades === 1 ? "trade" : "trades"}`);
+  if (clip.context?.trades)
+    labels.push(`${clip.context.trades} ${clip.context.trades === 1 ? "trade" : "trades"}`);
   if (clip.kills >= 2 && clip.context?.paceMs && clip.context.paceMs <= 10_000) {
     labels.push(`${clip.kills} kills in ${(clip.context.paceMs / 1000).toFixed(1)}s`);
   }

@@ -5,7 +5,8 @@ import RoundReview from "./RoundReview";
 import { ReplayExtraStats } from "./MoreMatchStats";
 
 type DemoPicker = (options: {
-  id: string; types: { description: string; accept: Record<string, string[]> }[];
+  id: string;
+  types: { description: string; accept: Record<string, string[]> }[];
 }) => Promise<FileSystemFileHandle[]>;
 
 export default function ReplayReview() {
@@ -39,7 +40,10 @@ export default function ReplayReview() {
       setPercent(0);
       task.onmessage = ({ data }: MessageEvent<WorkerUpdate>) => {
         if (worker.current !== task) return;
-        if (data.type === "progress") { setPercent(data.percent); return; }
+        if (data.type === "progress") {
+          setPercent(data.percent);
+          return;
+        }
         stop();
         if (data.type === "complete") setReview(data.review);
         else setError(data.message);
@@ -75,25 +79,58 @@ export default function ReplayReview() {
 
   return (
     <section id="import" className="replay-review" aria-labelledby="replay-title">
-      <a className="back-link" href="#matches">← Matches</a>
+      <a className="back-link" href="#matches">
+        ← Matches
+      </a>
       <h2 id="replay-title">Import a demo</h2>
       <p>Open a CS2 demo for round-by-round playback. The file stays on your device.</p>
-      <div className="replay-import" onDragOver={event => event.preventDefault()}
-        onDrop={event => { event.preventDefault(); load(event.dataTransfer.files[0]); }}>
-        <button type="button" className="surface-button" onClick={chooseDemo}>Choose .dem file</button>
-        <input ref={input} hidden type="file" accept=".dem" onChange={event => {
-          load(event.target.files?.[0]);
-          event.target.value = "";
-        }} />
-        <a className="surface-button" href="nupix-demo-folder://open">Open CS2 demo folder</a>
+      <div
+        className="replay-import"
+        onDragOver={(event) => event.preventDefault()}
+        onDrop={(event) => {
+          event.preventDefault();
+          load(event.dataTransfer.files[0]);
+        }}
+      >
+        <button type="button" className="surface-button" onClick={chooseDemo}>
+          Choose .dem file
+        </button>
+        <input
+          ref={input}
+          hidden
+          type="file"
+          accept=".dem"
+          onChange={(event) => {
+            load(event.target.files?.[0]);
+            event.target.value = "";
+          }}
+        />
+        <a className="surface-button" href="nupix-demo-folder://open">
+          Open CS2 demo folder
+        </a>
         <span>{fileName || "or drop an extracted replay here"}</span>
-        {percent !== null && <button type="button" onClick={() => { stop(); setFileName(""); }}>Cancel</button>}
+        {percent !== null && (
+          <button
+            type="button"
+            onClick={() => {
+              stop();
+              setFileName("");
+            }}
+          >
+            Cancel
+          </button>
+        )}
       </div>
       <div role="status">
         {percent !== null && <p>Reading replay… {percent}%</p>}
         {error && <p className="replay-error">{error}</p>}
       </div>
-      {review && <><RoundReview review={review} /><ReplayExtraStats stats={review.matchStats} /></>}
+      {review && (
+        <>
+          <RoundReview review={review} />
+          <ReplayExtraStats stats={review.matchStats} />
+        </>
+      )}
     </section>
   );
 }

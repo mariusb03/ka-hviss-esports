@@ -15,10 +15,27 @@ function clock(seconds: number) {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 }
 
-export default function RoundReview({ review, reportId, initialRound, startMs, roundResults, sharedNote }: {
-  review: Review; reportId?: string; initialRound?: number; startMs?: number; roundResults?: ReviewRound[]; sharedNote?: string;
+export default function RoundReview({
+  review,
+  reportId,
+  initialRound,
+  startMs,
+  roundResults,
+  sharedNote,
+}: {
+  review: Review;
+  reportId?: string;
+  initialRound?: number;
+  startMs?: number;
+  roundResults?: ReviewRound[];
+  sharedNote?: string;
 }) {
-  const [selected, setSelected] = useState(() => Math.max(0, review.rounds.findIndex(round => round.number === initialRound)));
+  const [selected, setSelected] = useState(() =>
+    Math.max(
+      0,
+      review.rounds.findIndex((round) => round.number === initialRound),
+    ),
+  );
   const [view, setView] = useState<"map" | "economy" | "log" | "highlights">("map");
   const [cue, setCue] = useState<{ highlight: Highlight; sequence: number }>();
   const [seekOnOpen, setSeekOnOpen] = useState(startMs);
@@ -54,12 +71,21 @@ export default function RoundReview({ review, reportId, initialRound, startMs, r
   const round = review.rounds[selected];
   if (!round) return null;
   const incoming = decodeLibraryItem(sharedNote);
-  const shared = incoming?.kind === "note" && incoming.point.matchId === reportId && incoming.point.round === round.number ? incoming : undefined;
-  const notes = saved.filter(item => item.kind === "note").filter(item => item.point.matchId === reportId && item.point.round === round.number &&
-    (!shared || item.id !== shared.id || item.text !== shared.text || item.point.ms !== shared.point.ms))
+  const shared =
+    incoming?.kind === "note" && incoming.point.matchId === reportId && incoming.point.round === round.number
+      ? incoming
+      : undefined;
+  const notes = saved
+    .filter((item) => item.kind === "note")
+    .filter(
+      (item) =>
+        item.point.matchId === reportId &&
+        item.point.round === round.number &&
+        (!shared || item.id !== shared.id || item.text !== shared.text || item.point.ms !== shared.point.ms),
+    )
     .sort((a, b) => a.point.ms - b.point.ms);
   const clips = reportId ? replayVideos(reportId) : [];
-  const roundClipCount = clips.filter(clip => clip.round === round.number).length;
+  const roundClipCount = clips.filter((clip) => clip.round === round.number).length;
   const opening = round.duels[0];
   function selectRound(index: number) {
     if (index < 0 || index >= review.rounds.length || index === selected) return;
@@ -70,7 +96,7 @@ export default function RoundReview({ review, reportId, initialRound, startMs, r
   function seek(ms: number) {
     setCue(undefined);
     setSeekOnOpen(ms);
-    setSeekRevision(value => value + 1);
+    setSeekRevision((value) => value + 1);
     setView("map");
   }
   async function toggleFullscreen() {
@@ -82,104 +108,267 @@ export default function RoundReview({ review, reportId, initialRound, startMs, r
       setFullscreenError(true);
     }
   }
-  return (<div className="replay-result" ref={workspace} tabIndex={0} role="region" aria-label="Replay workspace" onKeyDown={event => {
-    const key = replayKey(event);
-    if (key === "j" || key === "k") { event.preventDefault(); selectRound(selected + (key === "j" ? -1 : 1)); }
-    if (key === "f" && document.fullscreenEnabled) { event.preventDefault(); void toggleFullscreen(); }
-  }}>
-        <header>
-          {reportId ? <h2>Match replay <small>· {review.rounds.length} rounds</small></h2>
-            : <h3>{review.map.replace(/^(de|cs)_/, "")} <small>· {review.rounds.length} rounds</small></h3>}
-          <div className="replay-workspace__tools">
-            <span>Round {round.number}{round.economy?.winner && ` · ${round.economy.winner} won`}</span>
-            {document.fullscreenEnabled && <button type="button" onClick={toggleFullscreen} className="surface-button">
+  return (
+    <div
+      className="replay-result"
+      ref={workspace}
+      tabIndex={0}
+      role="region"
+      aria-label="Replay workspace"
+      onKeyDown={(event) => {
+        const key = replayKey(event);
+        if (key === "j" || key === "k") {
+          event.preventDefault();
+          selectRound(selected + (key === "j" ? -1 : 1));
+        }
+        if (key === "f" && document.fullscreenEnabled) {
+          event.preventDefault();
+          void toggleFullscreen();
+        }
+      }}
+    >
+      <header>
+        {reportId ? (
+          <h2>
+            Match replay <small>· {review.rounds.length} rounds</small>
+          </h2>
+        ) : (
+          <h3>
+            {review.map.replace(/^(de|cs)_/, "")} <small>· {review.rounds.length} rounds</small>
+          </h3>
+        )}
+        <div className="replay-workspace__tools">
+          <span>
+            Round {round.number}
+            {round.economy?.winner && ` · ${round.economy.winner} won`}
+          </span>
+          {document.fullscreenEnabled && (
+            <button type="button" onClick={toggleFullscreen} className="surface-button">
               {fullscreen ? "Exit fullscreen" : "Fullscreen"}
-            </button>}
-          </div>
-        </header>
-        {fullscreenError && <p role="status">Fullscreen is unavailable for this browser window.</p>}
-        <div className="replay-round-rail">
-          <button className="surface-button" type="button" aria-label="Previous round" disabled={selected === 0}
-            onClick={() => selectRound(selected - 1)}>←</button>
-          <ol aria-label="Rounds" ref={roundRail}>
-            {review.rounds.map((item, index) => {
-              const result = roundResults?.find(row => row.number === item.number);
-              const won = result?.winner === "main";
-              const status = result?.winner ? (won ? "W" : "L") : item.economy?.winner;
-              const label = status === "W" ? "Nupix won" : status === "L" ? "opponents won" : status ? `${status} won` : "winner unavailable";
-              return <li key={item.number} data-swap={index > 0 && Boolean(result?.side && roundResults?.[index - 1]?.side &&
-                result.side !== roundResults[index - 1].side)}>
-                <button className="replay-round-rail__round" type="button" aria-current={index === selected ? "step" : undefined}
-                  data-result={result?.winner} aria-label={`Round ${item.number}, ${label}`} title={label}
-                  onClick={() => selectRound(index)}><strong>{item.number}</strong>{status && <small>{status}</small>}</button>
-              </li>;
-            })}
-          </ol>
-          <button className="surface-button" type="button" aria-label="Next round" disabled={selected === review.rounds.length - 1}
-            onClick={() => selectRound(selected + 1)}>→</button>
+            </button>
+          )}
         </div>
-        <div className="view-tabs round-views" role="group" aria-label="Round views">
-          <button type="button" aria-pressed={view === "map"} onClick={() => setView("map")}>2D map</button>
-          <button type="button" aria-pressed={view === "economy"} onClick={() => { setCue(undefined); setView("economy"); }}>Scoreboard & economy</button>
-          <button type="button" aria-pressed={view === "log"} onClick={() => { setCue(undefined); setView("log"); }}>Duel log</button>
-          <button type="button" aria-pressed={view === "highlights"} onClick={() => setView("highlights")}>2D highlights</button>
-          {reportId && <a href={`#review-${reportId}/highlights${roundClipCount ? `?round=${round.number}` : ""}`}>
-            {roundClipCount ? `Round clips (${roundClipCount})` : clips.length ? `Video highlights (${clips.length})` : "Video highlights"}
-          </a>}
-        </div>
-        {sharedNote && !incoming && <p role="alert">This shared replay note link is incomplete or invalid.</p>}
-        {shared && <section className="review-library__shared" aria-label="Shared replay note">
-          <h3>Shared replay note</h3><ReplayEntryCard item={shared} shared jump={seek} />
-        </section>}
-        {view === "map" ? <RoundPlayback key={`${round.number}-${cue?.sequence ?? 0}-${seekRevision}`} map={review.map} round={round}
-          reportId={reportId} version={review.motionVersion} highlight={cue?.highlight} startMs={seekOnOpen}
-          followedName={followedName} onFollowChange={setFollowedName} />
-        : view === "economy" ? <RoundScoreboard economy={round.economy} /> :
-        view === "highlights" ? <section className="replay-highlights" aria-label="2D highlights">
+      </header>
+      {fullscreenError && <p role="status">Fullscreen is unavailable for this browser window.</p>}
+      <div className="replay-round-rail">
+        <button
+          className="surface-button"
+          type="button"
+          aria-label="Previous round"
+          disabled={selected === 0}
+          onClick={() => selectRound(selected - 1)}
+        >
+          ←
+        </button>
+        <ol aria-label="Rounds" ref={roundRail}>
+          {review.rounds.map((item, index) => {
+            const result = roundResults?.find((row) => row.number === item.number);
+            const won = result?.winner === "main";
+            const status = result?.winner ? (won ? "W" : "L") : item.economy?.winner;
+            const label =
+              status === "W"
+                ? "Nupix won"
+                : status === "L"
+                  ? "opponents won"
+                  : status
+                    ? `${status} won`
+                    : "winner unavailable";
+            return (
+              <li
+                key={item.number}
+                data-swap={
+                  index > 0 &&
+                  Boolean(
+                    result?.side &&
+                    roundResults?.[index - 1]?.side &&
+                    result.side !== roundResults[index - 1].side,
+                  )
+                }
+              >
+                <button
+                  className="replay-round-rail__round"
+                  type="button"
+                  aria-current={index === selected ? "step" : undefined}
+                  data-result={result?.winner}
+                  aria-label={`Round ${item.number}, ${label}`}
+                  title={label}
+                  onClick={() => selectRound(index)}
+                >
+                  <strong>{item.number}</strong>
+                  {status && <small>{status}</small>}
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+        <button
+          className="surface-button"
+          type="button"
+          aria-label="Next round"
+          disabled={selected === review.rounds.length - 1}
+          onClick={() => selectRound(selected + 1)}
+        >
+          →
+        </button>
+      </div>
+      <div className="view-tabs round-views" role="group" aria-label="Round views">
+        <button type="button" aria-pressed={view === "map"} onClick={() => setView("map")}>
+          2D map
+        </button>
+        <button
+          type="button"
+          aria-pressed={view === "economy"}
+          onClick={() => {
+            setCue(undefined);
+            setView("economy");
+          }}
+        >
+          Scoreboard & economy
+        </button>
+        <button
+          type="button"
+          aria-pressed={view === "log"}
+          onClick={() => {
+            setCue(undefined);
+            setView("log");
+          }}
+        >
+          Duel log
+        </button>
+        <button type="button" aria-pressed={view === "highlights"} onClick={() => setView("highlights")}>
+          2D highlights
+        </button>
+        {reportId && (
+          <a href={`#review-${reportId}/highlights${roundClipCount ? `?round=${round.number}` : ""}`}>
+            {roundClipCount
+              ? `Round clips (${roundClipCount})`
+              : clips.length
+                ? `Video highlights (${clips.length})`
+                : "Video highlights"}
+          </a>
+        )}
+      </div>
+      {sharedNote && !incoming && <p role="alert">This shared replay note link is incomplete or invalid.</p>}
+      {shared && (
+        <section className="review-library__shared" aria-label="Shared replay note">
+          <h3>Shared replay note</h3>
+          <ReplayEntryCard item={shared} shared jump={seek} />
+        </section>
+      )}
+      {view === "map" ? (
+        <RoundPlayback
+          key={`${round.number}-${cue?.sequence ?? 0}-${seekRevision}`}
+          map={review.map}
+          round={round}
+          reportId={reportId}
+          version={review.motionVersion}
+          highlight={cue?.highlight}
+          startMs={seekOnOpen}
+          followedName={followedName}
+          onFollowChange={setFollowedName}
+        />
+      ) : view === "economy" ? (
+        <RoundScoreboard economy={round.economy} />
+      ) : view === "highlights" ? (
+        <section className="replay-highlights" aria-label="2D highlights">
           <h4>2D highlights</h4>
           <p>Jump into quick multikills and opening picks on the 2D map.</p>
-          {highlights.length ? <ul>{highlights.map(item => <li key={`${item.round}-${item.name}-${item.momentMs}`}>
-            <button type="button" onClick={() => {
-              selectRound(review.rounds.findIndex(round => round.number === item.round));
-              setCue(current => ({ highlight: item, sequence: (current?.sequence ?? 0) + 1 }));
-              setView("map");
-            }}>
-              <span>Round {item.round} · {clock(item.momentMs / 1000)}</span>
-              <strong>{item.name} · {item.kills > 1 ? `${item.kills}K` : "Opening kill"}</strong>
-              <span>{item.side}{item.weapons.length ? ` · ${item.weapons.join(", ")}` : ""}</span>
-            </button>
-          </li>)}</ul> : <p>No recorded kills to highlight.</p>}
-        </section> :
+          {highlights.length ? (
+            <ul>
+              {highlights.map((item) => (
+                <li key={`${item.round}-${item.name}-${item.momentMs}`}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      selectRound(review.rounds.findIndex((round) => round.number === item.round));
+                      setCue((current) => ({ highlight: item, sequence: (current?.sequence ?? 0) + 1 }));
+                      setView("map");
+                    }}
+                  >
+                    <span>
+                      Round {item.round} · {clock(item.momentMs / 1000)}
+                    </span>
+                    <strong>
+                      {item.name} · {item.kills > 1 ? `${item.kills}K` : "Opening kill"}
+                    </strong>
+                    <span>
+                      {item.side}
+                      {item.weapons.length ? ` · ${item.weapons.join(", ")}` : ""}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>No recorded kills to highlight.</p>
+          )}
+        </section>
+      ) : (
         <section className="duel-log" aria-label="Round duel log">
-        <p>Time starts when freeze time ends. A trade means a teammate killed the opponent within {tradeWindowSeconds} seconds of the death.</p>
-        {round.duels.length ? <ol className="replay-timeline">
-          {round.duels.map((duel, index) => <li key={index}>
-            <time>{clock(duel.seconds)}</time>
-            <div>
-              {index === 0 && <strong className="replay-opening">Opening duel</strong>}
-              <div><b>{duel.attacker.name}</b> ({duel.attacker.side}) killed <b>{duel.victim.name}</b> ({duel.victim.side})</div>
-              {duel.delay !== undefined && <span className="replay-trade">Traded {duel.tradedVictim}’s death after {duel.delay.toFixed(2)} s</span>}
-            </div>
-            <small>{duel.weapon}</small>
-          </li>)}
-        </ol> : <p>No opposing-player kills recorded in this round.</p>}
-        </section>}
-        <dl className="round-summary">
-          <div><dt>Round winner</dt><dd>{round.economy?.winner ?? "Unavailable"}</dd></div>
-          <div><dt>Opening kill</dt><dd>{opening ? `${opening.attacker.name} · ${clock(opening.seconds)}` : "None recorded"}</dd></div>
-          <div><dt>Enemy kills</dt><dd>{round.duels.length}</dd></div>
-          <div><dt>Trades</dt><dd>{round.duels.filter(duel => duel.delay !== undefined).length}</dd></div>
-        </dl>
-        {notes.length > 0 && <section className="review-library__items" aria-label="Notes for this round">
+          <p>
+            Time starts when freeze time ends. A trade means a teammate killed the opponent within{" "}
+            {tradeWindowSeconds} seconds of the death.
+          </p>
+          {round.duels.length ? (
+            <ol className="replay-timeline">
+              {round.duels.map((duel, index) => (
+                <li key={index}>
+                  <time>{clock(duel.seconds)}</time>
+                  <div>
+                    {index === 0 && <strong className="replay-opening">Opening duel</strong>}
+                    <div>
+                      <b>{duel.attacker.name}</b> ({duel.attacker.side}) killed <b>{duel.victim.name}</b> (
+                      {duel.victim.side})
+                    </div>
+                    {duel.delay !== undefined && (
+                      <span className="replay-trade">
+                        Traded {duel.tradedVictim}’s death after {duel.delay.toFixed(2)} s
+                      </span>
+                    )}
+                  </div>
+                  <small>{duel.weapon}</small>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p>No opposing-player kills recorded in this round.</p>
+          )}
+        </section>
+      )}
+      <dl className="round-summary">
+        <div>
+          <dt>Round winner</dt>
+          <dd>{round.economy?.winner ?? "Unavailable"}</dd>
+        </div>
+        <div>
+          <dt>Opening kill</dt>
+          <dd>{opening ? `${opening.attacker.name} · ${clock(opening.seconds)}` : "None recorded"}</dd>
+        </div>
+        <div>
+          <dt>Enemy kills</dt>
+          <dd>{round.duels.length}</dd>
+        </div>
+        <div>
+          <dt>Trades</dt>
+          <dd>{round.duels.filter((duel) => duel.delay !== undefined).length}</dd>
+        </div>
+      </dl>
+      {notes.length > 0 && (
+        <section className="review-library__items" aria-label="Notes for this round">
           <h3>Round notes</h3>
-          {notes.map(item => <ReplayEntryCard key={item.id} item={item} jump={seek} />)}
-        </section>}
-        <details className="replay-hotkeys">
-          <summary>Keyboard shortcuts</summary>
-          <p>Focus the 2D map playback and press <kbd>Space</kbd> to play or pause, <kbd>←</kbd> or <kbd>→</kbd> to step one second,
-            and <kbd>L</kbd> to switch floors on Nuke. In the replay workspace, <kbd>J</kbd> and <kbd>K</kbd> change rounds,
-            and <kbd>F</kbd> toggles fullscreen when available.</p>
-        </details>
-      </div>
+          {notes.map((item) => (
+            <ReplayEntryCard key={item.id} item={item} jump={seek} />
+          ))}
+        </section>
+      )}
+      <details className="replay-hotkeys">
+        <summary>Keyboard shortcuts</summary>
+        <p>
+          Focus the 2D map playback and press <kbd>Space</kbd> to play or pause, <kbd>←</kbd> or <kbd>→</kbd> to
+          step one second, and <kbd>L</kbd> to switch floors on Nuke. In the replay workspace, <kbd>J</kbd> and{" "}
+          <kbd>K</kbd> change rounds, and <kbd>F</kbd> toggles fullscreen when available.
+        </p>
+      </details>
+    </div>
   );
 }

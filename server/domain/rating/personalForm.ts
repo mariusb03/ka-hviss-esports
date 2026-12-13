@@ -11,7 +11,7 @@ export function buildPersonalForm(matches: Match[], steamId: string) {
   const form = new Map<string, PersonalForm>();
   const seen = new Set<string>();
   const ordered = matches
-    .filter(match => Number.isFinite(Date.parse(match.finished_at)))
+    .filter((match) => Number.isFinite(Date.parse(match.finished_at)))
     .sort((a, b) => Date.parse(a.finished_at) - Date.parse(b.finished_at));
 
   for (const match of ordered) {
@@ -20,7 +20,7 @@ export function buildPersonalForm(matches: Match[], steamId: string) {
     if (seen.has(key)) continue;
     seen.add(key);
 
-    const score = match.stats.find(player => player.steam64_id === steamId)?.leetify_rating;
+    const score = match.stats.find((player) => player.steam64_id === steamId)?.leetify_rating;
     if (typeof score !== "number" || !Number.isFinite(score)) continue;
 
     const history = historyByMode.get(match.data_source) ?? [];

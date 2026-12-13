@@ -11,7 +11,7 @@
   --accent-hover: #c3edf3;
   --on-accent: #10262e;
   --color-warning: #ffc787;
-  --overlay: rgb(4 12 17 / .76);
+  --overlay: rgb(4 12 17 / 0.76);
 
   --radius-sm: 7px;
   --radius-md: 10px;
@@ -49,10 +49,7 @@ body {
   background: var(--color-bg);
   color: var(--ink);
 
-  font-family:
-    Arial,
-    Helvetica,
-    sans-serif;
+  font-family: Arial, Helvetica, sans-serif;
 
   font-size: 16px;
   line-height: 1.5;
@@ -108,7 +105,7 @@ video {
 }
 
 ::selection {
-  background: rgb(var(--accent-rgb) / .34);
+  background: rgb(var(--accent-rgb) / 0.34);
   color: var(--ink);
 }
 

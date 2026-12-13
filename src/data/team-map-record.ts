@@ -1,6 +1,13 @@
 import type { ArchivedStatMatch } from "./match-stat-history.ts";
 
-export type TeamMapRecord = { map: string; played: number; wins: number; draws: number; losses: number; difference: number };
+export type TeamMapRecord = {
+  map: string;
+  played: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  difference: number;
+};
 
 export function buildTeamMapRecord(matches: readonly ArchivedStatMatch[]) {
   const maps = new Map<string, TeamMapRecord>();

@@ -1,15 +1,25 @@
 export default function Footer() {
   return (
     <footer className="nupix-footer">
-      <a className="nupix-brand" href="#home"><img src="/nupix-icon.webp" width="32" height="32" alt="" />Nupix</a>
+      <a className="nupix-brand" href="#home">
+        <img src="/nupix-icon.webp" width="32" height="32" alt="" />
+        Nupix
+      </a>
       <p>See you in the queue.</p>
       <a href="#steam-setup">Steam match sync</a>
-      <small>Minimaps by <a href="https://setpos.gg">setpos.gg</a></small>
-      <a href="#content" onClick={event => {
-        event.preventDefault();
-        document.getElementById("content")?.focus({ preventScroll: true });
-        window.scrollTo({ top: 0, behavior: "instant" });
-      }}>Back to top ↑</a>
+      <small>
+        Minimaps by <a href="https://setpos.gg">setpos.gg</a>
+      </small>
+      <a
+        href="#content"
+        onClick={(event) => {
+          event.preventDefault();
+          document.getElementById("content")?.focus({ preventScroll: true });
+          window.scrollTo({ top: 0, behavior: "instant" });
+        }}
+      >
+        Back to top ↑
+      </a>
     </footer>
   );
 }

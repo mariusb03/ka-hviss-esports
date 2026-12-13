@@ -10,7 +10,10 @@ let items = empty;
 function subscribe(callback: () => void) {
   window.addEventListener(changed, callback);
   window.addEventListener("storage", callback);
-  return () => { window.removeEventListener(changed, callback); window.removeEventListener("storage", callback); };
+  return () => {
+    window.removeEventListener(changed, callback);
+    window.removeEventListener("storage", callback);
+  };
 }
 
 function snapshot() {
@@ -18,37 +21,44 @@ function snapshot() {
     const current = localStorage.getItem(key);
     if (current === raw) return items;
     const payload: unknown = current === null ? [] : JSON.parse(current);
-    items = Array.isArray(payload) ? payload.flatMap(value => {
-      const item = readLibraryItem(value);
-      return item ? [item] : [];
-    }) : empty;
+    items = Array.isArray(payload)
+      ? payload.flatMap((value) => {
+          const item = readLibraryItem(value);
+          return item ? [item] : [];
+        })
+      : empty;
     raw = current;
     return items;
-  } catch { return empty; }
+  } catch {
+    return empty;
+  }
 }
 
 function commit(next: readonly LibraryItem[]) {
-  try { localStorage.setItem(key, JSON.stringify(next)); }
-  catch { return false; }
+  try {
+    localStorage.setItem(key, JSON.stringify(next));
+  } catch {
+    return false;
+  }
   window.dispatchEvent(new Event(changed));
   return true;
 }
 
 export function saveLibraryItem(input: LibraryItem) {
   const item = readLibraryItem(input);
-  return Boolean(item && commit([item, ...snapshot().filter(saved => saved.id !== item.id)]));
+  return Boolean(item && commit([item, ...snapshot().filter((saved) => saved.id !== item.id)]));
 }
 
 export function saveSharedItem(item: LibraryItem) {
   const current = snapshot();
-  const identical = current.find(saved => JSON.stringify({ ...saved, id: item.id }) === JSON.stringify(item));
+  const identical = current.find((saved) => JSON.stringify({ ...saved, id: item.id }) === JSON.stringify(item));
   if (identical) return identical.id;
-  const copy = current.some(saved => saved.id === item.id) ? { ...item, id: crypto.randomUUID() } : item;
+  const copy = current.some((saved) => saved.id === item.id) ? { ...item, id: crypto.randomUUID() } : item;
   return saveLibraryItem(copy) ? copy.id : undefined;
 }
 
 export function removeLibraryItem(id: string) {
-  return commit(snapshot().filter(item => item.id !== id));
+  return commit(snapshot().filter((item) => item.id !== id));
 }
 
 export function useTeamLibrary() {

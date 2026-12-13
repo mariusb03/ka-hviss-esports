@@ -19,11 +19,15 @@ function highlight(round: number, kills: Duel[]): Highlight {
   const first = kills[0];
   const last = kills[kills.length - 1];
   return {
-    round, name: first.attacker.name, attackerId: first.attacker.id, side: first.attacker.side, kills: kills.length,
+    round,
+    name: first.attacker.name,
+    attackerId: first.attacker.id,
+    side: first.attacker.side,
+    kills: kills.length,
     startMs: Math.max(0, Math.floor(first.seconds * 1000) - 3500),
     endMs: Math.ceil(last.seconds * 1000) + 2800,
     momentMs: Math.round(first.seconds * 1000),
-    weapons: [...new Set(kills.map(duel => duel.weapon).filter(Boolean))],
+    weapons: [...new Set(kills.map((duel) => duel.weapon).filter(Boolean))],
   };
 }
 
@@ -69,7 +73,11 @@ type RecordingHighlight = Highlight & {
   singleShot?: boolean;
 };
 
-export function enemiesAndTeammates(seconds: number, side: Duel["attacker"]["side"], evidence?: RecordingRoundEvidence) {
+export function enemiesAndTeammates(
+  seconds: number,
+  side: Duel["attacker"]["side"],
+  evidence?: RecordingRoundEvidence,
+) {
   if (!evidence?.openingAlive) return;
   const other = side === "T" ? "CT" : "T";
   const remaining = { ...evidence.openingAlive };
@@ -96,40 +104,74 @@ function cutAroundEvents(moments: number[], endSeconds?: number) {
   return segments;
 }
 
-function recordingHighlight(round: Round, kills: Duel[], kind: HighlightKind, evidence?: RecordingRoundEvidence,
-  clutch?: NonNullable<RecordingRoundEvidence["clutch"]>): RecordingHighlight & { kind: HighlightKind } {
+function recordingHighlight(
+  round: Round,
+  kills: Duel[],
+  kind: HighlightKind,
+  evidence?: RecordingRoundEvidence,
+  clutch?: NonNullable<RecordingRoundEvidence["clutch"]>,
+): RecordingHighlight & { kind: HighlightKind } {
   const summary = highlight(round.number, kills);
-  const moments = kills.map(duel => duel.seconds);
+  const moments = kills.map((duel) => duel.seconds);
   if (clutch) moments.push(clutch.from, clutch.to);
   const segments = cutAroundEvents(moments, evidence?.endSeconds);
   const first = kills[0].seconds;
   const balance = enemiesAndTeammates(first, summary.side, evidence);
   const plant = round.motion?.bomb?.ms;
-  const context = balance && { ...balance, paceMs: Math.round((kills.at(-1)!.seconds - first) * 1000),
-    trades: kills.filter(duel => duel.delay !== undefined).length,
+  const context = balance && {
+    ...balance,
+    paceMs: Math.round((kills.at(-1)!.seconds - first) * 1000),
+    trades: kills.filter((duel) => duel.delay !== undefined).length,
     opening: kills.includes(round.duels[0]) || undefined,
-    afterPlant: plant !== undefined && plant <= first * 1000 || undefined };
-  return { ...summary, kind, segments, clutch: clutch?.opponents, context, singleShot: kind === "one-tap" || undefined };
+    afterPlant: (plant !== undefined && plant <= first * 1000) || undefined,
+  };
+  return {
+    ...summary,
+    kind,
+    segments,
+    clutch: clutch?.opponents,
+    context,
+    singleShot: kind === "one-tap" || undefined,
+  };
 }
 
 function smokeCoversDefuse(round: Round, from: number, end: number) {
   const at = round.motion?.bomb?.at;
-  return at && round.motion?.utility?.some(effect => effect.kind === "smoke" && effect.ms <= from * 1000 + 250 &&
-    (effect.end ?? effect.ms + 18000) >= end * 1000 - 250 &&
-    Math.hypot(effect.at[0] - at[0], effect.at[1] - at[1]) < 135 && Math.abs(effect.at[2] - at[2]) < 80);
+  return (
+    at &&
+    round.motion?.utility?.some(
+      (effect) =>
+        effect.kind === "smoke" &&
+        effect.ms <= from * 1000 + 250 &&
+        (effect.end ?? effect.ms + 18000) >= end * 1000 - 250 &&
+        Math.hypot(effect.at[0] - at[0], effect.at[1] - at[1]) < 135 &&
+        Math.abs(effect.at[2] - at[2]) < 80,
+    )
+  );
 }
 
 function enemiesNearBomb(round: Round, from: number, end: number) {
   const motion = round.motion;
   if (!motion?.bomb) return false;
   const [bombX, bombY, bombZ] = motion.bomb.at;
-  return motion.frames.some(([ms, ...positions]) => ms >= from * 1000 && ms <= end * 1000 &&
-    positions.some(([id, x, y, z]) => motion.players[id]?.side === "T" &&
-      Math.hypot(x - bombX, y - bombY) <= 850 && Math.abs(z - bombZ) <= 128));
+  return motion.frames.some(
+    ([ms, ...positions]) =>
+      ms >= from * 1000 &&
+      ms <= end * 1000 &&
+      positions.some(
+        ([id, x, y, z]) =>
+          motion.players[id]?.side === "T" &&
+          Math.hypot(x - bombX, y - bombY) <= 850 &&
+          Math.abs(z - bombZ) <= 128,
+      ),
+  );
 }
 
-export function findRecordingHighlights(rounds: Round[], roster: ReadonlySet<string>,
-  evidenceByRound?: ReadonlyMap<number, RecordingRoundEvidence>) {
+export function findRecordingHighlights(
+  rounds: Round[],
+  roster: ReadonlySet<string>,
+  evidenceByRound?: ReadonlyMap<number, RecordingRoundEvidence>,
+) {
   const clips: (RecordingHighlight & { kind: HighlightKind })[] = [];
   for (const round of rounds) {
     const players = new Map<string, Duel[]>();
@@ -143,29 +185,50 @@ export function findRecordingHighlights(rounds: Round[], roster: ReadonlySet<str
     for (const play of evidence?.tactical ?? []) {
       if (!roster.has(play.player.id)) continue;
       const last = play.moments.at(-1)!;
-      if (play.kind === "ninja-defuse" &&
-          !(smokeCoversDefuse(round, play.from, last) || play.alone && enemiesNearBomb(round, play.from, last))) continue;
+      if (
+        play.kind === "ninja-defuse" &&
+        !(smokeCoversDefuse(round, play.from, last) || (play.alone && enemiesNearBomb(round, play.from, last)))
+      )
+        continue;
       const segments = cutAroundEvents([play.from, ...play.moments], evidence?.endSeconds);
       clips.push({
-        round: round.number, name: play.player.name, attackerId: play.player.id, side: play.player.side,
-        kills: 0, weapons: [], momentMs: Math.round(last * 1000), affected: play.affected, kind: play.kind, segments,
-        startMs: segments[0].startMs, endMs: segments[segments.length - 1].endMs,
+        round: round.number,
+        name: play.player.name,
+        attackerId: play.player.id,
+        side: play.player.side,
+        kills: 0,
+        weapons: [],
+        momentMs: Math.round(last * 1000),
+        affected: play.affected,
+        kind: play.kind,
+        segments,
+        startMs: segments[0].startMs,
+        endMs: segments[segments.length - 1].endMs,
         context: enemiesAndTeammates(play.from, play.player.side, evidence),
       });
     }
     for (const [id, kills] of players) {
       const clutch = evidence?.clutch?.player.id === id ? evidence.clutch : undefined;
-      const clutchKills = clutch && kills.filter(duel => duel.seconds >= clutch.from && duel.seconds <= clutch.to);
+      const clutchKills =
+        clutch && kills.filter((duel) => duel.seconds >= clutch.from && duel.seconds <= clutch.to);
       const confirmedClutch = clutchKills?.length ? clutch : undefined;
-      const distinctOpponents = new Set(kills.map(duel => duel.victim.id)).size;
+      const distinctOpponents = new Set(kills.map((duel) => duel.victim.id)).size;
       if (distinctOpponents >= 4) {
-        clips.push(recordingHighlight(round, kills, distinctOpponents >= 5 ? "ace" : "multikill", evidence, confirmedClutch));
+        clips.push(
+          recordingHighlight(
+            round,
+            kills,
+            distinctOpponents >= 5 ? "ace" : "multikill",
+            evidence,
+            confirmedClutch,
+          ),
+        );
         continue;
       }
       if (confirmedClutch && clutchKills?.length) {
         clips.push(recordingHighlight(round, clutchKills, "clutch", evidence, confirmedClutch));
       }
-      const remaining = confirmedClutch ? kills.filter(duel => duel.seconds < confirmedClutch.from) : kills;
+      const remaining = confirmedClutch ? kills.filter((duel) => duel.seconds < confirmedClutch.from) : kills;
       const groups: Duel[][] = [];
       for (const duel of remaining) {
         const group = groups.at(-1);
@@ -180,11 +243,20 @@ export function findRecordingHighlights(rounds: Round[], roster: ReadonlySet<str
       }
     }
   }
-  return clips.sort((a, b) => compareHighlightQuality(a, b) || b.kills - a.kills ||
-    a.round - b.round || a.momentMs - b.momentMs || a.attackerId.localeCompare(b.attackerId));
+  return clips.sort(
+    (a, b) =>
+      compareHighlightQuality(a, b) ||
+      b.kills - a.kills ||
+      a.round - b.round ||
+      a.momentMs - b.momentMs ||
+      a.attackerId.localeCompare(b.attackerId),
+  );
 }
 
-export function findReverseHighlights(roster: ReadonlySet<string>, evidence: ReadonlyMap<number, RecordingRoundEvidence>) {
+export function findReverseHighlights(
+  roster: ReadonlySet<string>,
+  evidence: ReadonlyMap<number, RecordingRoundEvidence>,
+) {
   const clips: RecordingHighlight[] = [];
   for (const [round, details] of evidence) {
     const attempt = details.failedClutch;
@@ -192,9 +264,18 @@ export function findReverseHighlights(roster: ReadonlySet<string>, evidence: Rea
       const { player, kills, fights, from, to, opponents } = attempt;
       const segments = cutAroundEvents([from, ...kills, ...fights, to], details.endSeconds);
       clips.push({
-        round, name: player.name, attackerId: player.id, side: player.side, kills: kills.length, clutch: opponents,
-        startMs: segments[0].startMs, endMs: segments[segments.length - 1].endMs, momentMs: Math.round(to * 1000),
-        weapons: [], kind: "failed-clutch", segments,
+        round,
+        name: player.name,
+        attackerId: player.id,
+        side: player.side,
+        kills: kills.length,
+        clutch: opponents,
+        startMs: segments[0].startMs,
+        endMs: segments[segments.length - 1].endMs,
+        momentMs: Math.round(to * 1000),
+        weapons: [],
+        kind: "failed-clutch",
+        segments,
       });
     }
     for (const moment of details.reverse ?? []) {
@@ -203,8 +284,18 @@ export function findReverseHighlights(roster: ReadonlySet<string>, evidence: Rea
       const startMs = Math.max(0, Math.min(momentMs - 4500, (moment.firstShot ?? Infinity) * 1000 - 1400));
       const endMs = Math.min(momentMs + 2800, (details.endSeconds ?? Infinity) * 1000 + 1800);
       clips.push({
-        round, name: moment.player.name, attackerId: moment.player.id, side: moment.player.side, kills: 0,
-        startMs, endMs, momentMs, weapons: [], kind: moment.kind, affected: moment.affected, whiff: moment.whiff,
+        round,
+        name: moment.player.name,
+        attackerId: moment.player.id,
+        side: moment.player.side,
+        kills: 0,
+        startMs,
+        endMs,
+        momentMs,
+        weapons: [],
+        kind: moment.kind,
+        affected: moment.affected,
+        whiff: moment.whiff,
         segments: [{ startMs, endMs }],
       });
     }

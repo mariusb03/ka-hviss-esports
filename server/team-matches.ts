@@ -5,30 +5,44 @@ import { leaderboardMapResult, rosterStats, teamMatchesNewestFirst } from "./dom
 import type { Match, PlayerHistory } from "./domain/match/matchTypes.ts";
 import { buildPersonalForm } from "./domain/rating/personalForm.ts";
 import { buildRatingMap } from "./domain/rating/premierRating.ts";
-import type {LeetifyClient} from "./leetify.ts";
+import type { LeetifyClient } from "./leetify.ts";
 
-export function leaderboardRow(match:Match) {
- const roster=rosterStats(match,playerIds);
- return {id:match.id,key:leaderboardKey(match),finishedAt:match.finished_at,mode:match.data_source,
- map:match.map_name,teamScore:leaderboardMapResult(match,roster),stats:roster};
+export function leaderboardRow(match: Match) {
+  const roster = rosterStats(match, playerIds);
+  return {
+    id: match.id,
+    key: leaderboardKey(match),
+    finishedAt: match.finished_at,
+    mode: match.data_source,
+    map: match.map_name,
+    teamScore: leaderboardMapResult(match, roster),
+    stats: roster,
+  };
 }
 
-export async function loadTeamMatches(client:LeetifyClient,histories:PlayerHistory[],id?:string,leaderboards=false) {
- const group = id ? findMatchGroup(histories,id) : undefined;
- if(id && !group) return undefined;
- const selected=group?.histories ?? histories;
- const enriched=await Promise.all(selected.map(async (history):Promise<PlayerResult>=>{
-    if(leaderboards && !id) return {...history,ratings:new Map(),form:new Map()};
-    // A missing Premier rank must never remove a teammate from a match.
-    let ratings:PlayerResult["ratings"]=new Map();
-    try {
-      const profile=await client.profile(history.steamId,6000);
-      ratings=buildRatingMap(profile.recent_matches??[]);
-    } catch {
-      // Keep the full history for personal form, even on single-match links.
-    }
-    return {...history,ratings,form:buildPersonalForm(history.matches,history.steamId)};
- }));
- const grouped=groupMatches(enriched,group?.key);
- return teamMatchesNewestFirst(grouped.values(),playerIds);
+export async function loadTeamMatches(
+  client: LeetifyClient,
+  histories: PlayerHistory[],
+  id?: string,
+  leaderboards = false,
+) {
+  const group = id ? findMatchGroup(histories, id) : undefined;
+  if (id && !group) return undefined;
+  const selected = group?.histories ?? histories;
+  const enriched = await Promise.all(
+    selected.map(async (history): Promise<PlayerResult> => {
+      if (leaderboards && !id) return { ...history, ratings: new Map(), form: new Map() };
+      // A missing Premier rank must never remove a teammate from a match.
+      let ratings: PlayerResult["ratings"] = new Map();
+      try {
+        const profile = await client.profile(history.steamId, 6000);
+        ratings = buildRatingMap(profile.recent_matches ?? []);
+      } catch {
+        // Keep the full history for personal form, even on single-match links.
+      }
+      return { ...history, ratings, form: buildPersonalForm(history.matches, history.steamId) };
+    }),
+  );
+  const grouped = groupMatches(enriched, group?.key);
+  return teamMatchesNewestFirst(grouped.values(), playerIds);
 }

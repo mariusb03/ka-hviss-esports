@@ -3,8 +3,14 @@ import type { Combatant, ReplayPlayerStats } from "./review.ts";
 import type { ReverseKind, WhiffStats } from "./video-format.ts";
 import { trackWhiffs } from "./whiffs.ts";
 
-export type ReverseMoment = { player: Combatant; seconds: number; kind: ReverseKind; affected?: number;
-  whiff?: WhiffStats; firstShot?: number };
+export type ReverseMoment = {
+  player: Combatant;
+  seconds: number;
+  kind: ReverseKind;
+  affected?: number;
+  whiff?: WhiffStats;
+  firstShot?: number;
+};
 type Flash = { thrower: Combatant; seconds: number; team: Set<string>; enemy: boolean };
 type RoundEvents = {
   rows: Map<string, ReplayPlayerStats>;
@@ -14,9 +20,23 @@ type RoundEvents = {
 };
 
 const emptyStats = (name: string, initialSide: Combatant["side"]): ReplayPlayerStats => ({
-  name, initialSide, teamKills: 0, teamDamage: 0, teamFlashes: 0, selfFlashes: 0, selfEliminations: 0, fallDeaths: 0,
+  name,
+  initialSide,
+  teamKills: 0,
+  teamDamage: 0,
+  teamFlashes: 0,
+  selfFlashes: 0,
+  selfEliminations: 0,
+  fallDeaths: 0,
 });
-const counters = ["teamKills", "teamDamage", "teamFlashes", "selfFlashes", "selfEliminations", "fallDeaths"] as const;
+const counters = [
+  "teamKills",
+  "teamDamage",
+  "teamFlashes",
+  "selfFlashes",
+  "selfEliminations",
+  "fallDeaths",
+] as const;
 
 export function captureMatchEvents(
   parser: DemoReader<typeof EntityMode.GAMEPLAY>,
@@ -49,7 +69,7 @@ export function captureMatchEvents(
     if (collectReverse) round.moments.push({ player, seconds, kind });
   }
 
-  parser.gameEvents.on("player_hurt", event => {
+  parser.gameEvents.on("player_hurt", (event) => {
     const context = active();
     const attacker = combatant(event.attackerPlayer);
     const victim = combatant(event.player);
@@ -58,21 +78,24 @@ export function captureMatchEvents(
     if (event.weapon) whiffs?.hurt(attacker.id, victim, event.weapon, context.seconds, event.dmg_health);
   });
 
-  parser.gameEvents.on("player_falldamage", event => {
+  parser.gameEvents.on("player_falldamage", (event) => {
     const context = active();
     const victim = combatant(event.player);
     if (context && victim) falls.set(victim.id, context.seconds);
   });
 
   if (whiffs) {
-    parser.gameEvents.on("weapon_fire", event => {
+    parser.gameEvents.on("weapon_fire", (event) => {
       const context = active();
       const player = combatant(event.player);
-      if (context && player && event.weapon) whiffs.fire(player.id, event.weapon, {
-        seconds: context.seconds, position: event.player?.position, yaw: event.player?.eyeAngles?.yaw,
-      });
+      if (context && player && event.weapon)
+        whiffs.fire(player.id, event.weapon, {
+          seconds: context.seconds,
+          position: event.player?.position,
+          yaw: event.player?.eyeAngles?.yaw,
+        });
     });
-    parser.gameEvents.on("weapon_fire_on_empty", event => {
+    parser.gameEvents.on("weapon_fire_on_empty", (event) => {
       const context = active();
       const player = combatant(event.player);
       if (context && player) dryFires.set(player.id, context.seconds);
@@ -85,7 +108,7 @@ export function captureMatchEvents(
     parser.gameEvents.on("item_equip", interrupt);
   }
 
-  parser.gameEvents.on("player_blind", event => {
+  parser.gameEvents.on("player_blind", (event) => {
     const context = active();
     const thrower = combatant(event.attackerPlayer);
     const victim = combatant(event.player);
@@ -94,7 +117,8 @@ export function captureMatchEvents(
     const { round, seconds } = context;
     if (thrower.id === victim.id) {
       row(round, thrower).selfFlashes++;
-      if (duration >= 1.25) selfBlindUntil.set(thrower.id, Math.max(selfBlindUntil.get(thrower.id) ?? 0, seconds + duration));
+      if (duration >= 1.25)
+        selfBlindUntil.set(thrower.id, Math.max(selfBlindUntil.get(thrower.id) ?? 0, seconds + duration));
       return;
     }
     if (thrower.side === victim.side) row(round, thrower).teamFlashes++;
@@ -111,14 +135,16 @@ export function captureMatchEvents(
     if (thrower.side === victim.side && duration >= 1) flash.team.add(victim.id);
   });
 
-  parser.gameEvents.on("player_death", event => {
+  parser.gameEvents.on("player_death", (event) => {
     const context = active();
     const victim = combatant(event.player);
     if (!context || !victim) return;
     const { round, seconds } = context;
     const attacker = combatant(event.attackerPlayer);
     const weapon = (event.weapon || "").replace(/^weapon_/, "");
-    const isFall = weapon === "fall" || weapon === "falling" ||
+    const isFall =
+      weapon === "fall" ||
+      weapon === "falling" ||
       ((!attacker || attacker.id === victim.id) && seconds - (falls.get(victim.id) ?? -Infinity) <= 0.15);
     if (isFall) {
       row(round, victim).fallDeaths++;
@@ -134,7 +160,14 @@ export function captureMatchEvents(
       if (weapon.startsWith("knife") || weapon === "bayonet") mark(round, victim, seconds, "knifed");
       else if (weapon === "taser" || weapon === "zeus") mark(round, victim, seconds, "tased");
       else if ((selfBlindUntil.get(victim.id) ?? -1) > seconds) mark(round, victim, seconds, "self-flashed");
-      else if (whiff) round.moments.push({ player: victim, seconds, kind: "whiff", firstShot: whiff.firstShot, whiff: whiff.stats });
+      else if (whiff)
+        round.moments.push({
+          player: victim,
+          seconds,
+          kind: "whiff",
+          firstShot: whiff.firstShot,
+          whiff: whiff.stats,
+        });
       else if (seconds - (dryFires.get(victim.id) ?? -Infinity) <= 0.8) mark(round, victim, seconds, "dry-fire");
     }
   });
@@ -168,9 +201,12 @@ export function captureMatchEvents(
       const round = rounds.get(number);
       if (!round) return [];
       const teamFlashes: ReverseMoment[] = round.flashes
-        .filter(flash => !flash.enemy && flash.team.size >= 2)
-        .map(flash => ({
-          player: flash.thrower, seconds: flash.seconds, kind: "team-flash", affected: flash.team.size,
+        .filter((flash) => !flash.enemy && flash.team.size >= 2)
+        .map((flash) => ({
+          player: flash.thrower,
+          seconds: flash.seconds,
+          kind: "team-flash",
+          affected: flash.team.size,
         }));
       return [...round.moments, ...teamFlashes].sort((a, b) => a.seconds - b.seconds);
     },

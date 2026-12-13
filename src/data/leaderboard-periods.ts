@@ -10,7 +10,7 @@ const premierWindows = [
   { number: 1, start: "2023-09-27T21:29:33Z", end: "2025-01-28T00:56:50Z" },
 ] as const satisfies ReadonlyArray<{ number: number; start: string; end?: string }>;
 
-export const premierSeasons = premierWindows.map(season => season.number);
+export const premierSeasons = premierWindows.map((season) => season.number);
 const seasonRanges = premierWindows.map(({ number, start, ...window }, index) => {
   const end = "end" in window ? Date.parse(window.end) : Infinity;
   const next = premierWindows[index - 1];
@@ -26,17 +26,21 @@ function matchYear(finishedAt: string) {
 }
 
 export function leaderboardYears(matches: readonly MatchPeriod[]) {
-  return [...new Set(matches.map(match => matchYear(match.finishedAt)).filter(Boolean))].sort((a, b) => Number(b) - Number(a));
+  return [...new Set(matches.map((match) => matchYear(match.finishedAt)).filter(Boolean))].sort(
+    (a, b) => Number(b) - Number(a),
+  );
 }
 
 export function premierSeasonForMatch(match: MatchPeriod) {
   if (match.mode !== "matchmaking") return;
   const finished = Date.parse(match.finishedAt);
-  return seasonRanges.find(range => range.start <= finished && finished < range.end)?.number;
+  return seasonRanges.find((range) => range.start <= finished && finished < range.end)?.number;
 }
 
 export function filterLeaderboardMatches<T extends MatchPeriod>(matches: T[], year: string, season?: number) {
-  return matches.filter(match =>
-    (!year || matchYear(match.finishedAt) === year) &&
-    (season === undefined || premierSeasonForMatch(match) === season));
+  return matches.filter(
+    (match) =>
+      (!year || matchYear(match.finishedAt) === year) &&
+      (season === undefined || premierSeasonForMatch(match) === season),
+  );
 }

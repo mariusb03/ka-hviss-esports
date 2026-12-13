@@ -8,15 +8,14 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
   if (typeof steamId !== "string" || !playerIds.has(steamId))
     return res.status(400).json({ error: "Invalid player" });
   return withLeetify(res, async (client) => {
-    if(view !== "report" && view !== "comparison"){
-      const [profile, matches] = await Promise.all([client.profile(steamId),client.rawMatches(steamId)]);
+    if (view !== "report" && view !== "comparison") {
+      const [profile, matches] = await Promise.all([client.profile(steamId), client.rawMatches(steamId)]);
       cacheFeed(res);
-      return res.status(200).json({profile,matches});
+      return res.status(200).json({ profile, matches });
     }
     const [profile, matches] = await Promise.all([client.profile(steamId), client.matches(steamId)]);
     const data = { profile, matches };
-    const result =
-      view === "report" ? playerReport(data, steamId) : comparison(data, steamId);
+    const result = view === "report" ? playerReport(data, steamId) : comparison(data, steamId);
     cacheFeed(res);
     return res.status(200).json(result);
   });

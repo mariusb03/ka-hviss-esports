@@ -18,9 +18,8 @@ function playerGear(player: Player) {
   return items;
 }
 
-const list = (items: Map<string, number>): RoundGear[] =>
-  Array.from(items, ([name, count]) => ({ name, count }));
-const side = (value: number | undefined) => value === 2 ? "T" : value === 3 ? "CT" : undefined;
+const list = (items: Map<string, number>): RoundGear[] => Array.from(items, ([name, count]) => ({ name, count }));
+const side = (value: number | undefined) => (value === 2 ? "T" : value === 3 ? "CT" : undefined);
 
 export function captureEconomy(parser: Reader, participant: Participant) {
   type Entry = {
@@ -29,7 +28,13 @@ export function captureEconomy(parser: Reader, participant: Participant) {
     recorded: Map<string, number>;
     inferred: Map<string, number>;
   };
-  type Snapshot = { entries: Map<string, Entry>; score?: number[]; winner?: Combatant["side"]; live: boolean; closed: boolean };
+  type Snapshot = {
+    entries: Map<string, Entry>;
+    score?: number[];
+    winner?: Combatant["side"];
+    live: boolean;
+    closed: boolean;
+  };
   const rounds = new Map<number, Snapshot>();
   let active: { number: number; round: Snapshot } | undefined;
 
@@ -50,7 +55,8 @@ export function captureEconomy(parser: Reader, participant: Participant) {
     if (!entry) {
       entry = {
         row: { name: info.name, side: info.side, kills: 0, deaths: 0, assists: 0, buys: [] },
-        recorded: new Map(), inferred: new Map(),
+        recorded: new Map(),
+        inferred: new Map(),
       };
       round.entries.set(key, entry);
     }
@@ -86,13 +92,13 @@ export function captureEconomy(parser: Reader, participant: Participant) {
   }
 
   function scores() {
-    return [2, 3].map(team => parser.teams.find(item => item.teamNumber === team)?.score ?? 0);
+    return [2, 3].map((team) => parser.teams.find((item) => item.teamNumber === team)?.score ?? 0);
   }
 
   function finish(number: number, round: Snapshot) {
     const props = parser.gameRules?.entity?.properties;
-    round.winner ??= side(props?.[`${ruleProperty}m_iRoundEndWinnerTeam`]) ??
-      side(props?.[`${ruleProperty}m_iRoundWinStatus`]);
+    round.winner ??=
+      side(props?.[`${ruleProperty}m_iRoundEndWinnerTeam`]) ?? side(props?.[`${ruleProperty}m_iRoundWinStatus`]);
     if (!round.winner && round.score) {
       const after = scores();
       const delta = after.map((score, index) => score - round.score![index]);
@@ -129,11 +135,11 @@ export function captureEconomy(parser: Reader, participant: Participant) {
     capturePlayers(round, true);
   });
 
-  parser.gameEvents.on("round_end", event => {
+  parser.gameEvents.on("round_end", (event) => {
     if (active) active.round.winner = side(event.winner);
   });
 
-  parser.gameEvents.on("item_purchase", event => {
+  parser.gameEvents.on("item_purchase", (event) => {
     const rules = parser.gameRules;
     if (!rules || rules.isWarmup || !event.weapon) return;
     const round = getRound(rules.roundsPlayed + 1);
@@ -142,7 +148,7 @@ export function captureEconomy(parser: Reader, participant: Participant) {
     if (entry && !round.closed) entry.recorded.set(item, (entry.recorded.get(item) ?? 0) + 1);
   });
 
-  parser.gameEvents.on("player_death", event => {
+  parser.gameEvents.on("player_death", (event) => {
     const rules = parser.gameRules;
     if (!active || !rules || rules.isWarmup || rules.roundsPlayed + 1 !== active.number) return;
     const victim = getEntry(active.round, event.player);

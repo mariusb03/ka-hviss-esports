@@ -16,19 +16,31 @@ export function recentMatch(id: string) {
 }
 
 export function matchTeams(match: TeamMatch) {
-  const roster = match.stats.filter(player => rosterIds.has(player.steam64_id));
-  const main = match.team_scores.toSorted((a, b) =>
-    roster.filter(player => player.initial_team_number === b.team_number).length -
-    roster.filter(player => player.initial_team_number === a.team_number).length
+  const roster = match.stats.filter((player) => rosterIds.has(player.steam64_id));
+  const main = match.team_scores.toSorted(
+    (a, b) =>
+      roster.filter((player) => player.initial_team_number === b.team_number).length -
+      roster.filter((player) => player.initial_team_number === a.team_number).length,
   )[0];
-  const opponent = match.team_scores.find(team => team.team_number !== main?.team_number);
-  const outcome = !main || !opponent ? "Unknown" : main.score > opponent.score ? "Win" : main.score < opponent.score ? "Loss" : "Draw";
+  const opponent = match.team_scores.find((team) => team.team_number !== main?.team_number);
+  const outcome =
+    !main || !opponent
+      ? "Unknown"
+      : main.score > opponent.score
+        ? "Win"
+        : main.score < opponent.score
+          ? "Loss"
+          : "Draw";
   return { main, opponent, outcome } as const;
 }
 
 export function teamPlayers(match: TeamMatch, team?: number) {
-  return match.stats.filter(player => player.initial_team_number === team).sort((a, b) =>
-    Number(rosterIds.has(b.steam64_id)) - Number(rosterIds.has(a.steam64_id)) ||
-    (b.leetify_rating ?? -Infinity) - (a.leetify_rating ?? -Infinity) ||
-    (b.total_kills ?? -Infinity) - (a.total_kills ?? -Infinity));
+  return match.stats
+    .filter((player) => player.initial_team_number === team)
+    .sort(
+      (a, b) =>
+        Number(rosterIds.has(b.steam64_id)) - Number(rosterIds.has(a.steam64_id)) ||
+        (b.leetify_rating ?? -Infinity) - (a.leetify_rating ?? -Infinity) ||
+        (b.total_kills ?? -Infinity) - (a.total_kills ?? -Infinity),
+    );
 }

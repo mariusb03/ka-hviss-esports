@@ -8,18 +8,53 @@ const id = "bcfd001b-c45a-418c-b3d1-e1660a8b76dd";
 const point = { matchId, map: "de_anubis", round: 4, ms: 12_345 };
 
 function recordedRound(winner, events, number = 4) {
-  const players = Array.from({ length: 10 }, (_, index) => ({ name: `Player ${index + 1}`, side: index < 5 ? "T" : "CT" }));
-  const deaths = events.map(([attacker, victim], i) => ({ attacker, victim, seconds: (i + 1) * 5, weapon: "ak47" }));
+  const players = Array.from({ length: 10 }, (_, index) => ({
+    name: `Player ${index + 1}`,
+    side: index < 5 ? "T" : "CT",
+  }));
+  const deaths = events.map(([attacker, victim], i) => ({
+    attacker,
+    victim,
+    seconds: (i + 1) * 5,
+    weapon: "ak47",
+  }));
   const starting = players.map((_, index) => [index, 0, 0, 0]);
-  const final = starting.filter(([index]) => !deaths.some(death => death.victim === index));
-  return { number, duels: [], motion: { players, deaths, frames: [[0, ...starting], [events.length * 5000 + 100, ...final]] },
-    economy: { winner, players: players.map((player, index) => ({ ...player,
-      loadout: [{ name: index < 5 ? "glock" : "m4a1", count: 1 }], kills: 0, assists: 0, deaths: 0, buys: [],
-    })) } };
+  const final = starting.filter(([index]) => !deaths.some((death) => death.victim === index));
+  return {
+    number,
+    duels: [],
+    motion: {
+      players,
+      deaths,
+      frames: [
+        [0, ...starting],
+        [events.length * 5000 + 100, ...final],
+      ],
+    },
+    economy: {
+      winner,
+      players: players.map((player, index) => ({
+        ...player,
+        loadout: [{ name: index < 5 ? "glock" : "m4a1", count: 1 }],
+        kills: 0,
+        assists: 0,
+        deaths: 0,
+        buys: [],
+      })),
+    },
+  };
 }
 
 test("review links to the biggest lost lead and keeps side-specific opportunity counts", () => {
-  const round = recordedRound("CT", [[0, 5], [0, 6], [7, 0], [7, 1], [7, 2], [8, 3], [9, 4]]);
+  const round = recordedRound("CT", [
+    [0, 5],
+    [0, 6],
+    [7, 0],
+    [7, 1],
+    [7, 2],
+    [8, 3],
+    [9, 4],
+  ]);
   const evidence = roundEvidence(round);
   assert.deepEqual(evidence.advantage.T, { own: 5, other: 3, ms: 10000 });
   const analysis = roundInsights([evidence], [{ number: 4, side: "T", winner: "opponent" }]);
@@ -33,13 +68,23 @@ test("review links to the biggest lost lead and keeps side-specific opportunity 
 });
 
 test("recorded won clutches and low-buy upsets count, while incomplete tracks do not invent advantages", () => {
-  const round = recordedRound("T", [[0, 5], [0, 6], [7, 1], [7, 2], [7, 3], [8, 4], [0, 7], [0, 8], [0, 9]]);
+  const round = recordedRound("T", [
+    [0, 5],
+    [0, 6],
+    [7, 1],
+    [7, 2],
+    [7, 3],
+    [8, 4],
+    [0, 7],
+    [0, 8],
+    [0, 9],
+  ]);
   const evidence = roundEvidence(round);
   assert.deepEqual(evidence.clutch, { opponents: 3, name: "Player 1", ms: 30000 });
   const analysis = roundInsights([evidence], [{ number: 4, side: "T", winner: "main" }]);
   assert.equal(analysis.bySide.T.lowBuy.wins, 1);
-  assert.ok(analysis.moments.some(item => item.title === "Won a 1v3"));
-  assert.ok(analysis.moments.some(item => item.title === "Low-buy upset"));
+  assert.ok(analysis.moments.some((item) => item.title === "Won a 1v3"));
+  assert.ok(analysis.moments.some((item) => item.title === "Low-buy upset"));
   assert.equal(debriefMoments(analysis.moments).length, 1);
   round.motion.frames[1] = [44000, [0, 0, 0, 0]];
   const incomplete = roundEvidence(round);
@@ -51,9 +96,13 @@ test("recorded won clutches and low-buy upsets count, while incomplete tracks do
 test("an older review can count a recorded opposing-player opener without an alive track", () => {
   const attacker = { id: "a", name: "Tester", side: "CT" };
   const victim = { id: "b", name: "Opponent", side: "T" };
-  const evidence = roundEvidence({ number: 1, duels: [
-    { attacker, victim, weapon: "planted_c4", seconds: 1 }, { attacker, victim, weapon: "m4a1", seconds: 15.4 },
-  ] });
+  const evidence = roundEvidence({
+    number: 1,
+    duels: [
+      { attacker, victim, weapon: "planted_c4", seconds: 1 },
+      { attacker, victim, weapon: "m4a1", seconds: 15.4 },
+    ],
+  });
   assert.deepEqual(evidence.opening, { side: "CT", ms: 15400 });
   assert.equal(evidence.advantage, undefined);
 });
@@ -61,9 +110,15 @@ test("an older review can count a recorded opposing-player opener without an ali
 test("shared team items preserve Unicode, timestamps and ordered clips and reject unsafe data", () => {
   const note = { id, point, kind: "note", text: "Vent på Nøkken 🧠" };
   assert.deepEqual(decodeLibraryItem(encodeLibraryItem(note)), note);
-  const collection = { id, kind: "collection", title: "December", clips: [
-    { matchId, key: "9-70000" }, { matchId: id, key: "4-12000-1" },
-  ] };
+  const collection = {
+    id,
+    kind: "collection",
+    title: "December",
+    clips: [
+      { matchId, key: "9-70000" },
+      { matchId: id, key: "4-12000-1" },
+    ],
+  };
   assert.deepEqual(decodeLibraryItem(encodeLibraryItem(collection)), collection);
   assert.equal(readLibraryItem({ ...note, point: { ...point, ms: -1 } }), undefined);
   assert.equal(readLibraryItem({ ...collection, clips: [{ matchId, key: "../outside" }] }), undefined);

@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  bestScoreboardValue, nextScoreboardSort, scoreboardStats, sortScoreboardPlayers,
+  bestScoreboardValue,
+  nextScoreboardSort,
+  scoreboardStats,
+  sortScoreboardPlayers,
 } from "../src/data/match-scoreboard.ts";
 
-const stat = id => scoreboardStats.find(column => column.id === id);
+const stat = (id) => scoreboardStats.find((column) => column.id === id);
 
 test("each column sorts numerically in both directions with stable ties and missing values last", () => {
   const rows = [
@@ -14,7 +17,7 @@ test("each column sorts numerically in both directions with stable ties and miss
     { name: "Charlie", cs_rating_change: 8 },
     { name: "Delta", cs_rating_change: 100 },
   ];
-  const names = sort => sortScoreboardPlayers(rows, sort).map(player => player.name);
+  const names = (sort) => sortScoreboardPlayers(rows, sort).map((player) => player.name);
   const change = stat("change");
   const descending = nextScoreboardSort(undefined, change);
   assert.deepEqual(names(descending), ["Delta", "Abel", "Charlie", "Baker", "Zulu"]);
@@ -30,8 +33,10 @@ test("leaders are independent of sort order and lower values lead deaths and tim
     { name: "Charlie", total_deaths: 3, reaction_time: 0.64, total_kills: 8 },
   ];
   const ttd = stat("time-to-damage");
-  assert.deepEqual(sortScoreboardPlayers(rows, nextScoreboardSort(undefined, ttd)).map(player => player.name),
-    ["Baker", "Charlie", "Abel"]);
+  assert.deepEqual(
+    sortScoreboardPlayers(rows, nextScoreboardSort(undefined, ttd)).map((player) => player.name),
+    ["Baker", "Charlie", "Abel"],
+  );
   assert.equal(bestScoreboardValue(rows, ttd), 0.51);
   assert.equal(bestScoreboardValue(rows, stat("deaths")), 0);
   assert.equal(bestScoreboardValue(rows, stat("kills")), 12);

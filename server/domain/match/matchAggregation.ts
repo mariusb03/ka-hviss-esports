@@ -11,7 +11,7 @@ export type PlayerResult = PlayerHistory & {
 function enrichMatch(match: Match, owner: PlayerResult): Match {
   return {
     ...match,
-    stats: match.stats.map(stats => {
+    stats: match.stats.map((stats) => {
       const ownRow = stats.steam64_id === owner.steamId;
       const rating = ownRow ? owner.ratings.get(match.id) : undefined;
       const form = ownRow ? owner.form.get(matchGroupKey(match)) : undefined;
@@ -30,7 +30,7 @@ function enrichMatch(match: Match, owner: PlayerResult): Match {
 // Only mutate rows created by enrichMatch. The first copy owns all other fields.
 function mergePlayerStats(existing: PlayerStats[], incoming: PlayerStats[]) {
   for (const stats of incoming) {
-    const row = existing.find(player => player.steam64_id === stats.steam64_id);
+    const row = existing.find((player) => player.steam64_id === stats.steam64_id);
     if (!row) {
       existing.push(stats);
       continue;

@@ -3,8 +3,10 @@ import { test } from "node:test";
 import { recordDuel } from "../src/replay/review.ts";
 
 const player = (name, side) => ({ id: name, name, side });
-const entry = player("Entry", "T"), support = player("Support", "T");
-const anchor = player("Anchor", "CT"), rotator = player("Rotator", "CT");
+const entry = player("Entry", "T"),
+  support = player("Support", "T");
+const anchor = player("Anchor", "CT"),
+  rotator = player("Rotator", "CT");
 const kill = (round, seconds, attacker, victim) =>
   recordDuel(round, { seconds, attacker, victim, weapon: "ak47" });
 
@@ -13,9 +15,14 @@ test("a teammate can trade at five seconds, including a countertrade", () => {
   kill(round, 1, anchor, entry);
   kill(round, 6, support, anchor);
   kill(round, 7, rotator, support);
-  assert.deepEqual(round.duels.map(d => [d.tradedVictim, d.delay]), [
-    [undefined, undefined], ["Entry", 5], ["Anchor", 1],
-  ]);
+  assert.deepEqual(
+    round.duels.map((d) => [d.tradedVictim, d.delay]),
+    [
+      [undefined, undefined],
+      ["Entry", 5],
+      ["Anchor", 1],
+    ],
+  );
 });
 
 test("team kills, suicides, late responses and deaths in other rounds do not count as trades", () => {

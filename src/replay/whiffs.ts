@@ -7,8 +7,22 @@ type Spray = { weapon: string; shots: Shot[]; interrupted?: boolean };
 type Impact = { seconds: number; weapon: string; victim: Combatant; healthDamage: number };
 
 const magazine: Readonly<Record<string, number>> = {
-  ak47: 30, m4a1: 30, m4a1_silencer: 20, galilar: 35, famas: 25, aug: 30, sg556: 30,
-  mac10: 30, mp9: 30, mp7: 30, mp5sd: 30, ump45: 25, p90: 50, bizon: 64, m249: 100, negev: 150,
+  ak47: 30,
+  m4a1: 30,
+  m4a1_silencer: 20,
+  galilar: 35,
+  famas: 25,
+  aug: 30,
+  sg556: 30,
+  mac10: 30,
+  mp9: 30,
+  mp7: 30,
+  mp5sd: 30,
+  ump45: 25,
+  p90: 50,
+  bizon: 64,
+  m249: 100,
+  negev: 150,
 };
 const shotGap = 0.28;
 const afterSpray = 1.15;
@@ -21,7 +35,7 @@ function aimingNear(shot: Shot, target?: Position | null) {
   const dx = target.x - x;
   const dy = target.y - y;
   if (Math.hypot(dx, dy) > 1250 || Math.abs(z - target.z) > 140) return false;
-  const yaw = Math.atan2(dy, dx) * 180 / Math.PI;
+  const yaw = (Math.atan2(dy, dx) * 180) / Math.PI;
   return Math.abs(((yaw - shot.yaw + 540) % 360) - 180) <= 35;
 }
 
@@ -56,8 +70,12 @@ export function trackWhiffs() {
       registered.push({ weapon, victim, seconds, healthDamage });
       impacts.set(id, registered);
     },
-    finish(victim: Combatant, killer: Combatant, seconds: number, killerPosition?: Position | null):
-      { firstShot: number; stats: WhiffStats } | undefined {
+    finish(
+      victim: Combatant,
+      killer: Combatant,
+      seconds: number,
+      killerPosition?: Position | null,
+    ): { firstShot: number; stats: WhiffStats } | undefined {
       const spray = sprays.get(victim.id);
       sprays.delete(victim.id);
       const damage = impacts.get(victim.id) ?? [];
@@ -71,7 +89,12 @@ export function trackWhiffs() {
       let totalDamage = 0;
       let hitKiller = false;
       for (const impact of damage) {
-        if (impact.weapon !== weapon || impact.seconds < first - hitTolerance || impact.seconds > last + hitTolerance) continue;
+        if (
+          impact.weapon !== weapon ||
+          impact.seconds < first - hitTolerance ||
+          impact.seconds > last + hitTolerance
+        )
+          continue;
         if (impact.victim.side === victim.side) return;
         let nearest = -1;
         let offset = hitTolerance + Number.EPSILON;
@@ -87,7 +110,7 @@ export function trackWhiffs() {
         hitKiller ||= impact.victim.id === killer.id;
       }
       // The victim must have been firing at their eventual killer or landed a shot on them.
-      if (!hitKiller && !shots.slice(-8).some(shot => aimingNear(shot, killerPosition))) return;
+      if (!hitKiller && !shots.slice(-8).some((shot) => aimingNear(shot, killerPosition))) return;
       if (landed.size > 2 || totalDamage > 35) return;
       return { firstShot: first, stats: { shots: shots.length, hits: landed.size } };
     },

@@ -17,8 +17,13 @@ beforeEach((t) => {
 function responseWithStatus(expectedStatus) {
   return {
     setHeader() {},
-    status(code) { assert.equal(code, expectedStatus); return this; },
-    json(body) { return body; },
+    status(code) {
+      assert.equal(code, expectedStatus);
+      return this;
+    },
+    json(body) {
+      return body;
+    },
   };
 }
 
@@ -32,9 +37,14 @@ test("ratings returns the frontend roster in roster order", async (t) => {
   });
 
   const body = await ratingsHandler({}, responseWithStatus(200));
-  assert.deepEqual(requests, players.map(({ steamId }) => steamId));
-  assert.deepEqual(body.players.map(({ name, steamId }) => ({ name, steamId })),
-    players.map(({ name, steamId }) => ({ name, steamId })));
+  assert.deepEqual(
+    requests,
+    players.map(({ steamId }) => steamId),
+  );
+  assert.deepEqual(
+    body.players.map(({ name, steamId }) => ({ name, steamId })),
+    players.map(({ name, steamId }) => ({ name, steamId })),
+  );
 });
 
 test("player profiles accept roster IDs and reject an ID outside the roster", async (t) => {
@@ -44,14 +54,20 @@ test("player profiles accept roster IDs and reject an ID outside the roster", as
     return Response.json({});
   });
 
-  assert.deepEqual(await playerHandler({ query: { steamId: "0" } }, responseWithStatus(400)),
-    { error: "Invalid player" });
+  assert.deepEqual(await playerHandler({ query: { steamId: "0" } }, responseWithStatus(400)), {
+    error: "Invalid player",
+  });
   assert.deepEqual(requests, []);
 
   for (const { steamId } of players) {
     const body = await playerHandler({ query: { steamId } }, responseWithStatus(200));
     assert.deepEqual(body, { profile: {}, matches: {} });
   }
-  assert.deepEqual(requests.map((url) => [url.pathname, url.searchParams.get("steam64_id")]),
-    players.flatMap(({ steamId }) => [["/v3/profile", steamId], ["/v3/profile/matches", steamId]]));
+  assert.deepEqual(
+    requests.map((url) => [url.pathname, url.searchParams.get("steam64_id")]),
+    players.flatMap(({ steamId }) => [
+      ["/v3/profile", steamId],
+      ["/v3/profile/matches", steamId],
+    ]),
+  );
 });

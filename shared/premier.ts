@@ -9,6 +9,6 @@ export type ProfileMatch = {
 };
 
 export type PremierProfile = {
- ranks?:{premier?:number|null};
- recent_matches?:ProfileMatch[];
+  ranks?: { premier?: number | null };
+  recent_matches?: ProfileMatch[];
 };

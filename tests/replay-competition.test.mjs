@@ -11,7 +11,10 @@ function round(sides, frags, winner) {
       players: sides.map((side, i) => ({ name: names[i], side })),
       frames: [[0, ...sides.map((_, i) => [i, 0, 0, 0])]],
       deaths: frags.map(([attacker, victim], i) => ({
-        attacker, victim, seconds: i + 1, weapon: attacker === undefined ? "world" : "ak47",
+        attacker,
+        victim,
+        seconds: i + 1,
+        weapon: attacker === undefined ? "world" : "ak47",
       })),
     },
   };
@@ -19,28 +22,70 @@ function round(sides, frags, winner) {
 
 test("only the first enemy kill scores an opener, and solo wins count through halftime", () => {
   const rounds = [
-    round(["CT", "CT", "T", "T"], [[undefined, 1], [0, 3], [0, 2]], "CT"),
-    round(["T", "T", "CT", "CT"], [[2, 1], [0, 2]], "T"),
+    round(
+      ["CT", "CT", "T", "T"],
+      [
+        [undefined, 1],
+        [0, 3],
+        [0, 2],
+      ],
+      "CT",
+    ),
+    round(
+      ["T", "T", "CT", "CT"],
+      [
+        [2, 1],
+        [0, 2],
+      ],
+      "T",
+    ),
   ];
   const stats = summarizeReplayCompetition(rounds);
-  assert.deepEqual(stats.map(({ name, initialSide, openingWins, openingLosses, clutchWins }) =>
-    [name, initialSide, openingWins, openingLosses, clutchWins]), [
-    ["Luna", "CT", 1, 0, 2], ["Echo", "CT", 0, 1, 0],
-    ["Aero", "T", 1, 0, 0], ["Moss", "T", 0, 1, 0],
-  ]);
+  assert.deepEqual(
+    stats.map(({ name, initialSide, openingWins, openingLosses, clutchWins }) => [
+      name,
+      initialSide,
+      openingWins,
+      openingLosses,
+      clutchWins,
+    ]),
+    [
+      ["Luna", "CT", 1, 0, 2],
+      ["Echo", "CT", 0, 1, 0],
+      ["Aero", "T", 1, 0, 0],
+      ["Moss", "T", 0, 1, 0],
+    ],
+  );
   assert.equal(lookupReplayRow({ name: "LUNA", initial_team_number: 3 }, stats).clutchWins, 2);
 });
 
 test("team kills and objective deaths do not score opening duels or manufacture clutch wins", () => {
-  const ordinary = round(["CT", "CT", "T"], [[0, 2], [0, 1]], "CT");
-  assert.deepEqual(summarizeReplayCompetition([ordinary]).map(p => [p.openingWins, p.openingLosses, p.clutchWins]), [
-    [1, 0, 0], [0, 0, 0], [0, 1, 0],
-  ]);
+  const ordinary = round(
+    ["CT", "CT", "T"],
+    [
+      [0, 2],
+      [0, 1],
+    ],
+    "CT",
+  );
+  assert.deepEqual(
+    summarizeReplayCompetition([ordinary]).map((p) => [p.openingWins, p.openingLosses, p.clutchWins]),
+    [
+      [1, 0, 0],
+      [0, 0, 0],
+      [0, 1, 0],
+    ],
+  );
 
   const objective = round(["CT", "T"], [[1, 0]], "T");
   objective.motion.deaths[0].weapon = "planted_c4";
-  assert.deepEqual(summarizeReplayCompetition([objective]).map(p => [p.openingWins, p.openingLosses, p.clutchWins]),
-    [[0, 0, 0], [0, 0, 1]]);
+  assert.deepEqual(
+    summarizeReplayCompetition([objective]).map((p) => [p.openingWins, p.openingLosses, p.clutchWins]),
+    [
+      [0, 0, 0],
+      [0, 0, 1],
+    ],
+  );
 });
 
 test("an incomplete demo stays unavailable while players with no qualifying events get zero", () => {
@@ -52,5 +97,8 @@ test("an incomplete demo stays unavailable while players with no qualifying even
   assert.equal(summarizeReplayCompetition([complete]), undefined);
   const ambiguous = round(["CT", "T", "CT"], [[0, 1]], "CT");
   ambiguous.motion.players[1].name = "luna";
-  assert.deepEqual(summarizeReplayCompetition([ambiguous]).map(p => p.name), ["Aero"]);
+  assert.deepEqual(
+    summarizeReplayCompetition([ambiguous]).map((p) => p.name),
+    ["Aero"],
+  );
 });

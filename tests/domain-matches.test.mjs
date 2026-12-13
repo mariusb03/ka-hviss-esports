@@ -7,12 +7,22 @@ import { leaderboardMapResult, rosterStats, teamMatchesNewestFirst } from "../se
 const roster = new Set(["a", "b", "c", "d"]);
 const row = (steam64_id, initial_team_number = 2) => ({ steam64_id, initial_team_number });
 const match = (id, stats, sourceId) => ({
-  id, stats, data_source_match_id: sourceId, data_source: "matchmaking",
-  finished_at: "2026-11-03", map_name: "de_nuke",
-  team_scores: [{ team_number: 2, score: 11 }, { team_number: 3, score: 13 }],
+  id,
+  stats,
+  data_source_match_id: sourceId,
+  data_source: "matchmaking",
+  finished_at: "2026-11-03",
+  map_name: "de_nuke",
+  team_scores: [
+    { team_number: 2, score: 11 },
+    { team_number: 3, score: 13 },
+  ],
 });
 const result = (steamId, matches, ratings = [], form = []) => ({
-  steamId, matches, ratings: new Map(ratings), form: new Map(form),
+  steamId,
+  matches,
+  ratings: new Map(ratings),
+  form: new Map(form),
 });
 
 test("direct lookup accepts either teammate ID, retains full histories and selects only that group", () => {
@@ -49,7 +59,12 @@ test("merging enriches only owners, preserves the first metadata and appends uns
     map_name: "other",
   };
   const results = [
-    result("a", [first], [["one", { before: null, after: 800, change: null }]], [["key", { delta: 1, matches: 9 }]]),
+    result(
+      "a",
+      [first],
+      [["one", { before: null, after: 800, change: null }]],
+      [["key", { delta: 1, matches: 9 }]],
+    ),
     result("b", [second], [["two", { before: 900, after: 900, change: 0 }]], [["key", { delta: 0, matches: 5 }]]),
   ];
   const before = structuredClone(results);
@@ -62,15 +77,22 @@ test("merging enriches only owners, preserves the first metadata and appends uns
   assert.equal(grouped.team_scores, first.team_scores);
   assert.equal(grouped.map_name, "de_nuke");
   assert.equal(grouped.stats[1].total_kills, 7);
-  assert.deepEqual(grouped.stats.map(player => [
-    player.steam64_id, player.cs_rating_before, player.cs_rating_after, player.cs_rating_change,
-    player.form_delta, player.form_matches,
-  ]), [
-    ["a", null, 800, null, 1, 9],
-    ["b", 900, 900, 0, 0, 5],
-    ["guest", null, null, null, null, undefined],
-    ["c", null, null, null, null, undefined],
-  ]);
+  assert.deepEqual(
+    grouped.stats.map((player) => [
+      player.steam64_id,
+      player.cs_rating_before,
+      player.cs_rating_after,
+      player.cs_rating_change,
+      player.form_delta,
+      player.form_matches,
+    ]),
+    [
+      ["a", null, 800, null, 1, 9],
+      ["b", 900, 900, 0, 0, 5],
+      ["guest", null, null, null, null, undefined],
+      ["c", null, null, null, null, undefined],
+    ],
+  );
 });
 
 test("rating and form fill gaps independently and later copies cannot replace a zero delta", () => {
@@ -81,8 +103,12 @@ test("rating and form fill gaps independently and later copies cannot replace a 
     result("a", [copy], [["one", { before: 50, after: 100, change: 50 }]], [["one", { delta: 1, matches: 20 }]]),
   ]);
   assert.deepEqual(grouped.get("one").stats[0], {
-    ...row("a"), cs_rating_before: 900, cs_rating_after: 800, cs_rating_change: -100,
-    form_delta: 0, form_matches: 8,
+    ...row("a"),
+    cs_rating_before: 900,
+    cs_rating_after: 800,
+    cs_rating_change: -100,
+    form_delta: 0,
+    form_matches: 8,
   });
 });
 

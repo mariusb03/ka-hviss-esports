@@ -1,5 +1,9 @@
 const shortMatchDate = new Intl.DateTimeFormat("no-NO", {
-  day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Oslo",
+  day: "2-digit",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+  timeZone: "Europe/Oslo",
 });
 
 export function formatMapName(map: string) {
@@ -7,7 +11,10 @@ export function formatMapName(map: string) {
 }
 
 export function mapLabel(map: string) {
-  return map.replace(/^(de|cs)_/, "").replaceAll("_", " ").replace(/\b\w/g, letter => letter.toUpperCase());
+  return map
+    .replace(/^(de|cs)_/, "")
+    .replaceAll("_", " ")
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
 export function formatDate(date: string) {
@@ -16,10 +23,14 @@ export function formatDate(date: string) {
 
 export function formatGameMode(source: string) {
   switch (source) {
-    case "matchmaking": return "PREMIER";
-    case "matchmaking_competitive": return "COMPETITIVE";
-    case "matchmaking_wingman": return "WINGMAN";
-    default: return source.replaceAll("_", " ").toUpperCase();
+    case "matchmaking":
+      return "PREMIER";
+    case "matchmaking_competitive":
+      return "COMPETITIVE";
+    case "matchmaking_wingman":
+      return "WINGMAN";
+    default:
+      return source.replaceAll("_", " ").toUpperCase();
   }
 }
 

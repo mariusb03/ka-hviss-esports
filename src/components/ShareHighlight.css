@@ -1,4 +1,7 @@
-.clip-share { display: flex; flex: none; }
+.clip-share {
+  display: flex;
+  flex: none;
+}
 .clip-share .clip-share__button {
   display: inline-flex;
   align-items: center;
@@ -10,11 +13,13 @@
   border-radius: 8px;
   background: var(--panel-raised);
   color: var(--ink);
-  font-size: .82rem;
+  font-size: 0.82rem;
   font-weight: 700;
   cursor: pointer;
 }
-.clip-share .clip-share__button:hover { border-color: var(--accent); }
+.clip-share .clip-share__button:hover {
+  border-color: var(--accent);
+}
 .clip-share-dialog {
   width: min(440px, calc(100% - 32px));
   margin: auto;
@@ -24,7 +29,23 @@
   background: var(--panel);
   color: var(--ink);
 }
-.clip-share-dialog::backdrop { background: var(--overlay); }
-.clip-share-dialog h2 { margin-bottom: 10px; font-size: 1.2rem; }
-.clip-share-dialog label { display: grid; gap: 5px; }
-.clip-share-dialog input { min-width: 0; width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-raised); color: var(--ink); }
+.clip-share-dialog::backdrop {
+  background: var(--overlay);
+}
+.clip-share-dialog h2 {
+  margin-bottom: 10px;
+  font-size: 1.2rem;
+}
+.clip-share-dialog label {
+  display: grid;
+  gap: 5px;
+}
+.clip-share-dialog input {
+  min-width: 0;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-raised);
+  color: var(--ink);
+}

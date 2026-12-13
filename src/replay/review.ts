@@ -18,7 +18,12 @@ export type ReplayDeath = { seconds: number; victim: number; attacker?: number; 
 export type UtilityKind = "he" | "flash" | "smoke" | "fire" | "decoy";
 export type UtilityEffect = { kind: UtilityKind; ms: number; end?: number; at: Position };
 export type Projectile = { kind: UtilityKind; points: [ms: number, ...at: Position][] };
-export type BombPlant = { ms: number; at: Position; site?: "A" | "B"; result?: { ms: number; kind: "defused" | "exploded" } };
+export type BombPlant = {
+  ms: number;
+  at: Position;
+  site?: "A" | "B";
+  result?: { ms: number; kind: "defused" | "exploded" };
+};
 export type Motion = {
   players: Omit<Combatant, "id">[];
   frames: Frame[];
@@ -43,7 +48,13 @@ export type RoundPlayer = {
   loadout?: RoundGear[];
 };
 export type RoundEconomy = { winner?: Combatant["side"]; players: RoundPlayer[] };
-export type Round = { number: number; duels: Duel[]; motion?: Motion; hasMotion?: boolean; economy?: RoundEconomy };
+export type Round = {
+  number: number;
+  duels: Duel[];
+  motion?: Motion;
+  hasMotion?: boolean;
+  economy?: RoundEconomy;
+};
 export type ReplayPlayerStats = {
   name: string;
   initialSide: Combatant["side"];
@@ -63,11 +74,12 @@ export type WorkerUpdate =
 export function recordDuel(round: Round, duel: Duel) {
   if (duel.attacker.side === duel.victim.side || duel.attacker.id === duel.victim.id) return;
   // Credit the most recent teammate death to this opponent, within this round.
-  const traded = round.duels.findLast(previous =>
-    previous.attacker.id === duel.victim.id &&
-    previous.victim.side === duel.attacker.side &&
-    duel.seconds >= previous.seconds &&
-    duel.seconds - previous.seconds <= tradeWindowSeconds
+  const traded = round.duels.findLast(
+    (previous) =>
+      previous.attacker.id === duel.victim.id &&
+      previous.victim.side === duel.attacker.side &&
+      duel.seconds >= previous.seconds &&
+      duel.seconds - previous.seconds <= tradeWindowSeconds,
   );
   if (traded) {
     duel.tradedVictim = traded.victim.name;

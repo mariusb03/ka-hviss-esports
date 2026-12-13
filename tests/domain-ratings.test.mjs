@@ -35,11 +35,17 @@ test("form drops the oldest score only after twenty prior matches and leaves inp
 
 test("invalid dates are skipped before deduplication, missing scores still reserve a group key", () => {
   const games = [
-    { ...game(1, 100), finished_at: "invalid" }, game(1, 2),
+    { ...game(1, 100), finished_at: "invalid" },
+    game(1, 2),
     { ...game(2, null), data_source_match_id: "dup" },
     { ...game(3, 100), data_source_match_id: "dup" },
-    game(4, NaN), game(5, Infinity), game(6, undefined),
-    game(7, 2), game(8, 2), game(9, 2), game(10, 2),
+    game(4, NaN),
+    game(5, Infinity),
+    game(6, undefined),
+    game(7, 2),
+    game(8, 2),
+    game(9, 2),
+    game(10, 2),
     { ...game(11, 5), data_source_match_id: "shared" },
     { ...game(12, 50), data_source_match_id: "shared" },
   ];
@@ -48,8 +54,13 @@ test("invalid dates are skipped before deduplication, missing scores still reser
 
 function ranked(day, rank, leetify_rating) {
   return {
-    id: String(day), finished_at: `2026-11-0${day}`, rank, rank_type: 11, leetify_rating,
-    outcome: "loss", map_name: "de_train",
+    id: String(day),
+    finished_at: `2026-11-0${day}`,
+    rank,
+    rank_type: 11,
+    leetify_rating,
+    outcome: "loss",
+    map_name: "de_train",
   };
 }
 
@@ -65,21 +76,36 @@ test("both Premier calculations require type 11 and a positive rank, without val
 
 test("Premier changes compare with the next older qualifying rank, history runs oldest first", () => {
   const games = Object.freeze([ranked(3, 1300), ranked(1, 1200), ranked(4, 1250), ranked(2, 0)]);
-  assert.deepEqual([...buildRatingMap(games)], [
-    ["4", { before: 1300, after: 1250, change: -50 }],
-    ["3", { before: 1200, after: 1300, change: 100 }],
-    ["1", { before: null, after: 1200, change: null }],
-  ]);
+  assert.deepEqual(
+    [...buildRatingMap(games)],
+    [
+      ["4", { before: 1300, after: 1250, change: -50 }],
+      ["3", { before: 1200, after: 1300, change: 100 }],
+      ["1", { before: null, after: 1200, change: null }],
+    ],
+  );
   const { history, recentLeetify } = buildPremierHistory(games);
-  assert.deepEqual(history.map(point => point.id), ["1", "3", "4"]);
-  assert.deepEqual(history[0], { id: "1", date: "2026-11-01", rating: 1200, outcome: "loss", mapName: "de_train" });
+  assert.deepEqual(
+    history.map((point) => point.id),
+    ["1", "3", "4"],
+  );
+  assert.deepEqual(history[0], {
+    id: "1",
+    date: "2026-11-01",
+    rating: 1200,
+    outcome: "loss",
+    mapName: "de_train",
+  });
   assert.equal(recentLeetify, null);
 });
 
 test("duplicate Premier IDs retain both history points but the older change overwrites the newer one", () => {
   const games = [ranked(1, 100), { ...ranked(2, 200), id: "1" }];
   assert.deepEqual([...buildRatingMap(games)], [["1", { before: null, after: 100, change: null }]]);
-  assert.deepEqual(buildPremierHistory(games).history.map(point => point.rating), [100, 200]);
+  assert.deepEqual(
+    buildPremierHistory(games).history.map((point) => point.rating),
+    [100, 200],
+  );
 });
 
 test("recent Leetify average excludes non-finite ratings without reaching outside the latest five", () => {

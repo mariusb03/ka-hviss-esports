@@ -5,18 +5,30 @@ import { captureEconomy } from "../src/replay/economy.ts";
 
 test("economy records the opening and live wallet, distinguishes added gear from buys, and closes on the result", () => {
   const rules = { roundsPlayed: 0, isWarmup: false, isFreezePeriod: true, entity: { properties: {} } };
-  const teams = [{ teamNumber: 2, score: 0 }, { teamNumber: 3, score: 0 }];
+  const teams = [
+    { teamNumber: 2, score: 0 },
+    { teamNumber: 3, score: 0 },
+  ];
   const money = "CCSPlayerController.CCSPlayerController_InGameMoneyServices.";
   const player = (name, side, weapon) => ({
-    name, side, isConnected: true, armor: 0, inventory: { items: [{ name: weapon, quantity: 1 }] },
-    entity: { properties: { [money + "m_iAccount"]: 800, [money + "m_iStartAccount"]: 800,
-      [money + "m_iCashSpentThisRound"]: 0 } },
+    name,
+    side,
+    isConnected: true,
+    armor: 0,
+    inventory: { items: [{ name: weapon, quantity: 1 }] },
+    entity: {
+      properties: {
+        [money + "m_iAccount"]: 800,
+        [money + "m_iStartAccount"]: 800,
+        [money + "m_iCashSpentThisRound"]: 0,
+      },
+    },
   });
   const t = player("Entry", "T", "glock");
   const ct = player("Anchor", "CT", "usp_silencer");
   const parser = new EventEmitter();
   Object.assign(parser, { gameRules: rules, teams, playerControllers: [t, ct], gameEvents: new EventEmitter() });
-  const economy = captureEconomy(parser, p => p ? { id: p.name, name: p.name, side: p.side } : null);
+  const economy = captureEconomy(parser, (p) => (p ? { id: p.name, name: p.name, side: p.side } : null));
   parser.emit("tickend");
   t.inventory.items.push({ name: "p250", quantity: 1 });
   t.entity.properties[money + "m_iCashSpentThisRound"] = 300;
@@ -41,5 +53,5 @@ test("economy records the opening and live wallet, distinguishes added gear from
   assert.equal(result.players[0].buySource, "inferred");
   assert.equal(result.players[1].deaths, 1);
   assert.deepEqual(result.players[1].buys, []);
-  assert.ok(result.players[1].loadout.some(item => item.name === "p250"));
+  assert.ok(result.players[1].loadout.some((item) => item.name === "p250"));
 });

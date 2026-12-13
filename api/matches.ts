@@ -2,7 +2,7 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { availableRoster, cacheFeed, withLeetify } from "../server/leetify.ts";
 import { leaderboardRow, loadTeamMatches } from "../server/team-matches.ts";
 
-export {buildPersonalForm} from "../server/domain/rating/personalForm.ts";
+export { buildPersonalForm } from "../server/domain/rating/personalForm.ts";
 const matchId = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 
 export default function handler(req: VercelRequest, res: VercelResponse) {
@@ -17,9 +17,9 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
     }));
     if (!histories.length) return res.status(502).json({ error: "Could not fetch matches from Leetify" });
 
-    const leaderboards=!requested && req.query?.scope === "leaderboards";
-    const matches=await loadTeamMatches(client,histories,requested?.toLowerCase(),leaderboards);
-    if(!matches)return res.status(404).json({error:"Match not found in the available history"});
+    const leaderboards = !requested && req.query?.scope === "leaderboards";
+    const matches = await loadTeamMatches(client, histories, requested?.toLowerCase(), leaderboards);
+    if (!matches) return res.status(404).json({ error: "Match not found in the available history" });
     if (leaderboards) {
       if (matches.length) cacheFeed(res);
       return res.status(200).json(matches.map(leaderboardRow));

@@ -44,41 +44,91 @@ export type ExtraMetric = {
 
 export const performanceMetrics: ExtraMetric[] = [
   { id: "adr", label: "Damage per round", source: "leetify", unit: "decimal", read: ({ feed }) => feed?.dpr },
-  { id: "survival", label: "Rounds survived", source: "leetify", unit: "percent", read: ({ feed }) => feed?.rounds_survived_percentage },
-  { id: "big-rounds", label: "3+ kill rounds", source: "leetify", read: ({ feed }) => {
-    const counts = [feed?.multi3k, feed?.multi4k, feed?.multi5k];
-    if (counts.every((value): value is number => typeof value === "number" && Number.isFinite(value))) {
-      return counts.reduce((sum, value) => sum + value, 0);
-    }
-  } },
+  {
+    id: "survival",
+    label: "Rounds survived",
+    source: "leetify",
+    unit: "percent",
+    read: ({ feed }) => feed?.rounds_survived_percentage,
+  },
+  {
+    id: "big-rounds",
+    label: "3+ kill rounds",
+    source: "leetify",
+    read: ({ feed }) => {
+      const counts = [feed?.multi3k, feed?.multi4k, feed?.multi5k];
+      if (counts.every((value): value is number => typeof value === "number" && Number.isFinite(value))) {
+        return counts.reduce((sum, value) => sum + value, 0);
+      }
+    },
+  },
   { id: "aces", label: "Aces", source: "leetify", read: ({ feed }) => feed?.multi5k },
 ];
 
 export const replayMetrics: ExtraMetric[] = [
   { id: "team-kills", label: "Team kills", source: "demo", read: ({ replay }) => replay?.teamKills },
-  { id: "team-flashed", label: "Team flashed", source: "demo", read: ({ replay }) => replay?.teamFlashes,
-    fallback: feed => feed?.flashbang_hit_friend },
+  {
+    id: "team-flashed",
+    label: "Team flashed",
+    source: "demo",
+    read: ({ replay }) => replay?.teamFlashes,
+    fallback: (feed) => feed?.flashbang_hit_friend,
+  },
   { id: "friendly-damage", label: "Friendly HP damage", source: "demo", read: ({ replay }) => replay?.teamDamage },
   { id: "self-flashes", label: "Self-flashes", source: "demo", read: ({ replay }) => replay?.selfFlashes },
   { id: "fall-deaths", label: "Fall deaths", source: "demo", read: ({ replay }) => replay?.fallDeaths },
-  { id: "self-eliminations", label: "Self-eliminations", source: "demo", read: ({ replay }) => replay?.selfEliminations },
+  {
+    id: "self-eliminations",
+    label: "Self-eliminations",
+    source: "demo",
+    read: ({ replay }) => replay?.selfEliminations,
+  },
 ];
 export const teamplayMetrics: ExtraMetric[] = [
   ...replayMetrics,
   { id: "trade-kills", label: "Trade kills", source: "leetify", read: ({ feed }) => feed?.trade_kills_succeed },
-  { id: "deaths-traded", label: "Deaths traded", source: "leetify", read: ({ feed }) => feed?.traded_deaths_succeed },
+  {
+    id: "deaths-traded",
+    label: "Deaths traded",
+    source: "leetify",
+    read: ({ feed }) => feed?.traded_deaths_succeed,
+  },
   { id: "flash-assists", label: "Flash assists", source: "leetify", read: ({ feed }) => feed?.flash_assist },
 ];
 export const utilityMetrics: ExtraMetric[] = [
-  { id: "enemies-flashed", label: "Enemies flashed", source: "leetify", read: ({ feed }) => feed?.flashbang_hit_foe },
+  {
+    id: "enemies-flashed",
+    label: "Enemies flashed",
+    source: "leetify",
+    read: ({ feed }) => feed?.flashbang_hit_foe,
+  },
   { id: "flashes-thrown", label: "Flashes thrown", source: "leetify", read: ({ feed }) => feed?.flashbang_thrown },
   { id: "smokes-thrown", label: "Smokes thrown", source: "leetify", read: ({ feed }) => feed?.smoke_thrown },
   { id: "hes-thrown", label: "HEs thrown", source: "leetify", read: ({ feed }) => feed?.he_thrown },
   { id: "fire-grenades", label: "Fire grenades", source: "leetify", read: ({ feed }) => feed?.molotov_thrown },
-  { id: "unused-utility", label: "Unused utility / death", source: "leetify", unit: "money", read: ({ feed }) => feed?.utility_on_death_avg },
+  {
+    id: "unused-utility",
+    label: "Unused utility / death",
+    source: "leetify",
+    unit: "money",
+    read: ({ feed }) => feed?.utility_on_death_avg,
+  },
   { id: "headshot-kills", label: "Headshot kills", source: "leetify", read: ({ feed }) => feed?.total_hs_kills },
-  { id: "spray-accuracy", label: "Spray accuracy", source: "leetify", unit: "percent", read: ({ feed }) => feed?.spray_accuracy },
-  { id: "time-to-damage", label: "Time to damage", source: "leetify", unit: "ms", order: "asc", read: ({ feed }) => feed?.reaction_time },
+  {
+    id: "spray-accuracy",
+    label: "Spray accuracy",
+    source: "leetify",
+    unit: "percent",
+    read: ({ feed }) => feed?.spray_accuracy,
+  },
+  {
+    id: "time-to-damage",
+    label: "Time to damage",
+    source: "leetify",
+    unit: "ms",
+    order: "asc",
+    read: ({ feed }) => feed?.reaction_time,
+  },
   { id: "mvps", label: "MVPs", source: "leetify", read: ({ feed }) => feed?.mvps },
 ];
 
@@ -96,20 +146,26 @@ export function formatExtraStat(value: Value, unit: StatUnit = "count") {
 }
 
 export function lookupReplayRow<T extends Pick<ReplayPlayerStats, "name" | "initialSide">>(
-  player: ExtraStatLine, stats?: readonly T[],
+  player: ExtraStatLine,
+  stats?: readonly T[],
 ) {
   if (!stats?.length || typeof player.name !== "string") return;
   const side = player.initial_team_number === 2 ? "T" : player.initial_team_number === 3 ? "CT" : undefined;
   const name = normalizeDemoName(player.name);
-  const teammates = stats.filter(row => normalizeDemoName(row.name) === name && (!side || row.initialSide === side));
+  const teammates = stats.filter(
+    (row) => normalizeDemoName(row.name) === name && (!side || row.initialSide === side),
+  );
   return teammates.length === 1 ? teammates[0] : undefined;
 }
 
 export type StatLeader = { id: string; name: string; value: number; matches: number; rank: number };
 
-export function buildExtraLeaders(matches: ExtraStatMatch[], replays: ReadonlyMap<string, ReplayPlayerStats[]>,
-  roster: ReadonlyMap<string, string>) {
-  const uniqueMatches = new Map(matches.map(match => [match.id, match]));
+export function buildExtraLeaders(
+  matches: ExtraStatMatch[],
+  replays: ReadonlyMap<string, ReplayPlayerStats[]>,
+  roster: ReadonlyMap<string, string>,
+) {
+  const uniqueMatches = new Map(matches.map((match) => [match.id, match]));
   const covered = new Set<string>();
   const samples = new Map<string, StatRow[]>();
   for (const [id, match] of uniqueMatches) {
@@ -129,14 +185,27 @@ export function buildExtraLeaders(matches: ExtraStatMatch[], replays: ReadonlyMa
   for (const metric of [...performanceMetrics, ...teamplayMetrics, ...utilityMetrics]) {
     const leaders: Omit<StatLeader, "rank">[] = [];
     for (const [id, values] of samples) {
-      const available = values.map(metric.read).filter((value): value is number =>
-        typeof value === "number" && Number.isFinite(value) && (metric.unit !== "ms" || value > 0));
+      const available = values
+        .map(metric.read)
+        .filter(
+          (value): value is number =>
+            typeof value === "number" && Number.isFinite(value) && (metric.unit !== "ms" || value > 0),
+        );
       if (!available.length) continue;
       const total = available.reduce((sum, value) => sum + value, 0);
-      leaders.push({ id, name: roster.get(id) ?? id, value: isAverage(metric) ? total / available.length : total, matches: available.length });
+      leaders.push({
+        id,
+        name: roster.get(id) ?? id,
+        value: isAverage(metric) ? total / available.length : total,
+        matches: available.length,
+      });
     }
-    leaders.sort((a, b) => (metric.order === "asc" ? a.value - b.value : b.value - a.value) ||
-      b.matches - a.matches || a.name.localeCompare(b.name));
+    leaders.sort(
+      (a, b) =>
+        (metric.order === "asc" ? a.value - b.value : b.value - a.value) ||
+        b.matches - a.matches ||
+        a.name.localeCompare(b.name),
+    );
     let rank = 0;
     const ranked = leaders.map((leader, index) => {
       if (leader.value !== leaders[index - 1]?.value) rank = index + 1;

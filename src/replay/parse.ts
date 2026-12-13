@@ -1,5 +1,14 @@
 import { DemoReader, EntityMode, type Player } from "cs2parser/browser";
-import { motionVersion, recordDuel, type Combatant, type Frame, type Motion, type Position, type Review, type Round } from "./review.ts";
+import {
+  motionVersion,
+  recordDuel,
+  type Combatant,
+  type Frame,
+  type Motion,
+  type Position,
+  type Review,
+  type Round,
+} from "./review.ts";
 import { captureUtility } from "./utility.ts";
 import { captureEconomy } from "./economy.ts";
 import { captureHighlightEvidence, type RecordingRoundEvidence } from "./highlight-evidence.ts";
@@ -21,8 +30,12 @@ function position(player: Player): Position | undefined {
   }
 }
 
-export async function parseReplay(file: Blob, progress: (percent: number) => void,
-  recordingRounds?: Map<number, RecordingRoundEvidence>, aliases?: ReadonlyMap<string, string>): Promise<Review> {
+export async function parseReplay(
+  file: Blob,
+  progress: (percent: number) => void,
+  recordingRounds?: Map<number, RecordingRoundEvidence>,
+  aliases?: ReadonlyMap<string, string>,
+): Promise<Review> {
   const header = await DemoReader.parseHeaderAsync(file);
   if (!header?.demo_file_stamp?.startsWith("PBDEMS2")) {
     throw new Error("Choose an extracted CS2 .dem replay.");
@@ -33,7 +46,7 @@ export async function parseReplay(file: Blob, progress: (percent: number) => voi
   let current: Round | undefined;
   let ended: { round: Round; tick: number } | undefined;
   let liveAt = 0;
-  const liveRound = () => current ? { number: current.number, seconds: parser.currentTime - liveAt } : undefined;
+  const liveRound = () => (current ? { number: current.number, seconds: parser.currentTime - liveAt } : undefined);
   const evidence = recordingRounds && captureHighlightEvidence(parser, combatant, recordingRounds, liveRound);
   const matchEvents = captureMatchEvents(parser, combatant, liveRound, Boolean(recordingRounds));
   let lastPercent = -1;
@@ -41,8 +54,9 @@ export async function parseReplay(file: Blob, progress: (percent: number) => voi
   const playerIndices = new Map<string, number>();
   const lastPositions = new Map<number, Position>();
   let nextSample = 0;
-  const utility = captureUtility(parser, () => current && motion
-    ? { motion, ms: Math.max(0, Math.round((parser.currentTime - liveAt) * 1000)) } : undefined);
+  const utility = captureUtility(parser, () =>
+    current && motion ? { motion, ms: Math.max(0, Math.round((parser.currentTime - liveAt) * 1000)) } : undefined,
+  );
   function playerIndex(player: Combatant, track: Motion) {
     const key = `${player.id}:${player.side}`;
     const index = playerIndices.get(key);
@@ -52,8 +66,8 @@ export async function parseReplay(file: Blob, progress: (percent: number) => voi
     playerIndices.set(key, next);
     return next;
   }
-  parser.on("progress", bytes => {
-    const percent = Math.min(99, Math.floor(bytes / file.size * 100));
+  parser.on("progress", (bytes) => {
+    const percent = Math.min(99, Math.floor((bytes / file.size) * 100));
     if (percent === lastPercent) return;
     lastPercent = percent;
     progress(percent);
@@ -77,14 +91,17 @@ export async function parseReplay(file: Blob, progress: (percent: number) => voi
     evidence?.start(number);
     matchEvents.start(number);
   });
-  parser.gameEvents.on("round_end", event => {
+  parser.gameEvents.on("round_end", (event) => {
     if (current) {
       evidence?.finish(current.number, event.winner, parser.currentTime - liveAt);
       ended = { round: current, tick: parser.currentTick };
     }
     current = undefined;
   });
-  parser.gameEvents.on("round_prestart", () => { current = undefined; ended = undefined; });
+  parser.gameEvents.on("round_prestart", () => {
+    current = undefined;
+    ended = undefined;
+  });
   parser.on("tickend", () => {
     if (!current || !motion || parser.gameRules?.roundsPlayed !== current.number - 1) return;
     const ms = Math.max(0, Math.round((parser.currentTime - liveAt) * 1000));
@@ -103,7 +120,7 @@ export async function parseReplay(file: Blob, progress: (percent: number) => voi
     motion.frames.push(frame);
     utility.sample(ms);
   });
-  parser.gameEvents.on("player_death", event => {
+  parser.gameEvents.on("player_death", (event) => {
     const round = current ?? (ended?.tick === parser.currentTick ? ended.round : undefined);
     if (!round || parser.gameRules?.isWarmup) return;
     const attacker = combatant(event.attackerPlayer);
@@ -126,7 +143,8 @@ export async function parseReplay(file: Blob, progress: (percent: number) => voi
     }
   });
   const result = await parser.parseDemo(file.stream());
-  if (result.status !== "complete") throw new Error("This replay is incomplete. Download the full demo and try again.");
+  if (result.status !== "complete")
+    throw new Error("This replay is incomplete. Download the full demo and try again.");
   if (!rounds.size) throw new Error("No live competitive rounds were found in this replay.");
   evidence?.complete();
   for (const round of rounds.values()) {
@@ -134,5 +152,10 @@ export async function parseReplay(file: Blob, progress: (percent: number) => voi
     const captured = recordingRounds?.get(round.number);
     if (captured) captured.reverse = matchEvents.reverseMoments(round.number);
   }
-  return { map: header.map_name || "Unknown map", motionVersion, rounds: Array.from(rounds.values()), matchStats: matchEvents.summarize(aliases) };
+  return {
+    map: header.map_name || "Unknown map",
+    motionVersion,
+    rounds: Array.from(rounds.values()),
+    matchStats: matchEvents.summarize(aliases),
+  };
 }
