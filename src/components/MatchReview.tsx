@@ -9,6 +9,7 @@ import { publishedReview } from "../replay/published";
 import type { Review } from "../replay/review";
 import { replayVideos } from "../replay/videos";
 import Highlights from "./Highlights";
+import MatchDuels from "./MatchDuels";
 import MatchReviewPlayer from "./MatchReviewPlayer";
 import MatchScoreboard from "./MatchScoreboard";
 import MatchShareCode from "./MatchShareCode";
@@ -20,7 +21,7 @@ const radarMaps = new Set(["ancient", "anubis", "cache", "cobblestone", "dust2",
 const roster = new Map(players.map(player => [player.steamId, player]));
 const tabs = [
   { path: "overview", label: "Overview" }, { path: "stats", label: "Player stats" },
-  { path: "rounds", label: "2D replay" }, { path: "highlights", label: "Highlights" },
+  { path: "duels", label: "Head to head" }, { path: "rounds", label: "2D replay" }, { path: "highlights", label: "Highlights" },
 ] as const;
 export type MatchReviewTab = (typeof tabs)[number]["path"];
 
@@ -84,8 +85,8 @@ function RoundsStrip({ rounds, base }: { rounds: ReviewRound[]; base: string }) 
 
 type LoadStatus = "loading" | "ready" | "missing" | "error";
 
-export default function MatchReview({ id, tab, round, reverse, player }: {
-  id: string; tab: MatchReviewTab; round?: number; reverse?: boolean; player?: string;
+export default function MatchReview({ id, tab, round, reverse, player, startMs }: {
+  id: string; tab: MatchReviewTab; round?: number; reverse?: boolean; player?: string; startMs?: number;
 }) {
   const loadDemo = publishedReview(id);
   const [summary, setSummary] = useState(() => recentMatch(id));
@@ -147,7 +148,7 @@ export default function MatchReview({ id, tab, round, reverse, player }: {
       <a className="back-link" href="#match-list">← Recent matches</a>
       <a className="back-link" href={`https://leetify.com/app/match-details/${summary?.id ?? id}/overview`}>View on Leetify ↗</a>
     </div>
-    <header className="match-review__hero">
+    <header className={`match-review__hero${tab === "overview" ? "" : " match-review__hero--compact"}`}>
       {radarMaps.has(radar) && <img className="match-review__radar" src={`/replay-maps/${radar}.png`} alt="" />}
       <div className="match-review__identity">
         <div className="match-review__meta">
@@ -164,7 +165,7 @@ export default function MatchReview({ id, tab, round, reverse, player }: {
       </div>}
     </header>
     <nav className="match-review__tabs" aria-label="Match review sections">
-      {tabs.map(({ path, label }) => <a key={path} href={path === "overview" ? base : `${base}/${path}`}
+      {tabs.filter(({ path }) => path !== "duels" || loadDemo || tab === "duels").map(({ path, label }) => <a key={path} href={path === "overview" ? base : `${base}/${path}`}
         aria-current={tab === path ? "page" : undefined}>
         {label}{path === "highlights" && clips.length > 0 && <span>{clips.length}</span>}
       </a>)}
@@ -208,8 +209,15 @@ export default function MatchReview({ id, tab, round, reverse, player }: {
         : <MatchReviewPlayer key={player} main={mainPlayers} opponent={opponentPlayers}
           replayStats={demo?.matchStats} recovered={recovered} initialPlayer={player} />}
     </div>}
+    {tab === "duels" && <div className="match-review__body">
+      {demo ? <MatchDuels demo={demo} base={base} teammates={mainPlayers.map(row => row.name)} /> :
+        <div className="match-review__message"><h2>Head to head</h2>
+          <p role="status">{demoStatus === "loading" ? "Loading demo duels…" : "Head-to-head stats need the CS2 demo."}</p>
+          {demoStatus !== "loading" && <a href={`${base}/rounds`}>Check the 2D replay</a>}
+        </div>}
+    </div>}
     {tab === "rounds" && <section className="match-review__body match-review__replay" aria-label="2D replay">
-      {demo ? <RoundReview key={round} review={demo} reportId={id} initialRound={round} /> :
+      {demo ? <RoundReview key={`${round}-${startMs}`} review={demo} reportId={id} initialRound={round} startMs={startMs} /> :
         <div className="match-review__message">
           <h2>{demoStatus === "missing" ? "Replay pending" : "2D replay"}</h2>
           <p role="status">{demoStatus === "error" ? "The CS2 demo couldn’t load right now."
@@ -218,7 +226,10 @@ export default function MatchReview({ id, tab, round, reverse, player }: {
             setDemoStatus("loading");
             setDemoAttempt(attempt => attempt + 1);
           }}>Retry replay</button>}
-          {demoStatus === "missing" && <a href={base}>Back to match stats</a>}
+          {demoStatus === "missing" && <>
+            {mode?.startsWith("matchmaking") && <MatchShareCode matchId={summary?.id ?? id} matchLabel={name} />}
+            <a href={base}>Back to match stats</a>
+          </>}
         </div>}
     </section>}
     {tab === "highlights" && <Highlights key={String(reverse)} matchId={id} finishedAt={finishedAt} initialMode={reverse ? "reverse" : undefined} embedded />}

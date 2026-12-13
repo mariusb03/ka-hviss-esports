@@ -4,7 +4,11 @@ export default function Footer() {
       <a className="nupix-brand" href="#home"><img src="/favicon.svg" alt="" />Nupix</a>
       <p>See you in the queue.</p>
       <small>Minimaps by <a href="https://setpos.gg">setpos.gg</a></small>
-      <a href="#home">Back to top ↑</a>
+      <a href="#content" onClick={event => {
+        event.preventDefault();
+        document.getElementById("content")?.focus({ preventScroll: true });
+        window.scrollTo({ top: 0, behavior: "instant" });
+      }}>Back to top ↑</a>
     </footer>
   );
 }

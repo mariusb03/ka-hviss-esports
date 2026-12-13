@@ -16,7 +16,6 @@ export type ScoreboardPlayer = ExtraStatLine & {
   preaim?: number | null;
   counter_strafing_shots_good_ratio?: number | null;
   total_damage?: number | null;
-  rounds_survived_percentage?: number | null;
   flashbang_hit_foe_avg_duration?: number | null;
   ct_leetify_rating?: number | null;
   t_leetify_rating?: number | null;

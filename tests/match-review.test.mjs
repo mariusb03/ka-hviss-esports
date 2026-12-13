@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildMatchReview, reviewColumns } from "../src/data/match-review.ts";
 import { scoreboardStats } from "../src/data/match-scoreboard.ts";
+import { buildHeadToHead } from "../src/replay/head-to-head.ts";
 
 const id = "71412353-2751-4e71-bd3d-fb19649602a2";
 const rosterPlayer = {
@@ -43,4 +44,19 @@ test("demo lineups add K/D/A without overwriting feed stats and track team ident
   assert.deepEqual(review.rounds.map(round => [round.side, round.winner]), [["CT", "main"], ["T", "opponent"]]);
   assert.equal(buildMatchReview(id, undefined, demo).outcome, "Draw");
   assert.equal(buildMatchReview(id, summary, { ...demo, rounds: demo.rounds.slice(1) }).opponentPlayers.length, 0);
+});
+
+test("head-to-head records invert across players and keep their identity after a side switch", () => {
+  const left = { id: "1", name: "Brotato", side: "CT" };
+  const right = { id: "2", name: "Other", side: "T" };
+  const duel = { attacker: left, victim: right, weapon: "ak47", seconds: 5.2 };
+  const [first, second] = buildHeadToHead([
+    { number: 1, duels: [duel, { ...duel, victim: { ...right, side: "CT" } }] },
+    { number: 13, duels: [{ ...duel, attacker: { ...right, side: "CT" }, victim: { ...left, side: "T" }, seconds: 25 }] },
+  ]);
+  assert.deepEqual(first.opponents[0], { id: "2", name: "Other", wins: 1, losses: 1, events: [
+    { round: 1, ms: 5200, won: true, weapon: "ak47" },
+    { round: 13, ms: 25000, won: false, weapon: "ak47" },
+  ] });
+  assert.deepEqual(second.opponents[0].events.map(event => event.won), [false, true]);
 });

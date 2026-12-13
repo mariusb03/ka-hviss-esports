@@ -23,7 +23,9 @@ function App() {
   const main = useRef<HTMLElement>(null);
   const previousComparison = useRef(false);
   const [path, query] = view.split("?", 2);
-  const review = /^review-([\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12})(?:\/(stats|rounds|highlights)(?:\/(\d+|reverse))?)?$/.exec(path.toLowerCase());
+  const review = /^review-([\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12})(?:\/(stats|duels|rounds|highlights)(?:\/(\d+|reverse))?)?$/.exec(path.toLowerCase());
+  const params = new URLSearchParams(query);
+  const at = params.get("at");
   const isShared = view.startsWith("highlights/");
   const highlightFilters = view.startsWith("highlights?") ? new URLSearchParams(view.slice("highlights?".length)) : undefined;
   const shared = /^highlights\/([\da-f-]{36})\/(\d+-\d+(?:-\d+)?)$/i.exec(view);
@@ -68,10 +70,11 @@ function App() {
 
       <main id="content" ref={main} tabIndex={-1}>
         {review ? <MatchReview key={review[1]} id={review[1]}
-          tab={review[2] === "stats" || review[2] === "rounds" || review[2] === "highlights" ? review[2] : "overview"}
+          tab={review[2] === "stats" || review[2] === "duels" || review[2] === "rounds" || review[2] === "highlights" ? review[2] : "overview"}
           round={review[2] === "rounds" && review[3] ? Number(review[3]) : undefined}
           reverse={review[2] === "highlights" && review[3] === "reverse"}
-          player={new URLSearchParams(query).get("player") ?? undefined} />
+          player={params.get("player") ?? undefined}
+          startMs={at && /^\d{1,9}$/.test(at) ? Number(at) : undefined} />
           : view === "import" ? <ReplayReview />
           : comparePage && right ? <PlayerComparison left={left} right={right} />
           : playerPage ? (player ? <section className="team" aria-label={`${player.name}’s player report`}>

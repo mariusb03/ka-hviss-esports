@@ -8,14 +8,18 @@ import { canRecordHighlight, isReverseClip } from "../replay/video-format";
 import { MoreMatchStats } from "./MoreMatchStats";
 import MatchScoreboard from "./MatchScoreboard";
 import MatchShareCode from "./MatchShareCode";
+import { players } from "../data/players";
 
 import "./Matches.css";
 
+const defaultFilters = { map: "", roster: "", outcome: "", replaysOnly: false };
+// Keep the list filters while its review and player routes are mounted.
+let lastFilters = defaultFilters;
+
 function MatchCard({ match }: { match: TeamMatch }) {
-  const { main: side, opponent } = matchTeams(match);
+  const { main: side, opponent, outcome } = matchTeams(match);
   const teammates = teamPlayers(match, side?.team_number);
   const score = side && opponent ? `${side.score}–${opponent.score}` : "—";
-  const outcome = !side || !opponent ? "Unknown" : side.score > opponent.score ? "Win" : side.score < opponent.score ? "Loss" : "Draw";
   const map = formatMapName(match.map_name);
   const hasReview = publishedReview(match.id);
   const clips = replayVideos(match.id);
@@ -56,12 +60,22 @@ function Matches() {
   const [loading, setLoading] = useState(true);
 
   const [error, setError] = useState(false);
-  const [replaysOnly, setReplaysOnly] = useState(false);
-  const [map, setMap] = useState("");
+  const [filters, setFilters] = useState(lastFilters);
   const [request, setRequest] = useState(0);
-  const availableMaps = [...new Set(matches.map(match => match.map_name))].sort();
+  const { map, roster, outcome, replaysOnly } = filters;
+  const filtered = Boolean(map || roster || outcome || replaysOnly);
+  const availableMaps = [...new Set(matches.map(match => match.map_name).concat(map ? [map] : []))].sort();
+  const availablePlayers = players.filter(player => player.steamId === roster ||
+    matches.some(match => match.stats.some(stats => stats.steam64_id === player.steamId)));
   const visibleMatches = matches.filter(match => (!map || match.map_name === map) &&
+    (!roster || match.stats.some(player => player.steam64_id === roster)) &&
+    (!outcome || matchTeams(match).outcome === outcome) &&
     (!replaysOnly || publishedReview(match.id)));
+
+  function updateFilters(changes: Partial<typeof defaultFilters>) {
+    lastFilters = { ...filters, ...changes };
+    setFilters(lastFilters);
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -101,15 +115,26 @@ function Matches() {
         </div>
         <div className="matches__filters">
           {!loading && !error && matches.length > 0 && <>
-            <label>Map <select value={map} onChange={event => setMap(event.target.value)}>
+            <label>Map <select value={map} onChange={event => updateFilters({ map: event.target.value })}>
               <option value="">All maps</option>
               {availableMaps.map(name => <option value={name} key={name}>{formatMapName(name)}</option>)}
             </select></label>
-            <label><input type="checkbox" checked={replaysOnly} onChange={event => setReplaysOnly(event.target.checked)} /> Replays only</label>
+            <label>Player <select value={roster} onChange={event => updateFilters({ roster: event.target.value })}>
+              <option value="">All players</option>
+              {availablePlayers.map(player => <option key={player.steamId} value={player.steamId}>{player.name}</option>)}
+            </select></label>
+            <label>Result <select value={outcome} onChange={event => updateFilters({ outcome: event.target.value })}>
+              <option value="">All results</option>
+              <option value="Win">Wins</option><option value="Loss">Losses</option><option value="Draw">Draws</option>
+            </select></label>
+            <label><input type="checkbox" checked={replaysOnly} onChange={event => updateFilters({ replaysOnly: event.target.checked })} /> Replays only</label>
+            {filtered && <button className="surface-button" type="button" onClick={() => updateFilters(defaultFilters)}>Clear filters</button>}
           </>}
           <a href="#import" className="back-link">Import demo</a>
         </div>
       </div>
+      {!loading && !error && filtered && visibleMatches.length > 0 &&
+        <p className="matches__count" role="status">Showing {visibleMatches.length} of {matches.length} recent matches</p>}
       {loading && <p className="matches__state" role="status">Loading recent matches…</p>}
       {error && <div className="matches__state"><p role="status">Match history is temporarily unavailable.</p>
         <button className="surface-button" type="button" onClick={() => {

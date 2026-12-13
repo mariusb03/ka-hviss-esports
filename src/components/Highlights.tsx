@@ -16,6 +16,22 @@ function clipName(clip: PublishedHighlight) {
   return `${clip.player} · ${highlightTitle(clip)}`;
 }
 
+function HighlightVideo({ clip }: { clip: PublishedHighlight }) {
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  return <>
+    <video key={attempt} src={clip.src} poster={clip.posterSrc} controls playsInline preload="metadata"
+      aria-labelledby="active-highlight" onError={() => setFailed(true)} />
+    {failed && <div className="highlight-watch__error">
+      <p role="status">This clip couldn’t load.</p>
+      <button type="button" className="surface-button" onClick={() => {
+        setFailed(false);
+        setAttempt(value => value + 1);
+      }}>Retry video</button>
+    </div>}
+  </>;
+}
+
 export default function Highlights({ sharedClip, initialMatch = "", initialMode = "highlights", matchId,
   finishedAt: matchFinishedAt, embedded }: {
   sharedClip?: PublishedHighlight | null; initialMatch?: string; initialMode?: Mode; matchId?: string;
@@ -49,11 +65,13 @@ export default function Highlights({ sharedClip, initialMatch = "", initialMode 
   const finishedAt = matchFinishedAt ?? base[0]?.finishedAt;
   const categoryName = mode === "reverse" ? "Latest reverse highlights" : order === "best" ? "Best plays" : "Latest clips";
 
-  function changeScope(nextMap: string, nextMatch: string) {
+  function changeScope(nextMap: string, nextMatch: string, available = modeClips) {
+    const scoped = available.filter(clip => (!nextMap || clip.map === nextMap) && (!nextMatch || clip.matchId === nextMatch));
+    const nextPlayer = player && scoped.some(clip => clip.player === player) ? player : "";
     setMap(nextMap);
     setMatch(nextMatch);
-    setPlayer("");
-    setKind("");
+    setPlayer(nextPlayer);
+    if (kind && !scoped.some(clip => (!nextPlayer || clip.player === nextPlayer) && clipMatchesKind(clip, kind))) setKind("");
   }
 
   function clearFilters() {
@@ -66,9 +84,9 @@ export default function Highlights({ sharedClip, initialMatch = "", initialMode 
 
   function changeMode(next: Mode) {
     if (next === mode) return;
+    const nextCollection = library.filter(clip => next === "all" || isReverseClip(clip) === (next === "reverse"));
     setMode(next);
-    setKind("");
-    setPlayer("");
+    changeScope(map, match, nextCollection);
     if (next === "reverse") setOrder("latest");
   }
 
@@ -129,9 +147,7 @@ export default function Highlights({ sharedClip, initialMatch = "", initialMode 
 
       {active ? <div className="highlight-layout">
         <article className="highlight-watch" ref={panel} tabIndex={-1} aria-labelledby="active-highlight">
-          <video key={active.src} poster={active.posterSrc} controls playsInline preload="metadata" aria-labelledby="active-highlight">
-            <source src={active.src} type="video/mp4" />
-          </video>
+          <HighlightVideo key={active.src} clip={active} />
           <div className="highlight-watch__info">
             <div>
               {isReverseClip(active) && <span className="reverse-clip-label">Reverse highlight</span>}

@@ -22,7 +22,8 @@ export function matchTeams(match: TeamMatch) {
     roster.filter(player => player.initial_team_number === a.team_number).length
   )[0];
   const opponent = match.team_scores.find(team => team.team_number !== main?.team_number);
-  return { main, opponent };
+  const outcome = !main || !opponent ? "Unknown" : main.score > opponent.score ? "Win" : main.score < opponent.score ? "Loss" : "Draw";
+  return { main, opponent, outcome } as const;
 }
 
 export function teamPlayers(match: TeamMatch, team?: number) {

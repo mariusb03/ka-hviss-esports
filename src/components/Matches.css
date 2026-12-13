@@ -1,5 +1,7 @@
 .matches__header { display: flex; justify-content: space-between; flex-wrap: wrap; }
 .matches__list { display: grid; gap: 14px; }
+.matches__filters .surface-button { margin-top: 0; min-height: 38px; padding-block: 5px; }
+.matches__count { margin-bottom: 10px; color: var(--muted); font-size: .86rem; }
 .match-row { display: grid; grid-template-columns: minmax(190px, .85fr) minmax(0, 3.15fr); border: 1px solid var(--line); border-radius: 14px; background: var(--panel); padding: clamp(12px, 2vw, 20px); gap: 14px; }
 .match-row__info { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 .match-row__info time { color: var(--muted); font-size: .875rem; }

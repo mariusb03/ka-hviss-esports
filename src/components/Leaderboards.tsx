@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { buildExtraLeaders, formatExtraStat, isAverage, teamplayMetrics, utilityMetrics,
+import { buildExtraLeaders, formatExtraStat, isAverage, performanceMetrics, teamplayMetrics, utilityMetrics,
   type ExtraMetric, type StatLeader } from "../data/extra-match-stats";
 import { mergeStatHistory, type ArchivedStatMatch } from "../data/match-stat-history";
 import { filterLeaderboardMatches, leaderboardYears, premierSeasons } from "../data/leaderboard-periods";
@@ -11,6 +11,7 @@ import "./Leaderboards.css";
 const roster = new Map(players.map(player => [player.steamId, player.name]));
 const portraits = new Map(players.map(player => [player.steamId, player.image]));
 const groups = [
+  { id: "performance", name: "Performance", metrics: performanceMetrics },
   { id: "teamplay", name: "Teamplay", metrics: teamplayMetrics },
   { id: "utility", name: "Aim & utility", metrics: utilityMetrics },
 ] as const;
@@ -57,7 +58,7 @@ export default function Leaderboards() {
   const [history, setHistory] = useState<LeaderboardHistory | null>(null);
   const [error, setError] = useState(false);
   const [request, setRequest] = useState(0);
-  const [group, setGroup] = useState<"all" | "teamplay" | "utility">("all");
+  const [group, setGroup] = useState<(typeof groups)[number]["id"] | "all">("all");
   const [year, setYear] = useState("");
   const [season, setSeason] = useState<number>();
   const filtering = Boolean(year) || season !== undefined;
@@ -124,7 +125,7 @@ export default function Leaderboards() {
     <div className="leaderboards-header">
       <div>
         <h1 id="leaderboards-title">Leaderboards</h1>
-        <p>Who did the most across your team’s match history?</p>
+        <p>See who leads across Nupix’s match history.</p>
       </div>
       {result && <div className="leaderboard-coverage" aria-live="polite" aria-atomic="true">
         <span><strong>{result.matchCount}</strong> {result.matchCount === 1 ? "team match" : "team matches"}</span>

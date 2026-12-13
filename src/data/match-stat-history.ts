@@ -6,6 +6,7 @@ const numericFields = [
   "total_hs_kills", "flashbang_hit_friend", "flashbang_hit_foe", "flash_assist", "trade_kills_succeed",
   "traded_deaths_succeed", "he_thrown", "smoke_thrown", "molotov_thrown", "flashbang_thrown",
   "utility_on_death_avg", "spray_accuracy", "reaction_time", "mvps",
+  "dpr", "rounds_survived_percentage", "multi3k", "multi4k", "multi5k",
 ] as const satisfies readonly (keyof ExtraStatLine)[];
 
 export function compactExtraStats(player: Pick<ExtraStatLine, "steam64_id" | "name" | "initial_team_number"> &

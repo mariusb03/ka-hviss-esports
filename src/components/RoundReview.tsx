@@ -10,12 +10,13 @@ function clock(seconds: number) {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 }
 
-export default function RoundReview({ review, reportId, initialRound }: {
-  review: Review; reportId?: string; initialRound?: number;
+export default function RoundReview({ review, reportId, initialRound, startMs }: {
+  review: Review; reportId?: string; initialRound?: number; startMs?: number;
 }) {
   const [selected, setSelected] = useState(() => Math.max(0, review.rounds.findIndex(round => round.number === initialRound)));
   const [view, setView] = useState<"map" | "economy" | "log" | "highlights">("map");
   const [cue, setCue] = useState<{ highlight: Highlight; sequence: number }>();
+  const [seekOnOpen, setSeekOnOpen] = useState(startMs);
   const highlights = useMemo(() => findHighlights(review.rounds), [review.rounds]);
   const clipCount = reportId ? replayVideos(reportId).length : 0;
   const round = review.rounds[selected];
@@ -24,6 +25,7 @@ export default function RoundReview({ review, reportId, initialRound }: {
   function selectRound(index: number) {
     setSelected(index);
     setCue(undefined);
+    setSeekOnOpen(undefined);
   }
   return (<div className="replay-result">
         <header>
@@ -39,13 +41,7 @@ export default function RoundReview({ review, reportId, initialRound }: {
             onClick={() => selectRound(selected + 1)}>Next round →</button>
           </div>
         </header>
-        <dl className="round-summary">
-          <div><dt>Round winner</dt><dd>{round.economy?.winner ?? "Unavailable"}</dd></div>
-          <div><dt>Opening kill</dt><dd>{opening ? `${opening.attacker.name} · ${clock(opening.seconds)}` : "None recorded"}</dd></div>
-          <div><dt>Enemy kills</dt><dd>{round.duels.length}</dd></div>
-          <div><dt>Trades</dt><dd>{round.duels.filter(duel => duel.delay !== undefined).length}</dd></div>
-        </dl>
-        <div className="view-tabs" role="group" aria-label="Round views">
+        <div className="view-tabs round-views" role="group" aria-label="Round views">
           <button type="button" aria-pressed={view === "map"} onClick={() => setView("map")}>2D map</button>
           <button type="button" aria-pressed={view === "economy"} onClick={() => { setCue(undefined); setView("economy"); }}>Scoreboard & economy</button>
           <button type="button" aria-pressed={view === "log"} onClick={() => { setCue(undefined); setView("log"); }}>Duel log</button>
@@ -53,14 +49,14 @@ export default function RoundReview({ review, reportId, initialRound }: {
           {reportId && <a href={`#review-${reportId}/highlights`}>Video highlights{clipCount > 0 && ` (${clipCount})`}</a>}
         </div>
         {view === "map" ? <RoundPlayback key={`${round.number}-${cue?.sequence ?? 0}`} map={review.map} round={round}
-          reportId={reportId} version={review.motionVersion} highlight={cue?.highlight} />
+          reportId={reportId} version={review.motionVersion} highlight={cue?.highlight} startMs={seekOnOpen} />
         : view === "economy" ? <RoundScoreboard economy={round.economy} /> :
         view === "highlights" ? <section className="replay-highlights" aria-label="2D highlights">
           <h4>2D highlights</h4>
           <p>Jump into quick multikills and opening picks on the 2D map.</p>
           {highlights.length ? <ul>{highlights.map(item => <li key={`${item.round}-${item.name}-${item.momentMs}`}>
             <button type="button" onClick={() => {
-              setSelected(review.rounds.findIndex(round => round.number === item.round));
+              selectRound(review.rounds.findIndex(round => round.number === item.round));
               setCue(current => ({ highlight: item, sequence: (current?.sequence ?? 0) + 1 }));
               setView("map");
             }}>
@@ -84,6 +80,12 @@ export default function RoundReview({ review, reportId, initialRound }: {
           </li>)}
         </ol> : <p>No opposing-player kills recorded in this round.</p>}
         </section>}
+        <dl className="round-summary">
+          <div><dt>Round winner</dt><dd>{round.economy?.winner ?? "Unavailable"}</dd></div>
+          <div><dt>Opening kill</dt><dd>{opening ? `${opening.attacker.name} · ${clock(opening.seconds)}` : "None recorded"}</dd></div>
+          <div><dt>Enemy kills</dt><dd>{round.duels.length}</dd></div>
+          <div><dt>Trades</dt><dd>{round.duels.filter(duel => duel.delay !== undefined).length}</dd></div>
+        </dl>
       </div>
   );
 }
