@@ -1,6 +1,7 @@
 import type { VercelResponse } from "@vercel/node";
 import { players } from "../shared/players.ts";
-import type { PlayerApiResponse } from "./domain/playerReport.ts";
+import type { PlayerDataProvider } from "./application/ports/PlayerDataProvider.ts";
+import type { PlayerProfile } from "./domain/playerReport.ts";
 
 const base = "https://api-public.cs-prod.leetify.com/v3/profile";
 
@@ -14,7 +15,7 @@ export class LeetifyError extends Error {
   readonly retryAfter: string | null;
 }
 
-export function leetifyClient(apiKey: string) {
+export function leetifyClient(apiKey: string): PlayerDataProvider {
   const headers = { Authorization: "Bearer " + apiKey };
   async function request(resource: "profile" | "matches", steamId: string, timeout?: number) {
     const endpoint = resource === "profile" ? base : base + "/matches";
@@ -29,7 +30,7 @@ export function leetifyClient(apiKey: string) {
     async profile(id: string, timeout = 12000) {
       const profile = await request("profile", id, timeout);
       if (!profile || typeof profile !== "object" || Array.isArray(profile)) throw new Error("Invalid profile");
-      return profile as PlayerApiResponse["profile"];
+      return profile as PlayerProfile;
     },
     async rawMatches(id: string) {
       return request("matches", id);
@@ -37,12 +38,12 @@ export function leetifyClient(apiKey: string) {
     async matches(id: string) {
       const matches = await request("matches", id);
       if (!Array.isArray(matches)) throw new Error("Invalid match history");
-      return matches as PlayerApiResponse["matches"];
+      return matches;
     },
   };
 }
 
-export type LeetifyClient = ReturnType<typeof leetifyClient>;
+export type LeetifyClient = PlayerDataProvider;
 
 // One unavailable profile must never erase a teammate’s match history.
 export async function availableRoster<T>(read: (steamId: string, name: string) => Promise<T>) {
@@ -57,7 +58,7 @@ export function cacheFeed(res: VercelResponse, count = players.length) {
   );
 }
 
-export async function withLeetify(res: VercelResponse, run: (client: LeetifyClient) => Promise<unknown>) {
+export async function withLeetify(res: VercelResponse, run: (client: PlayerDataProvider) => Promise<unknown>) {
   const key = process.env.LEETIFY_API_KEY;
   if (!key) return res.status(500).json({ error: "LEETIFY_API_KEY is missing" });
   try {

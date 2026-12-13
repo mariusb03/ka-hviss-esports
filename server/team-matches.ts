@@ -1,11 +1,11 @@
 import { playerIds } from "../shared/players.ts";
+import type { PlayerDataProvider } from "./application/ports/PlayerDataProvider.ts";
 import { groupMatches, type PlayerResult } from "./domain/match/matchAggregation.ts";
 import { findMatchGroup, leaderboardKey } from "./domain/match/matchIdentity.ts";
 import { leaderboardMapResult, rosterStats, teamMatchesNewestFirst } from "./domain/match/matchRules.ts";
 import type { Match, PlayerHistory } from "./domain/match/matchTypes.ts";
 import { buildPersonalForm } from "./domain/rating/personalForm.ts";
 import { buildRatingMap } from "./domain/rating/premierRating.ts";
-import type { LeetifyClient } from "./leetify.ts";
 
 export function leaderboardRow(match: Match) {
   const roster = rosterStats(match, playerIds);
@@ -21,7 +21,7 @@ export function leaderboardRow(match: Match) {
 }
 
 export async function loadTeamMatches(
-  client: LeetifyClient,
+  client: Pick<PlayerDataProvider, "profile">,
   histories: PlayerHistory[],
   id?: string,
   leaderboards = false,

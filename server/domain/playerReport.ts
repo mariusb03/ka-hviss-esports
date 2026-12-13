@@ -1,19 +1,22 @@
 import type { Match } from "./match/matchTypes.ts";
 import { isPremierMatch, type ProfileMatch } from "./rating/premierRating.ts";
-export type PlayerApiResponse = {
-  profile: {
-    name: string;
-    steam64_id: string;
-    ranks: {
-      leetify: number | null;
-      premier: number | null;
-      faceit: number | null;
-      faceit_elo: number | null;
-    };
-    rating?: { aim?: number | null; positioning?: number | null; utility?: number | null };
-    stats?: { accuracy_head?: number | null; reaction_time_ms?: number | null; spray_accuracy?: number | null };
-    recent_matches: ProfileMatch[];
+
+export type PlayerProfile = {
+  name: string;
+  steam64_id: string;
+  ranks: {
+    leetify: number | null;
+    premier: number | null;
+    faceit: number | null;
+    faceit_elo: number | null;
   };
+  rating?: { aim?: number | null; positioning?: number | null; utility?: number | null };
+  stats?: { accuracy_head?: number | null; reaction_time_ms?: number | null; spray_accuracy?: number | null };
+  recent_matches: ProfileMatch[];
+};
+
+export type PlayerApiResponse = {
+  profile: PlayerProfile;
   matches: Match[];
 };
 
