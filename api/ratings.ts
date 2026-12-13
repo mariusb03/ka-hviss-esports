@@ -1,7 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { players as roster } from "../shared/players.ts";
 import { buildPremierHistory } from "../server/domain/rating/premierRating.ts";
-import type { RosterRating } from "../src/data/premier.ts";
+import type { RosterRating } from "../shared/premier.ts";
 import { availableRoster, cacheFeed, withLeetify } from "../server/leetify.ts";
 
 export default function handler(_req: VercelRequest, res: VercelResponse) {
