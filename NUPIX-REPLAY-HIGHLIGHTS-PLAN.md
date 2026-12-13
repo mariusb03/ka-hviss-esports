@@ -3,22 +3,22 @@
 ## Resume point
 
 - Baseline is `cb03d9d` on `main`. Production is [Nupix](https://nupix.vercel.app/). Earlier site-wide work is recorded in [the audit plan](NUPIX-IMPROVEMENT-PLAN.md).
-- Implement and verify Match Review first, then 2D replay, then Highlights. A slice is ready to resume from the first unchecked item below. Record what shipped and any outstanding test after every push.
+- The match review, replay, and Highlights website changes have shipped. After the phone-width fix deploys, verify that round 13 is visible on direct entry and that following the same player survives a round change. For recorder work, resume with the live-capture check below.
 - Use Dust2 13–1 (`71412353-2751-4e71-bd3d-fb19649602a2`) for a complete replay and clips, Anubis 13–11 (`6c9e5f8d-c9c8-4da8-94ec-ddff8cc2173c`) for the four-member roster and missing-demo state, a synced Nuke match for upper and lower floors, and `#highlights/bcfd001b-c45a-418c-b3d1-e1660a8b76dd/14-22359` for a previously published share link.
 
 ## 1. Match review and 2D replay
 
 ### Match review
 
-- [ ] In Player stats and Head to head, replace the player dropdown with directly clickable name buttons. Order Nupix first, keep every recorded player available, show which player is selected, and make the whole row usable on a phone and with the keyboard. Keep existing links that preselect a player. Player stats shows every player with match data; Head to head can also show players present in the demo who had no recorded duels.
-- [ ] Keep only verified Nupix roster members in the Overview scoreboard, standout cards, and the comparisons beneath it. Use Steam IDs for membership. Leave the score, round history, detailed individual reports and both teams in the replay. The included stats are chosen for comparison across players in this match.
-- [ ] Add two compact comparison tables beneath the main scoreboard. Start with spotted accuracy, time to damage and counter-strafing under Aim. Use rounds survived, flash assists, openings won/lost and clutch wins under Round impact. Keep zeroes where measured and show a dash for missing values. For demo-only columns explain coverage and leave proprietary Aim and Utility ratings out.
+- [x] In Player stats and Head to head, replace the player dropdown with directly clickable name buttons. Order Nupix first, keep every recorded player available, show which player is selected, and make the whole row usable on a phone and with the keyboard. Keep existing links that preselect a player. Player stats shows every player with match data. Head to head also shows demo lineup members with no recorded duels.
+- [x] Keep only verified Nupix roster members in the Overview scoreboard, standout cards, and the comparisons beneath it. Use Steam IDs for membership and keep both teams in the replay.
+- [x] Add two compact comparison tables beneath the main scoreboard. Aim shows spotted accuracy, time to damage and counter-strafing. Round impact shows rounds survived, flash assists, opening duels and clutch wins. Zeroes are retained and missing values show as dashes.
 
 ### Replay
 
-- [ ] Build a visible W/L round rail within the replay. Keep previous and next round and the existing 5- and 15-second steps. Group play, speed and seek together, mark kills and bomb events on the round timeline, and make markers actionable without depending on color. Keep direct round and timestamp links working.
-- [ ] Put the map and live player cards together. Show the side, alive status, kills and deaths so far, cash entering live play, and the recorded loadout in the economy view. Keep follow, both Nuke floors, map layers, utility, event log, economy and highlights available. Surface the selected round and its winner in the same workspace. Missing demo fields get an unavailable state.
-- [ ] Add scoped keyboard controls and fullscreen to the replay. Use Space for play or pause, Left and Right for short steps, J and K for rounds, L for the Nuke floor, and F for fullscreen. Ignore form fields and unrelated page shortcuts. Show a concise key guide. Improve phone layout by keeping the current round and transport above the map and the stat rail immediately below it.
+- [x] Build a W/L round rail, keep previous and next round and the existing 5- and 15-second steps, and mark kills and bomb events on the clickable round timeline. Direct round and timestamp links still work.
+- [x] Put the map and live players together. Show side, alive status, kills and deaths so far, cash entering live play, and recorded loadout in the economy view. Keep follow, both Nuke floors, utility, event log, economy and highlights available.
+- [x] Add scoped hotkeys, fullscreen, a keyboard guide, and 44px playback controls at phone widths. Play and pause, short steps, round changes, and floor switching are available from the keyboard.
 - [ ] Treat live HP, precise round clock, and changing inventories as data upgrades. Existing v3 bundles publish sampled positions, kills, utility, bomb events, and round snapshots. Only add those live fields after verifying parser output and introducing a backward-compatible format. For existing demos, cash and gear are snapshots and the time shown is elapsed gameplay time.
 
 ### Sources and checks
@@ -29,10 +29,10 @@
 
 ## 2. Discovery and playback of highlights
 
-- [ ] Add an event filter for browsing on the shared match gallery and overall Highlights page, with quick access to positive and reverse clips and labels with verified context. Keep player, match, map, type and sort in the existing viewer. Add previous and next clip controls to the player, useful share/download actions, and a small context area that carries match/round and verified scenario details. Link to the exact time of a play in 2D when the demo’s timing is available.
-- [ ] Provide edited clip chapters from stored source sequences for future recordings. Preserve sequence order and original match elapsed times. Prefer quality tags such as clutch size, opener, low buy, retake, or bomb-related play only with objective data. Link to the original match time separately from MP4 time because fast cuts remove quiet sections. Existing clips can show tags already recorded in their manifest.
-- [ ] Make auto-selection and presentation two independently testable steps. Use event groups as in Medal, the evidence-based timing and payoff of CS Demo Manager, and Allstar’s descriptive titles and smart trims. Keep strict one-shot one-kill validation, complete ace or clutch outcomes, cut quiet stretches only, and preserve all distinct qualifying clips. Start editorial refinement with explicit setup/payoff checks and suppress overlapping fragments of a stronger clip. A first live capture needs an idle Steam session and a valid demo.
-- [ ] Keep the native CS2 HUD, original killfeed, game audio, and muted team voice for future captures. Existing MP4s and shared URL keys remain available. Existing clips remain available when new recorder metadata is introduced.
+- [x] Provide quick event filters, a round filter for match galleries, previous and next clip controls, and a context area. Link to the exact demo time when a published replay is available.
+- [x] Store source sequences for future recordings and link to them using original round times. Use verified opening, after-plant, weapon, trade and timing metadata where available. Existing recordings may have less context.
+- [ ] Run a live capture and verify original round sequence links and tag accuracy on a new published clip. Explicit low-buy and retake categorization and further overlap rules should use real demo fixtures before shipping. The existing one-tap, ace, clutch and failed-clutch rules are covered by tests.
+- [x] Keep the native HUD, original killfeed, game audio, muted team voice, and existing clip URLs. The metadata-only change does not request a re-recording.
 
 ### Sources and checks
 
@@ -48,3 +48,5 @@
 | Research and plan | Written. Live Leetify replay was inspected using its available Dust2 rounds. Begin the three Match review items above. |
 | Website implementation | Player buttons, roster-only Overview, Aim and Round impact comparisons, replay round rail, event timeline, live K/D, shortcuts, and fullscreen are implemented. Highlights supports quick type and round filters, clip navigation, context labels, and exact 2D links. The public smoke test is next. |
 | Recorder implementation | New captures can carry weapons and original round segments. Opening and post-plant tags use demo evidence. The native HUD and shared asset paths continue to be used. Existing captures were not reprocessed. Runtime installation and a real capture are separate checks. |
+| Production check | `c0b22f7` verified. Dust2 shows three Nupix players and Anubis shows four. Checked both player button groups, desktop fullscreen, the Nuke lower floor and L shortcut, next and previous rounds, economy, event seeking, round clip filters, previous and next clips, exact 2D clip links, and a legacy share URL. The Windows recorder’s three updated files were installed and hash-checked. |
+| Phone-width follow-up | A round-13 link loaded the correct round, but the selected button could be outside the visible round rail. The rail now scrolls its selected round into view. A followed player is kept when their name uniquely matches the next round’s lineup. |

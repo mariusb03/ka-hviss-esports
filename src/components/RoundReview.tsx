@@ -19,14 +19,32 @@ export default function RoundReview({ review, reportId, initialRound, startMs, r
   const [view, setView] = useState<"map" | "economy" | "log" | "highlights">("map");
   const [cue, setCue] = useState<{ highlight: Highlight; sequence: number }>();
   const [seekOnOpen, setSeekOnOpen] = useState(startMs);
+  const [followedName, setFollowedName] = useState<string>();
   const [fullscreen, setFullscreen] = useState(false);
   const [fullscreenError, setFullscreenError] = useState(false);
   const workspace = useRef<HTMLDivElement>(null);
+  const roundRail = useRef<HTMLOListElement>(null);
   useEffect(() => {
     const track = () => setFullscreen(document.fullscreenElement === workspace.current);
     document.addEventListener("fullscreenchange", track);
     return () => document.removeEventListener("fullscreenchange", track);
   }, []);
+  useEffect(() => {
+    const rail = roundRail.current;
+    const active = rail?.querySelector("[aria-current='step']");
+    if (!rail || !active) return;
+    const showSelected = () => {
+      const track = rail.getBoundingClientRect();
+      const marker = active.getBoundingClientRect();
+      if (marker.left < track.left || marker.right > track.right) {
+        rail.scrollLeft += marker.left - track.left - (track.width - marker.width) / 2;
+      }
+    };
+    showSelected();
+    const observer = new ResizeObserver(showSelected);
+    observer.observe(rail);
+    return () => observer.disconnect();
+  }, [selected]);
   const highlights = useMemo(() => findHighlights(review.rounds), [review.rounds]);
   const round = review.rounds[selected];
   if (!round) return null;
@@ -67,7 +85,7 @@ export default function RoundReview({ review, reportId, initialRound, startMs, r
         <div className="replay-round-rail">
           <button className="surface-button" type="button" aria-label="Previous round" disabled={selected === 0}
             onClick={() => selectRound(selected - 1)}>←</button>
-          <ol aria-label="Rounds">
+          <ol aria-label="Rounds" ref={roundRail}>
             {review.rounds.map((item, index) => {
               const result = roundResults?.find(row => row.number === item.number);
               const won = result?.winner === "main";
@@ -94,7 +112,8 @@ export default function RoundReview({ review, reportId, initialRound, startMs, r
           </a>}
         </div>
         {view === "map" ? <RoundPlayback key={`${round.number}-${cue?.sequence ?? 0}`} map={review.map} round={round}
-          reportId={reportId} version={review.motionVersion} highlight={cue?.highlight} startMs={seekOnOpen} />
+          reportId={reportId} version={review.motionVersion} highlight={cue?.highlight} startMs={seekOnOpen}
+          followedName={followedName} onFollowChange={setFollowedName} />
         : view === "economy" ? <RoundScoreboard economy={round.economy} /> :
         view === "highlights" ? <section className="replay-highlights" aria-label="2D highlights">
           <h4>2D highlights</h4>

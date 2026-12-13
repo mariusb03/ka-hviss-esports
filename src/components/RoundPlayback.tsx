@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Motion, Position, Round, RoundEconomy, UtilityKind } from "../replay/review";
+import { normalizeDemoName, type Motion, type Position, type Round, type RoundEconomy, type UtilityKind } from "../replay/review";
 import type { Highlight } from "../replay/highlights";
 import { nukeFloor, positionsAt } from "../replay/motion";
 import { replayKey } from "../replay/replay-key";
@@ -22,7 +22,9 @@ function time(ms: number) {
 
 type Floor = "upper" | "lower";
 
-function Playback({ map, motion, economy, highlight, startMs }: {
+type FollowOptions = { followedName?: string; onFollowChange: (name: string | undefined) => void };
+
+function Playback({ map, motion, economy, highlight, startMs, followedName, onFollowChange }: FollowOptions & {
   map: string; motion: Motion; economy?: RoundEconomy; highlight?: Highlight; startMs?: number;
 }) {
   const end = Math.max(motion.frames.at(-1)?.[0] ?? 0,
@@ -36,8 +38,11 @@ function Playback({ map, motion, economy, highlight, startMs }: {
   const [showUtility, setShowUtility] = useState(true);
   const [showNames, setShowNames] = useState(true);
   const [showTrails, setShowTrails] = useState(true);
-  const [floorMode, setFloorMode] = useState<"both" | Floor | "follow">("both");
-  const [follow, setFollow] = useState<number | null>(null);
+  const [follow, setFollow] = useState<number | null>(() => {
+    const matches = motion.players.flatMap((player, index) => normalizeDemoName(player.name) === followedName ? [index] : []);
+    return matches.length === 1 ? matches[0] : null;
+  });
+  const [floorMode, setFloorMode] = useState<"both" | Floor | "follow">(follow === null ? "both" : "follow");
   const [feed, setFeed] = useState("all");
   const mapPanel = useRef<HTMLDivElement>(null);
   const nuke = map === "de_nuke";
@@ -115,6 +120,8 @@ function Playback({ map, motion, economy, highlight, startMs }: {
   const shownFloor = floorMode === "follow" ? (followedPosition ? nukeFloor(followedPosition) : "upper") : floorMode;
   function followPlayer(player: number | null) {
     setFollow(player);
+    const name = player === null ? undefined : normalizeDemoName(motion.players[player].name);
+    onFollowChange(name && motion.players.filter(row => normalizeDemoName(row.name) === name).length === 1 ? name : undefined);
     if (nuke) setFloorMode(player === null ? "both" : "follow");
   }
   function seek(target: number, at?: Position, bringMap = true) {
@@ -358,7 +365,7 @@ function Playback({ map, motion, economy, highlight, startMs }: {
   );
 }
 
-export default function RoundPlayback({ map, round, reportId, version, highlight, startMs }: {
+export default function RoundPlayback({ map, round, reportId, version, highlight, startMs, followedName, onFollowChange }: FollowOptions & {
   map: string; round: Round; reportId?: string; version?: number; highlight?: Highlight; startMs?: number;
 }) {
   const [motion, setMotion] = useState<Motion>();
@@ -377,7 +384,8 @@ export default function RoundPlayback({ map, round, reportId, version, highlight
   }, [reportId, round, version, attempt]);
   const data = round.motion ?? motion;
   if (data?.frames.some(frame => frame.length > 1)) {
-    return <Playback map={map} motion={data} economy={round.economy} highlight={highlight} startMs={startMs} />;
+    return <Playback map={map} motion={data} economy={round.economy} highlight={highlight} startMs={startMs}
+      followedName={followedName} onFollowChange={onFollowChange} />;
   }
   return error ? <div className="match-review__message">
     <p role="status">Couldn’t load 2D playback.</p>
