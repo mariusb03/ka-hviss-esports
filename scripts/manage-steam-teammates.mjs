@@ -1,7 +1,7 @@
 import { constants, generateKeyPairSync, privateDecrypt, randomUUID } from "node:crypto";
 import { mkdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { players } from "../src/data/players.ts";
+import { players } from "../shared/players.ts";
 import { steamAuthCode } from "../src/replay/steam-setup.ts";
 import {
   decodeSteamMatch, nextTeamShareCode, readLocal, readSyncState, steamProtection, steamSetupPaths, writeLocal,

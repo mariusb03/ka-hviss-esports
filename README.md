@@ -2,13 +2,30 @@
 
 Nupix is a CS2 team site for match scoreboards, roster comparisons, 2D replay reviews, first-person highlights, and all-time leaderboards.
 
+## Quality checks
+
+Use Node.js 22.24.0 to match CI. Install the locked dependencies with
+`npm ci --ignore-scripts --no-audit`, then run `npm run check` for TypeScript,
+ESLint, tests, and the production build. The checks use test fixtures and need
+no live Leetify API key.
+
+Use `npm test` for the test suite and `npm run typecheck` for the frontend,
+Vite config, and strict API and shared TypeScript checks. The backend project
+also includes TypeScript under `server/` when that directory is added.
+
+`npm run coverage` excludes files under `tests/` from the coverage totals.
+`npm run coverage:historical` includes those files for comparison with earlier
+reports. Both commands measure only files loaded by the tests. For example,
+React UI components that the tests never import are absent from the report.
+
 ## Development
 
-Use Node.js 24 or newer. Run `npm ci` to install dependencies, `npm run dev` for Vite, and `npm run lint`, `npm test` and `npm run build` before publishing.
+Use `npm run dev` for Vite and `npm run check` before publishing. The Windows recorder requires Node.js 24 or newer.
 
 - `api/` serves normalized Leetify match and roster data through Vercel.
 - `src/components/` contains the views. The team-wide Highlights page and every match gallery share the same viewer.
-- `src/data/` defines the roster, match archive, statistics, and leaderboard periods. Leaderboards keep archived matches after they leave the recent feed.
+- `shared/players.ts` defines the active roster and Steam ID lookup for the API, frontend, and recorder.
+- `src/data/` re-exports the roster and defines the match archive, statistics, and leaderboard periods. Leaderboards keep archived matches after they leave the recent feed.
 - `src/replay/` parses demos, models playback, selects highlight candidates, and reads published clip manifests. `public/replay-data/` and `public/highlight-videos/` hold the corresponding web assets.
 - `scripts/` contains the Windows sync, capture and publishing tools.
 

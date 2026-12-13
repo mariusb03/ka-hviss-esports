@@ -3,11 +3,10 @@ import { mkdir, readdir, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { findRecordingHighlights, findReverseHighlights } from "../src/replay/highlights.ts";
 import { parseReplay } from "../src/replay/parse.ts";
-import { players } from "../src/data/players.ts";
+import { playerIds, players } from "../shared/players.ts";
 import { highlightClipKey } from "../src/replay/video-format.ts";
 
 const rosterNames = new Map(players.map(player => [player.steamId, player.name]));
-const roster = new Set(rosterNames.keys());
 const maxBytes = 8 * 1024 * 1024;
 
 export async function recordingPlan(demo, map, {
@@ -17,7 +16,7 @@ export async function recordingPlan(demo, map, {
   const review = await parseReplay(await openAsBlob(demo), () => {}, evidence, aliases);
   if (review.map !== map) throw new Error("map mismatch");
   const keys = new Set(reserved.map(highlightClipKey));
-  const plays = positive || editorial ? findRecordingHighlights(review.rounds, roster, evidence) : [];
+  const plays = positive || editorial ? findRecordingHighlights(review.rounds, playerIds, evidence) : [];
   const revisedClips = editorial ? existingClips.map(clip => {
     const play = plays.find(candidate => candidate.round === clip.round && candidate.momentMs === clip.momentMs &&
       (clip.player === rosterNames.get(candidate.attackerId) || clip.name === candidate.name));
@@ -26,7 +25,7 @@ export async function recordingPlan(demo, map, {
   }) : existingClips;
   const candidates = [
     ...plays.filter(play => positive || play.kind === "ninja-defuse" || play.kind === "flash-setup"),
-    ...(reverse ? findReverseHighlights(roster, evidence).filter(clip => !reverseKinds || reverseKinds.includes(clip.kind)) : []),
+    ...(reverse ? findReverseHighlights(playerIds, evidence).filter(clip => !reverseKinds || reverseKinds.includes(clip.kind)) : []),
   ];
   const clips = candidates.map(({ attackerId, round, name, kills, momentMs, kind, clutch, affected, whiff, segments, context, singleShot, weapons }) => {
     let clip = { round, name, player: rosterNames.get(attackerId), kills, momentMs, kind, clutch, affected, whiff, context, singleShot,

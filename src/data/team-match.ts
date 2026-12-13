@@ -1,9 +1,9 @@
 import type { MatchInfo } from "./match-info.ts";
 import type { ScoreboardPlayer } from "./match-scoreboard.ts";
-import { players } from "./players.ts";
+import { playerIds } from "./players.ts";
 
 export type TeamMatch = MatchInfo<ScoreboardPlayer>;
-export const rosterIds: ReadonlySet<string> = new Set(players.map(player => player.steamId));
+export const rosterIds = playerIds;
 const recentMatches = new Map<string, TeamMatch>();
 
 export function rememberRecentMatches(matches: TeamMatch[]) {

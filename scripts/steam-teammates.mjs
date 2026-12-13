@@ -1,12 +1,11 @@
 import { execFileSync } from "node:child_process";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { players } from "../src/data/players.ts";
+import { playerIds, players } from "../shared/players.ts";
 import { parseMatchShareCode, shareCodeAlphabet } from "../src/replay/share-code.ts";
 import { matchTeamGame, replayUrl } from "./steam-matches.mjs";
 
 const day = 86_400_000;
-const roster = new Set(players.map(player => player.steamId));
 const steam = "https://api.steampowered.com/ICSGOPlayers_730/GetNextMatchSharingCode/v1/";
 
 export function decodeSteamMatch(code) {
@@ -81,7 +80,7 @@ function keepMatchInfo(info, owners) {
   const last = info.roundstats_legacy ?? info.roundstatsall?.at(-1);
   const accountIds = last?.reservation?.account_ids ?? [];
   const ids = new Set(accountIds.filter(Boolean).map(id => String(76561197960265728n + BigInt(id))));
-  if (!owners.some(id => ids.has(id)) || [...ids].filter(id => roster.has(id)).length < 2 || !replayUrl(info)) return;
+  if (!owners.some(id => ids.has(id)) || [...ids].filter(id => playerIds.has(id)).length < 2 || !replayUrl(info)) return;
   return { matchtime: info.matchtime, roundstats_legacy: {
     reservation: { account_ids: accountIds }, team_scores: last.team_scores, match_duration: last.match_duration, map: last.map,
   } };
