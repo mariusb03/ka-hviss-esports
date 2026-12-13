@@ -18,7 +18,9 @@ Match scoreboards use the Leetify feed for headshot percentage, personal form, a
 
 The sync checks every 30 minutes while the Windows user is signed in. It can archive stats while CS2 is open. Capturing first-person video requires Steam to be open and CS2 to be closed. The scheduled launcher runs without a console, and the on-demand action queues work through the same task.
 
-The recorder selects first-person highlights from matches completed on or after 12 December 2026 in Oslo. The MP4s preserve the native CS2 HUD, kill feed, and game audio, with team voice chat muted. Published clips and their share URLs stay available.
+Automatic recording selects first-person highlights from matches completed on or after 12 December 2026 in Oslo. The MP4s preserve the native CS2 HUD, kill feed, and game audio, with team voice chat muted. Published clips and their share URLs stay available.
+
+For a Valve match your Steam account missed, open **Use CS2 share code** on that match from the Windows recorder PC. Paste a teammate’s match code or Steam share link and select **Download and record**. The Windows task downloads the demo with CS Demo Manager once Steam is open and CS2 is closed, and matches Valve’s demo details to the selected Nupix game before publishing. A manually supplied share code can be used for older games while Valve’s download is still available.
 
 For a fresh setup, install [CS Demo Manager](https://cs-demo-manager.com/docs/installation) and FFmpeg with `ffprobe.exe` in the same directory. Run `scripts/install-steam-sync.ps1` and configure absolute `csdm` and `ffmpeg` executable paths in `%LOCALAPPDATA%\KaHvissReplaySync\capture\settings.json`. Run `scripts/install-nupix-highlight-launcher.ps1` to enable the site's **Record on this PC**, **Record this match**, and **Recorder status** links.
 

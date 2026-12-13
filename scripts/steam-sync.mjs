@@ -11,8 +11,9 @@ import {
   canRecordHighlight, highlightClipKey, highlightEditorialVersion, highlightPosterPath, highlightVideoPath,
   isReverseClip, newReverseKinds, reverseScanVersion, videoVersion,
 } from "../src/replay/video-format.ts";
-import { matchTeamGame, readMatchList, replayUrl } from "./steam-matches.mjs";
-import { recordingPlan, recordHighlights } from "./record-highlight.mjs";
+import { parseMatchShareCode } from "../src/replay/share-code.ts";
+import { matchTeamGame, readMatchList, replayUrl, verifySharedDemo } from "./steam-matches.mjs";
+import { recordingPlan, recordHighlights, runCsdm } from "./record-highlight.mjs";
 import { archiveMatchStats, archivePath } from "./archive-match-stats.mjs";
 
 const home = join(process.env.LOCALAPPDATA, "KaHvissReplaySync");
@@ -75,11 +76,13 @@ async function takeRequestedMatch() {
   try { await rename(requestFile, claimed); }
   catch (error) { if (error.code === "ENOENT") return; throw error; }
   try {
-    const { matchId } = await readJson(claimed);
+    const { matchId, shareCode } = await readJson(claimed);
     if (matchId !== null && (typeof matchId !== "string" || !idPattern.test(matchId))) {
       throw new Error("The requested match ID is invalid.");
     }
-    return { matchId: matchId?.toLowerCase() ?? null };
+    const code = typeof shareCode === "string" ? parseMatchShareCode(shareCode) : undefined;
+    if (shareCode != null && (!matchId || code !== shareCode)) throw new Error("The requested CS2 share code is invalid.");
+    return { matchId: matchId?.toLowerCase() ?? null, shareCode: code };
   } finally { await rm(claimed, { force: true }); }
 }
 
@@ -88,12 +91,15 @@ function steamIdle() {
   return !/^"cs2\.exe"/im.test(running) && /^"steam\.exe"/im.test(running);
 }
 
-async function loadTeamFeed() {
+async function loadTeamFeed(requested) {
+  const path = requested ? `?match=${requested}` : "?limit=18";
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      const response = await fetch(`${site}/api/matches?limit=18`, { signal: AbortSignal.timeout(25_000) });
+      const response = await fetch(`${site}/api/matches${path}`, { signal: AbortSignal.timeout(25_000) });
+      if (requested && response.status === 404) return [];
       if (response.ok) {
         const games = await response.json();
+        if (requested && games.id === requested && Array.isArray(games.stats)) return [games];
         if (Array.isArray(games) && games.length > 0) return games;
       }
     } catch (error) {
@@ -106,6 +112,7 @@ async function loadTeamFeed() {
 
 async function sync(temp, request, paused) {
   const requested = request?.matchId;
+  const shareCode = request?.shareCode;
   const work = join(home, "publisher");
   if (!await exists(join(work, ".git"))) {
     run("git", ["clone", "--single-branch", "--branch", "main", "--depth", "1", repository, work]);
@@ -132,10 +139,13 @@ async function sync(temp, request, paused) {
   if (paused) throw new WaitForSteam();
   const isPending = status.pending && !await confirmClips(status.pending);
   await progress("checking", { message: "Checking recent Nupix matches and Steam demos." });
-  const recent = await loadTeamFeed();
+  const recent = await loadTeamFeed(requested);
   const feed = requested ? recent.filter(game => game.id === requested) : recent;
   if (!feed.length) throw new Error("This match is no longer in the Nupix match list.");
-  if (requested && !canRecordHighlight(feed[0].finished_at)) {
+  if (requested && !feed[0].data_source.startsWith("matchmaking")) {
+    throw new Error("The recorder supports Valve matchmaking demos.");
+  }
+  if (requested && !shareCode && !canRecordHighlight(feed[0].finished_at)) {
     throw new Error("Highlight recording starts with matches played on 12 December 2026 in Oslo.");
   }
   if (requested) await progress("checking", { match: identifyMatch(feed[0]), message: "Looking for this match’s demo." });
@@ -161,7 +171,7 @@ async function sync(temp, request, paused) {
   if (request && !capture) throw new Error("First-person capture is unavailable on this PC.");
   if (capture && idle) {
     for (const game of feed) {
-      if (!canRecordHighlight(game.finished_at) || !idPattern.test(game.id) || !game.data_source.startsWith("matchmaking")) continue;
+      if ((!shareCode && !canRecordHighlight(game.finished_at)) || !idPattern.test(game.id) || !game.data_source.startsWith("matchmaking")) continue;
       if (!requested && (!(Date.parse(game.finished_at) >= Date.now() - 7 * 86400_000) || cooldown[game.id] > Date.now())) continue;
       const metadata = join(work, videoManifests, `${game.id}.json`);
       const stored = await exists(metadata) ? await readJson(metadata) : undefined;
@@ -192,24 +202,39 @@ async function sync(temp, request, paused) {
 
   const entries = [];
   const errors = [];
-  const local = process.env.KA_HVISS_REPLAYS ?? join(process.env["ProgramFiles(x86)"], "Steam", "steamapps", "common",
-    "Counter-Strike Global Offensive", "game", "csgo", "replays");
-  if (await exists(local)) {
-    for (const file of await readdir(local)) {
-      if (!file.endsWith(".dem.info") || !await exists(join(local, file.slice(0,-5)))) continue;
-      try { entries.push({ info: decodeMatchInfo(await readFile(join(local,file))), file: join(local,file.slice(0,-5)) }); }
-      catch { console.warn("Skipped an unreadable local demo info file."); }
-    }
-  }
-  if (idle && steamIdle()) {
-    const boiler = join(home, "boiler-1.7.0", "bin");
-    const list = join(temp,"matches.info");
+  if (shareCode) {
+    if (!steamIdle()) throw new WaitForSteam();
+    await progress("downloading", { match: identifyMatch(feed[0]), message: "Downloading the demo from the CS2 share code." });
+    const folder = join(temp, "shared-demo");
+    await mkdir(folder);
     try {
-      run(join(boiler,"boiler-writter.exe"), [list], { cwd: boiler, timeout: 90_000 });
-      entries.push(...readMatchList(await readFile(list)).map(info => ({ info })));
-    } catch (error) {
-      const reason = error.code === "ETIMEDOUT" ? "timeout" : error.code ?? error.status ?? "unreadable response";
-      errors.push(`Steam match list unavailable (helper status ${reason}).`);
+      runCsdm(run, capture.csdm, ["dl-valve", shareCode, "--output", folder, "--quiet"], 600_000);
+    } catch {
+      if (!steamIdle()) throw new WaitForSteam();
+      throw new Error("Couldn’t download this CS2 demo. Check the share code and whether the Valve replay link is still available.");
+    }
+    if (!steamIdle()) throw new WaitForSteam();
+    entries.push(await verifySharedDemo(folder, feed[0]));
+  } else {
+    const local = process.env.KA_HVISS_REPLAYS ?? join(process.env["ProgramFiles(x86)"], "Steam", "steamapps", "common",
+      "Counter-Strike Global Offensive", "game", "csgo", "replays");
+    if (await exists(local)) {
+      for (const file of await readdir(local)) {
+        if (!file.endsWith(".dem.info") || !await exists(join(local, file.slice(0,-5)))) continue;
+        try { entries.push({ info: decodeMatchInfo(await readFile(join(local,file))), file: join(local,file.slice(0,-5)) }); }
+        catch { console.warn("Skipped an unreadable local demo info file."); }
+      }
+    }
+    if (idle && steamIdle()) {
+      const boiler = join(home, "boiler-1.7.0", "bin");
+      const list = join(temp,"matches.info");
+      try {
+        run(join(boiler,"boiler-writter.exe"), [list], { cwd: boiler, timeout: 90_000 });
+        entries.push(...readMatchList(await readFile(list)).map(info => ({ info })));
+      } catch (error) {
+        const reason = error.code === "ETIMEDOUT" ? "timeout" : error.code ?? error.status ?? "unreadable response";
+        errors.push(`Steam match list unavailable (helper status ${reason}).`);
+      }
     }
   }
   let count = 0;
@@ -375,7 +400,8 @@ async function sync(temp, request, paused) {
   if (errors.length) throw new Error(errors.join("; "));
   if (request && wanted.size && !attempted && !steamIdle()) throw new WaitForSteam();
   if (requested && wanted.size && !attempted) throw new Error("Steam did not return a downloadable demo for this match.");
-  if (noClips) return "No new qualifying plays were found in this match.";
+  if (noClips) return count ? "Replay submitted to Nupix. No new qualifying highlights were found."
+    : "No new qualifying plays were found in this match.";
   return `Published ${count} reviews and ${captured} first-person highlights. ${idle ? "Steam match list checked." : "Steam sync deferred until Steam is open and CS2 is closed."}`;
 }
 

@@ -1,0 +1,9 @@
+.match-share-code { min-width: 0; flex-basis: 100%; }
+.match-share-code summary { width: fit-content; padding-block: 5px; cursor: pointer; color: var(--lime); font-size: .85rem; font-weight: 650; }
+.match-share-code form { display: grid; gap: 6px; max-width: 390px; padding: 10px 0; }
+.match-share-code label { font-size: .85rem; font-weight: 650; }
+.match-share-code input { width: 100%; padding: 7px 9px; min-height: 42px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel-raised); color: var(--ink); font-size: .9rem; }
+.match-share-code p { color: var(--muted); font-size: .8rem; }
+.match-share-code p a { text-underline-offset: .2em; }
+.match-share-code .match-share-code__error { color: #ffb5c1; }
+.match-share-code .surface-button { justify-self: start; margin-top: 0; font-size: .85rem; }

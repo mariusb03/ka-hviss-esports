@@ -11,6 +11,7 @@ import { replayVideos } from "../replay/videos";
 import Highlights from "./Highlights";
 import MatchReviewPlayer from "./MatchReviewPlayer";
 import MatchScoreboard from "./MatchScoreboard";
+import MatchShareCode from "./MatchShareCode";
 import RoundReview from "./RoundReview";
 import "./MatchReview.css";
 
@@ -169,6 +170,7 @@ export default function MatchReview({ id, tab, round, reverse, player }: {
       </a>)}
     </nav>
     {tab === "overview" && <div className="match-review__body">
+      {mode?.startsWith("matchmaking") && <MatchShareCode matchId={summary?.id ?? id} matchLabel={name} />}
       {!lineupReady && <div className="match-review__message" role="status">
         <p>{summaryStatus === "loading" || demoStatus === "loading" ? "Loading match stats…"
           : summaryStatus === "error" ? "Match stats couldn’t load right now."

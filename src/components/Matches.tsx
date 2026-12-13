@@ -7,6 +7,7 @@ import { replayVideos } from "../replay/videos";
 import { canRecordHighlight, isReverseClip } from "../replay/video-format";
 import { MoreMatchStats } from "./MoreMatchStats";
 import MatchScoreboard from "./MatchScoreboard";
+import MatchShareCode from "./MatchShareCode";
 
 import "./Matches.css";
 
@@ -40,6 +41,7 @@ function MatchCard({ match }: { match: TeamMatch }) {
             Record highlights
           </a>}
           <a href={`https://leetify.com/app/match-details/${match.id}/overview`}>View on Leetify ↗</a>
+          {match.data_source.startsWith("matchmaking") && <MatchShareCode matchId={match.id} matchLabel={`${map}, ${score}, ${formatDate(match.finished_at)}`} />}
         </div>
       </div>
       <MatchScoreboard players={teammates} map={map} rosterIds={rosterIds} />

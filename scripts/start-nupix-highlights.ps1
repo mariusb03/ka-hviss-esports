@@ -8,6 +8,7 @@ $settings = Join-Path $root 'capture\settings.json'
 $statusFile = Join-Path $root 'recorder-status.json'
 $requestFile = Join-Path $root 'recorder-request.json'
 $matchPattern = '[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}'
+$codePattern = 'CSGO(?:-[ABCDEFGHJKLMNOPQRSTUVWXYZabcdefhijkmnopqrstuvwxyz23456789]{5}){5}'
 $site = 'https://nupix.vercel.app'
 
 function Read-RecorderJson([string]$Path) {
@@ -85,7 +86,7 @@ function Show-Recorder {
   $watch.add_LinkClicked({ if ($watch.Tag) { Start-Process -FilePath $watch.Tag } })
   $layout.Controls.Add($watch)
   $phases = @{
-    checking = 'Checking for demos'; preparing = 'Preparing match'; recording = 'Recording';
+    checking = 'Checking for demos'; downloading = 'Downloading demo'; preparing = 'Preparing match'; recording = 'Recording';
     editing = 'Editing clips'; uploading = 'Uploading'; deploying = 'Publishing to Nupix';
     done = 'Done'; error = 'Recording needs attention'; waiting = 'Recording queued'
   }
@@ -116,7 +117,7 @@ function Show-Recorder {
     $heading.Text = if ($state.phase -and $phases.ContainsKey($state.phase)) { $phases[$state.phase] }
       elseif ($busy) { 'Starting recorder' } else { 'Recorder ready' }
     $detail.Text = if ($state.message) { $state.message } else { 'Start a recording from Nupix to see it here.' }
-    if (!$busy -and $state.phase -in 'checking', 'preparing', 'recording', 'editing', 'uploading') {
+    if (!$busy -and $state.phase -in 'checking', 'downloading', 'preparing', 'recording', 'editing', 'uploading') {
       $heading.Text = 'Recorder stopped'
       $detail.Text = 'The last run ended before finishing. Start a new check to resume.'
     }
@@ -188,8 +189,9 @@ try {
     exit 0
   }
   if ($MatchRequest) {
-    if ($MatchRequest -match "^nupix-record-match://($matchPattern)/?$") {
+    if ($MatchRequest -match "\Anupix-record-match://($matchPattern)(?:/((?-i:$codePattern)))?/?\z") {
       $matchId = $Matches[1].ToLowerInvariant()
+      $shareCode = $Matches[2]
     } else {
       throw 'That Nupix match link is invalid.'
     }
@@ -203,14 +205,19 @@ try {
     if (!$busy -and $task.State -ne 'Ready') { throw 'The Nupix replay sync task is unavailable.' }
     $canStart = !$busy -and (Get-Process steam -ErrorAction SilentlyContinue) -and !(Get-Process cs2 -ErrorAction SilentlyContinue)
     $current = Read-RecorderJson $statusFile
-    $newMatch = $matchId -and (!$busy -or $current.match.id -ne $matchId -or $current.phase -in 'done', 'error')
+    $newMatch = $matchId -and ($shareCode -or !$busy -or $current.match.id -ne $matchId -or $current.phase -in 'done', 'error')
     $queueRecent = !$matchId -and !$canStart -and !$busy
     if ($newMatch -or $queueRecent) {
       $pending = Read-RecorderJson $requestFile
       if ($pending -and $newMatch -and $pending.matchId -ne $matchId) { throw 'Another recording is already queued. Try again after it starts.' }
+      if ($pending -and $shareCode -and $pending.shareCode -cne $shareCode) {
+        throw 'This match already has a queued request. Send the share code after that request starts.'
+      }
       if (!$pending) {
         $staged = "$requestFile.$PID.tmp"
-        [IO.File]::WriteAllText($staged, (@{ matchId = $matchId } | ConvertTo-Json -Compress))
+        $job = @{ matchId = $matchId }
+        if ($shareCode) { $job.shareCode = $shareCode }
+        [IO.File]::WriteAllText($staged, ($job | ConvertTo-Json -Compress))
         try { [IO.File]::Move($staged, $requestFile) }
         finally { if (Test-Path -LiteralPath $staged) { Remove-Item -LiteralPath $staged } }
       }

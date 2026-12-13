@@ -45,10 +45,7 @@ export async function recordingPlan(demo, map, {
 export async function recordHighlights({ demo, plan, settings, temp, run, steamIdle, progress = () => {} }) {
   if (!steamIdle()) throw new Error("Leave Steam open and close CS2 to record.");
   const { csdm, ffmpeg } = settings;
-  const cli = join(dirname(csdm), "resources", "app.asar", "cli.js");
-  const csdmCommand = (args, timeout) => run(csdm, [cli, ...args], {
-    timeout, env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
-  });
+  const csdmCommand = (args, timeout) => runCsdm(run, csdm, args, timeout);
   csdmCommand(["analyze", demo, "--quiet"], 240_000);
   const windows = plan.clips.flatMap(({ clip, steamId, segments }) =>
     segments.map(segment => ({ ...segment, segment, clip, steamId })))
@@ -86,6 +83,13 @@ export async function recordHighlights({ demo, plan, settings, temp, run, steamI
     rendered.push({ clip, output, poster });
   }
   return rendered;
+}
+
+export function runCsdm(run, executable, args, timeout) {
+  const cli = join(dirname(executable), "resources", "app.asar", "cli.js");
+  return run(executable, [cli, ...args], {
+    timeout, env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
+  });
 }
 
 function captureConfig(demoPath, outputFolderPath, ffmpeg, batch) {
