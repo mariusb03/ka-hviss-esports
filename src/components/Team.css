@@ -130,6 +130,33 @@
 .roster-status {
   margin: 0 0 12px;
 }
+.roster-team-photo {
+  overflow: hidden;
+  margin: clamp(24px, 4vw, 48px) 0 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+}
+.roster-team-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.roster-team-photo figcaption {
+  padding: clamp(18px, 4vw, 36px);
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  text-align: center;
+}
+.roster-team-photo blockquote {
+  max-width: 42ch;
+  margin: 0 auto 10px;
+  color: var(--ink);
+  font-size: clamp(1.2rem, 2.6vw, 1.85rem);
+  font-weight: 650;
+  line-height: 1.35;
+  text-wrap: balance;
+}
 @media (max-width: 860px) {
   .roster-row {
     grid-template-columns: minmax(0, 1fr);
