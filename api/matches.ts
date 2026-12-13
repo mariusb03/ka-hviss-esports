@@ -183,6 +183,15 @@ function buildRatingMap(
   return ratings;
 }
 
+function leaderboardMapResult(match: LeetifyMatch, roster: PlayerStats[]) {
+  if (match.team_scores?.length !== 2) return undefined;
+  const [first, second] = match.team_scores;
+  const firstCount = roster.filter(player => player.initial_team_number === first.team_number).length;
+  const secondCount = roster.filter(player => player.initial_team_number === second.team_number).length;
+  if (firstCount === secondCount || Math.max(firstCount, secondCount) < 2) return undefined;
+  return firstCount > secondCount ? [first.score, second.score] : [second.score, first.score];
+}
+
 export default async function handler(
   req: VercelRequest,
   res: VercelResponse,
@@ -394,13 +403,18 @@ export default async function handler(
       return res.status(200).json(match);
     }
 
-    const result = leaderboards ? teamMatches.map(match => ({
-      id: match.id,
-      key: match.data_source_match_id ? `${match.data_source}:${match.data_source_match_id}` : match.id,
-      finishedAt: match.finished_at,
-      mode: match.data_source,
-      stats: match.stats.filter(player => PLAYER_IDS.has(player.steam64_id)),
-    })) : teamMatches.slice(0, req.query?.limit === "18" ? 18 : 9);
+    const result = leaderboards ? teamMatches.map(match => {
+      const roster = match.stats.filter(player => PLAYER_IDS.has(player.steam64_id));
+      return {
+        id: match.id,
+        key: match.data_source_match_id ? `${match.data_source}:${match.data_source_match_id}` : match.id,
+        finishedAt: match.finished_at,
+        mode: match.data_source,
+        map: match.map_name,
+        teamScore: leaderboardMapResult(match, roster),
+        stats: roster,
+      };
+    }) : teamMatches.slice(0, req.query?.limit === "18" ? 18 : 9);
     if (result.length > 0) {
       res.setHeader("Vercel-CDN-Cache-Control", leaderboards ? "s-maxage=180, stale-while-revalidate=60" : cache);
     }

@@ -8,6 +8,7 @@ import {
 
 import { players as roster } from "../data/players";
 import type { RatingPlayer, RatingPoint } from "../data/premier";
+import { premierChanges } from "../data/shared-matches";
 
 import "./RatingHistory.css";
 
@@ -99,6 +100,7 @@ function formatDate(
     {
       day: "2-digit",
       month: "short",
+      timeZone: "Europe/Oslo",
     },
   )
     .format(new Date(timestamp))
@@ -114,6 +116,7 @@ function formatTooltipDate(
       day: "2-digit",
       month: "short",
       year: "numeric",
+      timeZone: "Europe/Oslo",
     },
   )
     .format(new Date(date))
@@ -199,6 +202,7 @@ function RatingHistory({ comparison, pending = false }: { comparison?: RatingPla
 
   const [error, setError] =
     useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   const data = comparison ?? teamData;
   const loading = comparing ? pending : teamLoading;
@@ -260,7 +264,7 @@ function RatingHistory({ comparison, pending = false }: { comparison?: RatingPla
 
     loadRatings();
     return () => controller.abort();
-  }, [comparing]);
+  }, [comparing, attempt]);
 
   useEffect(() => {
     if (!comparing || !chartContainer.current) return;
@@ -515,19 +519,10 @@ function RatingHistory({ comparison, pending = false }: { comparison?: RatingPla
           player.steamId,
         );
 
+      const changes = premierChanges(data.find(row => row.steamId === player.steamId)?.history ?? []);
       const points =
         player.history.map(
-          (
-            point,
-            pointIndex,
-          ) => {
-            const previous =
-              pointIndex > 0
-                ? player.history[
-                    pointIndex - 1
-                  ]
-                : null;
-
+          (point) => {
             return {
               ...point,
 
@@ -541,11 +536,7 @@ function RatingHistory({ comparison, pending = false }: { comparison?: RatingPla
                 point.rating,
               ),
 
-              change:
-                previous
-                  ? point.rating -
-                    previous.rating
-                  : null,
+              change: changes.get(point.id) ?? null,
             };
           },
         );
@@ -779,9 +770,10 @@ function RatingHistory({ comparison, pending = false }: { comparison?: RatingPla
       </div>
 
       <div className="rating-history__controls">
-        {!comparing && <div className="rating-history__filters">
+        {!comparing && <div className="rating-history__filters" role="group" aria-label="Players in rating history">
           <button
             type="button"
+            aria-pressed={selectedPlayer === "ALL"}
             className={
               selectedPlayer ===
               "ALL"
@@ -801,6 +793,7 @@ function RatingHistory({ comparison, pending = false }: { comparison?: RatingPla
             (player) => (
               <button
                 type="button"
+                aria-pressed={selectedPlayer === player.steamId}
                 key={
                   player.steamId
                 }
@@ -822,7 +815,7 @@ function RatingHistory({ comparison, pending = false }: { comparison?: RatingPla
           )}
         </div>}
 
-        <div className="rating-history__periods">
+        <div className="rating-history__periods" role="group" aria-label="Rating history period">
           {(
             [
               "7D",
@@ -852,16 +845,19 @@ function RatingHistory({ comparison, pending = false }: { comparison?: RatingPla
       </div>
 
       {loading && (
-        <div className="rating-history__state">
-          LOADING RATING
-          HISTORY...
+        <div className="rating-history__state" role="status">
+          Loading rating history…
         </div>
       )}
 
       {error && (
         <div className="rating-history__state">
-          RATING HISTORY
-          UNAVAILABLE.
+          <p role="status">Rating history is temporarily unavailable.</p>
+          <button className="surface-button" type="button" onClick={() => {
+            setError(false);
+            setLoading(true);
+            setAttempt(value => value + 1);
+          }}>Retry rating history</button>
         </div>
       )}
 
@@ -1174,6 +1170,7 @@ function RatingHistory({ comparison, pending = false }: { comparison?: RatingPla
               No rating points for {data.filter(player => !visiblePlayers.some(series => series.steamId === player.steamId))
                 .map(player => player.name).join(", ")} in this period.
             </p>}
+            <RatingDetails series={chartSeries} />
           </>
         )}
 
@@ -1191,6 +1188,35 @@ function RatingHistory({ comparison, pending = false }: { comparison?: RatingPla
       </div>
     </div>
   );
+}
+
+function RatingDetails({ series }: { series: ChartSeries[] }) {
+  const [open, setOpen] = useState(false);
+  const [limit, setLimit] = useState(20);
+  const rows = open ? series.flatMap(({ player, points }) => points.map(point => ({ player, point })))
+    .sort((a, b) => Date.parse(b.point.date) - Date.parse(a.point.date) || a.player.name.localeCompare(b.player.name)) : [];
+  return <details className="rating-history__details" onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary>View rating changes as a table</summary>
+    {open && <>
+      <div className="scoreboard-scroll" tabIndex={0} role="region" aria-label="Premier rating changes">
+        <table className="scoreboard">
+          <caption className="sr-only">Recorded ratings in the selected period, newest first.</caption>
+          <thead><tr><th scope="col">Player</th><th scope="col">Date</th><th scope="col">Map</th>
+            <th scope="col">Rating</th><th scope="col">Change</th></tr></thead>
+          <tbody>{rows.slice(0, limit).map(({ player, point }) => <tr key={`${player.steamId}-${point.id}`}>
+            <th scope="row">{player.name}</th>
+            <td><time dateTime={point.date}>{formatTooltipDate(point.date)}</time></td>
+            <td>{formatMapName(point.mapName)}</td>
+            <td>{formatRating(point.rating)}</td>
+            <td className={point.change == null ? undefined : point.change > 0 ? "stat-up" : point.change < 0 ? "stat-down" : undefined}>
+              {formatRatingChange(point.change)}
+            </td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+      {limit < rows.length && <button className="surface-button" type="button" onClick={() => setLimit(value => value + 20)}>Show more rating changes</button>}
+    </>}
+  </details>;
 }
 
 type RatingTooltipProps = {

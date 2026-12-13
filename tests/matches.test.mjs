@@ -105,7 +105,10 @@ test("leaderboards use the full team history while the match feed keeps its rece
   const history = Array.from({ length: 12 }, (_, index) => ({
     id: `match-${index}`, data_source: "matchmaking", data_source_match_id: `steam-${index}`,
     finished_at: `2026-12-${String(index + 1).padStart(2, "0")}T12:00:00Z`,
-    stats: [...roster, "guest"].map(steam64_id => ({ steam64_id, total_hs_kills: index })),
+    map_name: "de_anubis", team_scores: [{ team_number: 2, score: 11 }, { team_number: 3, score: 13 }],
+    stats: [...roster, "guest"].map((steam64_id, playerIndex) => ({
+      steam64_id, total_hs_kills: index, initial_team_number: index === 10 && playerIndex === 0 ? 2 : 3,
+    })),
   }));
   let profileRequests = 0;
   t.mock.method(globalThis, "fetch", async input => {
@@ -134,6 +137,9 @@ test("leaderboards use the full team history while the match feed keeps its rece
   assert.equal(leaders[0].key, "matchmaking:steam-11");
   assert.equal(leaders[0].finishedAt, "2026-12-12T12:00:00Z");
   assert.equal(leaders[0].mode, "matchmaking");
+  assert.equal(leaders[0].map, "de_anubis");
+  assert.deepEqual(leaders[0].teamScore, [13, 11]);
+  assert.equal(leaders[1].teamScore, undefined);
   const recent = await handler({}, response);
   assert.equal(recent.length, 9);
   assert.equal(recent[0].stats.length, 3);

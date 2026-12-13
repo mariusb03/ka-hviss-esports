@@ -3,9 +3,11 @@ import { buildExtraLeaders, formatExtraStat, isAverage, performanceMetrics, team
   type ExtraMetric, type StatLeader } from "../data/extra-match-stats";
 import { mergeStatHistory, type ArchivedStatMatch } from "../data/match-stat-history";
 import { filterLeaderboardMatches, leaderboardYears, premierSeasons } from "../data/leaderboard-periods";
+import { buildTeamMapRecord } from "../data/team-map-record";
 import { players } from "../data/players";
 import { publishedReview } from "../replay/published";
 import type { ReplayPlayerStats } from "../replay/review";
+import TeamMapRecord from "./TeamMapRecord";
 import "./Leaderboards.css";
 
 const roster = new Map(players.map(player => [player.steamId, player.name]));
@@ -58,7 +60,7 @@ export default function Leaderboards() {
   const [history, setHistory] = useState<LeaderboardHistory | null>(null);
   const [error, setError] = useState(false);
   const [request, setRequest] = useState(0);
-  const [group, setGroup] = useState<(typeof groups)[number]["id"] | "all">("all");
+  const [group, setGroup] = useState<(typeof groups)[number]["id"] | "all" | "maps">("all");
   const [year, setYear] = useState("");
   const [season, setSeason] = useState<number>();
   const filtering = Boolean(year) || season !== undefined;
@@ -68,7 +70,7 @@ export default function Leaderboards() {
     const matches = filterLeaderboardMatches(history.matches, year, season);
     const saved = matches.filter(({ key, id, previousIds }) =>
       [key, id, ...(previousIds ?? [])].some(match => history.archived.has(match))).length;
-    return { ...buildExtraLeaders(matches, history.replays, roster), saved };
+    return { ...buildExtraLeaders(matches, history.replays, roster), saved, maps: buildTeamMapRecord(matches) };
   }, [history, year, season]);
 
   function clearPeriod() {
@@ -160,7 +162,9 @@ export default function Leaderboards() {
           <button type="button" aria-pressed={group === "all"} onClick={() => setGroup("all")}>All stats</button>
           {groups.map(item => <button key={item.id} type="button" aria-pressed={group === item.id}
             onClick={() => setGroup(item.id)}>{item.name}</button>)}
+          <button type="button" aria-pressed={group === "maps"} onClick={() => setGroup("maps")}>Maps</button>
         </div>
+        {group === "maps" && <TeamMapRecord maps={result.maps} matchCount={result.matchCount} />}
         {groups.filter(item => group === "all" || item.id === group).map(item => <section className="leaderboard-section"
           key={item.id} aria-labelledby={`leaderboard-group-${item.id}`}>
           <h2 id={`leaderboard-group-${item.id}`}>{item.name}</h2>

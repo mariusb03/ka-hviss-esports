@@ -126,6 +126,9 @@
   box-shadow:
     0 0 18px rgba(20, 120, 255, 0.06);
 }
+.rating-history__details { margin-top: 14px; }
+.rating-history__details summary { width: fit-content; cursor: pointer; padding-block: 8px; font-size: .9rem; font-weight: 650; color: var(--lime); }
+.rating-history__details .scoreboard-scroll { margin-top: 6px; }
 
 /* GRAPH */
 

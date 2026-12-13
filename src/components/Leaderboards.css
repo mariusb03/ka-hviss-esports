@@ -34,3 +34,4 @@
 .leaderboard-more summary { cursor: pointer; color: var(--ink); font-size: .82rem; min-height: 43px; padding: 12px 6px 8px; }
 .leaderboard-more summary span { color: var(--muted); }
 .leaderboards-note { font-size: .85rem; }
+.leaderboard-map-note { margin-bottom: 10px; }

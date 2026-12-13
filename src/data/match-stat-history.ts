@@ -1,6 +1,9 @@
 import type { ExtraStatLine, ExtraStatMatch } from "./extra-match-stats.ts";
 
-export type ArchivedStatMatch = ExtraStatMatch & { key: string; finishedAt: string; mode?: string; previousIds?: string[] };
+export type ArchivedStatMatch = ExtraStatMatch & {
+  key: string; finishedAt: string; mode?: string; previousIds?: string[];
+  map?: string; teamScore?: [number, number];
+};
 
 const numericFields = [
   "total_hs_kills", "flashbang_hit_friend", "flashbang_hit_foe", "flash_assist", "trade_kills_succeed",
@@ -44,6 +47,9 @@ export function mergeStatHistory(archive: ArchivedStatMatch[], current: Archived
     matches.delete(oldKey);
     matches.set(match.key, {
       id: match.id, key: match.key, finishedAt: new Date(match.finishedAt).toISOString(), mode: match.mode || previous?.mode,
+      map: match.map || previous?.map,
+      teamScore: Array.isArray(match.teamScore) && match.teamScore.length === 2 &&
+        match.teamScore.every(value => Number.isInteger(value) && value >= 0) ? match.teamScore : previous?.teamScore,
       stats: [...stats.values()].sort((a, b) => a.steam64_id.localeCompare(b.steam64_id)),
       previousIds: ids.length > 1 ? ids.slice(1).sort() : undefined,
     });
