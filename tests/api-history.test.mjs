@@ -95,6 +95,22 @@ test("a repeated match parameter is rejected before contacting Leetify", async (
   assert.equal(fetch.mock.callCount(), 0);
 });
 
+test("match validation takes precedence over missing provider configuration", async (t) => {
+  delete process.env.LEETIFY_API_KEY;
+  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json([]));
+  assert.deepEqual(await request(matches, { match: "invalid" }), {
+    status: 400,
+    cache: undefined,
+    body: { error: "Invalid match ID" },
+  });
+  assert.deepEqual(await request(matches, { match: id }), {
+    status: 500,
+    cache: undefined,
+    body: { error: "LEETIFY_API_KEY is missing" },
+  });
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
 test("opposing roster players qualify, with short partial caching except on leaderboards", async (t) => {
   const profiles = [];
   mockLeetify(t, (steamId, isHistory) => {

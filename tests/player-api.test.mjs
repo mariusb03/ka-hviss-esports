@@ -103,6 +103,17 @@ test("report limits recent games while comparison retains the entire pairing his
   assert.deepEqual(await load(undefined), { profile, matches: history });
 });
 
+test("unknown and repeated player views return the complete raw response", async (t) => {
+  const rawMatches = { extra: [0, null] };
+  fixture(t, async (url) => Response.json(url.includes("/matches?") ? rawMatches : profile));
+
+  for (const view of ["unknown", ["report", "comparison"]]) {
+    const reply = response();
+    assert.deepEqual(await player({ query: { steamId, view } }, reply), { profile, matches: rawMatches });
+    assert.equal(reply.headers["Vercel-CDN-Cache-Control"], "s-maxage=180, stale-while-revalidate=60");
+  }
+});
+
 test("all roster IDs share the same ratings and player allowlist", async (t) => {
   fixture(t);
   const reply = response();
