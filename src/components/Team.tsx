@@ -131,6 +131,26 @@ function RosterList() {
         Recent Leetify and results use up to five rated Premier matches, newest result first. Aim and utility come
         from the player’s Leetify profile.
       </p>
+      <figure className="roster-team-photo">
+        <img
+          src="/players/nupix-team.webp"
+          srcSet="/players/nupix-team-small.webp 800w, /players/nupix-team.webp 1600w"
+          sizes="(max-width: 900px) 100vw, 85vw"
+          width="1600"
+          height="900"
+          loading="lazy"
+          decoding="async"
+          alt="The eight Nupix players lined up in their jerseys."
+        />
+        <figcaption>
+          <blockquote cite="https://www.gutenberg.org/files/132/132-h/132-h.htm">
+            <p>“He will win whose army is animated by the same spirit throughout all its ranks.”</p>
+          </blockquote>
+          <p>
+            Sun Tzu, <cite>The Art of War</cite>
+          </p>
+        </figcaption>
+      </figure>
     </>
   );
 }
