@@ -57,6 +57,49 @@ test("a shared match keeps each player's own Premier rating", async (t) => {
   ]), [[0.51, 12.5, 5, 2, 5], [0.51, 12.5, 5, -7, 5], [0.51, 12.5, 5, null, undefined]]);
 });
 
+test("unavailable rank lookups cannot remove players from a shared match", async t => {
+  const roster = [
+    "76561198170149487", "76561198390883769", "76561198171470569", "76561199196096381",
+  ];
+  const match = { id: "anubis", data_source: "matchmaking", finished_at: "2026-12-12T22:44:42Z" };
+  t.mock.method(globalThis, "fetch", async input => {
+    const url = new URL(input);
+    const steam64_id = url.searchParams.get("steam64_id");
+    const player = roster.indexOf(steam64_id);
+    if (player < 0) return new Response(null, { status: 404 });
+    if (url.pathname.endsWith("/matches")) {
+      return Response.json([
+        { ...match, stats: [{ steam64_id, initial_team_number: 2, total_kills: 20 - player, leetify_rating: 0.05 }] },
+        ...Array.from({ length: 5 }, (_, i) => ({
+          ...match, id: `older-${player}-${i}`, finished_at: `2026-12-0${i + 1}T22:00:00Z`,
+          stats: [{ steam64_id, leetify_rating: 0.02 }],
+        })),
+      ]);
+    }
+    if (player === 2) throw new TypeError("Rank endpoint unreachable");
+    if (player === 3) return new Response("invalid JSON");
+    return Response.json({ recent_matches: [{ ...match, rank_type: 11, rank: 16000 + player }] });
+  });
+  const previousKey = process.env.LEETIFY_API_KEY;
+  process.env.LEETIFY_API_KEY = "fixture";
+  t.after(() => {
+    if (previousKey === undefined) delete process.env.LEETIFY_API_KEY;
+    else process.env.LEETIFY_API_KEY = previousKey;
+  });
+  const headers = new Map();
+  const response = {
+    setHeader(name, value) { headers.set(name, value); },
+    status(code) { assert.equal(code, 200); return this; },
+    json(body) { return body; },
+  };
+  const matches = await handler({}, response);
+  assert.equal(matches.length, 1);
+  assert.deepEqual(matches[0].stats.map(row => [
+    row.steam64_id, row.total_kills, row.cs_rating_after, row.form_matches,
+  ]), roster.map((id, i) => [id, 20 - i, i < 2 ? 16000 + i : null, 5]));
+  assert.equal(headers.get("Vercel-CDN-Cache-Control"), "s-maxage=30");
+});
+
 test("leaderboards use the full team history while the match feed keeps its recent limit", async (t) => {
   const roster = ["76561198285667407", "76561198815099525"];
   const history = Array.from({ length: 12 }, (_, index) => ({
