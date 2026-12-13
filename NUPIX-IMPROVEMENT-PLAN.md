@@ -3,7 +3,7 @@
 ## Resume here
 
 - Baseline is Git commit `9522924` on `main`. Production is [nupix.vercel.app](https://nupix.vercel.app/).
-- Current phase is implementation after the live baseline audit. Verify changes against the same routes and fixtures used below.
+- The planned audit and two improvement passes are complete. Use the checks below when adding new views or data sources.
 - The 13–11 Anubis replay is a useful pending-demo test case. Its recording test still needs a teammate’s Steam share code.
 - Publish verified changes in focused commits. Record the last verified commit and the next unchecked item below after each pass.
 
@@ -38,3 +38,11 @@
 | Implementation | Retained match filters during navigation and added player and result filters. Added Head to head and time links, restyled replay controls on phones, brought the share-code form into the pending replay state, and made shared comparison rows open match reviews. Added four performance leaderboards and backfilled their history from the existing public feed. Highlight filters retain valid selections and the player offers a retry on media errors. Next action is verification following deployment. |
 | First production recheck | `043b643` verified. An observed Dust2 duel opened at its exact timestamp, next round reset to zero, and the five phone-width transport buttons measured at least 44 px. Verified filtered return navigation, pending Anubis share-code recovery, old clip URL, profile, comparison links, and leaderboard period controls. The Windows archive was updated to retain the performance fields. |
 | Second pass | Added a keyboard-readable Premier ratings table and calculated chart deltas from unfiltered history so the first visible match still has its previous rating. Added a team map table to Leaderboards with coverage and sorting. Next action is production verification and backfill of map results from the updated history endpoint. |
+| Second production recheck | `36a5d13` verified. Opened the rating table with the keyboard, checked player and period filtering, and confirmed that the maps table sorted and stayed inside its scroll area at phone width. Rechecked the Nuke lower floor and the old individual clip URL. The production feed returned 211 scored maps out of 222 archived matches. Saved all 211 map results in the archive and updated the Windows runtime to retain new results. |
+
+## Limits and resume points
+
+- The 13–11 Anubis download and recording still need a teammate’s valid CS2 share code and an idle CS2 session. No live recording was started during the audit. The pending state and local recorder handoff were checked without launching CS2.
+- The 11 older archived games with no map result in the current Leetify feed still count for the stats they have. The map table reports this coverage.
+- Exact proprietary per-match Aim and Utility ratings were not exposed in the sampled public feed. Nupix uses observed accuracy, reaction time, utility, and round metrics.
+- A separate FACEIT integration would need a developer key and a decision about mixing FACEIT matches with the current Nupix history. The sampled team feed was entirely Valve Premier.

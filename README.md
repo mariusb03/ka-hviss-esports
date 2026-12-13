@@ -12,7 +12,9 @@ Use Node.js 24 or newer. Run `npm ci` to install dependencies, `npm run dev` for
 - `src/replay/` parses demos, models playback, selects highlight candidates, and reads published clip manifests. `public/replay-data/` and `public/highlight-videos/` hold the corresponding web assets.
 - `scripts/` contains the Windows sync, capture and publishing tools.
 
-Match scoreboards use the Leetify feed for headshot percentage, personal form, and time to damage. Each scoreboard can be sorted independently, and stars mark the best values on the displayed team. The replay competition module derives opening-duel and clutch counts from published demo data for future use in match previews.
+Match scoreboards use the Leetify feed for headshot percentage, personal form, and time to damage. Each scoreboard can be sorted independently, and stars mark the best values on the displayed team. Synced reports add opening duels, clutch wins, and head-to-head records with links to the exact moment of each duel. Leaderboards preserve performance stats and map results across years and Premier seasons.
+
+See the [site audit and improvement plan](./NUPIX-IMPROVEMENT-PLAN.md) for verification checkpoints and data coverage.
 
 ## Windows highlight recorder
 
