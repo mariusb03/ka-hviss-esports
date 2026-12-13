@@ -43,6 +43,12 @@ const matches = [
   },
 ];
 
+const noStoreHeaders = {
+  "Cache-Control": "no-store",
+  "CDN-Cache-Control": "no-store",
+  "Vercel-CDN-Cache-Control": "no-store",
+};
+
 function fixture(t, request) {
   const before = process.env.LEETIFY_API_KEY;
   process.env.LEETIFY_API_KEY = "test-only";
@@ -137,11 +143,16 @@ test("invalid requests never call Leetify and rate limits keep Retry-After", asy
     count++;
     return new Response(null, { status: 429, headers: { "Retry-After": "30" } });
   });
-  for (const id of ["bad", [steamId], undefined]) await player({ query: { steamId: id } }, response(400));
+  t.mock.method(console, "error", () => {});
+  for (const id of ["bad", [steamId], undefined]) {
+    const invalid = response(400);
+    await player({ query: { steamId: id } }, invalid);
+    assert.deepEqual(invalid.headers, noStoreHeaders);
+  }
   assert.equal(count, 0);
   const reply = response(429);
-  await player({ query: { steamId } }, reply);
-  assert.equal(reply.headers["Retry-After"], "30");
+  assert.deepEqual(await player({ query: { steamId } }, reply), { error: "Could not load player profile" });
+  assert.deepEqual(reply.headers, { ...noStoreHeaders, "Retry-After": "30" });
 });
 
 test("a missing API key returns an uncached 500 without contacting Leetify", async (t) => {
@@ -149,18 +160,18 @@ test("a missing API key returns an uncached 500 without contacting Leetify", asy
   const fetch = t.mock.method(globalThis, "fetch", async () => Response.json({}));
   const reply = response(500);
   assert.deepEqual(await player({ query: { steamId } }, reply), { error: "LEETIFY_API_KEY is missing" });
-  assert.deepEqual(reply.headers, {});
+  assert.deepEqual(reply.headers, noStoreHeaders);
   assert.equal(fetch.mock.callCount(), 0);
 });
 
-test("invalid upstream profiles keep the generic error response and log only the error name", async (t) => {
+test("invalid upstream profiles return 502 and log only category and operation", async (t) => {
   fixture(t, async () => Response.json([]));
   const log = t.mock.method(console, "error", () => {});
-  const reply = response(500);
-  assert.deepEqual(await player({ query: { steamId } }, reply), { error: "Something went wrong" });
-  assert.deepEqual(reply.headers, {});
+  const reply = response(502);
+  assert.deepEqual(await player({ query: { steamId } }, reply), { error: "Invalid upstream response" });
+  assert.deepEqual(reply.headers, noStoreHeaders);
   assert.deepEqual(
     log.mock.calls.map((call) => call.arguments),
-    [["Leetify request failed", "Error"]],
+    [["Player data provider failed", "invalid-payload", "profile"]],
   );
 });

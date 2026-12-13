@@ -42,7 +42,6 @@ export async function getTeamMatches(
         ? { kind: "single", match: matches[0], availableHistories }
         : { kind: "ineligible-match" };
     case "leaderboards":
-      // Let the caller set response headers before projecting upstream scores.
       return { kind: "leaderboards", count: matches.length, rows: () => matches.map(leaderboardRow) };
     case "recent":
       return { kind: "recent", matches: matches.slice(0, query.limit), availableHistories };

@@ -64,6 +64,9 @@ test("match outcome mapping keeps the three errors distinct and uncached", () =>
     const reply = response();
     assert.equal(sendMatchResponse(reply, { kind }), reply);
     assert.deepEqual(reply.calls, [
+      ["header", header, "no-store"],
+      ["header", "CDN-Cache-Control", "no-store"],
+      ["header", "Cache-Control", "no-store"],
       ["status", status],
       ["json", { error }],
     ]);
@@ -100,7 +103,7 @@ test("cache policy uses history completeness for nonempty recent and single resu
   }
 });
 
-test("leaderboard mapping projects after setting status and, when nonempty, cache headers", () => {
+test("leaderboard mapping projects before setting cache headers or status", () => {
   for (const rows of [
     [],
     [
@@ -125,6 +128,6 @@ test("leaderboard mapping projects after setting status and, when nonempty, cach
       },
     });
     const headers = rows.length ? [["header", header, fullCache]] : [];
-    assert.deepEqual(reply.calls, [...headers, ["status", 200], ["project"], ["json", rows]]);
+    assert.deepEqual(reply.calls, [["project"], ...headers, ["status", 200], ["json", rows]]);
   }
 });

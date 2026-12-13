@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import type { TeamMatchQuery, TeamMatchResult } from "../application/teamMatches.ts";
 import { cacheFeed } from "./cacheFeed.ts";
+import { sendError } from "./errorResponse.ts";
 
 const matchIdPattern = /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 
@@ -20,15 +21,16 @@ export function matchQuery(query: VercelRequest["query"] | undefined, id?: strin
 export function sendMatchResponse(res: VercelResponse, result: TeamMatchResult): VercelResponse {
   switch (result.kind) {
     case "histories-unavailable":
-      return res.status(502).json({ error: "Could not fetch matches from Leetify" });
+      return sendError(res, 502, "Could not fetch matches from Leetify");
     case "unknown-match":
-      return res.status(404).json({ error: "Match not found in the available history" });
+      return sendError(res, 404, "Match not found in the available history");
     case "ineligible-match":
-      return res.status(404).json({ error: "Team match not found" });
-    case "leaderboards":
-      // Projection can throw after the headers have been set.
+      return sendError(res, 404, "Team match not found");
+    case "leaderboards": {
+      const rows = result.rows();
       if (result.count) cacheFeed(res);
-      return res.status(200).json(result.rows());
+      return res.status(200).json(rows);
+    }
     case "single":
       cacheFeed(res, result.availableHistories);
       return res.status(200).json(result.match);

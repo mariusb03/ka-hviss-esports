@@ -3,14 +3,14 @@ import type { PlayerProfile } from "../../domain/playerReport.ts";
 
 /**
  * Return complete payloads, including fields outside the known models.
- * HTTP rejections retain the message, status and nullable retryAfter value.
- * Network, timeout and invalid payload errors reject without an upstream status.
+ * PlayerDataProviderError classifies provider failures. HTTP rejections retain
+ * the upstream status and nullable Retry-After value.
  */
 export interface PlayerDataProvider {
   /** The default profile timeout is 12 seconds. Overrides are in milliseconds. */
   profile(steamId: string, timeoutMs?: number): Promise<PlayerProfile>;
-  /** Only the outer array is checked at runtime. */
+  /** Validate match history structure. The default timeout is 12 seconds. */
   matches(steamId: string): Promise<Match[]>;
-  /** Forward the parsed payload even when it is not an array. */
+  /** Return any parsed JSON value. The default timeout is 12 seconds. */
   rawMatches(steamId: string): Promise<unknown>;
 }
