@@ -3,7 +3,6 @@ import { players, type Player } from "../data/players";
 import { pairPlayerMaps, summarizePlayerMaps, type PlayerMapRow } from "../data/player-maps";
 import { summarizePremierForm, type PremierProfile } from "../data/premier";
 import { matchesAsTeammates, premierChanges, type MatchPlayerStats, type PlayerMatch } from "../data/shared-matches";
-import { publishedReview } from "../replay/published";
 import RatingHistory from "./RatingHistory";
 import "./PlayerComparison.css";
 
@@ -16,7 +15,7 @@ type ComparisonData = {
 type PlayerResult = { id: string; data?: ComparisonData; error?: string };
 
 const dateFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
-const matchDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const matchDate = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Oslo" });
 const points = new Intl.NumberFormat("en-US");
 const delta = new Intl.NumberFormat("en-US", { signDisplay: "exceptZero" });
 const rating = new Intl.NumberFormat("en-US", { signDisplay: "exceptZero", minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -157,7 +156,7 @@ function TogetherMatches({ left, right, first, second }: {
                 </div>
                 <h3>{mapName(match.map)} {match.score && <strong>{match.score.own}–{match.score.opponent}</strong>}</h3>
                 <time dateTime={match.date}>{matchDate.format(new Date(match.date))}</time>
-                {publishedReview(match.id) && <a className="back-link" href={`#review-${match.id}`}>Review match <span aria-hidden="true">→</span></a>}
+                <a className="back-link" href={`#review-${match.id}`}>Review match <span aria-hidden="true">→</span></a>
               </header>
               <SharedPlayerStats player={left} stats={match.left} change={leftChanges.get(match.id)} index={0} />
               <SharedPlayerStats player={right} stats={match.right} change={rightChanges.get(match.id)} index={1} />

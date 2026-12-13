@@ -14,8 +14,9 @@ export type PublishedHighlight = ReplayVideo & {
 };
 
 function publishedClip(id: string, clip: ReplayVideo, manifest: VideoManifest, version = manifest.version): PublishedHighlight {
+  const kind = clip.kind === "one-tap" && !clip.singleShot ? undefined : clip.kind;
   return {
-    ...clip, matchId: id, player: clip.player ?? clip.name, map: manifest.map, finishedAt: manifest.finishedAt, score: manifest.score,
+    ...clip, kind, matchId: id, player: clip.player ?? clip.name, map: manifest.map, finishedAt: manifest.finishedAt, score: manifest.score,
     src: `/${highlightVideoPath(id, clip, version)}`,
     posterSrc: clip.poster ? `/${highlightPosterPath(id, clip, version)}` : undefined,
     gameAudio: true,
@@ -44,6 +45,11 @@ export function sharedHighlight(id: string, clipKey: string) {
     const previous = manifest.previousClips?.find(clip => highlightClipKey(clip) === clipKey);
     if (previous) return publishedClip(id, previous, manifest, 2);
   }
+}
+
+export function hasHighlightScan(id: string) {
+  const manifest = videos[`./video/${id}.json`];
+  return Boolean(manifest && "version" in manifest && (manifest.version === 2 || manifest.version === videoVersion));
 }
 
 export const highlightLibrary = Object.keys(videos)

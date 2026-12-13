@@ -1,4 +1,4 @@
-import type { ReplayPlayerStats } from "../replay/review.ts";
+import { normalizeDemoName, type ReplayPlayerStats } from "../replay/review.ts";
 
 export type ExtraStatLine = {
   steam64_id: string;
@@ -18,11 +18,20 @@ export type ExtraStatLine = {
   spray_accuracy?: number | null;
   reaction_time?: number | null;
   mvps?: number | null;
+  accuracy_enemy_spotted?: number | null;
+  he_foes_damage_avg?: number | null;
+  dpr?: number | null;
+  rounds_survived_percentage?: number | null;
+  multi3k?: number | null;
+  multi4k?: number | null;
+  multi5k?: number | null;
+  trade_kill_opportunities?: number | null;
+  flashbang_leading_to_kill?: number | null;
 };
 export type ExtraStatMatch = { id: string; stats: ExtraStatLine[] };
 export type StatRow = { feed?: ExtraStatLine; replay?: ReplayPlayerStats };
 type Value = number | null | undefined;
-type StatUnit = "count" | "money" | "percent" | "ms";
+type StatUnit = "count" | "money" | "percent" | "ms" | "decimal";
 export type ExtraMetric = {
   id: string;
   label: string;
@@ -32,6 +41,18 @@ export type ExtraMetric = {
   read: (row: StatRow) => Value;
   fallback?: (feed?: ExtraStatLine) => Value;
 };
+
+export const performanceMetrics: ExtraMetric[] = [
+  { id: "adr", label: "Damage per round", source: "leetify", unit: "decimal", read: ({ feed }) => feed?.dpr },
+  { id: "survival", label: "Rounds survived", source: "leetify", unit: "percent", read: ({ feed }) => feed?.rounds_survived_percentage },
+  { id: "big-rounds", label: "3+ kill rounds", source: "leetify", read: ({ feed }) => {
+    const counts = [feed?.multi3k, feed?.multi4k, feed?.multi5k];
+    if (counts.every((value): value is number => typeof value === "number" && Number.isFinite(value))) {
+      return counts.reduce((sum, value) => sum + value, 0);
+    }
+  } },
+  { id: "aces", label: "Aces", source: "leetify", read: ({ feed }) => feed?.multi5k },
+];
 
 export const replayMetrics: ExtraMetric[] = [
   { id: "team-kills", label: "Team kills", source: "demo", read: ({ replay }) => replay?.teamKills },
@@ -69,15 +90,18 @@ export function formatExtraStat(value: Value, unit: StatUnit = "count") {
   if (typeof value !== "number" || !Number.isFinite(value)) return "—";
   if (unit === "money") return money.format(value);
   if (unit === "percent") return `${(value * 100).toFixed(1)}%`;
+  if (unit === "decimal") return value.toFixed(1);
   if (unit === "ms") return `${integer.format(value * 1000)} ms`;
   return integer.format(value);
 }
 
-const normalized = (name: string) => name.normalize("NFKC").trim().toLowerCase();
-
-export function lookupReplayRow(player: ExtraStatLine, stats?: ReplayPlayerStats[]) {
+export function lookupReplayRow<T extends Pick<ReplayPlayerStats, "name" | "initialSide">>(
+  player: ExtraStatLine, stats?: readonly T[],
+) {
+  if (!stats?.length || typeof player.name !== "string") return;
   const side = player.initial_team_number === 2 ? "T" : player.initial_team_number === 3 ? "CT" : undefined;
-  const teammates = stats?.filter(row => normalized(row.name) === normalized(player.name) && (!side || row.initialSide === side)) ?? [];
+  const name = normalizeDemoName(player.name);
+  const teammates = stats.filter(row => normalizeDemoName(row.name) === name && (!side || row.initialSide === side));
   return teammates.length === 1 ? teammates[0] : undefined;
 }
 
@@ -102,7 +126,7 @@ export function buildExtraLeaders(matches: ExtraStatMatch[], replays: ReadonlyMa
     }
   }
   const rankings = new Map<string, StatLeader[]>();
-  for (const metric of [...teamplayMetrics, ...utilityMetrics]) {
+  for (const metric of [...performanceMetrics, ...teamplayMetrics, ...utilityMetrics]) {
     const leaders: Omit<StatLeader, "rank">[] = [];
     for (const [id, values] of samples) {
       const available = values.map(metric.read).filter((value): value is number =>

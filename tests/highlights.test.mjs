@@ -1,11 +1,17 @@
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
+import { readFileSync } from "node:fs";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 import { findHighlights, findRecordingHighlights, findReverseHighlights } from "../src/replay/highlights.ts";
-import { clipMatchesKind, highlightClipKey, highlightTitle, highlightVideoPath, isReverseClip, newReverseKinds } from "../src/replay/video-format.ts";
+import { canRecordHighlight, clipContextLabels, clipMatchesKind, highlightClipKey, highlightTitle, highlightVideoPath, isReverseClip, newReverseKinds } from "../src/replay/video-format.ts";
 import { captureMatchEvents } from "../src/replay/match-events.ts";
 import { trackWhiffs } from "../src/replay/whiffs.ts";
 import { captureHighlightEvidence } from "../src/replay/highlight-evidence.ts";
+import { bestPlayerHighlights } from "../src/replay/highlight-quality.ts";
+import { recordHighlights } from "../scripts/record-highlight.mjs";
 
 const duel = (seconds, id, weapon = "ak47") => ({
   seconds, weapon,
@@ -34,6 +40,16 @@ test("an isolated opening kill is still reviewable when there are no multikills"
   assert.equal(clips[0].startMs, 8500);
 });
 
+test("highlight context labels come from recorded opening, bomb, and trade events", () => {
+  const first = duel(10, "a");
+  const second = { ...duel(14, "a"), delay: 1 };
+  const round = { number: 2, duels: [first, second], motion: { bomb: { ms: 7000 } } };
+  const evidence = new Map([[2, { openingAlive: { T: 5, CT: 5 } }]]);
+  const [clip] = findRecordingHighlights([round], new Set(["a"]), evidence);
+  assert.deepEqual(clipContextLabels(clip), ["Opening kill", "After the plant", "1 trade", "2 kills in 4.0s"]);
+  assert.deepEqual(clipContextLabels({ ...clip, context: undefined }), []);
+});
+
 test("a first-person candidate only comes from an eligible player", () => {
   const [clip] = findRecordingHighlights([{ number: 2, duels: [
     duel(1, "opponent"), duel(2, "opponent"), duel(3, "opponent"), duel(4, "roster"), duel(6, "roster"),
@@ -53,7 +69,7 @@ test("all distinct qualifying plays are recorded, including two in one round", (
     { number: 5, duels: [{ ...duel(7, "b", "awp"), style: "no-scope" }] },
     { number: 6, duels: [{ ...duel(8, "opponent"), style: "wallbang" }] },
   ], new Set(["a", "b"]));
-  assert.deepEqual(clips.map(({ round, kills, kind }) => [round, kills, kind]),
+  assert.deepEqual(clips.sort((a, b) => a.round - b.round || a.momentMs - b.momentMs).map(({ round, kills, kind }) => [round, kills, kind]),
     [[2, 3, "multikill"], [2, 2, "multikill"], [3, 2, "multikill"], [4, 1, "one-tap"], [5, 1, "no-scope"]]);
 });
 
@@ -95,13 +111,13 @@ function clutchRound() {
   let sample = { number: 3, seconds: 0 };
   const tracker = captureHighlightEvidence(parser, player => player ?? null, evidence, () => sample);
   tracker.start(3);
-  function fireEvent(event, seconds, attackerPlayer, player) {
+  function fireEvent(event, seconds, attackerPlayer, player, details = {}) {
     parser.currentTick = 100 + Math.round(seconds * 64);
     if (sample) sample.seconds = seconds;
-    events.emit(event, { attackerPlayer, player, dmg_health: 18 });
+    events.emit(event, { attackerPlayer, player, dmg_health: 18, ...details });
   }
   return {
-    solo, teammate, enemy1, enemy2, enemy3, evidence,
+    solo, teammate, enemy1, enemy2, enemy3, evidence, tracker, fireEvent,
     kill: (...args) => fireEvent("player_death", ...args),
     hurt: (...args) => fireEvent("player_hurt", ...args),
     end(seconds, winner) {
@@ -160,6 +176,112 @@ test("modern assets distinguish two plays at the same time and preserve v2 paths
   assert.equal(highlightVideoPath("match", clip, 2), "highlight-videos/match/v2/round-4.mp4");
   assert.equal(highlightClipKey(clip), "4-1600");
   assert.equal(highlightVideoPath("match", { ...clip, sequence: 2 }), "highlight-videos/match/v3/round-4-1600-2.mp4");
+  assert.equal(highlightVideoPath("match", { ...clip, assetVersion: 3 }, 2), "highlight-videos/match/v3/round-4-1600.mp4");
+});
+
+test("an isolated lethal bullet is a one-tap, including verification after the round ends", () => {
+  for (const [extraShot, damage, expected] of [[null, 100, "one-tap"], [11.9, 100, undefined],
+    [12.15, 100, undefined], [null, 70, undefined]]) {
+    const { solo, enemy1, tracker, fireEvent, end } = clutchRound();
+    if (extraShot && extraShot < 12) fireEvent("weapon_fire", extraShot, undefined, solo, { weapon: "ak47" });
+    fireEvent("weapon_fire", 12, undefined, solo, { weapon: "weapon_ak47" });
+    const frag = { ...duel(12, solo.id), attacker: solo, victim: enemy1 };
+    tracker.style(3, frag, { weapon: "ak47", headshot: true, dmg_health: damage });
+    end(12, 2);
+    if (extraShot && extraShot > 12) fireEvent("weapon_fire", extraShot, undefined, solo, { weapon: "ak47" });
+    tracker.complete();
+    assert.equal(frag.style, expected);
+  }
+});
+
+test("a sole CT defusing with enemies alive and a flash that sets up two kills are tactical highlights", () => {
+  const { solo, teammate, enemy1, enemy2, enemy3, tracker, fireEvent, evidence } = clutchRound();
+  fireEvent("grenade_thrown", 4, undefined, enemy3, { weapon: "flashbang" });
+  for (const victim of [solo, teammate]) {
+    fireEvent("player_blind", 5, enemy3, victim, { entityid: 12, blind_duration: 3 });
+  }
+  fireEvent("player_death", 5.5, enemy1, solo, { assistedflash: true, assisterPlayer: enemy3 });
+  fireEvent("player_death", 6, enemy2, teammate, { assistedflash: true, assisterPlayer: enemy3 });
+  tracker.complete();
+  const [flash] = findRecordingHighlights([{ number: 3, duels: [] }], new Set([enemy3.id]), evidence);
+  assert.deepEqual([flash.kind, flash.affected], ["flash-setup", 2]);
+  assert.ok(flash.startMs <= 4000 && flash.endMs > 6000);
+
+  const defuse = clutchRound();
+  defuse.kill(10, defuse.solo, defuse.enemy1);
+  defuse.kill(12, defuse.teammate, defuse.enemy2);
+  defuse.fireEvent("bomb_begindefuse", 15, undefined, defuse.enemy3);
+  defuse.end(20, 3);
+  defuse.fireEvent("bomb_defused", 20, undefined, defuse.enemy3);
+  const roster = new Set([defuse.enemy3.id]);
+  const round = { number: 3, duels: [], motion: {
+    bomb: { at: [0, 0, 0] }, players: [defuse.solo], frames: [[16_000, [0, 1500, 300, 0]]],
+  } };
+  assert.deepEqual(findRecordingHighlights([round], roster, defuse.evidence), []);
+  round.motion.frames = [[16_000, [0, 150, 300, 0]]];
+  const [clip] = findRecordingHighlights([round], roster, defuse.evidence);
+  assert.deepEqual([clip.kind, clip.kills, clip.affected, clip.context.teammates], ["ninja-defuse", 0, 2, 1]);
+  assert.ok(clip.startMs < 15000 && clip.endMs > 20000);
+});
+
+test("routine defuses with teammates require smoke covering the bomb for the full attempt", () => {
+  const attempt = clutchRound();
+  attempt.fireEvent("bomb_begindefuse", 15, undefined, attempt.enemy3);
+  attempt.fireEvent("bomb_defused", 20, undefined, attempt.enemy3);
+  const roster = new Set([attempt.enemy3.id]);
+  const round = { number: 3, duels: [] };
+  assert.deepEqual(findRecordingHighlights([round], roster, attempt.evidence), []);
+  round.motion = { bomb: { at: [0, 100, 0] }, utility: [{ kind: "smoke", at: [50, 83, 0], ms: 14000, end: 26000 }] };
+  assert.equal(findRecordingHighlights([round], roster, attempt.evidence)[0].kind, "ninja-defuse");
+  round.motion.utility[0].end = 18000;
+  assert.deepEqual(findRecordingHighlights([round], roster, attempt.evidence), []);
+});
+
+test("player rankings reward objective play, exclude mishaps and avoid overlapping records", () => {
+  const base = { player: "Solo", round: 2, name: "Solo", matchId: "a", momentMs: 10_000 };
+  const plays = [
+    { ...base, kind: "ace", kills: 5 },
+    { ...base, kind: "multikill", kills: 4, momentMs: 9000 },
+    { ...base, matchId: "b", kind: "ninja-defuse", kills: 0, affected: 3 },
+    { ...base, matchId: "c", kind: "clutch", kills: 3, clutch: 3 },
+    { ...base, matchId: "d", kind: "whiff", kills: 0 },
+    { ...base, matchId: "e", kind: "ace", kills: 5, player: "Other" },
+    { ...base, matchId: "f", kind: "flash-setup", kills: 0, affected: 3 },
+    { ...base, matchId: "g", kind: "wallbang", kills: 1 },
+    { ...base, matchId: "h", kind: "multikill", kills: 2 },
+  ];
+  assert.deepEqual(bestPlayerHighlights(plays, "solo").map(clip => clip.matchId), ["c", "b", "a", "f", "g"]);
+});
+
+test("the recorder preserves CS2's native HUD and kill feed while muting team voice", async t => {
+  const temp = await mkdtemp(join(tmpdir(), "nupix-native-hud-"));
+  t.after(() => rm(temp, { recursive: true, force: true }));
+  const finished = new Error("Capture configuration checked");
+  const plan = { clips: [{
+    clip: { round: 4, name: "Player" }, steamId: "123", segments: [{ startTick: 100, endTick: 400 }],
+  }] };
+  await assert.rejects(recordHighlights({
+    demo: "demo.dem", plan, settings: { csdm: "csdm.exe", ffmpeg: "ffmpeg.exe" }, temp, steamIdle: () => true,
+    run: (_command, args) => {
+      if (args[1] !== "video") return;
+      const [sequence] = JSON.parse(readFileSync(args.at(-1), "utf8")).sequences;
+      assert.equal(sequence.showOnlyDeathNotices, false);
+      assert.equal(sequence.deathNoticesDuration, 5);
+      assert.equal(sequence.recordAudio, true);
+      assert.equal(sequence.playerVoicesEnabled, false);
+      assert.match(sequence.cfg, /cl_drawhud_force_deathnotices 0/);
+      assert.match(sequence.cfg, /tv_listen_voice_indices 0/);
+      throw finished;
+    },
+  }), finished);
+});
+
+test("the highlight recorder cutoff is midnight on 12 December in Oslo", () => {
+  assert.equal(canRecordHighlight("2026-12-11T22:59:59.999Z"), false);
+  assert.equal(canRecordHighlight("2026-12-11T23:00:00.000Z"), true);
+  assert.equal(canRecordHighlight("2026-12-12T23:00:00.000Z"), true);
+  assert.equal(canRecordHighlight("invalid"), false);
+  assert.equal(canRecordHighlight(undefined), false);
 });
 
 test("the type selector handles legacy multikills, clutch aces, and reverse clips", () => {

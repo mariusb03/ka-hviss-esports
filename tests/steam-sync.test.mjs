@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
-import { matchTeamGame, replayUrl } from "../scripts/steam-matches.mjs";
+import { BinaryWriter, WireType } from "@bufbuild/protobuf/wire";
+import { matchTeamGame, replayUrl, verifySharedDemo } from "../scripts/steam-matches.mjs";
+import { collectTeammateMatches, decodeSteamMatch, nextTeamShareCode } from "../scripts/steam-teammates.mjs";
+import { parseMatchShareCode } from "../src/replay/share-code.ts";
 
 const ids = ["76561198285667407","76561198815099525"];
 const info = {
@@ -31,4 +37,98 @@ test("the downloader only accepts Valve replay archives", () => {
   for (const url of ["http://127.0.0.1/730/123_456.dem.bz2","https://replay2.valve.net/other","https://replay2.valve.net.example.com/730/123_456.dem.bz2"]) {
     assert.equal(replayUrl({roundstatsall:[{map:url}]}), undefined);
   }
+});
+
+test("match share codes preserve Valve’s case-sensitive characters", () => {
+  const code = "CSGO-ABCDE-FHJKL-mnopq-RSTUV-wxyz9";
+  assert.equal(parseMatchShareCode(`  ${code}  `), code);
+  assert.equal(parseMatchShareCode(`steam://rungame/730/76561200455233023/+csgo_download_match%20${code}`), code);
+  for (const invalid of [code + "/extra", code.replace("9", "0"), "ABCD-ABCDE-ABCD",
+    `https://example.com/?code=${code}`, `${code}" --output`]) {
+    assert.equal(parseMatchShareCode(invalid), undefined);
+  }
+});
+
+test("a teammate demo needs Valve metadata that matches the selected Nupix game", async t => {
+  const folder = await mkdtemp(join(tmpdir(), "nupix-share-code-test-"));
+  t.after(() => rm(folder, { recursive: true, force: true }));
+  const demo = join(folder, "shared.dem");
+  const teammateIds = ["76561198170149487", "76561198390883769"];
+  const teammateGame = { ...game, stats: teammateIds.map(steam64_id => ({ steam64_id, initial_team_number: 3 })) };
+  const writer = new BinaryWriter();
+  writer.tag(2, WireType.Varint).uint32(info.matchtime);
+  writer.tag(5, WireType.LengthDelimited).fork();
+  writer.tag(2, WireType.LengthDelimited).fork();
+  for (const id of teammateIds) writer.tag(1, WireType.Varint).uint32(Number(BigInt(id) - 76561197960265728n));
+  writer.join();
+  writer.tag(12, WireType.Varint).int32(10).tag(12, WireType.Varint).int32(13);
+  writer.tag(15, WireType.Varint).int32(1900);
+  writer.join();
+
+  await writeFile(demo, "demo fixture");
+  await assert.rejects(verifySharedDemo(folder, teammateGame), /Valve match details/);
+  await writeFile(`${demo}.info`, writer.finish());
+  const matched = await verifySharedDemo(folder, teammateGame);
+  assert.equal(matched.file, demo);
+  assert.equal(matchTeamGame(matched.info, [teammateGame]), teammateGame);
+  await assert.rejects(verifySharedDemo(folder, game), /doesn’t match/);
+  await assert.rejects(verifySharedDemo(folder, { ...teammateGame, team_scores: [{ score: 13 }, { score: 11 }] }), /doesn’t match/);
+});
+
+const seed = "CSGO-GADqf-jjyJ8-cSP2r-smZRo-TO2xK";
+const next = "CSGO-GADqf-jjyJ8-cSP2r-smZRo-TO2xJ";
+const account = { steamId: ids[0], authCode: "AAAA-BBBBB-CCCC", shareCode: seed, connectionId: "setup-one" };
+
+test("the Steam helper receives the share code’s decimal match, reservation and TV port values", () => {
+  assert.deepEqual(decodeSteamMatch(seed), ["3230642215713767580", "3230647599455273103", "55788"]);
+  assert.equal(decodeSteamMatch("CSGO-99999-99999-99999-99999-99999"), undefined);
+});
+
+test("Steam history follows the authenticated next-code API and keeps secrets out of failures", async () => {
+  const poll = (status, body) => nextTeamShareCode(account, "fixture-key", seed, async (url, options) => {
+    assert.equal(url.origin, "https://api.steampowered.com");
+    assert.equal(url.searchParams.get("knowncode"), seed);
+    assert.equal(url.searchParams.get("steamid"), account.steamId);
+    assert.equal(url.searchParams.get("steamidkey"), account.authCode);
+    assert.equal(options.redirect, "error");
+    return new Response(body ? JSON.stringify(body) : null, { status });
+  });
+  assert.deepEqual(await poll(200, { result: { nextcode: next } }), { nextCode: next });
+  assert.deepEqual(await poll(202), { current: true });
+  assert.match((await poll(412)).health, /fresh starting match token/);
+  assert.match((await poll(403)).health, /rejected/);
+  assert.deepEqual(await poll(200, { result: { nextcode: seed } }), { retry: true });
+  assert.deepEqual(await nextTeamShareCode(account, "fixture-key", seed, url => { throw new Error(url.href); }), { retry: true });
+});
+
+test("teammate cursors survive a busy game and only return verified Nupix team matches", async () => {
+  const state = { cursors: {}, matches: {} };
+  const seen = [];
+  const fetches = [];
+  const solo = structuredClone(info);
+  solo.roundstatsall[0].reservation.account_ids.pop();
+  const inputs = {
+    state, accounts: [account], feed: [game],
+    async getNextCode(_account, code) {
+      seen.push(code);
+      return code === seed ? { nextCode: next } : { current: true };
+    },
+    async getMatchInfo([id]) {
+      fetches.push(id);
+      return id === decodeSteamMatch(seed)[0] ? solo : info;
+    },
+    isIdle: () => false,
+    save: async current => assert.equal(current, state),
+  };
+  assert.deepEqual(await collectTeammateMatches(inputs), []);
+  assert.deepEqual(seen.splice(0), [seed, next]);
+  assert.deepEqual(fetches, []);
+  assert.equal(state.cursors[account.steamId].code, next);
+  const ready = await collectTeammateMatches({ ...inputs, isIdle: () => true });
+  assert.deepEqual(seen, [next]);
+  assert.equal(fetches.length, 2);
+  assert.equal(ready.length, 1);
+  assert.equal(matchTeamGame(ready[0].info, [game]), game);
+  assert.deepEqual(await collectTeammateMatches({ ...inputs, accounts: [], isIdle: () => true }), []);
+  assert.deepEqual(state.matches, {});
 });

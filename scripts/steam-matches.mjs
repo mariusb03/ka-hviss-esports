@@ -1,5 +1,7 @@
 import { BinaryReader } from "@bufbuild/protobuf/wire";
 import { decodeMatchInfo } from "cs2parser/browser";
+import { readFile, readdir } from "node:fs/promises";
+import { join } from "node:path";
 import { playerIds } from "../shared/players.ts";
 
 export function readMatchList(bytes) {
@@ -41,9 +43,21 @@ export function matchTeamGame(info, feed) {
 
 export function replayUrl(info) {
   const raw = (info.roundstats_legacy ?? info.roundstatsall?.at(-1))?.map;
-  if (!raw) return;
+  if (!raw || !URL.canParse(raw)) return;
   const url = new URL(raw);
   if (!/^https?:$/.test(url.protocol) || !/^replay\d+\.valve\.net$/.test(url.host) ||
     !/^\/730\/\d+_\d+\.dem\.bz2$/.test(url.pathname) || url.username || url.password) return;
   return url;
+}
+
+export async function verifySharedDemo(directory, game) {
+  const files = await readdir(directory);
+  const demos = files.filter(file => file.endsWith(".dem") && files.includes(`${file}.info`));
+  if (demos.length !== 1) throw new Error("The share code didn’t produce a demo and its Valve match details.");
+  const file = join(directory, demos[0]);
+  const info = decodeMatchInfo(await readFile(`${file}.info`));
+  if (matchTeamGame(info, [game]) !== game) {
+    throw new Error("The downloaded demo doesn’t match the selected Nupix game. Check the share code and try again.");
+  }
+  return { file, info };
 }

@@ -9,39 +9,43 @@ import { highlightClipKey } from "../src/replay/video-format.ts";
 const rosterNames = new Map(players.map(player => [player.steamId, player.name]));
 const maxBytes = 8 * 1024 * 1024;
 
-export async function recordingPlan(demo, map, { reserved = [], positive = true, reverse = true, reverseKinds, aliases } = {}) {
+export async function recordingPlan(demo, map, {
+  reserved = [], positive = true, reverse = true, reverseKinds, editorial = false, existingClips = [], aliases,
+} = {}) {
   const evidence = new Map();
   const review = await parseReplay(await openAsBlob(demo), () => {}, evidence, aliases);
   if (review.map !== map) throw new Error("map mismatch");
   const keys = new Set(reserved.map(highlightClipKey));
+  const plays = positive || editorial ? findRecordingHighlights(review.rounds, playerIds, evidence) : [];
+  const revisedClips = editorial ? existingClips.map(clip => {
+    const play = plays.find(candidate => candidate.round === clip.round && candidate.momentMs === clip.momentMs &&
+      (clip.player === rosterNames.get(candidate.attackerId) || clip.name === candidate.name));
+    if (!play) return clip;
+    return { ...clip, context: play.context, singleShot: clip.kind === "one-tap" ? play.singleShot : undefined };
+  }) : existingClips;
   const candidates = [
-    ...(positive ? findRecordingHighlights(review.rounds, playerIds, evidence) : []),
+    ...plays.filter(play => positive || play.kind === "ninja-defuse" || play.kind === "flash-setup"),
     ...(reverse ? findReverseHighlights(playerIds, evidence).filter(clip => !reverseKinds || reverseKinds.includes(clip.kind)) : []),
   ];
-  const clips = candidates.map(({ attackerId, round, name, kills, momentMs, kind, clutch, affected, whiff, segments }) => {
-    let clip = { round, name, player: rosterNames.get(attackerId), kills, momentMs, kind, clutch, affected, whiff };
+  const clips = candidates.map(({ attackerId, round, name, kills, momentMs, kind, clutch, affected, whiff, segments, context, singleShot, weapons }) => {
+    let clip = { round, name, player: rosterNames.get(attackerId), kills, momentMs, kind, clutch, affected, whiff, context, singleShot,
+      weapons: weapons.length ? weapons : undefined, sourceSegments: segments };
     for (let sequence = 2; keys.has(highlightClipKey(clip)); sequence++) clip = { ...clip, sequence };
     keys.add(highlightClipKey(clip));
-    const base = evidence.get(round).tick;
-    return {
-      clip,
-      steamId: attackerId,
-      segments: segments.map(({ startMs, endMs }) => ({
-        startTick: base + Math.floor(startMs * 64 / 1000),
-        endTick: base + Math.ceil(endMs * 64 / 1000),
-      })),
-    };
+    const details = evidence.get(round);
+    const windows = segments.map(({ startMs, endMs }) => ({
+      startTick: details.tick + Math.floor(startMs * 64 / 1000),
+      endTick: details.tick + Math.ceil(endMs * 64 / 1000),
+    }));
+    return { clip, steamId: attackerId, segments: windows };
   });
-  return { review, clips };
+  return { review, clips, revisedClips };
 }
 
 export async function recordHighlights({ demo, plan, settings, temp, run, steamIdle, progress = () => {} }) {
   if (!steamIdle()) throw new Error("Leave Steam open and close CS2 to record.");
   const { csdm, ffmpeg } = settings;
-  const cli = join(dirname(csdm), "resources", "app.asar", "cli.js");
-  const csdmCommand = (args, timeout) => run(csdm, [cli, ...args], {
-    timeout, env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
-  });
+  const csdmCommand = (args, timeout) => runCsdm(run, csdm, args, timeout);
   csdmCommand(["analyze", demo, "--quiet"], 240_000);
   const windows = plan.clips.flatMap(({ clip, steamId, segments }) =>
     segments.map(segment => ({ ...segment, segment, clip, steamId })))
@@ -81,6 +85,13 @@ export async function recordHighlights({ demo, plan, settings, temp, run, steamI
   return rendered;
 }
 
+export function runCsdm(run, executable, args, timeout) {
+  const cli = join(dirname(executable), "resources", "app.asar", "cli.js");
+  return run(executable, [cli, ...args], {
+    timeout, env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" },
+  });
+}
+
 function captureConfig(demoPath, outputFolderPath, ffmpeg, batch) {
   return {
     demoPath,
@@ -113,12 +124,14 @@ function captureConfig(demoPath, outputFolderPath, ffmpeg, batch) {
       recordAudio: true,
       showXRay: false,
       showAssists: true,
-      showOnlyDeathNotices: true,
+      showOnlyDeathNotices: false,
       deathNoticesDuration: 5,
       playersOptions: [],
       cameras: [],
-      // Reapply both demo-voice masks before each capture starts.
-      cfg: "tv_listen_voice_indices 0\ntv_listen_voice_indices_h 0\nhud_saytext_time 0",
+      cfg: [
+        "tv_listen_voice_indices 0", "tv_listen_voice_indices_h 0", "hud_saytext_time 0",
+        "hud_deathnotice_time 5", "cl_drawhud_force_deathnotices 0",
+      ].join("\n"),
     })),
   };
 }

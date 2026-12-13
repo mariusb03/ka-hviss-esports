@@ -1,103 +1,146 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { tradeWindowSeconds, type Review } from "../replay/review";
 import RoundPlayback from "./RoundPlayback";
 import RoundScoreboard from "./RoundScoreboard";
 import { findHighlights, type Highlight } from "../replay/highlights";
 import { replayVideos } from "../replay/videos";
-import { highlightTitle, isReverseClip } from "../replay/video-format";
-import ShareHighlight from "./ShareHighlight";
+import { replayKey } from "../replay/replay-key";
+import type { ReviewRound } from "../data/match-review";
+import { decodeLibraryItem } from "../data/team-library";
+import { useTeamLibrary } from "../data/use-team-library";
+import { ReplayEntryCard } from "./ReplayEntry";
 
 function clock(seconds: number) {
   const whole = Math.floor(seconds);
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 }
 
-export default function RoundReview({ review, reportId, showHighlights = false }: {
-  review: Review; reportId?: string; showHighlights?: boolean;
+export default function RoundReview({ review, reportId, initialRound, startMs, roundResults, sharedNote }: {
+  review: Review; reportId?: string; initialRound?: number; startMs?: number; roundResults?: ReviewRound[]; sharedNote?: string;
 }) {
-  const [selected, setSelected] = useState(0);
-  const [selectedClip, setSelectedClip] = useState(0);
-  const [view, setView] = useState<"map" | "economy" | "log" | "highlights">(showHighlights ? "highlights" : "map");
+  const [selected, setSelected] = useState(() => Math.max(0, review.rounds.findIndex(round => round.number === initialRound)));
+  const [view, setView] = useState<"map" | "economy" | "log" | "highlights">("map");
   const [cue, setCue] = useState<{ highlight: Highlight; sequence: number }>();
+  const [seekOnOpen, setSeekOnOpen] = useState(startMs);
+  const [seekRevision, setSeekRevision] = useState(0);
+  const [followedName, setFollowedName] = useState<string>();
+  const [fullscreen, setFullscreen] = useState(false);
+  const [fullscreenError, setFullscreenError] = useState(false);
+  const workspace = useRef<HTMLDivElement>(null);
+  const roundRail = useRef<HTMLOListElement>(null);
+  const saved = useTeamLibrary();
+  useEffect(() => {
+    const track = () => setFullscreen(document.fullscreenElement === workspace.current);
+    document.addEventListener("fullscreenchange", track);
+    return () => document.removeEventListener("fullscreenchange", track);
+  }, []);
+  useEffect(() => {
+    const rail = roundRail.current;
+    const active = rail?.querySelector("[aria-current='step']");
+    if (!rail || !active) return;
+    const showSelected = () => {
+      const track = rail.getBoundingClientRect();
+      const marker = active.getBoundingClientRect();
+      if (marker.left < track.left || marker.right > track.right) {
+        rail.scrollLeft += marker.left - track.left - (track.width - marker.width) / 2;
+      }
+    };
+    showSelected();
+    const observer = new ResizeObserver(showSelected);
+    observer.observe(rail);
+    return () => observer.disconnect();
+  }, [selected]);
   const highlights = useMemo(() => findHighlights(review.rounds), [review.rounds]);
-  const matchVideos = reportId ? replayVideos(reportId) : [];
-  const videos = matchVideos.filter(clip => !isReverseClip(clip));
-  const reverseCount = matchVideos.length - videos.length;
-  const video = videos[selectedClip];
   const round = review.rounds[selected];
   if (!round) return null;
+  const incoming = decodeLibraryItem(sharedNote);
+  const shared = incoming?.kind === "note" && incoming.point.matchId === reportId && incoming.point.round === round.number ? incoming : undefined;
+  const notes = saved.filter(item => item.kind === "note").filter(item => item.point.matchId === reportId && item.point.round === round.number &&
+    (!shared || item.id !== shared.id || item.text !== shared.text || item.point.ms !== shared.point.ms))
+    .sort((a, b) => a.point.ms - b.point.ms);
+  const clips = reportId ? replayVideos(reportId) : [];
+  const roundClipCount = clips.filter(clip => clip.round === round.number).length;
   const opening = round.duels[0];
   function selectRound(index: number) {
+    if (index < 0 || index >= review.rounds.length || index === selected) return;
     setSelected(index);
     setCue(undefined);
+    setSeekOnOpen(undefined);
   }
-  return (<div className="replay-result">
+  function seek(ms: number) {
+    setCue(undefined);
+    setSeekOnOpen(ms);
+    setSeekRevision(value => value + 1);
+    setView("map");
+  }
+  async function toggleFullscreen() {
+    setFullscreenError(false);
+    try {
+      if (document.fullscreenElement === workspace.current) await document.exitFullscreen();
+      else await workspace.current?.requestFullscreen();
+    } catch {
+      setFullscreenError(true);
+    }
+  }
+  return (<div className="replay-result" ref={workspace} tabIndex={0} role="region" aria-label="Replay workspace" onKeyDown={event => {
+    const key = replayKey(event);
+    if (key === "j" || key === "k") { event.preventDefault(); selectRound(selected + (key === "j" ? -1 : 1)); }
+    if (key === "f" && document.fullscreenEnabled) { event.preventDefault(); void toggleFullscreen(); }
+  }}>
         <header>
-          <h3>{reportId ? "Match replay" : review.map.replace(/^(de|cs)_/, "")} <small>· {review.rounds.length} rounds</small></h3>
-          <div className="round-select">
-          <button type="button" aria-label="Previous round" disabled={selected === 0}
-            onClick={() => selectRound(selected - 1)}>← Previous round</button>
-          <label>Round <select value={selected} onChange={e => selectRound(Number(e.target.value))}>
-            {review.rounds.map((item, index) => <option key={item.number} value={index}>{item.number}</option>)}
-          </select></label>
-          <button type="button" aria-label="Next round" disabled={selected === review.rounds.length - 1}
-            onClick={() => selectRound(selected + 1)}>Next round →</button>
+          {reportId ? <h2>Match replay <small>· {review.rounds.length} rounds</small></h2>
+            : <h3>{review.map.replace(/^(de|cs)_/, "")} <small>· {review.rounds.length} rounds</small></h3>}
+          <div className="replay-workspace__tools">
+            <span>Round {round.number}{round.economy?.winner && ` · ${round.economy.winner} won`}</span>
+            {document.fullscreenEnabled && <button type="button" onClick={toggleFullscreen} className="surface-button">
+              {fullscreen ? "Exit fullscreen" : "Fullscreen"}
+            </button>}
           </div>
         </header>
-        <dl className="round-summary">
-          <div><dt>Round winner</dt><dd>{round.economy?.winner ?? "Unavailable"}</dd></div>
-          <div><dt>Opening kill</dt><dd>{opening ? `${opening.attacker.name} · ${clock(opening.seconds)}` : "None recorded"}</dd></div>
-          <div><dt>Enemy kills</dt><dd>{round.duels.length}</dd></div>
-          <div><dt>Trades</dt><dd>{round.duels.filter(duel => duel.delay !== undefined).length}</dd></div>
-        </dl>
-        <div className="view-tabs" role="group" aria-label="Round views">
+        {fullscreenError && <p role="status">Fullscreen is unavailable for this browser window.</p>}
+        <div className="replay-round-rail">
+          <button className="surface-button" type="button" aria-label="Previous round" disabled={selected === 0}
+            onClick={() => selectRound(selected - 1)}>←</button>
+          <ol aria-label="Rounds" ref={roundRail}>
+            {review.rounds.map((item, index) => {
+              const result = roundResults?.find(row => row.number === item.number);
+              const won = result?.winner === "main";
+              const status = result?.winner ? (won ? "W" : "L") : item.economy?.winner;
+              const label = status === "W" ? "Nupix won" : status === "L" ? "opponents won" : status ? `${status} won` : "winner unavailable";
+              return <li key={item.number} data-swap={index > 0 && Boolean(result?.side && roundResults?.[index - 1]?.side &&
+                result.side !== roundResults[index - 1].side)}>
+                <button className="replay-round-rail__round" type="button" aria-current={index === selected ? "step" : undefined}
+                  data-result={result?.winner} aria-label={`Round ${item.number}, ${label}`} title={label}
+                  onClick={() => selectRound(index)}><strong>{item.number}</strong>{status && <small>{status}</small>}</button>
+              </li>;
+            })}
+          </ol>
+          <button className="surface-button" type="button" aria-label="Next round" disabled={selected === review.rounds.length - 1}
+            onClick={() => selectRound(selected + 1)}>→</button>
+        </div>
+        <div className="view-tabs round-views" role="group" aria-label="Round views">
           <button type="button" aria-pressed={view === "map"} onClick={() => setView("map")}>2D map</button>
           <button type="button" aria-pressed={view === "economy"} onClick={() => { setCue(undefined); setView("economy"); }}>Scoreboard & economy</button>
           <button type="button" aria-pressed={view === "log"} onClick={() => { setCue(undefined); setView("log"); }}>Duel log</button>
-          <button type="button" aria-pressed={view === "highlights"} onClick={() => setView("highlights")}
-            aria-description={videos.length ? `${videos.length} first-person ${videos.length === 1 ? "clip" : "clips"}` : undefined}>
-            Highlights{videos.length > 0 && <span className="pov-tab-count" aria-hidden="true">{videos.length}</span>}
-          </button>
-        </div>
-        {view === "map" ? <RoundPlayback key={`${round.number}-${cue?.sequence ?? 0}`} map={review.map} round={round}
-          reportId={reportId} version={review.motionVersion} highlight={cue?.highlight} />
-        : view === "economy" ? <RoundScoreboard economy={round.economy} /> :
-        view === "highlights" ? <section className="replay-highlights" aria-label="Match highlights">
-          {reverseCount > 0 && <a className="back-link" href={`#highlights?match=${reportId}&view=reverse`}>
-            Watch reverse highlights ({reverseCount})
+          <button type="button" aria-pressed={view === "highlights"} onClick={() => setView("highlights")}>2D highlights</button>
+          {reportId && <a href={`#review-${reportId}/highlights${roundClipCount ? `?round=${round.number}` : ""}`}>
+            {roundClipCount ? `Round clips (${roundClipCount})` : clips.length ? `Video highlights (${clips.length})` : "Video highlights"}
           </a>}
-          {video ? <div className="pov-highlight">
-            <h4>First-person highlights</h4>
-            {videos.length > 1 && <ol className="pov-clip-list" aria-label="Choose a first-person clip">
-              {videos.map((clip, index) => <li key={clip.src}>
-                <button type="button" aria-pressed={selectedClip === index} onClick={() => setSelectedClip(index)}>
-                  <strong>{clip.player} · {highlightTitle(clip)}</strong>
-                  <span>Round {clip.round} · {clock(clip.momentMs / 1000)}</span>
-                </button>
-                <ShareHighlight clip={clip} />
-              </li>)}
-            </ol>}
-            <div className="pov-highlight-heading">
-              <div>
-                <p><strong id="pov-description">{video.player} · {highlightTitle(video)}
-                  {` · Round ${video.round} · ${clock(video.momentMs / 1000)}`}</strong></p>
-                <p className="pov-audio-note">{video.gameAudio ? "Game audio · Voice chat muted" : "Silent clip"}</p>
-              </div>
-              <div className="pov-highlight-actions">
-                <ShareHighlight key={video.src} clip={video} />
-                <a href={video.src} download>Download MP4</a>
-              </div>
-            </div>
-            <video key={video.src} poster={video.posterSrc} controls playsInline preload="metadata" aria-labelledby="pov-description">
-              <source src={video.src} type="video/mp4" />
-            </video>
-          </div> : reportId && <p>A first-person clip isn’t available for this match yet.</p>}
-          <section aria-label="2D highlights">
+        </div>
+        {sharedNote && !incoming && <p role="alert">This shared replay note link is incomplete or invalid.</p>}
+        {shared && <section className="review-library__shared" aria-label="Shared replay note">
+          <h3>Shared replay note</h3><ReplayEntryCard item={shared} shared jump={seek} />
+        </section>}
+        {view === "map" ? <RoundPlayback key={`${round.number}-${cue?.sequence ?? 0}-${seekRevision}`} map={review.map} round={round}
+          reportId={reportId} version={review.motionVersion} highlight={cue?.highlight} startMs={seekOnOpen}
+          followedName={followedName} onFollowChange={setFollowedName} />
+        : view === "economy" ? <RoundScoreboard economy={round.economy} /> :
+        view === "highlights" ? <section className="replay-highlights" aria-label="2D highlights">
           <h4>2D highlights</h4>
           <p>Jump into quick multikills and opening picks on the 2D map.</p>
           {highlights.length ? <ul>{highlights.map(item => <li key={`${item.round}-${item.name}-${item.momentMs}`}>
             <button type="button" onClick={() => {
-              setSelected(review.rounds.findIndex(round => round.number === item.round));
+              selectRound(review.rounds.findIndex(round => round.number === item.round));
               setCue(current => ({ highlight: item, sequence: (current?.sequence ?? 0) + 1 }));
               setView("map");
             }}>
@@ -106,7 +149,6 @@ export default function RoundReview({ review, reportId, showHighlights = false }
               <span>{item.side}{item.weapons.length ? ` · ${item.weapons.join(", ")}` : ""}</span>
             </button>
           </li>)}</ul> : <p>No recorded kills to highlight.</p>}
-          </section>
         </section> :
         <section className="duel-log" aria-label="Round duel log">
         <p>Time starts when freeze time ends. A trade means a teammate killed the opponent within {tradeWindowSeconds} seconds of the death.</p>
@@ -122,6 +164,22 @@ export default function RoundReview({ review, reportId, showHighlights = false }
           </li>)}
         </ol> : <p>No opposing-player kills recorded in this round.</p>}
         </section>}
+        <dl className="round-summary">
+          <div><dt>Round winner</dt><dd>{round.economy?.winner ?? "Unavailable"}</dd></div>
+          <div><dt>Opening kill</dt><dd>{opening ? `${opening.attacker.name} · ${clock(opening.seconds)}` : "None recorded"}</dd></div>
+          <div><dt>Enemy kills</dt><dd>{round.duels.length}</dd></div>
+          <div><dt>Trades</dt><dd>{round.duels.filter(duel => duel.delay !== undefined).length}</dd></div>
+        </dl>
+        {notes.length > 0 && <section className="review-library__items" aria-label="Notes for this round">
+          <h3>Round notes</h3>
+          {notes.map(item => <ReplayEntryCard key={item.id} item={item} jump={seek} />)}
+        </section>}
+        <details className="replay-hotkeys">
+          <summary>Keyboard shortcuts</summary>
+          <p>Focus the 2D map playback and press <kbd>Space</kbd> to play or pause, <kbd>←</kbd> or <kbd>→</kbd> to step one second,
+            and <kbd>L</kbd> to switch floors on Nuke. In the replay workspace, <kbd>J</kbd> and <kbd>K</kbd> change rounds,
+            and <kbd>F</kbd> toggles fullscreen when available.</p>
+        </details>
       </div>
   );
 }

@@ -5,48 +5,13 @@ import {
 } from "react";
 
 import type { Player } from "../data/players";
+import { formatCsRating, formatDate, formatGameMode, formatLeetifyRating, formatMapName, formatMetric, formatRatingChange } from "../data/match-format";
+import { getMatchResult, getPlayerStats, getRatingChange, type PlayerApiResponse, type PlayerStats, type RatingChange } from "../data/player-report";
 import { summarizePlayerMaps } from "../data/player-maps";
 import { publishedReview } from "../replay/published";
+import PlayerHighlights from "./PlayerHighlights";
 
 import "./PlayerProfile.css";
-
-type TeamScore = {
-  team_number: number;
-  score: number;
-};
-
-type PlayerStats = {
-  steam64_id: string;
-  name: string;
-
-  initial_team_number: number;
-
-  total_kills: number;
-  total_deaths: number;
-  total_assists: number;
-  total_hs_kills: number;
-
-  kd_ratio: number;
-  leetify_rating: number | null;
-  total_damage?: number | null;
-  rounds_count?: number | null;
-  dpr?: number;
-  trade_kill_opportunities?: number | null;
-  trade_kill_attempts?: number | null;
-  trade_kills_succeed?: number | null;
-  flash_assist?: number | null;
-  utility_on_death_avg?: number | null;
-};
-
-type Match = {
-  id: string;
-  finished_at: string;
-  data_source: string;
-  map_name: string;
-
-  team_scores: TeamScore[];
-  stats: PlayerStats[];
-};
 
 function MatchBreakdown({ stats, matchId }: { stats: PlayerStats; matchId: string }) {
   const metrics = [
@@ -78,273 +43,9 @@ function MatchBreakdown({ stats, matchId }: { stats: PlayerStats; matchId: strin
   );
 }
 
-type ProfileRecentMatch = {
-  id: string;
-  finished_at: string;
-
-  data_source: string;
-  outcome: "win" | "loss" | "tie";
-
-  rank: number;
-  rank_type: number;
-
-  map_name: string;
-
-  leetify_rating: number;
-
-  score: [number, number];
-};
-
-type Profile = {
-  name: string;
-  steam64_id: string;
-
-  ranks: {
-    leetify: number | null;
-    premier: number | null;
-    faceit: number | null;
-    faceit_elo: number | null;
-  };
-
-  rating?: {
-    aim?: number | null;
-    positioning?: number | null;
-    utility?: number | null;
-  };
-
-  stats?: {
-    accuracy_head?: number | null;
-    reaction_time_ms?: number | null;
-    spray_accuracy?: number | null;
-  };
-
-  recent_matches: ProfileRecentMatch[];
-};
-
-type PlayerApiResponse = {
-  profile: Profile;
-  matches: Match[];
-};
-
 type PlayerProfileProps = {
   player: Player;
 };
-
-type RatingChange = {
-  value: number | null;
-  available: boolean;
-};
-
-function formatMapName(
-  mapName: string,
-) {
-  return mapName
-    .replace("de_", "")
-    .replace("cs_", "")
-    .toUpperCase();
-}
-
-function formatGameMode(
-  dataSource: string,
-) {
-  switch (dataSource) {
-    case "matchmaking":
-      return "PREMIER";
-
-    case "matchmaking_competitive":
-      return "COMPETITIVE";
-
-    case "matchmaking_wingman":
-      return "WINGMAN";
-
-    default:
-      return dataSource
-        .replaceAll("_", " ")
-        .toUpperCase();
-  }
-}
-
-function formatDate(date: string) {
-  return new Intl.DateTimeFormat(
-    "no-NO",
-    {
-      day: "2-digit",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-    },
-  ).format(new Date(date));
-}
-
-function formatRating(
-  rating: number | null,
-) {
-  if (rating === null || !Number.isFinite(rating)) return "—";
-  const value = rating * 100;
-
-  return `${
-    value > 0 ? "+" : ""
-  }${value.toFixed(1)}`;
-}
-
-function formatMetric(value?: number | null, digits = 1, suffix = "") {
-  return typeof value === "number" && Number.isFinite(value) ? value.toFixed(digits) + suffix : "—";
-}
-
-function formatCsRating(
-  rating: number | null | undefined,
-) {
-  if (
-    rating === null ||
-    rating === undefined
-  ) {
-    return "—";
-  }
-
-  return rating.toLocaleString("en-US");
-}
-
-function formatChange(
-  value: number | null,
-) {
-  if (value === null) {
-    return "—";
-  }
-
-  if (value > 0) {
-    return `+${value.toLocaleString(
-      "en-US",
-    )}`;
-  }
-
-  return value.toLocaleString("en-US");
-}
-
-function getPlayerStats(
-  match: Match,
-  steamId: string,
-) {
-  return match.stats.find(
-    (stats) =>
-      stats.steam64_id === steamId,
-  );
-}
-
-function getMatchResult(
-  match: Match,
-  steamId: string,
-) {
-  const stats = getPlayerStats(
-    match,
-    steamId,
-  );
-
-  if (!stats) {
-    return {
-      result: "DRAW",
-      playerScore: 0,
-      opponentScore: 0,
-    };
-  }
-
-  const playerTeam =
-    match.team_scores.find(
-      (team) =>
-        team.team_number ===
-        stats.initial_team_number,
-    );
-
-  const opponentTeam =
-    match.team_scores.find(
-      (team) =>
-        team.team_number !==
-        stats.initial_team_number,
-    );
-
-  const playerScore =
-    playerTeam?.score ?? 0;
-
-  const opponentScore =
-    opponentTeam?.score ?? 0;
-
-  return {
-    result:
-      playerScore > opponentScore
-        ? "WIN"
-        : playerScore < opponentScore
-          ? "LOSS"
-          : "DRAW",
-
-    playerScore,
-    opponentScore,
-  };
-}
-
-function getRatingChange(
-  history: ProfileRecentMatch[],
-  currentRating: number | null,
-  days: number,
-): RatingChange {
-  if (
-    currentRating === null ||
-    history.length === 0
-  ) {
-    return {
-      value: null,
-      available: false,
-    };
-  }
-
-  const premierHistory = history
-    .filter(
-      (match) =>
-        match.rank_type === 11 &&
-        match.rank > 0,
-    )
-    .sort(
-      (a, b) =>
-        new Date(a.finished_at).getTime() -
-        new Date(b.finished_at).getTime(),
-    );
-
-  if (premierHistory.length === 0) {
-    return {
-      value: null,
-      available: false,
-    };
-  }
-
-  const cutoff =
-    Date.now() -
-    days * 24 * 60 * 60 * 1000;
-
-  const beforeCutoff =
-    premierHistory.filter(
-      (match) =>
-        new Date(
-          match.finished_at,
-        ).getTime() <= cutoff,
-    );
-
-  const baseline =
-    beforeCutoff[
-      beforeCutoff.length - 1
-    ];
-
-  if (!baseline) {
-    return {
-      value: null,
-      available: false,
-    };
-  }
-
-  return {
-    value:
-      currentRating - baseline.rank,
-
-    available: true,
-  };
-}
 
 function PlayerProfile({
   player,
@@ -644,6 +345,8 @@ function PlayerProfile({
         <a className="back-link" href={`https://steamcommunity.com/profiles/${player.steamId}/`}>Steam profile ↗</a>
       </div>
 
+      <PlayerHighlights player={player.name} />
+
       {loading && (
         <div className="player-profile__state">
           <span>
@@ -730,7 +433,7 @@ function PlayerProfile({
               <dl className="report-metrics">
                 <div><dt>K/D</dt><dd>{formatMetric(summary.kd, 2)}</dd></div>
                 <div><dt>Headshot kills</dt><dd>{formatMetric(summary.hsPercentage, 0, "%")}</dd></div>
-                <div><dt>Average Leetify</dt><dd>{formatRating(summary.leetifyRating)}</dd></div>
+                <div><dt>Average Leetify</dt><dd>{formatLeetifyRating(summary.leetifyRating)}</dd></div>
                 <div><dt>Avg. match ADR</dt><dd>{formatMetric(summary.damagePerRound)}</dd></div>
               </dl>
             </section>
@@ -757,7 +460,7 @@ function PlayerProfile({
                   <tbody>
                     {mapPerformance.rows.map(map => <tr key={map.name}>
                       <th scope="row">{formatMapName(map.name)}</th><td>{map.games}</td><td>{map.wins} / {map.draws} / {map.losses}</td>
-                      <td>{formatMetric(map.kd, 2)}</td><td>{formatMetric(map.adr)}</td><td>{formatRating(map.leetify)}</td>
+                      <td>{formatMetric(map.kd, 2)}</td><td>{formatMetric(map.adr)}</td><td>{formatLeetifyRating(map.leetify)}</td>
                     </tr>)}
                   </tbody>
                 </table>
@@ -967,7 +670,7 @@ function PlayerProfile({
                                       : undefined
                                   }
                                 >
-                                  {formatRating(
+                                  {formatLeetifyRating(
                                     stats.leetify_rating,
                                   )}
                                 </strong>
@@ -1011,7 +714,7 @@ function PlayerProfile({
                                           : "profile-match__rating-change--negative"
                                     }`}
                                   >
-                                    {formatChange(
+                                    {formatRatingChange(
                                       ratingData.change,
                                     )}
                                   </span>
@@ -1057,7 +760,7 @@ function RatingChangeCard({
         }
       >
         {change.available
-          ? formatChange(
+          ? formatRatingChange(
               change.value,
             )
           : "—"}

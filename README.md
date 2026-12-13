@@ -1,4 +1,6 @@
-# React + TypeScript + Vite
+# Nupix
+
+Nupix is a CS2 team site for match scoreboards, roster comparisons, 2D replay reviews, first-person highlights, and all-time leaderboards.
 
 ## Quality checks
 
@@ -16,84 +18,42 @@ also includes TypeScript under `server/` when that directory is added.
 reports. Both commands measure only files loaded by the tests. For example,
 React UI components that the tests never import are absent from the report.
 
-## Nupix first-person highlights
+## Development
 
-The Windows Steam replay sync can publish up to three first-person clips per recent team match. It prioritizes roster multikills and picks one clip per round. The task checks every 30 minutes while the Windows user is signed in. Steam must be open and CS2 must be closed for the task to start a capture. CS Demo Manager opens the demo and disables all player voices before recording. FFmpeg produces 720p MP4s with game audio. Published clips appear in the Highlights collection and in each match replay. Use **Share** on a clip to copy its direct link. The worker publishes each clip's player, map, and match date for filtering and sorting. Recent silent clips are upgraded when the original demo is still available.
+Use `npm run dev` for Vite and `npm run check` before publishing. The Windows recorder requires Node.js 24 or newer.
 
-For a fresh setup, install [CS Demo Manager](https://cs-demo-manager.com/docs/installation) and Windows FFmpeg with `ffprobe.exe` in the same directory. Configure FFmpeg in CS Demo Manager or install it using CS Demo Manager’s video settings. Run `scripts/install-steam-sync.ps1`, then create `%LOCALAPPDATA%\KaHvissReplaySync\capture\settings.json` with absolute `csdm` and `ffmpeg` executable paths. This file enables captures. The worker writes its latest result to `%LOCALAPPDATA%\KaHvissReplaySync\last-sync.json`.
+- `api/` serves normalized Leetify match and roster data through Vercel.
+- `src/components/` contains the views. The team-wide Highlights page and every match gallery share the same viewer.
+- `shared/players.ts` defines the active roster and Steam ID lookup for the API, frontend, and recorder.
+- `src/data/` re-exports the roster and defines the match archive, statistics, and leaderboard periods. Leaderboards keep archived matches after they leave the recent feed.
+- `src/replay/` parses demos, models playback, selects highlight candidates, and reads published clip manifests. `public/replay-data/` and `public/highlight-videos/` hold the corresponding web assets.
+- `scripts/` contains the Windows sync, capture and publishing tools.
 
-Run `scripts/install-nupix-highlight-launcher.ps1` once on the Windows account that runs the recorder. **Record on this PC** on the Highlights page then starts the existing replay task on demand. The browser may ask to open the local recorder the first time.
+Match scoreboards use the Leetify feed for headshot percentage, personal form, and time to damage. Each scoreboard can be sorted independently, and stars mark the best values on the displayed team. Synced reports add opening duels, clutch wins, and head-to-head records with links to the exact moment of each duel. Leaderboards preserve performance stats and map results across years and Premier seasons.
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+See the [site audit and improvement plan](./NUPIX-IMPROVEMENT-PLAN.md) for verification checkpoints and data coverage.
 
-Currently, two official plugins are available:
+## Windows highlight recorder
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+The sync checks every 30 minutes while the Windows user is signed in. It can archive stats while CS2 is open. Capturing first-person video requires Steam to be open and CS2 to be closed. The scheduled launcher runs without a console, and the on-demand action queues work through the same task.
 
-## React Compiler
+Automatic recording selects first-person highlights from matches completed on or after 12 December 2026 in Oslo. The MP4s preserve the native CS2 HUD, kill feed, and game audio, with team voice chat muted. Published clips and their share URLs stay available.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+For a Valve match your Steam account missed, open **Use CS2 share code** on that match from the Windows recorder PC. Paste a teammate’s match code or Steam share link and select **Download and record**. The Windows task downloads the demo with CS Demo Manager once Steam is open and CS2 is closed, and matches Valve’s demo details to the selected Nupix game before publishing. A manually supplied share code can be used for older games while Valve’s download is still available.
 
-## Expanding the ESLint configuration
+### Automatic sync for teammates
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+On the recorder PC, run the following from the repository while signed in to the Windows account that runs the recorder.
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+1. For an existing recorder, run `powershell -ExecutionPolicy RemoteSigned -File scripts/install-steam-sync.ps1 -Update` to install the updated sync without changing its schedule.
+2. Run `node scripts/manage-steam-teammates.mjs api-key` and enter the recorder owner’s [Steam Web API key](https://steamcommunity.com/dev/apikey) in the masked prompt. The key is needed once for the recorder.
+3. Run `node scripts/manage-steam-teammates.mjs invite` and send the printed Nupix URL to a teammate. They select their roster name and copy their game authentication code and latest match token from Steam Support. Nupix encrypts those two codes in their browser and downloads a setup file.
+4. Save the teammate’s setup file and run `node scripts/manage-steam-teammates.mjs import "C:\path\to\nupix-steam-setup.json"`. The recorder checks the codes with Steam before enrolling the account. Repeat for any teammates whose matches you want to cover.
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+The next scheduled check follows each connected account’s Steam history. The recorder asks Valve for match metadata first and downloads a demo only after its players, score and time identify a Nupix team match. It uses the normal publication and recording rules, including the CS2-idle safeguard. Credentials are protected by Windows and stay with the recorder’s account. The website and public repository receive no credentials or setup files.
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Run `node scripts/manage-steam-teammates.mjs status` to see each account’s connection state. If Steam asks for a newer starter token, repeat the invite and import with a recent match token. Run `node scripts/manage-steam-teammates.mjs remove <SteamID64>` to disconnect an account from the recorder. A teammate can also revoke their game authentication code in Steam Support.
 
-```
+For a fresh setup, install [CS Demo Manager](https://cs-demo-manager.com/docs/installation) and FFmpeg with `ffprobe.exe` in the same directory. Run `scripts/install-steam-sync.ps1` and configure absolute `csdm` and `ffmpeg` executable paths in `%LOCALAPPDATA%\KaHvissReplaySync\capture\settings.json`. Run `scripts/install-nupix-highlight-launcher.ps1` to enable the site's **Record on this PC**, **Record this match**, and **Recorder status** links.
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
+Open **Recorder status** to follow the active match, capture and upload progress, and the link to its published clips. The worker writes its latest result to `%LOCALAPPDATA%\KaHvissReplaySync\last-sync.json`.

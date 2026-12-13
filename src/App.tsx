@@ -8,7 +8,11 @@ import Leaderboards from "./components/Leaderboards";
 import PlayerProfile from "./components/PlayerProfile";
 import PlayerComparison from "./components/PlayerComparison";
 import ReplayReview from "./components/ReplayReview";
-import About from "./components/About";
+import MatchReview from "./components/MatchReview";
+import SteamSetup from "./components/SteamSetup";
+import Collections from "./components/Collections";
+import MapPrep from "./components/MapPrep";
+import Playbook from "./components/Playbook";
 import Footer from "./components/Footer";
 import { sharedHighlight } from "./replay/videos";
 import { players } from "./data/players";
@@ -22,7 +26,11 @@ function App() {
   const [view, setView] = useState(currentView);
   const main = useRef<HTMLElement>(null);
   const previousComparison = useRef(false);
-  const review = /^review-([\da-f-]{36})(\/highlights)?$/i.exec(view);
+  const [path, query] = view.split("?", 2);
+  const review = /^review-([\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12})(?:\/(stats|duels|rounds|highlights)(?:\/(\d+|reverse))?)?$/.exec(path.toLowerCase());
+  const params = new URLSearchParams(query);
+  const at = params.get("at");
+  const highlightRound = params.get("round");
   const isShared = view.startsWith("highlights/");
   const highlightFilters = view.startsWith("highlights?") ? new URLSearchParams(view.slice("highlights?".length)) : undefined;
   const shared = /^highlights\/([\da-f-]{36})\/(\d+-\d+(?:-\d+)?)$/i.exec(view);
@@ -34,8 +42,8 @@ function App() {
   const [, leftId, rightId] = comparePage ? view.split("/") : [];
   const left = players.find(item => item.steamId === leftId) ?? players[0];
   const right = players.find(item => item.steamId === rightId && item !== left) ?? players.find(item => item !== left);
-  const active = comparePage || playerPage || view === "teams" || view === "ratings" ? "teams"
-    : view === "about" || view === "leaderboards" ? view : highlightsPage ? "highlights" : "matches";
+  const active = comparePage || playerPage || view === "teams" || view === "ratings" || path === "steam-setup" ? "teams"
+    : path === "playbook" ? path : view === "leaderboards" ? view : highlightsPage || path === "collections" ? "highlights" : "matches";
 
   useEffect(() => {
     const onNavigate = () => setView(currentView());
@@ -66,15 +74,25 @@ function App() {
       <Navigation active={active} />
 
       <main id="content" ref={main} tabIndex={-1}>
-        {review ? <ReplayReview key={view} id={review[1].toLowerCase()} showHighlights={Boolean(review[2])} />
+        {review ? <MatchReview key={review[1]} id={review[1]}
+          tab={review[2] === "stats" || review[2] === "duels" || review[2] === "rounds" || review[2] === "highlights" ? review[2] : "overview"}
+          round={review[2] === "rounds" && review[3] ? Number(review[3]) : undefined}
+          reverse={review[2] === "highlights" && review[3] === "reverse"}
+          player={params.get("player") ?? undefined}
+          highlightRound={highlightRound && /^\d{1,3}$/.test(highlightRound) ? Number(highlightRound) : undefined}
+          startMs={at && /^\d{1,9}$/.test(at) ? Number(at) : undefined}
+          sharedNote={params.get("note") ?? undefined} />
           : view === "import" ? <ReplayReview />
+          : path === "steam-setup" ? <SteamSetup key={view} invite={params.get("key")} />
+          : path === "map-prep" ? <MapPrep initialMap={params.get("map") ?? undefined} />
+          : path === "playbook" ? <Playbook key={view} notes={params.get("view") === "notes"} initialMap={params.get("map") ?? ""} shared={params.get("share")} />
+          : path === "collections" ? <Collections id={params.get("id")} share={params.get("share")} />
           : comparePage && right ? <PlayerComparison left={left} right={right} />
           : playerPage ? (player ? <section className="team" aria-label={`${player.name}’s player report`}>
             <a className="back-link" href="#teams">← Roster</a>
             <PlayerProfile key={player.steamId} player={player} />
           </section> : <section className="team"><h1>Player unavailable</h1><a className="back-link" href="#teams">← Roster</a></section>)
           : view === "teams" || view === "ratings" ? <Team key={view} ratings={view === "ratings"} />
-          : view === "about" ? <About />
           : view === "leaderboards" ? <Leaderboards />
           : highlightsPage ? <Highlights key={view} sharedClip={clip} initialMatch={highlightFilters?.get("match") ?? ""}
             initialMode={highlightFilters?.get("view") === "reverse" ? "reverse" : undefined} />

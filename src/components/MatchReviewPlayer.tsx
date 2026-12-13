@@ -1,0 +1,108 @@
+import { useState } from "react";
+import { formatExtraStat, lookupReplayRow, teamplayMetrics, utilityMetrics, type ExtraMetric, type StatRow } from "../data/extra-match-stats";
+import { formatCsRating, formatLeetifyRating, formatMetric, formatRatingChange } from "../data/match-format";
+import type { ScoreboardPlayer } from "../data/match-scoreboard";
+import { players } from "../data/players";
+import type { ReplayPlayerStats } from "../replay/review";
+import MatchPlayerButtons from "./MatchPlayerButtons";
+
+const roster = new Map(players.map(player => [player.steamId, player]));
+type Stat = [label: string, value: string];
+const percent = (value?: number | null) => formatExtraStat(value, "percent");
+const count = (value?: number | null) => formatExtraStat(value);
+
+function extraStats(metrics: ExtraMetric[], row: StatRow): Stat[] {
+  return metrics.map(metric => [
+    metric.label, formatExtraStat(metric.read(row) ?? metric.fallback?.(row.feed), metric.unit),
+  ]);
+}
+
+function StatGroup({ title, stats }: { title: string; stats: Stat[] }) {
+  return <section className="match-review__stat-group">
+    <h3>{title}</h3>
+    <dl>{stats.map(([label, value]) => <div key={label}>
+      <dt>{label}</dt><dd>{value}</dd>
+    </div>)}</dl>
+  </section>;
+}
+
+export default function MatchReviewPlayer({ main, opponent, replayStats, recovered, initialPlayer }: {
+  main: ScoreboardPlayer[]; opponent: ScoreboardPlayer[]; replayStats?: ReplayPlayerStats[];
+  recovered: ReadonlySet<string>; initialPlayer?: string;
+}) {
+  const [selected, setSelected] = useState(initialPlayer ?? "");
+  const player = [...main, ...opponent].find(row => row.steam64_id === selected) ?? main[0] ?? opponent[0];
+  if (!player) return <div className="match-review__message"><p>Player stats aren’t available for this match yet.</p></div>;
+
+  const member = roster.get(player.steam64_id);
+  const row = { feed: player, replay: lookupReplayRow(player, replayStats) };
+  const fromDemo = recovered.has(player.steam64_id);
+  const rosterOptions = [...main, ...opponent].filter(item => roster.has(item.steam64_id));
+  const options = (rows: ScoreboardPlayer[]) => rows.map(item => ({
+    id: item.steam64_id, name: item.name, image: roster.get(item.steam64_id)?.image,
+  }));
+  return <section className="match-review__panel" aria-labelledby="player-stats-title">
+    <header className="match-review__section-heading">
+      <h2 id="player-stats-title">Player stats</h2>
+    </header>
+    <MatchPlayerButtons selected={player.steam64_id} onSelect={setSelected} groups={[
+      { label: "Nupix players", options: options(rosterOptions) },
+      { label: "Other teammates", options: options(main.filter(item => !roster.has(item.steam64_id))) },
+      { label: "Opponents", options: options(opponent.filter(item => !roster.has(item.steam64_id))) },
+    ]} />
+    <div className="match-review__player">
+      {member && <img src={member.image} alt="" width="52" height="52" />}
+      <div><h3>{player.name}</h3>
+        <p>{fromDemo ? "Stats from the CS2 demo" : "Match data provided by Leetify"}
+          {player.form_matches ? ` · Form compares the previous ${player.form_matches} matches in this mode` : ""}</p>
+      </div>
+      {member && <a href={`#player/${member.steamId}`}>Full player profile <span aria-hidden="true">↗</span></a>}
+    </div>
+    <div className="match-review__stat-grid">
+      <StatGroup title="Performance" stats={[
+        ["K / D / A", [player.total_kills, player.total_deaths, player.total_assists].map(count).join(" / ")],
+        ["K/D ratio", formatMetric(player.kd_ratio, 2)],
+        ["Average damage per round", formatMetric(player.dpr)],
+        ["Total damage", count(player.total_damage)],
+        ["Rounds survived", percent(player.rounds_survived_percentage)],
+        ["3 / 4 / 5-kill rounds", [player.multi3k, player.multi4k, player.multi5k].map(count).join(" / ")],
+        ["Match MVPs", count(player.mvps)],
+        ["Leetify match rating", formatLeetifyRating(player.leetify_rating)],
+        ["Personal form", formatLeetifyRating(player.form_delta)],
+        ["CT rating", formatLeetifyRating(player.ct_leetify_rating)],
+        ["T rating", formatLeetifyRating(player.t_leetify_rating)],
+        ["Premier rating after match", formatCsRating(player.cs_rating_after)],
+        ["Premier rating change", formatRatingChange(player.cs_rating_change)],
+      ]} />
+      <div className="match-review__stat-stack">
+        <StatGroup title="Aim" stats={[
+          ["Accuracy", percent(player.accuracy)],
+          ["Accuracy on spotted enemies", percent(player.accuracy_enemy_spotted)],
+          ["Spray accuracy", percent(player.spray_accuracy)],
+          ["Good counter-strafes", percent(player.counter_strafing_shots_good_ratio)],
+          ["Time to damage", formatExtraStat(player.reaction_time && player.reaction_time > 0 ? player.reaction_time : undefined, "ms")],
+          ["Headshot kills", count(player.total_hs_kills)],
+          ["Pre-aim error", formatMetric(player.preaim, 1, "°")],
+        ]} />
+        <StatGroup title="Opening duels & clutches" stats={[
+          ["Opening duels won", count(player.competition?.openingWins)],
+          ["Opening duels lost", count(player.competition?.openingLosses)],
+          ["Clutch wins", count(player.competition?.clutchWins)],
+        ]} />
+      </div>
+      <StatGroup title="Utility" stats={[
+        ["Flash assists", count(player.flash_assist)],
+        ["Flashes leading to a kill", count(player.flashbang_leading_to_kill)],
+        ["Avg. enemy flash duration", formatMetric(player.flashbang_hit_foe_avg_duration, 2, " s")],
+        ["Avg. HE damage to enemies", formatMetric(player.he_foes_damage_avg)],
+        ...extraStats(utilityMetrics.filter(metric =>
+          !["headshot-kills", "spray-accuracy", "time-to-damage", "mvps"].includes(metric.id)), row),
+      ]} />
+      <StatGroup title="Teamplay & incidents" stats={[
+        ["Trade kill opportunities", count(player.trade_kill_opportunities)],
+        ...extraStats(teamplayMetrics.filter(metric => metric.id !== "flash-assists"), row),
+      ]} />
+    </div>
+    <p className="match-review__legend">— means the stat is unavailable. Opening duels and clutches come from the CS2 demo when its round data can be verified.</p>
+  </section>;
+}

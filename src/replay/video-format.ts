@@ -1,6 +1,7 @@
 export const highlightKinds = {
   ace: "Aces", clutch: "Clutches", multikill: "Multikills", "one-tap": "One-taps", "no-scope": "No-scopes",
   "through-smoke": "Smoke kills", wallbang: "Wallbangs", knife: "Knife kills", grenade: "Utility kills",
+  "ninja-defuse": "Ninja defuses", "flash-setup": "Flash setups",
 } as const;
 export const reverseKinds = {
   teamkill: "Team kills", "team-flash": "Team flashes", "self-flashed": "Self-flash deaths", "fall-death": "Fall deaths",
@@ -11,6 +12,8 @@ export type HighlightKind = keyof typeof highlightKinds;
 export type ReverseKind = keyof typeof reverseKinds;
 export type ClipKind = HighlightKind | ReverseKind;
 export type WhiffStats = { shots: number; hits: number };
+export type HighlightContext = { opponents: number; teammates: number; paceMs?: number; trades?: number;
+  opening?: boolean; afterPlant?: boolean };
 
 export type ReplayVideo = {
   round: number;
@@ -23,10 +26,22 @@ export type ReplayVideo = {
   clutch?: number;
   affected?: number;
   whiff?: WhiffStats;
+  context?: HighlightContext;
+  weapons?: string[];
+  sourceSegments?: { startMs: number; endMs: number }[];
+  singleShot?: boolean;
+  assetVersion?: 3;
   sequence?: number;
 };
 
 export const videoVersion = 3;
+export const highlightRecordingStart = "2026-12-12T00:00:00+01:00";
+const recordingStart = Date.parse(highlightRecordingStart);
+
+export function canRecordHighlight(finishedAt: string | undefined) {
+  return finishedAt !== undefined && Date.parse(finishedAt) >= recordingStart;
+}
+export const highlightEditorialVersion = 1;
 const reverseAdditions = ["whiff", "failed-clutch"] as const satisfies readonly ReverseKind[];
 export const reverseScanVersion = 1 + reverseAdditions.length;
 export function newReverseKinds(previousVersion = 1): readonly ReverseKind[] {
@@ -38,6 +53,7 @@ export type VideoManifest = {
   clips: ReplayVideo[];
   reverseClips?: ReplayVideo[];
   reverseScanVersion?: number;
+  editorialVersion?: number;
   previousClips?: ReplayVideo[];
   map?: string;
   finishedAt?: string;
@@ -45,6 +61,7 @@ export type VideoManifest = {
 };
 
 export function highlightVideoPath(id: string, clip: ReplayVideo, version: VideoManifest["version"] = videoVersion) {
+  version = clip.assetVersion ?? version;
   return `highlight-videos/${id}/v${version}/round-${version === 2 ? clip.round : highlightClipKey(clip)}.mp4`;
 }
 
@@ -64,6 +81,8 @@ export function highlightTitle(clip: ReplayVideo) {
     "self-flashed": "Died while self-flashed", "fall-death": "Fall death", "self-elimination": "Self-elimination",
     knifed: "Got knifed", tased: "Got tased", "dry-fire": "Caught with an empty magazine",
     whiff: clip.whiff ? `Big whiff · ${clip.whiff.hits}/${clip.whiff.shots} shots hit` : "Big whiff",
+    "ninja-defuse": clip.affected ? `Ninja defuse · ${clip.affected} ${clip.affected === 1 ? "enemy" : "enemies"} alive` : "Ninja defuse",
+    "flash-setup": clip.affected ? `Flash setup · ${clip.affected} ${clip.affected === 1 ? "kill" : "kills"} enabled` : "Flash setup",
   };
   const kills = clip.kills === 1 ? "1 kill" : `${clip.kills} kills`;
   const clutch = clip.clutch ? `1v${clip.clutch} clutch` : undefined;
@@ -80,4 +99,15 @@ export function clipMatchesKind(clip: ReplayVideo, kind: ClipKind) {
   if (kind === "clutch" && clip.clutch && !isReverseClip(clip)) return true;
   if (kind === "multikill" && !clip.kind) return clip.kills >= 2;
   return clip.kind === kind;
+}
+
+export function clipContextLabels(clip: ReplayVideo) {
+  const labels: string[] = [];
+  if (clip.context?.opening) labels.push("Opening kill");
+  if (clip.context?.afterPlant) labels.push("After the plant");
+  if (clip.context?.trades) labels.push(`${clip.context.trades} ${clip.context.trades === 1 ? "trade" : "trades"}`);
+  if (clip.kills >= 2 && clip.context?.paceMs && clip.context.paceMs <= 10_000) {
+    labels.push(`${clip.kills} kills in ${(clip.context.paceMs / 1000).toFixed(1)}s`);
+  }
+  return labels;
 }

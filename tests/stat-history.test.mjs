@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { buildTeamMapRecord } from "../src/data/team-map-record.ts";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -50,4 +51,12 @@ test("a corrected or partially hidden match counts once and retains known values
   assert.equal(match.id, "reprocessed");
   assert.deepEqual(match.previousIds, ["original"]);
   assert.deepEqual(match.stats.map(player => [player.total_hs_kills, player.flashbang_thrown]), [[10, 3], [12, 3]]);
+});
+test("map records retain earlier known scores and skip games with incomplete map data", () => {
+  const win = { ...snapshot("win", "10", [row(first, 10)]), map: "de_nuke", teamScore: [13, 9] };
+  const draw = { ...snapshot("draw", "10", [row(first, 10)]), map: "de_nuke", teamScore: [15, 15] };
+  const loss = { ...snapshot("loss", "11", [row(second, 11)]), map: "de_nuke", teamScore: [4, 13] };
+  const unknown = { ...snapshot("unknown", "11", [row(second, 11)]), map: "de_nuke" };
+  const merged = mergeStatHistory([win, draw, loss, unknown], [{ ...win, map: undefined, teamScore: undefined }]);
+  assert.deepEqual(buildTeamMapRecord(merged), [{ map: "de_nuke", played: 3, wins: 1, draws: 1, losses: 1, difference: -5 }]);
 });

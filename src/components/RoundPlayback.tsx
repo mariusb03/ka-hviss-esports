@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Motion, Position, Round, RoundEconomy, UtilityKind } from "../replay/review";
+import { normalizeDemoName, type Motion, type Position, type Round, type RoundEconomy, type UtilityKind } from "../replay/review";
 import type { Highlight } from "../replay/highlights";
 import { nukeFloor, positionsAt } from "../replay/motion";
+import { replayKey } from "../replay/replay-key";
 import maps from "../replay/maps.json";
 import ReplayLiveScoreboard from "./ReplayLiveScoreboard";
-import RoundScoreboard from "./RoundScoreboard";
+import { ReplayEntryEditor } from "./ReplayEntry";
 import "./RoundPlayback.css";
 
 const utilityStyles: Record<UtilityKind, { label: string; mark: string; radius: number; hold: number }> = {
@@ -22,25 +23,30 @@ function time(ms: number) {
 
 type Floor = "upper" | "lower";
 
-function Playback({ map, motion, economy, highlight }: {
-  map: string; motion: Motion; economy?: RoundEconomy; highlight?: Highlight;
+type FollowOptions = { followedName?: string; onFollowChange: (name: string | undefined) => void };
+
+function Playback({ map, motion, economy, highlight, startMs, followedName, onFollowChange, reportId, round }: FollowOptions & {
+  map: string; motion: Motion; economy?: RoundEconomy; highlight?: Highlight; startMs?: number; reportId?: string; round: number;
 }) {
-  const [ms, setMs] = useState(highlight?.startMs ?? 0);
+  const end = Math.max(motion.frames.at(-1)?.[0] ?? 0,
+    motion.bomb?.result?.ms ?? motion.bomb?.ms ?? 0,
+    ...motion.deaths.map(death => Math.ceil(death.seconds * 1000)),
+    ...(motion.utility ?? []).map(effect => effect.ms));
+  const [ms, setMs] = useState(Math.min(end, highlight?.startMs ?? startMs ?? 0));
   const [playing, setPlaying] = useState(Boolean(highlight));
   const [clipEnd, setClipEnd] = useState(highlight?.endMs);
   const [speed, setSpeed] = useState(1);
   const [showUtility, setShowUtility] = useState(true);
   const [showNames, setShowNames] = useState(true);
   const [showTrails, setShowTrails] = useState(true);
-  const [floorMode, setFloorMode] = useState<"both" | Floor | "follow">("both");
-  const [follow, setFollow] = useState<number | null>(null);
+  const [follow, setFollow] = useState<number | null>(() => {
+    const matches = motion.players.flatMap((player, index) => normalizeDemoName(player.name) === followedName ? [index] : []);
+    return matches.length === 1 ? matches[0] : null;
+  });
+  const [floorMode, setFloorMode] = useState<"both" | Floor | "follow">(follow === null ? "both" : "follow");
   const [feed, setFeed] = useState("all");
   const mapPanel = useRef<HTMLDivElement>(null);
   const nuke = map === "de_nuke";
-  const end = Math.max(motion.frames.at(-1)?.[0] ?? 0,
-    motion.bomb?.result?.ms ?? motion.bomb?.ms ?? 0,
-    ...motion.deaths.map(death => Math.ceil(death.seconds * 1000)),
-    ...(motion.utility ?? []).map(effect => effect.ms));
   const stopAt = Math.min(end, clipEnd ?? end);
   const active = playing && ms < stopAt;
   useEffect(() => {
@@ -115,6 +121,8 @@ function Playback({ map, motion, economy, highlight }: {
   const shownFloor = floorMode === "follow" ? (followedPosition ? nukeFloor(followedPosition) : "upper") : floorMode;
   function followPlayer(player: number | null) {
     setFollow(player);
+    const name = player === null ? undefined : normalizeDemoName(motion.players[player].name);
+    onFollowChange(name && motion.players.filter(row => normalizeDemoName(row.name) === name).length === 1 ? name : undefined);
     if (nuke) setFloorMode(player === null ? "both" : "follow");
   }
   function seek(target: number, at?: Position, bringMap = true) {
@@ -152,8 +160,17 @@ function Playback({ map, motion, economy, highlight }: {
     return [...kills, ...utility, ...objective].sort((a, b) => a.ms - b.ms);
   }, [motion]);
   const events = moments.filter(event => feed === "all" || feed === event.kind);
+  const timeline = moments.filter(event => event.kind !== "utility");
+  const previousEvent = timeline.findLast(event => event.ms < ms);
+  const nextEvent = timeline.find(event => event.ms > ms);
   const aliveCT = visible.filter(({ id }) => motion.players[id].side === "CT").length;
   const aliveT = visible.length - aliveCT;
+
+  function togglePlayback() {
+    if (ms >= end) setMs(0);
+    if (!active) setClipEnd(undefined);
+    setPlaying(!active);
+  }
 
   function renderMap(floor: Floor) {
     const onFloor = (at: Position) => !nuke || nukeFloor(at) === floor;
@@ -240,7 +257,18 @@ function Playback({ map, motion, economy, highlight }: {
   }
 
   return (
-    <div className="round-playback">
+    <div className="round-playback" role="region" aria-label="2D map playback" tabIndex={0} onKeyDown={event => {
+      const key = replayKey(event);
+      if (key === " ") { event.preventDefault(); togglePlayback(); }
+      if (key === "arrowleft" || key === "arrowright") {
+        event.preventDefault();
+        seek(Math.max(0, ms + (key === "arrowleft" ? -1000 : 1000)), undefined, false);
+      }
+      if (key === "l" && nuke) {
+        event.preventDefault();
+        setFloorMode(shownFloor === "both" ? "upper" : shownFloor === "upper" ? "lower" : "both");
+      }
+    }}>
       {highlight && clipEnd !== undefined && <p className="round-highlight-status" role="status">
         {ms >= stopAt ? "Highlight ended" : active ? "Playing 2D highlight" : "2D highlight paused"} · {highlight.name}
       </p>}
@@ -270,22 +298,36 @@ function Playback({ map, motion, economy, highlight }: {
         <div className="replay-transport" role="group" aria-label="Playback controls">
           <button type="button" aria-label="Back 15 seconds" disabled={ms <= 0} onClick={() => setMs(value => Math.max(0, value - 15_000))}>−15s</button>
           <button type="button" aria-label="Back 5 seconds" disabled={ms <= 0} onClick={() => setMs(value => Math.max(0, value - 5000))}>−5s</button>
-          <button type="button" className="transport-play" onClick={() => {
-            if (ms >= end) setMs(0);
-            if (!active) setClipEnd(undefined);
-            setPlaying(!active);
-          }}>{active ? "Pause" : ms >= end ? "Replay" : "Play"}</button>
+          <button type="button" className="transport-play" onClick={togglePlayback}>{active ? "Pause" : ms >= end ? "Replay" : "Play"}</button>
           <button type="button" aria-label="Forward 5 seconds" disabled={ms >= end} onClick={() => setMs(value => Math.min(end, value + 5000))}>+5s</button>
           <button type="button" aria-label="Forward 15 seconds" disabled={ms >= end} onClick={() => setMs(value => Math.min(end, value + 15_000))}>+15s</button>
         </div>
-        <span>{time(ms)} / {time(end)}</span>
-        <input type="range" aria-label="Replay time" min="0" max={end} step="any" value={ms}
-          aria-valuetext={`${time(ms)} of ${time(end)}`}
-          onChange={event => seek(event.target.valueAsNumber, undefined, false)} />
+        <span title="Elapsed time since freeze time ended">{time(ms)} / {time(end)}</span>
         <label>Speed <select value={speed} onChange={event => setSpeed(Number(event.target.value))}>
           <option value={0.5}>0.5×</option><option value={1}>1×</option><option value={2}>2×</option>
         </select></label>
       </div>
+      <div className="round-seek">
+        <input type="range" aria-label="Replay time" min="0" max={end} step="any" value={ms}
+          aria-valuetext={`${time(ms)} of ${time(end)} elapsed`}
+          onChange={event => seek(event.target.valueAsNumber, undefined, false)} />
+        {timeline.length > 0 && <div className="round-seek__marks" role="group" aria-label="Kills and bomb events on the timeline">
+          {timeline.map((event, index) => <button type="button" key={index} data-kind={event.kind}
+            style={{ left: `${end ? event.ms * 100 / end : 0}%` }}
+            title={`${time(event.ms)} · ${event.label}`} aria-label={`Jump to ${event.label} at ${time(event.ms)}`}
+            onClick={() => seek(event.ms, event.at, false)}>{event.kind === "objective" ? "◆" : "×"}</button>)}
+        </div>}
+        {timeline.length > 0 && <div className="round-seek__steps">
+          <button className="surface-button" type="button" disabled={!previousEvent}
+            onClick={() => previousEvent && seek(previousEvent.ms, previousEvent.at, false)}>← Previous event</button>
+          <button className="surface-button" type="button" disabled={!nextEvent}
+            onClick={() => nextEvent && seek(nextEvent.ms, nextEvent.at, false)}>Next event →</button>
+        </div>}
+      </div>
+      {reportId && <div className="review-actions round-save-actions" role="group" aria-label="Save the current replay moment">
+        <ReplayEntryEditor kind="note" point={{ matchId: reportId, map, round, ms: Math.round(ms) }} pause={() => setPlaying(false)} />
+        <ReplayEntryEditor kind="play" point={{ matchId: reportId, map, round, ms: Math.round(ms) }} pause={() => setPlaying(false)} />
+      </div>}
       <div className="round-playback__layout">
         <div ref={mapPanel} className={`round-maps${nuke && shownFloor === "both" ? " round-maps--split" : ""}`}>
           {(!nuke || shownFloor === "both" || shownFloor === "upper") && renderMap("upper")}
@@ -317,10 +359,6 @@ function Playback({ map, motion, economy, highlight }: {
         </aside>
         </div>
       </div>
-      {economy && <details className="round-live-economy">
-        <summary>Purchases and loadouts</summary>
-        <RoundScoreboard economy={economy} />
-      </details>}
       {hasUtility && <div className="round-utility__legend">
         <label><input type="checkbox" checked={showUtility} onChange={event => setShowUtility(event.target.checked)} /> Utility</label>
         {Object.entries(utilityStyles).map(([kind, { label, mark }]) => (
@@ -332,11 +370,12 @@ function Playback({ map, motion, economy, highlight }: {
   );
 }
 
-export default function RoundPlayback({ map, round, reportId, version, highlight }: {
-  map: string; round: Round; reportId?: string; version?: number; highlight?: Highlight;
+export default function RoundPlayback({ map, round, reportId, version, highlight, startMs, followedName, onFollowChange }: FollowOptions & {
+  map: string; round: Round; reportId?: string; version?: number; highlight?: Highlight; startMs?: number;
 }) {
   const [motion, setMotion] = useState<Motion>();
   const [error, setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!reportId || !round.hasMotion) return;
     const controller = new AbortController();
@@ -347,11 +386,14 @@ export default function RoundPlayback({ map, round, reportId, version, highlight
       })
       .then(setMotion).catch(() => { if (!controller.signal.aborted) setError(true); });
     return () => controller.abort();
-  }, [reportId, round, version]);
+  }, [reportId, round, version, attempt]);
   const data = round.motion ?? motion;
   if (data?.frames.some(frame => frame.length > 1)) {
-    return <Playback map={map} motion={data} economy={round.economy} highlight={highlight} />;
+    return <Playback map={map} motion={data} economy={round.economy} highlight={highlight} startMs={startMs} reportId={reportId} round={round.number}
+      followedName={followedName} onFollowChange={onFollowChange} />;
   }
-  return <p role="status">{error ? "Couldn’t load 2D playback. Refresh the page to retry."
-    : round.hasMotion && !motion ? "Loading 2D playback…" : "2D playback is unavailable for this round."}</p>;
+  return error ? <div className="match-review__message">
+    <p role="status">Couldn’t load 2D playback.</p>
+    <button type="button" className="surface-button" onClick={() => { setError(false); setAttempt(value => value + 1); }}>Retry round</button>
+  </div> : <p role="status">{round.hasMotion && !motion ? "Loading 2D playback…" : "2D playback is unavailable for this round."}</p>;
 }

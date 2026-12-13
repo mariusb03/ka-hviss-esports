@@ -146,12 +146,30 @@ function buildRatingMap(
   return ratings;
 }
 
+function leaderboardMapResult(match: LeetifyMatch, roster: PlayerStats[]) {
+  if (match.team_scores?.length !== 2) return undefined;
+  const [first, second] = match.team_scores;
+  const firstCount = roster.filter(player => player.initial_team_number === first.team_number).length;
+  const secondCount = roster.filter(player => player.initial_team_number === second.team_number).length;
+  if (firstCount === secondCount || Math.max(firstCount, secondCount) < 2) return undefined;
+  return firstCount > secondCount ? [first.score, second.score] : [second.score, first.score];
+}
+
 export default async function handler(
   req: VercelRequest,
   res: VercelResponse,
 ) {
   try {
     const leaderboards = req.query?.scope === "leaderboards";
+    const requestedMatch = req.query?.match;
+    let matchId: string | undefined;
+    if (requestedMatch !== undefined) {
+      if (typeof requestedMatch !== "string" ||
+        !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(requestedMatch)) {
+        return res.status(400).json({ error: "Invalid match ID" });
+      }
+      matchId = requestedMatch.toLowerCase();
+    }
     const apiKey =
       process.env.LEETIFY_API_KEY;
 
@@ -166,79 +184,53 @@ export default async function handler(
       Authorization: `Bearer ${apiKey}`,
     };
 
-    const requests =
-      await Promise.allSettled(
-        players.map(async (player) => {
-          const [
-            profileResponse,
-            matchesResponse,
-          ] = await Promise.all([
-            leaderboards ? undefined : fetch(
-              `https://api-public.cs-prod.leetify.com/v3/profile?steam64_id=${player.steamId}`,
-              {
-                headers,
-              },
-            ),
-
-            fetch(
-              `https://api-public.cs-prod.leetify.com/v3/profile/matches?steam64_id=${player.steamId}`,
-              {
-                headers,
-              },
-            ),
-          ]);
-
-          if (!matchesResponse.ok) {
-            throw new Error(
-              `Could not fetch matches for ${player.name}`,
-            );
-          }
-
-          const matches =
-            (await matchesResponse.json()) as LeetifyMatch[];
-
-          let ratings = new Map<
-            string,
-            {
-              before: number | null;
-              after: number;
-              change: number | null;
-            }
-          >();
-
-          if (profileResponse?.ok) {
-            const profile =
-              (await profileResponse.json()) as ProfileResponse;
-            ratings = buildRatingMap(
-              profile.recent_matches ?? [],
-            );
-          }
-
-          return {
-            steamId: player.steamId,
-            matches,
-            ratings,
-            form: leaderboards ? new Map() : buildPersonalForm(matches, player.steamId),
-          } satisfies PlayerResult;
-        }),
+    const histories = await Promise.allSettled(players.map(async player => {
+      const response = await fetch(
+        `https://api-public.cs-prod.leetify.com/v3/profile/matches?steam64_id=${player.steamId}`,
+        { headers },
       );
+      if (!response.ok) throw new Error(`Could not fetch matches for ${player.name}`);
+      const matches: unknown = await response.json();
+      if (!Array.isArray(matches)) throw new Error(`Invalid match history for ${player.name}`);
+      return { steamId: player.steamId, matches: matches as LeetifyMatch[] };
+    }));
+    const available = histories.flatMap(result => result.status === "fulfilled" ? [result.value] : []);
 
-    const successfulResults =
-      requests.filter(
-        (
-          result,
-        ): result is PromiseFulfilledResult<PlayerResult> =>
-          result.status === "fulfilled",
-      );
-
-    if (
-      successfulResults.length === 0
-    ) {
+    if (!available.length) {
       return res.status(502).json({
         error:
           "Could not fetch matches from Leetify",
       });
     }
+
+    const matchKey = matchId && available.flatMap(result => result.matches).find(match => match.id === matchId);
+    const groupKey = matchKey && (matchKey.data_source_match_id || matchKey.id);
+    if (matchId && !groupKey) {
+      return res.status(404).json({ error: "Match not found in the available history" });
+    }
+    const selectedHistories = groupKey ? available.filter(({ matches }) =>
+      matches.some(match => (match.data_source_match_id || match.id) === groupKey)) : available;
+
+    // Fetch match history first. Rank is optional and must never remove a player’s match rows.
+    const successfulResults = await Promise.all(selectedHistories.map(async ({ steamId, matches }): Promise<PlayerResult> => {
+      let ratings: PlayerResult["ratings"] = new Map();
+      if (matchId || !leaderboards) {
+        try {
+          const response = await fetch(
+            `https://api-public.cs-prod.leetify.com/v3/profile?steam64_id=${steamId}`,
+            { headers, signal: AbortSignal.timeout(6_000) },
+          );
+          if (response.ok) {
+            const profile = (await response.json()) as ProfileResponse;
+            ratings = buildRatingMap(profile.recent_matches ?? []);
+          }
+        } catch {
+          // The match and personal form are still available.
+        }
+      }
+      return { steamId, matches: groupKey ? matches.filter(match => (match.data_source_match_id || match.id) === groupKey) : matches,
+        ratings, form: !matchId && leaderboards ? new Map() : buildPersonalForm(matches, steamId) };
+    }));
 
     /*
      * Attach each player's CS Rating
@@ -248,17 +240,17 @@ export default async function handler(
     const enrichedMatches =
       successfulResults.flatMap(
         (result) =>
-          result.value.matches.map(
+          result.matches.map(
             (match) => ({
               ...match,
 
               stats: match.stats.map(
                 (stats) => {
-                  const rating = stats.steam64_id === result.value.steamId
-                    ? result.value.ratings.get(match.id)
+                  const rating = stats.steam64_id === result.steamId
+                    ? result.ratings.get(match.id)
                     : undefined;
-                  const form = stats.steam64_id === result.value.steamId
-                    ? result.value.form.get(match.data_source_match_id || match.id)
+                  const form = stats.steam64_id === result.steamId
+                    ? result.form.get(match.data_source_match_id || match.id)
                     : undefined;
 
                   return {
@@ -368,15 +360,29 @@ export default async function handler(
           ).getTime(),
       );
 
-    const result = leaderboards ? teamMatches.map(match => ({
-      id: match.id,
-      key: match.data_source_match_id ? `${match.data_source}:${match.data_source_match_id}` : match.id,
-      finishedAt: match.finished_at,
-      mode: match.data_source,
-      stats: match.stats.filter(player => playerIds.has(player.steam64_id)),
-    })) : teamMatches.slice(0, 9);
+    const cache = available.length < players.length
+      ? "s-maxage=30" : "s-maxage=180, stale-while-revalidate=60";
+    if (groupKey) {
+      const match = teamMatches[0];
+      if (!match) return res.status(404).json({ error: "Team match not found" });
+      res.setHeader("Vercel-CDN-Cache-Control", cache);
+      return res.status(200).json(match);
+    }
+
+    const result = leaderboards ? teamMatches.map(match => {
+      const roster = match.stats.filter(player => playerIds.has(player.steam64_id));
+      return {
+        id: match.id,
+        key: match.data_source_match_id ? `${match.data_source}:${match.data_source_match_id}` : match.id,
+        finishedAt: match.finished_at,
+        mode: match.data_source,
+        map: match.map_name,
+        teamScore: leaderboardMapResult(match, roster),
+        stats: roster,
+      };
+    }) : teamMatches.slice(0, req.query?.limit === "18" ? 18 : 9);
     if (result.length > 0) {
-      res.setHeader("Vercel-CDN-Cache-Control", "s-maxage=180, stale-while-revalidate=60");
+      res.setHeader("Vercel-CDN-Cache-Control", leaderboards ? "s-maxage=180, stale-while-revalidate=60" : cache);
     }
     return res
       .status(200)

@@ -6,6 +6,12 @@ import type { ReplayPlayerStats } from "../replay/review";
 import "./MoreMatchStats.css";
 
 type Row = StatRow & { key: string; name: string };
+const matchUtility: ExtraMetric[] = [
+  { id: "spotted-accuracy", label: "Spotted accuracy", source: "leetify", unit: "percent", read: ({ feed }) => feed?.accuracy_enemy_spotted },
+  { id: "enemy-he-damage", label: "Average enemy HE damage", source: "leetify", unit: "decimal",
+    read: ({ feed }) => feed?.he_thrown ? feed.he_foes_damage_avg : undefined },
+  ...utilityMetrics,
+];
 
 function ExtraStatsTable({ label, columns, rows }: { label: string; columns: ExtraMetric[]; rows: Row[] }) {
   return <div className="scoreboard-scroll more-stats__scroll" tabIndex={0} role="region" aria-label={label}>
@@ -39,7 +45,7 @@ function MatchStatsContent({ players, matchId, map }: { players: ExtraStatLine[]
       <button type="button" aria-pressed={group === "utility"} onClick={() => setGroup("utility")}>Aim &amp; utility</button>
     </div>
     <ExtraStatsTable label={`${map} ${group === "teamplay" ? "teamplay" : "aim and utility"} stats`}
-      columns={group === "teamplay" ? teamplayMetrics : utilityMetrics} rows={rows} />
+      columns={group === "teamplay" ? teamplayMetrics : matchUtility} rows={rows} />
     {group === "teamplay" && <p className="more-stats__note" role="status">{load && !data ? "Loading replay stats…"
       : data?.stats?.length ? "Demo-based team flash counts exclude self-flashes. A dash means the stat is unavailable."
         : "Team kills, friendly damage and self-flashes will appear after the demo is analyzed. Leetify’s team flash count can include self-flashes."}</p>}
