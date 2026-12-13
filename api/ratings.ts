@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { getRosterRatings } from "../server/application/ratingService.ts";
-import { cacheFeed, withLeetify } from "../server/http/leetify.ts";
+import { cacheFeed } from "../server/http/cacheFeed.ts";
+import { withLeetify } from "../server/http/leetify.ts";
 
 export default function handler(_req: VercelRequest, res: VercelResponse) {
   return withLeetify(res, async (client) => {

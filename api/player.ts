@@ -1,7 +1,8 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { playerIds } from "../shared/players.ts";
 import { getPlayer } from "../server/application/playerService.ts";
-import { cacheFeed, withLeetify } from "../server/http/leetify.ts";
+import { cacheFeed } from "../server/http/cacheFeed.ts";
+import { withLeetify } from "../server/http/leetify.ts";
 
 export default function handler(req: VercelRequest, res: VercelResponse) {
   const { steamId, view } = req.query;
