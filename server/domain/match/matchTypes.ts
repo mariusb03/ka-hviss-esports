@@ -14,6 +14,14 @@ export type PlayerStats = {
   total_hs_kills: number;
   kd_ratio: number;
   leetify_rating: number | null;
+  total_damage?: number | null;
+  rounds_count?: number | null;
+  dpr?: number;
+  trade_kill_opportunities?: number | null;
+  trade_kill_attempts?: number | null;
+  trade_kills_succeed?: number | null;
+  flash_assist?: number | null;
+  utility_on_death_avg?: number | null;
   form_delta?: number | null;
   form_matches?: number;
   cs_rating_before?: number | null;

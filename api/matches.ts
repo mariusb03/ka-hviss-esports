@@ -10,6 +10,7 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
   if (requested !== undefined && (typeof requested !== "string" || !matchId.test(requested))) {
     return res.status(400).json({ error: "Invalid match ID" });
   }
+  const id = typeof requested === "string" ? requested.toLowerCase() : undefined;
   return withLeetify(res, async (client) => {
     const histories = await availableRoster(async (steamId) => ({
       steamId,
@@ -18,7 +19,7 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
     if (!histories.length) return res.status(502).json({ error: "Could not fetch matches from Leetify" });
 
     const leaderboards = !requested && req.query?.scope === "leaderboards";
-    const matches = await loadTeamMatches(client, histories, requested?.toLowerCase(), leaderboards);
+    const matches = await loadTeamMatches(client, histories, id, leaderboards);
     if (!matches) return res.status(404).json({ error: "Match not found in the available history" });
     if (leaderboards) {
       if (matches.length) cacheFeed(res);

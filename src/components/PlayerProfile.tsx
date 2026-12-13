@@ -1,5 +1,4 @@
 import type { PlayerReport } from "../../server/player";
-import type { RatingChange } from "../data/player-report";
 import { useResource, HttpError } from "../data/use-resource";
 import ProfileMatches from "./ProfileMatches";
 import type { Player } from "../data/players";
@@ -13,6 +12,8 @@ import {
 import PlayerHighlights from "./PlayerHighlights";
 
 import "./PlayerProfile.css";
+
+type RatingChange = PlayerReport["changes"][number];
 
 export default function PlayerProfile({ player }: { player: Player }) {
   const { data, loading, error, retry } = useResource<PlayerReport>(

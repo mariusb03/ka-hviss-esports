@@ -1,10 +1,5 @@
-import {
-  getMatchResult,
-  getPlayerStats,
-  getRatingChange,
-  type PlayerApiResponse,
-  type PlayerStats,
-} from "../src/data/player-report.ts";
+import type { PlayerStats } from "./domain/match/matchTypes.ts";
+import { getMatchResult, getPlayerStats, getRatingChange, type PlayerApiResponse } from "./domain/playerReport.ts";
 import { summarizePlayerMaps } from "../src/data/player-maps.ts";
 import { buildRatingMap, summarizePremierForm } from "./domain/rating/premierRating.ts";
 

@@ -1,28 +1,5 @@
-import type { MatchInfo } from "./match-info.ts";
-
-export type PlayerStats = {
-  steam64_id: string;
-  name: string;
-  initial_team_number: number;
-  total_kills: number;
-  total_deaths: number;
-  total_assists: number;
-  total_hs_kills: number;
-  kd_ratio: number;
-  leetify_rating: number | null;
-  total_damage?: number | null;
-  rounds_count?: number | null;
-  dpr?: number;
-  trade_kill_opportunities?: number | null;
-  trade_kill_attempts?: number | null;
-  trade_kills_succeed?: number | null;
-  flash_assist?: number | null;
-  utility_on_death_avg?: number | null;
-};
-
-type Match = MatchInfo<PlayerStats> & { data_source_match_id?: string };
-import type { ProfileMatch as ProfileRecentMatch } from "../../shared/premier.ts";
-
+import type { Match } from "./match/matchTypes.ts";
+import { isPremierMatch, type ProfileMatch } from "./rating/premierRating.ts";
 export type PlayerApiResponse = {
   profile: {
     name: string;
@@ -35,7 +12,7 @@ export type PlayerApiResponse = {
     };
     rating?: { aim?: number | null; positioning?: number | null; utility?: number | null };
     stats?: { accuracy_head?: number | null; reaction_time_ms?: number | null; spray_accuracy?: number | null };
-    recent_matches: ProfileRecentMatch[];
+    recent_matches: ProfileMatch[];
   };
   matches: Match[];
 };
@@ -57,16 +34,21 @@ export function getMatchResult(match: Match, steamId: string) {
 }
 
 export function getRatingChange(
-  history: ProfileRecentMatch[],
+  history: ProfileMatch[],
   currentRating: number | null,
   days: number,
   now = Date.now(),
 ): RatingChange {
   if (currentRating === null) return { value: null, available: false };
   const cutoff = now - days * 24 * 60 * 60 * 1000;
-  const baseline = history
-    .filter((match) => match.rank_type === 11 && match.rank > 0 && Date.parse(match.finished_at) <= cutoff)
-    .sort((a, b) => Date.parse(a.finished_at) - Date.parse(b.finished_at))
-    .at(-1);
+  let baseline: ProfileMatch | undefined;
+  let latest = -Infinity;
+  for (const match of history) {
+    const timestamp = Date.parse(match.finished_at);
+    if (isPremierMatch(match) && timestamp <= cutoff && timestamp >= latest) {
+      baseline = match;
+      latest = timestamp;
+    }
+  }
   return baseline ? { value: currentRating - baseline.rank, available: true } : { value: null, available: false };
 }

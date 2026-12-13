@@ -30,9 +30,14 @@ export function buildRatingMap(matches: ProfileMatch[]) {
 }
 
 export function buildPremierHistory(matches: ProfileMatch[]) {
-  const premier = matches
-    .filter(isPremierMatch)
-    .sort((a, b) => Date.parse(a.finished_at) - Date.parse(b.finished_at));
+  return historyFromSorted(chronologicalMatches(matches));
+}
+
+function chronologicalMatches(matches: ProfileMatch[]) {
+  return matches.filter(isPremierMatch).sort((a, b) => Date.parse(a.finished_at) - Date.parse(b.finished_at));
+}
+
+function historyFromSorted(premier: ProfileMatch[]) {
   const history = premier.map((match) => ({
     id: match.id,
     date: match.finished_at,
@@ -54,15 +59,12 @@ export function buildPremierHistory(matches: ProfileMatch[]) {
 
 // Comparison needs a baseline immediately before the five-game form window.
 export function summarizePremierForm(profile: PremierProfile) {
-  const rated = (profile.recent_matches ?? [])
-    .filter(
-      (match) =>
-        isPremierMatch(match) && Number.isFinite(match.rank) && Number.isFinite(Date.parse(match.finished_at)),
-    )
-    .sort((a, b) => Date.parse(a.finished_at) - Date.parse(b.finished_at));
-  const { history, recentLeetify } = buildPremierHistory(rated);
-  const baseline = rated.at(-RECENT_MATCHES - 1);
-  const latest = rated.at(-1);
+  const rated = chronologicalMatches(profile.recent_matches ?? []).filter(
+    (match) => Number.isFinite(match.rank) && Number.isFinite(Date.parse(match.finished_at)),
+  );
+  const { history, recentLeetify } = historyFromSorted(rated);
+  const baseline = rated[rated.length - RECENT_MATCHES - 1];
+  const latest = rated[rated.length - 1];
   const recent = rated.slice(-RECENT_MATCHES).reverse();
   return {
     currentRating: profile.ranks?.premier ?? null,

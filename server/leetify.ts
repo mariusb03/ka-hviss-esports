@@ -1,6 +1,6 @@
 import type { VercelResponse } from "@vercel/node";
 import { players } from "../shared/players.ts";
-import type { PlayerApiResponse } from "../src/data/player-report.ts";
+import type { PlayerApiResponse } from "./domain/playerReport.ts";
 
 const base = "https://api-public.cs-prod.leetify.com/v3/profile";
 
