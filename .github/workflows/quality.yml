@@ -3,20 +3,122 @@ name: Quality checks
 on:
   pull_request:
     branches: [main]
+  push:
+    branches:
+      - main
+      - 'refactor/**'
+      - 'fix/**'
+      - 'test/**'
+      - 'docs/**'
+      - 'ci/**'
+      - 'feature/**'
+      - 'feat/**'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
 
 jobs:
   check:
+    name: check
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v7
+      - name: Check out source
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - name: Set up Node.js and npm cache
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22.24.0'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-audit
+      - name: Check formatting
+        run: npm run format:check
+      - name: Check TypeScript
+        run: npm run typecheck
+      - name: Run ESLint
+        run: npm run lint
+      - name: Run tests and capture source coverage
+        id: coverage
+        shell: bash
+        run: |
+          set -o pipefail
+          report="$RUNNER_TEMP/source-coverage.txt"
+          coverage_status=0
+          npm run coverage | tee "$report" || coverage_status=$?
+          {
+            echo '### Source-only coverage'
+            echo 'Totals include source files loaded by the tests and exclude files under `tests/`.'
+            if [[ "$coverage_status" -ne 0 ]]; then
+              echo 'The coverage command failed. See the step log for details.'
+            fi
+            printf '\n| Lines | Branches | Functions |\n| --- | --- | --- |\n'
+            awk -F'|' '/^# all files[[:space:]]*\|/ {
+              for (i = 2; i <= 4; i++) gsub(/[[:space:]]/, "", $i)
+              printf "| %s%% | %s%% | %s%% |\n", $2, $3, $4
+              found = 1
+            }
+            END { if (!found) print "| Unavailable | Unavailable | Unavailable |" }' "$report"
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$coverage_status"
+      - name: Build for production
+        run: npm run build
+      - name: Upload source coverage
+        if: ${{ !cancelled() && (steps.coverage.outcome == 'success' || steps.coverage.outcome == 'failure') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: source-coverage
+          path: ${{ runner.temp }}/source-coverage.txt
+          if-no-files-found: error
+          retention-days: 14
+
+  dependency-audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
         with:
           node-version: '22.24.0'
           package-manager-cache: false
-      - run: npm ci --ignore-scripts --no-audit
-      - run: npm run check
+      - name: Audit production and full dependency trees
+        id: audit
+        shell: bash
+        run: |
+          audit_status=0
+          for scope in production all; do
+            dependency_filter=--include=dev
+            if [[ "$scope" == production ]]; then
+              dependency_filter=--omit=dev
+            fi
+            report="$RUNNER_TEMP/npm-audit-$scope.json"
+            if npm audit "$dependency_filter" --offline=false --package-lock-only --audit-level=none --json > "$report"; then
+              node scripts/ci/report-npm-audit.mjs "$scope" "$report" || audit_status=1
+            else
+              echo "::error::npm audit execution failed for $scope dependencies. See the log and audit artifact."
+              printf '\n**%s dependencies:** npm audit execution failed.\n' "$scope" >> "$GITHUB_STEP_SUMMARY"
+              audit_status=1
+            fi
+          done
+          exit "$audit_status"
+      - name: Upload npm audit reports
+        if: ${{ !cancelled() && (steps.audit.outcome == 'success' || steps.audit.outcome == 'failure') }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: dependency-audit
+          path: ${{ runner.temp }}/npm-audit-*.json
+          if-no-files-found: error
+          retention-days: 14
