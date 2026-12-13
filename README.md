@@ -5,9 +5,9 @@ Nupix is a CS2 team site for match scoreboards, roster comparisons, 2D replay re
 ## Quality checks
 
 Use Node.js 22.24.0 to match CI. Install the locked dependencies with
-`npm ci --ignore-scripts --no-audit`, then run `npm run check` for TypeScript,
-ESLint, tests, and the production build. The checks use test fixtures and need
-no live Leetify API key.
+`npm ci --ignore-scripts --no-audit`, then run `npm run check` for Prettier,
+TypeScript, ESLint, tests, and the production build. The checks use test fixtures
+and need no live Leetify API key.
 
 Use `npm test` for the test suite and `npm run typecheck` for the frontend,
 Vite config, and strict API and shared TypeScript checks. The backend project
@@ -17,6 +17,56 @@ includes TypeScript under `server/`.
 `npm run coverage:historical` includes those files for comparison with earlier
 reports. Both commands measure only files loaded by the tests. For example,
 React UI components that the tests never import are absent from the report.
+
+### GitHub Actions
+
+The **Quality checks** workflow runs for pull requests into `main`, pushes to
+`main` or branches under `refactor/`, `fix/`, `test/`, `docs/`, `ci/`,
+`feature/`, and `feat/`, and through **Actions → Quality checks → Run workflow**
+once manual dispatch is available on the default branch.
+
+The `check` job runs the same quality checks as `npm run check`, using
+`npm run coverage` for the single test run. In the run summary, inspect source
+line, branch, and function coverage or download the `source-coverage` artifact
+for file details. Open the failed step in the job to see the underlying output.
+The npm download cache uses `package-lock.json` as its key input.
+
+Push runs test the branch tip and pull request runs test GitHub's merge commit.
+Both can run for the same branch update. Concurrency cancels older development
+runs within each event and ref, so a push cannot cancel the required PR check.
+In-progress runs on `main` are allowed to finish.
+
+The separate **Dependency audit** job runs `npm audit --omit=dev` and a full
+`npm audit` with development dependencies included. It reports severity counts
+in the summary and stores the npm JSON reports in the `dependency-audit`
+artifact. High or critical production findings fail the audit job. Findings in
+the full scan are informational, and a failed registry request or invalid report
+fails the audit as an execution error. Keep the audit out of the required checks
+until its policy is reviewed.
+
+### Protecting main and verifying deployment
+
+- In **GitHub → Settings → Rules → Rulesets** (or **Branches** for classic
+  branch protection), target `main`, require pull requests, and select the
+  GitHub Actions check named **`check`** from the **Quality checks** workflow
+  after it has appeared in a hosted run. Require a review where practical,
+  block force pushes and deletion, and consider requiring branches to be up to
+  date before merging. [GitHub required status checks](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks)
+- The Windows recorder publishes generated updates directly to `main`. Move its
+  output to a reviewed publishing PR and verify archive and replay delivery
+  before enforcing PR-only updates. If direct publishing must continue
+  temporarily, review a dedicated publishing identity with a narrow bypass
+  for the PR and status rules and keep force-push and deletion protections
+  separate. A broad administrator bypass would also allow application changes
+  to skip review.
+- In **Vercel → Project Settings → Git**, confirm the connected repository. In
+  **Environments → Production → Branch Tracking**, confirm `main`. On a PR,
+  verify the Vercel preview URL serves the expected commit and its
+  site and API endpoints work. After an authorized merge or recorder push,
+  verify the production deployment's commit and smoke-test the live site and
+  API. The GitHub Actions build is a local-style quality check. Vercel's Git
+  integration owns preview and production deployment.
+  [Vercel Git deployments](https://vercel.com/docs/git)
 
 ## Development
 
