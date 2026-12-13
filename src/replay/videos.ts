@@ -47,6 +47,11 @@ export function sharedHighlight(id: string, clipKey: string) {
   }
 }
 
+export function hasHighlightScan(id: string) {
+  const manifest = videos[`./video/${id}.json`];
+  return Boolean(manifest && "version" in manifest && (manifest.version === 2 || manifest.version === videoVersion));
+}
+
 export const highlightLibrary = Object.keys(videos)
   .flatMap(path => replayVideos(path.slice("./video/".length, -".json".length)))
   .filter((clip): clip is PublishedHighlight & { map: string; finishedAt: string } =>

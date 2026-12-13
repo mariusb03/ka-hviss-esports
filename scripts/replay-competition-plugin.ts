@@ -2,6 +2,8 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Plugin } from "vite";
 import { summarizeReplayCompetition, type CompetitionPlayer } from "../src/replay/competition.ts";
+import { roundEvidence, type RoundEvidence } from "../src/replay/round-insights.ts";
+import { buildMatchReview, type ReviewRound } from "../src/data/match-review.ts";
 import type { Motion, Review } from "../src/replay/review.ts";
 
 const moduleId = "virtual:nupix-replay-competition";
@@ -18,6 +20,7 @@ export function replayCompetitionPlugin(): Plugin {
       const published = join(root, "src", "replay", "published");
       const motionRoot = join(root, "public", "replay-data");
       const matches: Record<string, CompetitionPlayer[]> = {};
+      const matchRounds: Record<string, { evidence: RoundEvidence[]; results: ReviewRound[] }> = {};
       this.addWatchFile(published);
       for (const name of readdirSync(published).filter(file => file.endsWith(".json")).sort()) {
         const summaryPath = join(published, name);
@@ -33,8 +36,9 @@ export function replayCompetitionPlugin(): Plugin {
         });
         const stats = summarizeReplayCompetition(rounds);
         if (stats?.length) matches[matchId] = stats;
+        matchRounds[matchId] = { evidence: rounds.map(roundEvidence), results: buildMatchReview(matchId, undefined, review).rounds };
       }
-      return `export default ${JSON.stringify(matches)};`;
+      return `export default ${JSON.stringify(matches)}; export const matchRounds = ${JSON.stringify(matchRounds)};`;
     },
   };
 }

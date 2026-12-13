@@ -5,6 +5,7 @@ import { nukeFloor, positionsAt } from "../replay/motion";
 import { replayKey } from "../replay/replay-key";
 import maps from "../replay/maps.json";
 import ReplayLiveScoreboard from "./ReplayLiveScoreboard";
+import { ReplayEntryEditor } from "./ReplayEntry";
 import "./RoundPlayback.css";
 
 const utilityStyles: Record<UtilityKind, { label: string; mark: string; radius: number; hold: number }> = {
@@ -24,8 +25,8 @@ type Floor = "upper" | "lower";
 
 type FollowOptions = { followedName?: string; onFollowChange: (name: string | undefined) => void };
 
-function Playback({ map, motion, economy, highlight, startMs, followedName, onFollowChange }: FollowOptions & {
-  map: string; motion: Motion; economy?: RoundEconomy; highlight?: Highlight; startMs?: number;
+function Playback({ map, motion, economy, highlight, startMs, followedName, onFollowChange, reportId, round }: FollowOptions & {
+  map: string; motion: Motion; economy?: RoundEconomy; highlight?: Highlight; startMs?: number; reportId?: string; round: number;
 }) {
   const end = Math.max(motion.frames.at(-1)?.[0] ?? 0,
     motion.bomb?.result?.ms ?? motion.bomb?.ms ?? 0,
@@ -323,6 +324,10 @@ function Playback({ map, motion, economy, highlight, startMs, followedName, onFo
             onClick={() => nextEvent && seek(nextEvent.ms, nextEvent.at, false)}>Next event →</button>
         </div>}
       </div>
+      {reportId && <div className="review-actions round-save-actions" role="group" aria-label="Save the current replay moment">
+        <ReplayEntryEditor kind="note" point={{ matchId: reportId, map, round, ms: Math.round(ms) }} pause={() => setPlaying(false)} />
+        <ReplayEntryEditor kind="play" point={{ matchId: reportId, map, round, ms: Math.round(ms) }} pause={() => setPlaying(false)} />
+      </div>}
       <div className="round-playback__layout">
         <div ref={mapPanel} className={`round-maps${nuke && shownFloor === "both" ? " round-maps--split" : ""}`}>
           {(!nuke || shownFloor === "both" || shownFloor === "upper") && renderMap("upper")}
@@ -384,7 +389,7 @@ export default function RoundPlayback({ map, round, reportId, version, highlight
   }, [reportId, round, version, attempt]);
   const data = round.motion ?? motion;
   if (data?.frames.some(frame => frame.length > 1)) {
-    return <Playback map={map} motion={data} economy={round.economy} highlight={highlight} startMs={startMs}
+    return <Playback map={map} motion={data} economy={round.economy} highlight={highlight} startMs={startMs} reportId={reportId} round={round.number}
       followedName={followedName} onFollowChange={onFollowChange} />;
   }
   return error ? <div className="match-review__message">

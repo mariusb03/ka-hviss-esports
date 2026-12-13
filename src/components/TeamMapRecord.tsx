@@ -39,5 +39,6 @@ export default function TeamMapRecord({ maps, matchCount }: { maps: MapRecord[];
         </table>
       </div>
     </> : <p className="leaderboard-status">No matches in this period have a recorded map and Nupix-side score.</p>}
+    <a className="back-link" href="#map-prep">Open Map Prep →</a>
   </section>;
 }

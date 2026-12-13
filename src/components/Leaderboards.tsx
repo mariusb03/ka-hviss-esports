@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { buildExtraLeaders, formatExtraStat, isAverage, performanceMetrics, teamplayMetrics, utilityMetrics,
   type ExtraMetric, type StatLeader } from "../data/extra-match-stats";
-import { mergeStatHistory, type ArchivedStatMatch } from "../data/match-stat-history";
+import type { ArchivedStatMatch } from "../data/match-stat-history";
+import { loadTeamHistory } from "../data/team-history";
 import { filterLeaderboardMatches, leaderboardYears, premierSeasons } from "../data/leaderboard-periods";
 import { buildTeamMapRecord } from "../data/team-map-record";
 import { players } from "../data/players";
@@ -17,7 +18,6 @@ const groups = [
   { id: "teamplay", name: "Teamplay", metrics: teamplayMetrics },
   { id: "utility", name: "Aim & utility", metrics: utilityMetrics },
 ] as const;
-const historyFiles = import.meta.glob<ArchivedStatMatch[]>("../data/stat-history/*.json", { import: "default" });
 type LeaderboardHistory = {
   matches: ArchivedStatMatch[];
   archived: Set<string>;
@@ -80,25 +80,9 @@ export default function Leaderboards() {
 
   useEffect(() => {
     const controller = new AbortController();
-    async function liveHistory() {
-      const response = await fetch("/api/matches?scope=leaderboards", {
-        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8_000)]),
-      });
-      if (!response.ok) throw new Error("Match history unavailable");
-      const history: ArchivedStatMatch[] = await response.json();
-      if (!Array.isArray(history)) throw new Error("Unexpected match history");
-      return history;
-    }
     async function load() {
       try {
-        const [savedFiles, recent] = await Promise.all([
-          Promise.allSettled(Object.values(historyFiles).map(read => read())),
-          liveHistory().then(history => ({ ok: true, history }), () => ({ ok: false, history: [] })),
-        ]);
-        if (controller.signal.aborted) return;
-        const archive = savedFiles.flatMap(file => file.status === "fulfilled" ? file.value : []);
-        if (!archive.length && !recent.ok) throw new Error("No saved or live history");
-        const matches = mergeStatHistory(archive, recent.history);
+        const { archive, matches, live } = await loadTeamHistory(controller.signal);
         const stats = new Map<string, ReplayPlayerStats[]>();
         await Promise.allSettled(matches.map(async ({ id, previousIds }) => {
           for (const key of [id, ...(previousIds ?? [])]) {
@@ -113,7 +97,7 @@ export default function Leaderboards() {
           matches,
           archived: new Set(archive.flatMap(({ id, key, previousIds }) => [key, id, ...(previousIds ?? [])])),
           replays: stats,
-          live: recent.ok,
+          live,
         });
       } catch {
         if (!controller.signal.aborted) setError(true);

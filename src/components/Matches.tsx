@@ -3,9 +3,9 @@ import { useEffect, useState } from "react";
 import { formatDate, formatGameMode, formatMapName } from "../data/match-format";
 import { matchTeams, rememberRecentMatches, rosterIds, teamPlayers, type TeamMatch } from "../data/team-match";
 import { publishedReview } from "../replay/published";
-import { replayVideos } from "../replay/videos";
-import { canRecordHighlight, isReverseClip } from "../replay/video-format";
+import { canRecordHighlight } from "../replay/video-format";
 import { MoreMatchStats } from "./MoreMatchStats";
+import MatchAvailability from "./MatchAvailability";
 import MatchScoreboard from "./MatchScoreboard";
 import MatchShareCode from "./MatchShareCode";
 import { players } from "../data/players";
@@ -21,10 +21,6 @@ function MatchCard({ match }: { match: TeamMatch }) {
   const teammates = teamPlayers(match, side?.team_number);
   const score = side && opponent ? `${side.score}–${opponent.score}` : "—";
   const map = formatMapName(match.map_name);
-  const hasReview = publishedReview(match.id);
-  const clips = replayVideos(match.id);
-  const reverseCount = clips.filter(isReverseClip).length;
-  const clipCount = clips.length - reverseCount;
   return (
     <article className="match-row" aria-labelledby={`match-${match.id}`}>
       <div className="match-row__info">
@@ -34,11 +30,9 @@ function MatchCard({ match }: { match: TeamMatch }) {
         </div>
         <h3 id={`match-${match.id}`}>{map} <strong>{score}</strong></h3>
         <time dateTime={match.finished_at}>{formatDate(match.finished_at)}</time>
+        <MatchAvailability compact id={match.id} mode={match.data_source} finishedAt={match.finished_at} />
         <div className="match-row__actions">
           <a className="nupix-action" href={`#review-${match.id}`}>Review match <span aria-hidden="true">→</span></a>
-          {!hasReview && <span className="nupix-muted">Replay pending</span>}
-          {clipCount > 0 && <a href={`#review-${match.id}/highlights`}>Match highlights ({clipCount})</a>}
-          {reverseCount > 0 && <a href={`#review-${match.id}/highlights/reverse`}>Reverse highlights ({reverseCount})</a>}
           {canRecordHighlight(match.finished_at) && match.data_source.startsWith("matchmaking") && <a
             href={`nupix-record-match://${match.id}`}
             aria-label={`Record highlights for ${map}, ${score}, ${formatDate(match.finished_at)}`}>
@@ -130,6 +124,7 @@ function Matches() {
             <label><input type="checkbox" checked={replaysOnly} onChange={event => updateFilters({ replaysOnly: event.target.checked })} /> Replays only</label>
             {filtered && <button className="surface-button" type="button" onClick={() => updateFilters(defaultFilters)}>Clear filters</button>}
           </>}
+          <a href="#map-prep" className="back-link">Map prep</a>
           <a href="#import" className="back-link">Import demo</a>
         </div>
       </div>

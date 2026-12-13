@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import competition from "virtual:nupix-replay-competition";
+import competition, { matchRounds } from "virtual:nupix-replay-competition";
 import { aimComparison, buildMatchReview, impactComparison, reviewColumns, type ReviewRound } from "../data/match-review";
 import { formatGameMode, formatLeetifyRating, formatMetric, mapLabel } from "../data/match-format";
 import type { ScoreboardPlayer } from "../data/match-scoreboard";
@@ -9,6 +9,8 @@ import { publishedReview } from "../replay/published";
 import type { Review } from "../replay/review";
 import { replayVideos } from "../replay/videos";
 import Highlights from "./Highlights";
+import MatchAvailability from "./MatchAvailability";
+import MatchDebrief from "./MatchDebrief";
 import MatchDuels from "./MatchDuels";
 import MatchReviewPlayer from "./MatchReviewPlayer";
 import MatchScoreboard from "./MatchScoreboard";
@@ -85,8 +87,9 @@ function RoundsStrip({ rounds, base }: { rounds: ReviewRound[]; base: string }) 
 
 type LoadStatus = "loading" | "ready" | "missing" | "error";
 
-export default function MatchReview({ id, tab, round, reverse, player, startMs, highlightRound }: {
+export default function MatchReview({ id, tab, round, reverse, player, startMs, highlightRound, sharedNote }: {
   id: string; tab: MatchReviewTab; round?: number; reverse?: boolean; player?: string; startMs?: number; highlightRound?: number;
+  sharedNote?: string;
 }) {
   const loadDemo = publishedReview(id);
   const [summary, setSummary] = useState(() => recentMatch(id));
@@ -170,6 +173,7 @@ export default function MatchReview({ id, tab, round, reverse, player, startMs, 
       </a>)}
     </nav>
     {tab === "overview" && <div className="match-review__body">
+      <MatchAvailability id={id} mode={mode} finishedAt={finishedAt} />
       {mode?.startsWith("matchmaking") && <MatchShareCode matchId={summary?.id ?? id} matchLabel={name} />}
       {nupixPlayers.length === 0 && <div className="match-review__message" role="status">
         <p>{summaryStatus === "loading" || demoStatus === "loading" ? "Loading match stats…"
@@ -189,6 +193,7 @@ export default function MatchReview({ id, tab, round, reverse, player, startMs, 
           {nupixPlayers.some(row => recovered.has(row.steam64_id)) ? "The CS2 demo fills in K/D/A for additional players. " : ""}
           {demoStatus === "loading" ? "Loading demo stats…" : "— means the stat is unavailable."}</p>
       </section>}
+      {rounds.length > 0 && matchRounds[id] && <MatchDebrief id={id} results={rounds} evidence={matchRounds[id].evidence} />}
       {rounds.length > 0 ? <RoundsStrip rounds={rounds} base={base} /> : demoStatus === "missing" ?
         <p className="match-review__legend">Round history and demo stats will appear after the CS2 replay syncs.</p> : null}
       {nupixPlayers.length > 0 && <section className="match-review__panel" aria-labelledby="match-comparison-title">
@@ -224,7 +229,7 @@ export default function MatchReview({ id, tab, round, reverse, player, startMs, 
     </div>}
     {tab === "rounds" && <section className="match-review__body match-review__replay" aria-label="2D replay">
       {demo ? <RoundReview key={`${round}-${startMs}`} review={demo} reportId={id} initialRound={round} startMs={startMs}
-        roundResults={rounds} /> :
+        roundResults={rounds} sharedNote={sharedNote} /> :
         <div className="match-review__message">
           <h2>{demoStatus === "missing" ? "Replay pending" : "2D replay"}</h2>
           <p role="status">{demoStatus === "error" ? "The CS2 demo couldn’t load right now."

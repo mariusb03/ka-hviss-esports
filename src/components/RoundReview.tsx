@@ -6,24 +6,29 @@ import { findHighlights, type Highlight } from "../replay/highlights";
 import { replayVideos } from "../replay/videos";
 import { replayKey } from "../replay/replay-key";
 import type { ReviewRound } from "../data/match-review";
+import { decodeLibraryItem } from "../data/team-library";
+import { useTeamLibrary } from "../data/use-team-library";
+import { ReplayEntryCard } from "./ReplayEntry";
 
 function clock(seconds: number) {
   const whole = Math.floor(seconds);
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
 }
 
-export default function RoundReview({ review, reportId, initialRound, startMs, roundResults }: {
-  review: Review; reportId?: string; initialRound?: number; startMs?: number; roundResults?: ReviewRound[];
+export default function RoundReview({ review, reportId, initialRound, startMs, roundResults, sharedNote }: {
+  review: Review; reportId?: string; initialRound?: number; startMs?: number; roundResults?: ReviewRound[]; sharedNote?: string;
 }) {
   const [selected, setSelected] = useState(() => Math.max(0, review.rounds.findIndex(round => round.number === initialRound)));
   const [view, setView] = useState<"map" | "economy" | "log" | "highlights">("map");
   const [cue, setCue] = useState<{ highlight: Highlight; sequence: number }>();
   const [seekOnOpen, setSeekOnOpen] = useState(startMs);
+  const [seekRevision, setSeekRevision] = useState(0);
   const [followedName, setFollowedName] = useState<string>();
   const [fullscreen, setFullscreen] = useState(false);
   const [fullscreenError, setFullscreenError] = useState(false);
   const workspace = useRef<HTMLDivElement>(null);
   const roundRail = useRef<HTMLOListElement>(null);
+  const saved = useTeamLibrary();
   useEffect(() => {
     const track = () => setFullscreen(document.fullscreenElement === workspace.current);
     document.addEventListener("fullscreenchange", track);
@@ -48,6 +53,11 @@ export default function RoundReview({ review, reportId, initialRound, startMs, r
   const highlights = useMemo(() => findHighlights(review.rounds), [review.rounds]);
   const round = review.rounds[selected];
   if (!round) return null;
+  const incoming = decodeLibraryItem(sharedNote);
+  const shared = incoming?.kind === "note" && incoming.point.matchId === reportId && incoming.point.round === round.number ? incoming : undefined;
+  const notes = saved.filter(item => item.kind === "note").filter(item => item.point.matchId === reportId && item.point.round === round.number &&
+    (!shared || item.id !== shared.id || item.text !== shared.text || item.point.ms !== shared.point.ms))
+    .sort((a, b) => a.point.ms - b.point.ms);
   const clips = reportId ? replayVideos(reportId) : [];
   const roundClipCount = clips.filter(clip => clip.round === round.number).length;
   const opening = round.duels[0];
@@ -56,6 +66,12 @@ export default function RoundReview({ review, reportId, initialRound, startMs, r
     setSelected(index);
     setCue(undefined);
     setSeekOnOpen(undefined);
+  }
+  function seek(ms: number) {
+    setCue(undefined);
+    setSeekOnOpen(ms);
+    setSeekRevision(value => value + 1);
+    setView("map");
   }
   async function toggleFullscreen() {
     setFullscreenError(false);
@@ -111,7 +127,11 @@ export default function RoundReview({ review, reportId, initialRound, startMs, r
             {roundClipCount ? `Round clips (${roundClipCount})` : clips.length ? `Video highlights (${clips.length})` : "Video highlights"}
           </a>}
         </div>
-        {view === "map" ? <RoundPlayback key={`${round.number}-${cue?.sequence ?? 0}`} map={review.map} round={round}
+        {sharedNote && !incoming && <p role="alert">This shared replay note link is incomplete or invalid.</p>}
+        {shared && <section className="review-library__shared" aria-label="Shared replay note">
+          <h3>Shared replay note</h3><ReplayEntryCard item={shared} shared jump={seek} />
+        </section>}
+        {view === "map" ? <RoundPlayback key={`${round.number}-${cue?.sequence ?? 0}-${seekRevision}`} map={review.map} round={round}
           reportId={reportId} version={review.motionVersion} highlight={cue?.highlight} startMs={seekOnOpen}
           followedName={followedName} onFollowChange={setFollowedName} />
         : view === "economy" ? <RoundScoreboard economy={round.economy} /> :
@@ -150,6 +170,10 @@ export default function RoundReview({ review, reportId, initialRound, startMs, r
           <div><dt>Enemy kills</dt><dd>{round.duels.length}</dd></div>
           <div><dt>Trades</dt><dd>{round.duels.filter(duel => duel.delay !== undefined).length}</dd></div>
         </dl>
+        {notes.length > 0 && <section className="review-library__items" aria-label="Notes for this round">
+          <h3>Round notes</h3>
+          {notes.map(item => <ReplayEntryCard key={item.id} item={item} jump={seek} />)}
+        </section>}
         <details className="replay-hotkeys">
           <summary>Keyboard shortcuts</summary>
           <p>Focus the 2D map playback and press <kbd>Space</kbd> to play or pause, <kbd>←</kbd> or <kbd>→</kbd> to step one second,

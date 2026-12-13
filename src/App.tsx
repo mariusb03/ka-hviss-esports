@@ -10,6 +10,9 @@ import PlayerComparison from "./components/PlayerComparison";
 import ReplayReview from "./components/ReplayReview";
 import MatchReview from "./components/MatchReview";
 import SteamSetup from "./components/SteamSetup";
+import Collections from "./components/Collections";
+import MapPrep from "./components/MapPrep";
+import Playbook from "./components/Playbook";
 import Footer from "./components/Footer";
 import { sharedHighlight } from "./replay/videos";
 import { players } from "./data/players";
@@ -40,7 +43,7 @@ function App() {
   const left = players.find(item => item.steamId === leftId) ?? players[0];
   const right = players.find(item => item.steamId === rightId && item !== left) ?? players.find(item => item !== left);
   const active = comparePage || playerPage || view === "teams" || view === "ratings" || path === "steam-setup" ? "teams"
-    : view === "leaderboards" ? view : highlightsPage ? "highlights" : "matches";
+    : path === "playbook" ? path : view === "leaderboards" ? view : highlightsPage || path === "collections" ? "highlights" : "matches";
 
   useEffect(() => {
     const onNavigate = () => setView(currentView());
@@ -77,9 +80,13 @@ function App() {
           reverse={review[2] === "highlights" && review[3] === "reverse"}
           player={params.get("player") ?? undefined}
           highlightRound={highlightRound && /^\d{1,3}$/.test(highlightRound) ? Number(highlightRound) : undefined}
-          startMs={at && /^\d{1,9}$/.test(at) ? Number(at) : undefined} />
+          startMs={at && /^\d{1,9}$/.test(at) ? Number(at) : undefined}
+          sharedNote={params.get("note") ?? undefined} />
           : view === "import" ? <ReplayReview />
           : path === "steam-setup" ? <SteamSetup key={view} invite={params.get("key")} />
+          : path === "map-prep" ? <MapPrep initialMap={params.get("map") ?? undefined} />
+          : path === "playbook" ? <Playbook key={view} notes={params.get("view") === "notes"} initialMap={params.get("map") ?? ""} shared={params.get("share")} />
+          : path === "collections" ? <Collections id={params.get("id")} share={params.get("share")} />
           : comparePage && right ? <PlayerComparison left={left} right={right} />
           : playerPage ? (player ? <section className="team" aria-label={`${player.name}’s player report`}>
             <a className="back-link" href="#teams">← Roster</a>
