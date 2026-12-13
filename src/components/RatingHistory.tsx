@@ -45,13 +45,13 @@ type ChartSeries = {
 };
 
 const LINE_COLORS = [
-  "#35a7ff",
-  "#43ff9a",
-  "#ff5263",
-  "#f4c542",
-  "#b77cff",
-  "#ff8b3d",
-  "#65e6ff",
+  "var(--accent)",
+  "#89dba9",
+  "#f690a1",
+  "var(--color-warning)",
+  "#c5adf7",
+  "#f79d70",
+  "#81aafa",
 ];
 
 const HOVER_DISTANCE = 26;
@@ -1037,7 +1037,7 @@ function RatingHistory({ comparison, pending = false }: { comparison?: RatingPla
                                       ? 7
                                       : 4.5
                                   }
-                                  fill="#050912"
+                                  fill="var(--surface-deep)"
                                   stroke={
                                     series.color
                                   }

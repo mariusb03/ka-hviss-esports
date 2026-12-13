@@ -1,4 +1,4 @@
-.player-comparison { --comparison-player-1: #7acaff; --comparison-player-2: #d6f77c; }
+.player-comparison { --comparison-player-1: var(--accent); --comparison-player-2: var(--color-warning); }
 .comparison-header { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 12px 24px; margin: 12px 0 24px; }
 .comparison-header h1 { font-size: clamp(1.9rem, 4vw, 3.5rem); line-height: 1.1; letter-spacing: -.055em; }
 .comparison-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: min(100%, 360px); }
@@ -42,7 +42,7 @@
 .together-match__info, .together-player { min-width: 0; padding: 13px; }
 .together-match__info { display: grid; align-content: start; justify-items: start; gap: 3px; }
 .together-match__info h3, .together-player h3 { font-size: 1rem; overflow-wrap: anywhere; }
-.together-match__info h3 strong { color: var(--lime); white-space: nowrap; }
+.together-match__info h3 strong { color: var(--accent); white-space: nowrap; }
 .together-match__info time, .together-match__info a { color: var(--muted); font-size: .8rem; }
 .together-match__info a { display: inline-flex; align-items: center; min-height: 35px; gap: 5px; }
 .together-player { border-left: 1px solid var(--line); }

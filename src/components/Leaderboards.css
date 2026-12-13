@@ -18,14 +18,14 @@
 .leaderboard-card header { padding: 1px 3px 10px; }
 .leaderboard-card h3 { font-size: 1.04rem; }
 .leaderboard-card header p, .leaderboard-card__empty { color: var(--muted); font-size: .81rem; }
-.leaderboard-card--demo header p { color: #ffc7a4; }
+.leaderboard-card--demo header p { color: var(--color-warning); }
 .leaderboard-positions { display: grid; list-style: none; padding: 0; gap: 3px; }
 .leaderboard-positions li { display: grid; grid-template-columns: 18px 32px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 7px; min-height: 47px; border-radius: 7px; }
 .leaderboard-positions li:nth-child(odd) { background: var(--panel-raised); }
-.leaderboard-positions .leaderboard-position--first { box-shadow: inset 2px 0 var(--lime); }
+.leaderboard-positions .leaderboard-position--first { box-shadow: inset 2px 0 var(--accent); }
 .leaderboard-positions li img { object-fit: cover; border-radius: 7px; background: var(--panel-raised); }
 .leaderboard-place { color: var(--muted); font-variant-numeric: tabular-nums; text-align: center; font-size: .82rem; }
-.leaderboard-position--first strong { color: var(--lime); }
+.leaderboard-position--first strong { color: var(--accent); }
 .leaderboard-player { min-width: 0; }
 .leaderboard-player a { display: block; color: var(--ink); font-weight: 650; text-decoration: none; overflow-wrap: anywhere; line-height: 1.1; }
 .leaderboard-player a:hover { text-decoration: underline; }
