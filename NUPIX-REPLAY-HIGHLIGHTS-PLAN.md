@@ -3,7 +3,7 @@
 ## Resume point
 
 - Baseline is `cb03d9d` on `main`. Production is [Nupix](https://nupix.vercel.app/). Earlier site-wide work is recorded in [the audit plan](NUPIX-IMPROVEMENT-PLAN.md).
-- The match review, replay, and Highlights website changes have shipped. After the phone-width fix deploys, verify that round 13 is visible on direct entry and that following the same player survives a round change. For recorder work, resume with the live-capture check below.
+- The match review, replay, and Highlights website changes have shipped and been verified. For recorder work, resume with the live-capture check below. For replay data upgrades, start with the parser and format compatibility check.
 - Use Dust2 13–1 (`71412353-2751-4e71-bd3d-fb19649602a2`) for a complete replay and clips, Anubis 13–11 (`6c9e5f8d-c9c8-4da8-94ec-ddff8cc2173c`) for the four-member roster and missing-demo state, a synced Nuke match for upper and lower floors, and `#highlights/bcfd001b-c45a-418c-b3d1-e1660a8b76dd/14-22359` for a previously published share link.
 
 ## 1. Match review and 2D replay
@@ -50,3 +50,4 @@
 | Recorder implementation | New captures can carry weapons and original round segments. Opening and post-plant tags use demo evidence. The native HUD and shared asset paths continue to be used. Existing captures were not reprocessed. Runtime installation and a real capture are separate checks. |
 | Production check | `c0b22f7` verified. Dust2 shows three Nupix players and Anubis shows four. Checked both player button groups, desktop fullscreen, the Nuke lower floor and L shortcut, next and previous rounds, economy, event seeking, round clip filters, previous and next clips, exact 2D clip links, and a legacy share URL. The Windows recorder’s three updated files were installed and hash-checked. |
 | Phone-width follow-up | A round-13 link loaded the correct round, but the selected button could be outside the visible round rail. The rail now scrolls its selected round into view. A followed player is kept when their name uniquely matches the next round’s lineup. |
+| Follow-up verification | `a47dd8f` verified on production. The round-13 button fits within the visible bar at 390px, the page fits the viewport, and the replay transport buttons are at least 44px tall. Following Brotato survives a round change. The Nuke timeline seeks to the recorded bomb plant, and both clip collections show quick type filters. Lint, production build, and all 54 tests passed. |
