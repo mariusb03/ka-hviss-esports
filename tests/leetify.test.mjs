@@ -1,16 +1,24 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { leetifyClient, LeetifyError } from "../server/infrastructure/leetify/leetifyClient.ts";
+import { PlayerDataProviderError } from "../server/application/ports/PlayerDataProviderError.ts";
+import { leetifyClient } from "../server/infrastructure/leetify/leetifyClient.ts";
 
-test("raw matches preserve non-array JSON while typed history checks only the outer array", async (t) => {
+test("raw matches preserve any parsed JSON while typed history rejects invalid records", async (t) => {
   const payload = { extra: { stat: 0 } };
   let body = payload;
   t.mock.method(globalThis, "fetch", async () => Response.json(body));
   const client = leetifyClient("fixture");
-  assert.deepEqual(await client.rawMatches("player"), payload);
-  await assert.rejects(client.matches("player"), /Invalid match history/);
-  body = [payload];
-  assert.deepEqual(await client.matches("player"), [payload]);
+  for (const value of [payload, [payload], null, false, 0, "history"]) {
+    body = value;
+    assert.deepEqual(await client.rawMatches("player"), value);
+  }
+  for (const invalid of [payload, [payload]]) {
+    body = invalid;
+    await assert.rejects(client.matches("player"), {
+      name: "PlayerDataProviderError",
+      failure: { kind: "invalid-payload" },
+    });
+  }
 });
 
 test("profiles retain additional fields and use the default timeout unless overridden", async (t) => {
@@ -32,9 +40,12 @@ test("profiles retain additional fields and use the default timeout unless overr
     signals,
     timeout.mock.calls.map((call) => call.result),
   );
+  await client.profile("player", 0);
+  assert.equal(signals.at(-1), undefined);
+  assert.equal(timeout.mock.callCount(), 2);
 });
 
-test("HTTP failures retain provider metadata, transport errors pass through unchanged", async (t) => {
+test("HTTP failures retain provider metadata and network failures retain their cause", async (t) => {
   const failure = new TypeError("Offline");
   t.mock.method(globalThis, "fetch", async (url) => {
     if (url.includes("/matches?")) throw failure;
@@ -42,11 +53,129 @@ test("HTTP failures retain provider metadata, transport errors pass through unch
   });
   const client = leetifyClient("fixture");
   await assert.rejects(client.profile("player"), (error) => {
-    assert.ok(error instanceof LeetifyError);
+    assert.ok(error instanceof PlayerDataProviderError);
     assert.equal(error.message, "Could not load player profile");
-    assert.equal(error.status, 429);
-    assert.equal(error.retryAfter, "45");
+    assert.equal(error.operation, "profile");
+    assert.deepEqual(error.failure, { kind: "http", status: 429, retryAfter: "45" });
     return true;
   });
-  await assert.rejects(client.matches("player"), (error) => error === failure);
+  await assert.rejects(client.matches("player"), (error) => {
+    assert.ok(error instanceof PlayerDataProviderError);
+    assert.deepEqual(error.failure, { kind: "network" });
+    assert.equal(error.cause, failure);
+    return true;
+  });
+});
+
+test("profile and match validation retain historical omissions, nulls and extra provider fields", async (t) => {
+  const profile = {
+    ranks: null,
+    rating: { aim: 0, utility: null, future: 11 },
+    stats: null,
+    recent_matches: [{ id: "old", finished_at: "invalid", rank: null, rank_type: 0 }],
+    extra: { stats: [1] },
+  };
+  const incomplete = {
+    id: "not-a-uuid",
+    finished_at: "invalid",
+    data_source: "matchmaking",
+    data_source_match_id: null,
+    stats: [{ steam64_id: "player", leetify_rating: null, flashbang_hit_foe: 5 }],
+  };
+  const complete = {
+    ...incomplete,
+    map_name: "de_train",
+    team_scores: [{ team_number: 2, score: 13 }],
+    stats: [{ steam64_id: "player", name: "Player", total_kills: 0, dpr: null, future_stat: 1 }],
+    extra: true,
+  };
+  t.mock.method(globalThis, "fetch", async (url) =>
+    Response.json(url.includes("/matches?") ? [incomplete, complete] : profile),
+  );
+  const client = leetifyClient("fixture");
+  assert.deepEqual(await client.profile("player"), profile);
+  assert.deepEqual(await client.matches("player"), [incomplete, complete]);
+});
+
+test("typed payloads reject invalid nested fields without returning partial records", async (t) => {
+  let body;
+  const match = { id: "match", finished_at: "2026-12-01", data_source: "matchmaking", stats: [] };
+  const client = leetifyClient("fixture");
+  t.mock.method(globalThis, "fetch", async () => Response.json(body));
+  for (const invalid of [
+    { ranks: [] },
+    { ranks: { premier: "12000" } },
+    { rating: { aim: true } },
+    { stats: "invalid" },
+    { recent_matches: [null] },
+    { recent_matches: [{ id: 1, finished_at: "date" }] },
+  ]) {
+    body = invalid;
+    await assert.rejects(client.profile("player"), {
+      operation: "profile",
+      failure: { kind: "invalid-payload" },
+    });
+  }
+  for (const invalid of [
+    null,
+    { ...match, finished_at: 123 },
+    { ...match, stats: {} },
+    { ...match, stats: [null] },
+    { ...match, stats: [{ name: "No ID" }] },
+    { ...match, stats: [{ steam64_id: "player", total_kills: "20" }] },
+    { ...match, team_scores: [{ team_number: 2, score: null }] },
+  ]) {
+    body = [match, invalid];
+    await assert.rejects(client.matches("player"), {
+      operation: "matches",
+      failure: { kind: "invalid-payload" },
+    });
+  }
+});
+
+test("both match methods use a 12-second signal and classify header and body deadline failures", async (t) => {
+  const controllers = [];
+  const timeout = t.mock.method(AbortSignal, "timeout", () => {
+    const controller = new AbortController();
+    controllers.push(controller);
+    return controller.signal;
+  });
+  t.mock.method(globalThis, "fetch", async (_url, { signal }) => {
+    const controller = controllers.at(-1);
+    assert.equal(signal, controller.signal);
+    const reason = new DOMException("Timed out", "TimeoutError");
+    if (controllers.length === 1) {
+      controller.abort(reason);
+      throw reason;
+    }
+    return {
+      ok: true,
+      async json() {
+        controller.abort(reason);
+        throw new DOMException("Aborted while consuming response", "AbortError");
+      },
+    };
+  });
+  const client = leetifyClient("fixture");
+  for (const operation of ["matches", "rawMatches"]) {
+    await assert.rejects(client[operation]("player"), { operation, failure: { kind: "timeout" } });
+  }
+  assert.deepEqual(
+    timeout.mock.calls.map((call) => call.arguments[0]),
+    [12000, 12000],
+  );
+});
+
+test("invalid JSON is a payload failure for every operation, including raw history", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => new Response("{"));
+  const client = leetifyClient("fixture");
+  for (const operation of ["profile", "matches", "rawMatches"]) {
+    await assert.rejects(client[operation]("player"), (error) => {
+      assert.ok(error instanceof PlayerDataProviderError);
+      assert.equal(error.operation, operation);
+      assert.deepEqual(error.failure, { kind: "invalid-payload" });
+      assert.ok(error.cause instanceof SyntaxError);
+      return true;
+    });
+  }
 });

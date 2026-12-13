@@ -52,8 +52,8 @@ test("complete histories keep long caching and 9/18 newest matches even if every
   const timeout = t.mock.method(AbortSignal, "timeout");
   const signals = [];
   mockLeetify(t, (steamId, isHistory, options) => {
-    if (isHistory) return Response.json(steamId === first.steamId ? history : []);
     signals.push(options.signal);
+    if (isHistory) return Response.json(steamId === first.steamId ? history : []);
     return new Response(null, { status: 503 });
   });
   for (const [query, count] of [
@@ -74,10 +74,11 @@ test("complete histories keep long caching and 9/18 newest matches even if every
     assert.equal(body[0].stats[0].cs_rating_after, null);
     assert.equal(body[0].stats[0].form_matches, 19);
   }
-  assert.equal(signals.length, players.length * 3);
+  const deadlines = [...players.map(() => 12000), ...players.map(() => 6000)];
+  assert.equal(signals.length, players.length * 6);
   assert.deepEqual(
     timeout.mock.calls.map((call) => call.arguments[0]),
-    signals.map(() => 6000),
+    [...deadlines, ...deadlines, ...deadlines],
   );
   assert.deepEqual(
     signals,
@@ -89,7 +90,7 @@ test("a repeated match parameter is rejected before contacting Leetify", async (
   const fetch = mockLeetify(t, () => Response.json([]));
   assert.deepEqual(await request(matches, { match: [id, id] }), {
     status: 400,
-    cache: undefined,
+    cache: "no-store",
     body: { error: "Invalid match ID" },
   });
   assert.equal(fetch.mock.callCount(), 0);
@@ -100,12 +101,12 @@ test("match validation takes precedence over missing provider configuration", as
   const fetch = t.mock.method(globalThis, "fetch", async () => Response.json([]));
   assert.deepEqual(await request(matches, { match: "invalid" }), {
     status: 400,
-    cache: undefined,
+    cache: "no-store",
     body: { error: "Invalid match ID" },
   });
   assert.deepEqual(await request(matches, { match: id }), {
     status: 500,
-    cache: undefined,
+    cache: "no-store",
     body: { error: "LEETIFY_API_KEY is missing" },
   });
   assert.equal(fetch.mock.callCount(), 0);
@@ -120,7 +121,7 @@ test("opposing roster players qualify, with short partial caching except on lead
     }
     if (steamId === first.steamId) return Response.json(history);
     if (steamId === second.steamId) return Response.json([]);
-    return Response.json({ invalid: true });
+    return Response.json([{ ...history[0], stats: [null] }]);
   });
   const single = await request(matches, { match: id.toUpperCase(), scope: "leaderboards" });
   assert.deepEqual(profiles, [first.steamId]);
@@ -153,15 +154,24 @@ test("opposing roster players qualify, with short partial caching except on lead
   });
 });
 
-test("a leaderboard projection failure retains the cache header set before projection", async (t) => {
+test("leaderboards exclude malformed histories and distinguish empty success from total failure", async (t) => {
   const malformed = { ...history[0], team_scores: [null, { team_number: 3, score: 13 }] };
-  mockLeetify(t, (steamId) => Response.json(steamId === first.steamId ? [malformed] : []));
-  t.mock.method(console, "error", () => {});
+  let otherHistoriesAvailable = true;
+  mockLeetify(t, (steamId) => {
+    if (steamId === first.steamId) return Response.json([malformed]);
+    return otherHistoriesAvailable ? Response.json([]) : new Response(null, { status: 503 });
+  });
 
   assert.deepEqual(await request(matches, { scope: "leaderboards" }), {
-    status: 500,
-    cache: fullCache,
-    body: { error: "Something went wrong" },
+    status: 200,
+    cache: undefined,
+    body: [],
+  });
+  otherHistoriesAvailable = false;
+  assert.deepEqual(await request(matches, { scope: "leaderboards" }), {
+    status: 502,
+    cache: "no-store",
+    body: { error: "Could not fetch matches from Leetify" },
   });
 });
 
@@ -170,12 +180,12 @@ test("an available solo match and an unknown ID return distinct uncached errors"
   mockLeetify(t, (steamId, isHistory) => Response.json(isHistory ? [solo] : {}));
   assert.deepEqual(await request(matches, { match: id }), {
     status: 404,
-    cache: undefined,
+    cache: "no-store",
     body: { error: "Team match not found" },
   });
   assert.deepEqual(await request(matches, { match: id.replace("111", "222") }), {
     status: 404,
-    cache: undefined,
+    cache: "no-store",
     body: { error: "Match not found in the available history" },
   });
   assert.deepEqual(await request(matches), { status: 200, cache: undefined, body: [] });
@@ -185,7 +195,7 @@ test("total upstream failure returns 502 for matches and an empty 200 for rating
   mockLeetify(t, () => new Response(null, { status: 503 }));
   assert.deepEqual(await request(matches), {
     status: 502,
-    cache: undefined,
+    cache: "no-store",
     body: { error: "Could not fetch matches from Leetify" },
   });
   assert.deepEqual(await request(ratings), { status: 200, cache: undefined, body: { players: [] } });
@@ -209,7 +219,7 @@ test("partial ratings keep profile rank, chronological Premier points and a fixe
           rating: { aim: 0 },
           recent_matches: [{ ...recent[5], rank_type: 10 }, ...recent.toReversed(), { ...recent[5], rank: 0 }],
         })
-      : new Response(null, { status: 404 }),
+      : Response.json({ ranks: { premier: "invalid" } }),
   );
   assert.deepEqual(await request(ratings), {
     status: 200,

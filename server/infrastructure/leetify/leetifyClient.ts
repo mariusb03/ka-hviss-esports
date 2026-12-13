@@ -1,42 +1,79 @@
 import type { PlayerDataProvider } from "../../application/ports/PlayerDataProvider.ts";
+import { PlayerDataProviderError } from "../../application/ports/PlayerDataProviderError.ts";
+import type { Match } from "../../domain/match/matchTypes.ts";
 import type { PlayerProfile } from "../../domain/playerReport.ts";
+import { isMatchHistoryPayload, isProfilePayload } from "./validatePayload.ts";
 
 const base = "https://api-public.cs-prod.leetify.com/v3/profile";
+const defaultTimeout = 12_000;
 
-export class LeetifyError extends Error {
-  constructor(status: number, retryAfter: string | null, resource: string) {
-    super("Could not load player " + resource);
-    this.status = status;
-    this.retryAfter = retryAfter;
+function transportError(
+  operation: PlayerDataProviderError["operation"],
+  error: unknown,
+  signal: AbortSignal | undefined,
+): unknown {
+  if (
+    (signal?.aborted && error === signal.reason) ||
+    (error instanceof DOMException &&
+      (error.name === "TimeoutError" || (error.name === "AbortError" && signal?.aborted)))
+  ) {
+    return new PlayerDataProviderError(operation, { kind: "timeout" }, error);
   }
-  readonly status: number;
-  readonly retryAfter: string | null;
+  if (error instanceof TypeError || (error instanceof DOMException && error.name === "AbortError")) {
+    return new PlayerDataProviderError(operation, { kind: "network" }, error);
+  }
+  return error;
 }
 
 export function leetifyClient(apiKey: string): PlayerDataProvider {
   const headers = { Authorization: "Bearer " + apiKey };
-  async function request(resource: "profile" | "matches", steamId: string, timeout?: number) {
-    const endpoint = resource === "profile" ? base : base + "/matches";
-    const response = await fetch(endpoint + "?steam64_id=" + encodeURIComponent(steamId), {
-      headers,
-      signal: timeout ? AbortSignal.timeout(timeout) : undefined,
-    });
-    if (!response.ok) throw new LeetifyError(response.status, response.headers.get("Retry-After"), resource);
-    return response.json() as Promise<unknown>;
+  async function request(
+    operation: PlayerDataProviderError["operation"],
+    steamId: string,
+    timeout = defaultTimeout,
+  ): Promise<unknown> {
+    const endpoint = operation === "profile" ? base : base + "/matches";
+    const url = endpoint + "?steam64_id=" + encodeURIComponent(steamId);
+    const signal = timeout ? AbortSignal.timeout(timeout) : undefined;
+    let response: Response;
+    try {
+      response = await fetch(url, { headers, signal });
+    } catch (error) {
+      throw transportError(operation, error, signal);
+    }
+    if (!response.ok) {
+      throw new PlayerDataProviderError(operation, {
+        kind: "http",
+        status: response.status,
+        retryAfter: response.headers.get("Retry-After"),
+      });
+    }
+    try {
+      return await response.json();
+    } catch (error) {
+      const failure = transportError(operation, error, signal);
+      if (failure instanceof SyntaxError) {
+        throw new PlayerDataProviderError(operation, { kind: "invalid-payload" }, failure);
+      }
+      throw failure;
+    }
   }
   return {
-    async profile(id: string, timeout = 12000) {
+    async profile(id: string, timeout?: number) {
       const profile = await request("profile", id, timeout);
-      if (!profile || typeof profile !== "object" || Array.isArray(profile)) throw new Error("Invalid profile");
+      if (!isProfilePayload(profile)) throw new PlayerDataProviderError("profile", { kind: "invalid-payload" });
+      // The provider can omit metadata that the current profile model declares as required.
       return profile as PlayerProfile;
     },
     async rawMatches(id: string) {
-      return request("matches", id);
+      return request("rawMatches", id);
     },
     async matches(id: string) {
       const matches = await request("matches", id);
-      if (!Array.isArray(matches)) throw new Error("Invalid match history");
-      return matches;
+      if (!isMatchHistoryPayload(matches))
+        throw new PlayerDataProviderError("matches", { kind: "invalid-payload" });
+      // Match feeds can use records with incomplete map, score or player metadata.
+      return matches as Match[];
     },
   };
 }
