@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { leetifyClient, LeetifyError } from "../server/leetify.ts";
+import { leetifyClient, LeetifyError } from "../server/infrastructure/leetify/leetifyClient.ts";
 
 test("raw matches preserve non-array JSON while typed history checks only the outer array", async (t) => {
   const payload = { extra: { stat: 0 } };

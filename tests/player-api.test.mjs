@@ -132,3 +132,24 @@ test("invalid requests never call Leetify and rate limits keep Retry-After", asy
   await player({ query: { steamId } }, reply);
   assert.equal(reply.headers["Retry-After"], "30");
 });
+
+test("a missing API key returns an uncached 500 without contacting Leetify", async (t) => {
+  delete process.env.LEETIFY_API_KEY;
+  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json({}));
+  const reply = response(500);
+  assert.deepEqual(await player({ query: { steamId } }, reply), { error: "LEETIFY_API_KEY is missing" });
+  assert.deepEqual(reply.headers, {});
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
+test("invalid upstream profiles keep the generic error response and log only the error name", async (t) => {
+  fixture(t, async () => Response.json([]));
+  const log = t.mock.method(console, "error", () => {});
+  const reply = response(500);
+  assert.deepEqual(await player({ query: { steamId } }, reply), { error: "Something went wrong" });
+  assert.deepEqual(reply.headers, {});
+  assert.deepEqual(
+    log.mock.calls.map((call) => call.arguments),
+    [["Leetify request failed", "Error"]],
+  );
+});
