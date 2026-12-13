@@ -1,4 +1,5 @@
-const codePattern = /^CSGO(?:-[ABCDEFGHJKLMNOPQRSTUVWXYZabcdefhijkmnopqrstuvwxyz23456789]{5}){5}$/;
+export const shareCodeAlphabet = "ABCDEFGHJKLMNOPQRSTUVWXYZabcdefhijkmnopqrstuvwxyz23456789";
+const codePattern = new RegExp(`^CSGO(?:-[${shareCodeAlphabet}]{5}){5}$`);
 const steamLink = /^steam:\/\/rungame\/730\/\d+\/\+csgo_download_match(?:%20| )(.+)$/i;
 
 export function parseMatchShareCode(input: string): string | undefined {

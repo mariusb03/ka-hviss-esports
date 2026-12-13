@@ -24,6 +24,19 @@ Automatic recording selects first-person highlights from matches completed on or
 
 For a Valve match your Steam account missed, open **Use CS2 share code** on that match from the Windows recorder PC. Paste a teammate’s match code or Steam share link and select **Download and record**. The Windows task downloads the demo with CS Demo Manager once Steam is open and CS2 is closed, and matches Valve’s demo details to the selected Nupix game before publishing. A manually supplied share code can be used for older games while Valve’s download is still available.
 
+### Automatic sync for teammates
+
+On the recorder PC, run the following from the repository while signed in to the Windows account that runs the recorder.
+
+1. For an existing recorder, run `powershell -ExecutionPolicy RemoteSigned -File scripts/install-steam-sync.ps1 -Update` to install the updated sync without changing its schedule.
+2. Run `node scripts/manage-steam-teammates.mjs api-key` and enter the recorder owner’s [Steam Web API key](https://steamcommunity.com/dev/apikey) in the masked prompt. The key is needed once for the recorder.
+3. Run `node scripts/manage-steam-teammates.mjs invite` and send the printed Nupix URL to a teammate. They select their roster name and copy their game authentication code and latest match token from Steam Support. Nupix encrypts those two codes in their browser and downloads a setup file.
+4. Save the teammate’s setup file and run `node scripts/manage-steam-teammates.mjs import "C:\path\to\nupix-steam-setup.json"`. The recorder checks the codes with Steam before enrolling the account. Repeat for any teammates whose matches you want to cover.
+
+The next scheduled check follows each connected account’s Steam history. The recorder asks Valve for match metadata first and downloads a demo only after its players, score and time identify a Nupix team match. It uses the normal publication and recording rules, including the CS2-idle safeguard. Credentials are protected by Windows and stay with the recorder’s account. The website and public repository receive no credentials or setup files.
+
+Run `node scripts/manage-steam-teammates.mjs status` to see each account’s connection state. If Steam asks for a newer starter token, repeat the invite and import with a recent match token. Run `node scripts/manage-steam-teammates.mjs remove <SteamID64>` to disconnect an account from the recorder. A teammate can also revoke their game authentication code in Steam Support.
+
 For a fresh setup, install [CS Demo Manager](https://cs-demo-manager.com/docs/installation) and FFmpeg with `ffprobe.exe` in the same directory. Run `scripts/install-steam-sync.ps1` and configure absolute `csdm` and `ffmpeg` executable paths in `%LOCALAPPDATA%\KaHvissReplaySync\capture\settings.json`. Run `scripts/install-nupix-highlight-launcher.ps1` to enable the site's **Record on this PC**, **Record this match**, and **Recorder status** links.
 
 Open **Recorder status** to follow the active match, capture and upload progress, and the link to its published clips. The worker writes its latest result to `%LOCALAPPDATA%\KaHvissReplaySync\last-sync.json`.

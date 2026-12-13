@@ -5,6 +5,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { BinaryWriter, WireType } from "@bufbuild/protobuf/wire";
 import { matchTeamGame, replayUrl, verifySharedDemo } from "../scripts/steam-matches.mjs";
+import { collectTeammateMatches, decodeSteamMatch, nextTeamShareCode } from "../scripts/steam-teammates.mjs";
 import { parseMatchShareCode } from "../src/replay/share-code.ts";
 
 const ids = ["76561198285667407","76561198815099525"];
@@ -72,4 +73,62 @@ test("a teammate demo needs Valve metadata that matches the selected Nupix game"
   assert.equal(matchTeamGame(matched.info, [teammateGame]), teammateGame);
   await assert.rejects(verifySharedDemo(folder, game), /doesn’t match/);
   await assert.rejects(verifySharedDemo(folder, { ...teammateGame, team_scores: [{ score: 13 }, { score: 11 }] }), /doesn’t match/);
+});
+
+const seed = "CSGO-GADqf-jjyJ8-cSP2r-smZRo-TO2xK";
+const next = "CSGO-GADqf-jjyJ8-cSP2r-smZRo-TO2xJ";
+const account = { steamId: ids[0], authCode: "AAAA-BBBBB-CCCC", shareCode: seed, connectionId: "setup-one" };
+
+test("the Steam helper receives the share code’s decimal match, reservation and TV port values", () => {
+  assert.deepEqual(decodeSteamMatch(seed), ["3230642215713767580", "3230647599455273103", "55788"]);
+  assert.equal(decodeSteamMatch("CSGO-99999-99999-99999-99999-99999"), undefined);
+});
+
+test("Steam history follows the authenticated next-code API and keeps secrets out of failures", async () => {
+  const poll = (status, body) => nextTeamShareCode(account, "fixture-key", seed, async (url, options) => {
+    assert.equal(url.origin, "https://api.steampowered.com");
+    assert.equal(url.searchParams.get("knowncode"), seed);
+    assert.equal(url.searchParams.get("steamid"), account.steamId);
+    assert.equal(url.searchParams.get("steamidkey"), account.authCode);
+    assert.equal(options.redirect, "error");
+    return new Response(body ? JSON.stringify(body) : null, { status });
+  });
+  assert.deepEqual(await poll(200, { result: { nextcode: next } }), { nextCode: next });
+  assert.deepEqual(await poll(202), { current: true });
+  assert.match((await poll(412)).health, /fresh starting match token/);
+  assert.match((await poll(403)).health, /rejected/);
+  assert.deepEqual(await poll(200, { result: { nextcode: seed } }), { retry: true });
+  assert.deepEqual(await nextTeamShareCode(account, "fixture-key", seed, url => { throw new Error(url.href); }), { retry: true });
+});
+
+test("teammate cursors survive a busy game and only return verified Nupix team matches", async () => {
+  const state = { cursors: {}, matches: {} };
+  const seen = [];
+  const fetches = [];
+  const solo = structuredClone(info);
+  solo.roundstatsall[0].reservation.account_ids.pop();
+  const inputs = {
+    state, accounts: [account], feed: [game],
+    async getNextCode(_account, code) {
+      seen.push(code);
+      return code === seed ? { nextCode: next } : { current: true };
+    },
+    async getMatchInfo([id]) {
+      fetches.push(id);
+      return id === decodeSteamMatch(seed)[0] ? solo : info;
+    },
+    isIdle: () => false,
+    save: async current => assert.equal(current, state),
+  };
+  assert.deepEqual(await collectTeammateMatches(inputs), []);
+  assert.deepEqual(seen.splice(0), [seed, next]);
+  assert.deepEqual(fetches, []);
+  assert.equal(state.cursors[account.steamId].code, next);
+  const ready = await collectTeammateMatches({ ...inputs, isIdle: () => true });
+  assert.deepEqual(seen, [next]);
+  assert.equal(fetches.length, 2);
+  assert.equal(ready.length, 1);
+  assert.equal(matchTeamGame(ready[0].info, [game]), game);
+  assert.deepEqual(await collectTeammateMatches({ ...inputs, accounts: [], isIdle: () => true }), []);
+  assert.deepEqual(state.matches, {});
 });

@@ -44,7 +44,7 @@ export function matchTeamGame(info, feed) {
 
 export function replayUrl(info) {
   const raw = (info.roundstats_legacy ?? info.roundstatsall?.at(-1))?.map;
-  if (!raw) return;
+  if (!raw || !URL.canParse(raw)) return;
   const url = new URL(raw);
   if (!/^https?:$/.test(url.protocol) || !/^replay\d+\.valve\.net$/.test(url.host) ||
     !/^\/730\/\d+_\d+\.dem\.bz2$/.test(url.pathname) || url.username || url.password) return;

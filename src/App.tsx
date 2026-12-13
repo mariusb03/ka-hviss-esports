@@ -9,6 +9,7 @@ import PlayerProfile from "./components/PlayerProfile";
 import PlayerComparison from "./components/PlayerComparison";
 import ReplayReview from "./components/ReplayReview";
 import MatchReview from "./components/MatchReview";
+import SteamSetup from "./components/SteamSetup";
 import Footer from "./components/Footer";
 import { sharedHighlight } from "./replay/videos";
 import { players } from "./data/players";
@@ -38,7 +39,7 @@ function App() {
   const [, leftId, rightId] = comparePage ? view.split("/") : [];
   const left = players.find(item => item.steamId === leftId) ?? players[0];
   const right = players.find(item => item.steamId === rightId && item !== left) ?? players.find(item => item !== left);
-  const active = comparePage || playerPage || view === "teams" || view === "ratings" ? "teams"
+  const active = comparePage || playerPage || view === "teams" || view === "ratings" || path === "steam-setup" ? "teams"
     : view === "leaderboards" ? view : highlightsPage ? "highlights" : "matches";
 
   useEffect(() => {
@@ -78,6 +79,7 @@ function App() {
           highlightRound={highlightRound && /^\d{1,3}$/.test(highlightRound) ? Number(highlightRound) : undefined}
           startMs={at && /^\d{1,9}$/.test(at) ? Number(at) : undefined} />
           : view === "import" ? <ReplayReview />
+          : path === "steam-setup" ? <SteamSetup key={view} invite={params.get("key")} />
           : comparePage && right ? <PlayerComparison left={left} right={right} />
           : playerPage ? (player ? <section className="team" aria-label={`${player.name}’s player report`}>
             <a className="back-link" href="#teams">← Roster</a>

@@ -15,6 +15,7 @@ import { parseMatchShareCode } from "../src/replay/share-code.ts";
 import { matchTeamGame, readMatchList, replayUrl, verifySharedDemo } from "./steam-matches.mjs";
 import { recordingPlan, recordHighlights, runCsdm } from "./record-highlight.mjs";
 import { archiveMatchStats, archivePath } from "./archive-match-stats.mjs";
+import { discoverTeammateMatches } from "./steam-teammates.mjs";
 
 const home = join(process.env.LOCALAPPDATA, "KaHvissReplaySync");
 const repository = "https://github.com/mariusb03/ka-hviss-esports.git";
@@ -193,7 +194,28 @@ async function sync(temp, request, paused) {
       }
     }
   }
+  async function teammateMatches(targetFeed) {
+    if (shareCode || !idle) return [];
+    const boiler = join(home, "boiler-1.7.0", "bin");
+    const list = join(temp, "team-match.info");
+    try {
+      return await discoverTeammateMatches(home, {
+        feed: targetFeed,
+        isIdle: steamIdle,
+        async getMatchInfo(numbers) {
+          await rm(list, { force: true });
+          run(join(boiler, "boiler-writter.exe"), [list, ...numbers], { cwd: boiler, timeout: 90_000 });
+          const matches = readMatchList(await readFile(list));
+          if (matches.length === 1) return matches[0];
+        },
+      });
+    } catch {
+      console.warn("Teammate Steam history is unavailable. Check the local Steam setup status.");
+      return [];
+    }
+  }
   if (!wanted.size && feed.every(game => published.has(game.id) && statsPublished.has(game.id))) {
+    await teammateMatches([]);
     if (isPending && status.phase === "checking") {
       await progress("deploying", { message: "Waiting for Nupix to publish the previous upload." });
     }
@@ -236,6 +258,10 @@ async function sync(temp, request, paused) {
         errors.push(`Steam match list unavailable (helper status ${reason}).`);
       }
     }
+    const available = new Set(entries.filter(entry => entry.file || replayUrl(entry.info))
+      .map(entry => matchTeamGame(entry.info, feed)?.id));
+    const missing = feed.filter(game => !available.has(game.id) && (!published.has(game.id) || !statsPublished.has(game.id) || wanted.has(game.id)));
+    entries.push(...await teammateMatches(missing));
   }
   let count = 0;
   let captured = 0;
