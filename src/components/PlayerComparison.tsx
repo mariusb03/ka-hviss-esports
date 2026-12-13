@@ -1,8 +1,8 @@
 import { useResource } from "../data/use-resource";
 import { useState } from "react";
 import { players, type Player } from "../data/players";
-import { pairPlayerMaps, type PlayerMapRow } from "../data/player-maps";
-import type { ComparisonData } from "../../server/player";
+import { pairPlayerMaps, type PlayerMapRow } from "../../shared/player-maps";
+import type { ComparisonData } from "../../server/application/playerService";
 import { mapLabel as mapName } from "../data/match-format";
 import { matchesAsTeammates, premierChanges, type MatchPlayerStats } from "../data/shared-matches";
 import RatingHistory from "./RatingHistory";

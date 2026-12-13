@@ -3,7 +3,7 @@ import test from "node:test";
 import player from "../api/player.ts";
 import ratings from "../api/ratings.ts";
 import { players } from "../src/data/players.ts";
-import { playerReport } from "../server/player.ts";
+import { playerReport } from "../server/application/playerService.ts";
 
 const steamId = players[0].steamId;
 const finished_at = "2026-12-12T15:00:00Z";

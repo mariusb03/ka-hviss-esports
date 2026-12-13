@@ -137,6 +137,18 @@ test("opposing roster players qualify, with short partial caching except on lead
   });
 });
 
+test("a leaderboard projection failure retains the cache header set before projection", async (t) => {
+  const malformed = { ...history[0], team_scores: [null, { team_number: 3, score: 13 }] };
+  mockLeetify(t, (steamId) => Response.json(steamId === first.steamId ? [malformed] : []));
+  t.mock.method(console, "error", () => {});
+
+  assert.deepEqual(await request(matches, { scope: "leaderboards" }), {
+    status: 500,
+    cache: fullCache,
+    body: { error: "Something went wrong" },
+  });
+});
+
 test("an available solo match and an unknown ID return distinct uncached errors", async (t) => {
   const solo = { ...history.at(-1), stats: [history.at(-1).stats[0]] };
   mockLeetify(t, (steamId, isHistory) => Response.json(isHistory ? [solo] : {}));

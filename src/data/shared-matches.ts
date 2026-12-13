@@ -1,4 +1,4 @@
-import type { MapMatch } from "./player-maps.ts";
+import type { MapMatch } from "../../shared/player-maps.ts";
 import type { RatingPoint } from "./premier.ts";
 
 export type MatchPlayerStats = MapMatch["stats"][number] & {

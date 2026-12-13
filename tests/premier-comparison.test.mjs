@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { pairPlayerMaps } from "../src/data/player-maps.ts";
+import { pairPlayerMaps } from "../shared/player-maps.ts";
 import { summarizePremierForm } from "../server/domain/rating/premierRating.ts";
 
 function match(day, rank, leetify, type = 11) {

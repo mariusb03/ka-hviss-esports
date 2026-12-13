@@ -1,4 +1,4 @@
-import type { PlayerReport } from "../../server/player";
+import type { PlayerReport } from "../../server/application/playerService";
 import { useResource, HttpError } from "../data/use-resource";
 import ProfileMatches from "./ProfileMatches";
 import type { Player } from "../data/players";

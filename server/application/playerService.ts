@@ -1,7 +1,32 @@
-import type { PlayerStats } from "./domain/match/matchTypes.ts";
-import { getMatchResult, getPlayerStats, getRatingChange, type PlayerApiResponse } from "./domain/playerReport.ts";
-import { summarizePlayerMaps } from "../src/data/player-maps.ts";
-import { buildRatingMap, summarizePremierForm } from "./domain/rating/premierRating.ts";
+import { summarizePlayerMaps } from "../../shared/player-maps.ts";
+import type { PlayerStats } from "../domain/match/matchTypes.ts";
+import {
+  getMatchResult,
+  getPlayerStats,
+  getRatingChange,
+  type PlayerApiResponse,
+  type PlayerProfile,
+} from "../domain/playerReport.ts";
+import { buildRatingMap, summarizePremierForm } from "../domain/rating/premierRating.ts";
+import type { PlayerDataProvider } from "./ports/PlayerDataProvider.ts";
+
+export type PlayerView = "raw" | "report" | "comparison";
+export type RawPlayerResponse = { profile: PlayerProfile; matches: unknown };
+
+export async function getPlayer(
+  provider: PlayerDataProvider,
+  steamId: string,
+  view: PlayerView,
+): Promise<RawPlayerResponse | PlayerReport | ComparisonData> {
+  if (view === "raw") {
+    const [profile, matches] = await Promise.all([provider.profile(steamId), provider.rawMatches(steamId)]);
+    return { profile, matches };
+  }
+
+  const [profile, matches] = await Promise.all([provider.profile(steamId), provider.matches(steamId)]);
+  const data = { profile, matches };
+  return view === "report" ? playerReport(data, steamId) : comparison(data, steamId);
+}
 
 function average(sample: (number | null | undefined)[]) {
   const values = sample.filter((value): value is number => typeof value === "number" && Number.isFinite(value));

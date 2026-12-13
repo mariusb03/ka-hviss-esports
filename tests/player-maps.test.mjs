@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { summarizePlayerMaps } from "../src/data/player-maps.ts";
+import { summarizePlayerMaps } from "../shared/player-maps.ts";
 
 function game(day, score, player, dataSource = "matchmaking") {
   return {
