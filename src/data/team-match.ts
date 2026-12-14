@@ -38,6 +38,11 @@ export function matchTeams(match: TeamMatch) {
   return { main, opponent, outcome } as const;
 }
 
+export function matchSummary(match: TeamMatch) {
+  const { main, opponent, outcome } = matchTeams(match);
+  return { main, outcome, score: main && opponent ? `${main.score}–${opponent.score}` : "—" };
+}
+
 export function teamPlayers(match: TeamMatch, team?: number) {
   return match.stats
     .filter((player) => player.initial_team_number === team)

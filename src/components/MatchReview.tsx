@@ -8,7 +8,7 @@ import {
   reviewColumns,
   type ReviewRound,
 } from "../data/match-review";
-import { formatGameMode, formatLeetifyRating, formatMetric, mapLabel } from "../data/match-format";
+import { formatGameMode, formatLeetifyRating, formatMetric, mapLabel, mapRadar } from "../data/match-format";
 import type { ScoreboardPlayer } from "../data/match-scoreboard";
 import { recentMatch, rosterIds, type TeamMatch } from "../data/team-match";
 import { players } from "../data/players";
@@ -29,7 +29,6 @@ const dateTime = new Intl.DateTimeFormat("en-GB", {
   timeStyle: "short",
   timeZone: "Europe/Oslo",
 });
-const radarMaps = new Set(["ancient", "anubis", "cache", "cobblestone", "dust2", "inferno", "mirage", "nuke"]);
 const roster = new Map(players.map((player) => [player.steamId, player]));
 const numberAvailable = (value: number | null | undefined): value is number =>
   typeof value === "number" && Number.isFinite(value);
@@ -167,7 +166,7 @@ export default function MatchReview({
 
   const clips = replayVideos(id);
   const map = summary?.map_name || demo?.map || clips[0]?.map || "";
-  const radar = map.replace(/^(de|cs)_/, "").toLowerCase();
+  const radar = mapRadar(map);
   const name = map ? mapLabel(map) : "Match review";
   const finishedAt = summary?.finished_at || clips[0]?.finishedAt;
   const mode = summary?.data_source;
@@ -192,7 +191,7 @@ export default function MatchReview({
         </a>
       </div>
       <header className={`match-review__hero${tab === "overview" ? "" : " match-review__hero--compact"}`}>
-        {radarMaps.has(radar) && <img className="match-review__radar" src={`/replay-maps/${radar}.png`} alt="" />}
+        {radar && <img className="match-review__radar" src={radar} alt="" />}
         <div className="match-review__identity">
           <div className="match-review__meta">
             {outcome && <span className={`match-result match-result--${outcome.toLowerCase()}`}>{outcome}</span>}

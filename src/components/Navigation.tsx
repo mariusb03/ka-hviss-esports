@@ -12,7 +12,12 @@ export default function Navigation({ active }: { active: string }) {
   return (
     <header className="site-header">
       <nav className="navigation" aria-label="Main navigation">
-        <a className="nupix-brand" href="#home">
+        <a
+          className="nupix-brand"
+          href="#home"
+          aria-label="Nupix home"
+          aria-current={active === "home" ? "page" : undefined}
+        >
           <img src="/nupix-icon.webp" width="32" height="32" alt="" />
           Nupix
         </a>

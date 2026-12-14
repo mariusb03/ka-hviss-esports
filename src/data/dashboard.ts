@@ -1,0 +1,8 @@
+import { isReverseClip } from "../replay/video-format.ts";
+import type { PublishedHighlight } from "../replay/videos.ts";
+
+// The gallery library is already ordered newest first, including its order within each match.
+export function clipPreview(library: readonly PublishedHighlight[], reverse: boolean) {
+  const clips = library.filter((clip) => isReverseClip(clip) === reverse);
+  return { count: clips.length, latest: clips.at(0) };
+}

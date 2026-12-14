@@ -1,8 +1,9 @@
 import { lazy } from "react";
 import type { Route } from "./routes";
 import { sharedHighlight } from "./replay/videos";
-import Hero from "./components/Hero";
-import Matches from "./components/Matches";
+import type { MatchFeed } from "./data/feeds";
+import HomeDashboard from "./components/HomeDashboard";
+const Matches = lazy(() => import("./components/Matches"));
 const Team = lazy(() => import("./components/Team"));
 const Highlights = lazy(() => import("./components/Highlights"));
 const Leaderboards = lazy(() => import("./components/Leaderboards"));
@@ -14,7 +15,7 @@ const SteamSetup = lazy(() => import("./components/SteamSetup"));
 const Collections = lazy(() => import("./components/Collections"));
 const MapPrep = lazy(() => import("./components/MapPrep"));
 const Playbook = lazy(() => import("./components/Playbook"));
-export default function Page({ route, view }: { route: Route; view: string }) {
+export default function Page({ route, view, feed }: { route: Route; view: string; feed: MatchFeed }) {
   switch (route.page) {
     case "review":
       return <MatchReview key={route.props.id} {...route.props} />;
@@ -61,12 +62,9 @@ export default function Page({ route, view }: { route: Route; view: string }) {
         />
       );
     }
+    case "home":
+      return <HomeDashboard feed={feed} />;
     case "matches":
-      return (
-        <>
-          <Hero />
-          <Matches />
-        </>
-      );
+      return <Matches feed={feed} focusList={view === "match-list"} />;
   }
 }

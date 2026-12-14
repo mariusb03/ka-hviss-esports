@@ -40,6 +40,12 @@ export function parseRoute(view: string) {
     } as const;
   }
   switch (path) {
+    case "":
+    case "home":
+      return { page: "home", active: "home" } as const;
+    case "matches":
+    case "match-list":
+      return { page: "matches", active: "matches" } as const;
     case "import":
       return { page: "import", active: "matches" } as const;
     case "steam-setup":
