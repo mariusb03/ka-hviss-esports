@@ -1,9 +1,8 @@
-import { useResource } from "../data/use-resource";
-import { loadMatches } from "../data/feeds";
+import type { MatchFeed } from "../data/feeds";
 import { useState } from "react";
 
 import { formatDate, formatGameMode, formatMapName } from "../data/match-format";
-import { matchTeams, rosterIds, teamPlayers, type TeamMatch } from "../data/team-match";
+import { matchSummary, matchTeams, rosterIds, teamPlayers, type TeamMatch } from "../data/team-match";
 import { publishedReview } from "../replay/published";
 import { canRecordHighlight } from "../replay/video-format";
 import { MoreMatchStats } from "./MoreMatchStats";
@@ -19,9 +18,8 @@ const defaultFilters = { map: "", roster: "", outcome: "", replaysOnly: false };
 let lastFilters = defaultFilters;
 
 function MatchCard({ match }: { match: TeamMatch }) {
-  const { main: side, opponent, outcome } = matchTeams(match);
+  const { main: side, score, outcome } = matchSummary(match);
   const teammates = teamPlayers(match, side?.team_number);
-  const score = side && opponent ? `${side.score}–${opponent.score}` : "—";
   const map = formatMapName(match.map_name);
   return (
     <article className="match-row" aria-labelledby={`match-${match.id}`}>
@@ -30,9 +28,9 @@ function MatchCard({ match }: { match: TeamMatch }) {
           <span className={`match-result match-result--${outcome.toLowerCase()}`}>{outcome}</span>
           <span>{formatGameMode(match.data_source)}</span>
         </div>
-        <h3 id={`match-${match.id}`}>
+        <h2 id={`match-${match.id}`}>
           {map} <strong>{score}</strong>
-        </h3>
+        </h2>
         <time dateTime={match.finished_at}>{formatDate(match.finished_at)}</time>
         <MatchAvailability compact id={match.id} mode={match.data_source} finishedAt={match.finished_at} />
         <div className="match-row__actions">
@@ -59,8 +57,13 @@ function MatchCard({ match }: { match: TeamMatch }) {
   );
 }
 
-function Matches() {
-  const { data: matches = [], loading, error, retry } = useResource(loadMatches);
+function focusMatchList(list: HTMLElement | null) {
+  list?.scrollIntoView({ block: "start", behavior: "instant" });
+  list?.focus({ preventScroll: true });
+}
+
+function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
+  const { data: matches = [], loading, error, retry } = feed;
   const [filters, setFilters] = useState(lastFilters);
   const { map, roster, outcome, replaysOnly } = filters;
   const filtered = Boolean(map || roster || outcome || replaysOnly);
@@ -91,10 +94,16 @@ function Matches() {
   }
 
   return (
-    <section className="matches" id="match-list" aria-labelledby="matches-title" tabIndex={-1}>
+    <section
+      ref={focusList ? focusMatchList : undefined}
+      className="matches"
+      id="match-list"
+      aria-labelledby="matches-title"
+      tabIndex={-1}
+    >
       <div className="matches__header">
         <div>
-          <h2 id="matches-title">Recent matches</h2>
+          <h1 id="matches-title">Recent matches</h1>
           <p className="nupix-muted">Team games with at least two Nupix players.</p>
         </div>
         <div className="matches__filters">

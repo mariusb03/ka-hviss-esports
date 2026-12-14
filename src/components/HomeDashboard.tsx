@@ -1,0 +1,191 @@
+import type { ReactNode } from "react";
+import archive from "virtual:nupix-dashboard-archive";
+import { clipPreview } from "../data/dashboard";
+import type { MatchFeed } from "../data/feeds";
+import { formatDate, formatMapName, mapLabel, mapRadar } from "../data/match-format";
+import { players } from "../data/players";
+import { matchSummary } from "../data/team-match";
+import { highlightTitle } from "../replay/video-format";
+import { highlightLibrary, type PublishedHighlight } from "../replay/videos";
+import "./HomeDashboard.css";
+
+const highlights = clipPreview(highlightLibrary, false);
+const reverse = clipPreview(highlightLibrary, true);
+const totals = [
+  ["Archived matches", archive.matchCount],
+  ["Highlights", highlights.count],
+  ["Reverse highlights", reverse.count],
+  ["Players", players.length],
+];
+
+const icons = {
+  matches: "M2 12h5l3-8 4 16 3-8h5",
+  highlights: "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM10 9l5 3-5 3Z",
+  reverse: "M3 11a9 9 0 1 1 2 7M3 5v6h6M12 8v5m0 3v.2",
+  roster: "M2 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1M9 4a3.5 3.5 0 1 0 .1 0M16 4a3.5 3.5 0 0 1 0 7m2 3q4 1 4 6",
+  leaders: "M7 3h10v6a5 5 0 0 1-10 0ZM7 5H3q0 7 5 7m9-7h4q0 7-5 7m-4 2v6m-4 0h8",
+};
+
+function Card({
+  icon,
+  title,
+  description,
+  href,
+  children,
+}: {
+  icon: keyof typeof icons;
+  title: string;
+  description: string;
+  href: string;
+  children: ReactNode;
+}) {
+  return (
+    <a className={`home-card home-card--${icon}`} href={href} aria-labelledby={`home-${icon}`}>
+      <h2 id={`home-${icon}`}>
+        <svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true">
+          <path d={icons[icon]} />
+        </svg>
+        {title}
+        <svg className="home-card__arrow" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M5 12h14m-6-6 6 6-6 6" />
+        </svg>
+      </h2>
+      <p>{description}</p>
+      {children}
+    </a>
+  );
+}
+
+function RecentMatches({ data = [], loading, error }: MatchFeed) {
+  if (loading || error || !data.length) {
+    return (
+      <p className="home-state" role="status">
+        {loading
+          ? "Loading recent matches…"
+          : error
+            ? "Recent matches are unavailable."
+            : "No recent team matches."}
+      </p>
+    );
+  }
+  return (
+    <ul className="home-results">
+      {data.slice(0, 3).map((match) => {
+        const { score, outcome } = matchSummary(match);
+        const radar = mapRadar(match.map_name);
+        return (
+          <li key={match.id}>
+            {radar && <img width="48" height="48" src={radar} alt="" />}
+            <div>
+              <strong>{formatMapName(match.map_name)}</strong>
+              <time dateTime={match.finished_at}>{formatDate(match.finished_at, "en-GB")}</time>
+            </div>
+            <span className={`match-result match-result--${outcome.toLowerCase()}`}>{outcome}</span>
+            <b>{score}</b>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function Clip({ clip }: { clip?: PublishedHighlight }) {
+  if (!clip) return <p className="home-state">No clips yet.</p>;
+  return (
+    <figure className="home-clip">
+      {clip.posterSrc && <img src={clip.posterSrc} alt="" width="640" height="360" />}
+      <span aria-hidden="true" />
+      <figcaption>
+        <strong>
+          {clip.player || clip.name} · {highlightTitle(clip)}
+        </strong>
+        {[clip.map && mapLabel(clip.map), clip.round && `Round ${clip.round}`].filter(Boolean).join(" · ")}
+      </figcaption>
+    </figure>
+  );
+}
+
+export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
+  return (
+    <section id="home" className="home-dashboard" aria-labelledby="home-title">
+      <header className="home-welcome">
+        <div>
+          <p>Counter-Strike 2 · Norway</p>
+          <h1 id="home-title">
+            Welcome to <span>Nupix.</span>
+          </h1>
+          <p>Every match. Every moment. One team.</p>
+        </div>
+        <dl>
+          {totals.map(([label, count]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{count}</dd>
+            </div>
+          ))}
+        </dl>
+      </header>
+      <div className="home-grid">
+        <Card
+          icon="matches"
+          href="#matches"
+          title="Matches"
+          description="Recent results, stats and round replays."
+        >
+          <RecentMatches {...feed} />
+        </Card>
+        <Card
+          icon="highlights"
+          href="#highlights"
+          title="Highlights"
+          description="Clutches, aces and opening kills."
+        >
+          <Clip clip={highlights.latest} />
+        </Card>
+        <Card
+          icon="reverse"
+          href="#highlights?view=reverse"
+          title="Reverse highlights"
+          description="Whiffs, team flashes and more."
+        >
+          <Clip clip={reverse.latest} />
+        </Card>
+        <Card
+          icon="roster"
+          href="#teams"
+          title="Roster"
+          description="Explore player reports and compare teammates."
+        >
+          <ul className="home-players">
+            {players.map((player) => (
+              <li key={player.steamId}>
+                <img width="72" height="72" src={player.image} alt="" />
+                {player.name}
+              </li>
+            ))}
+          </ul>
+        </Card>
+        <Card
+          icon="leaders"
+          href="#leaderboards"
+          title="Leaderboards"
+          description="Top performers across archived matches."
+        >
+          {archive.leaders.length ? (
+            <ul className="home-leaders">
+              {archive.leaders.map(({ label, names, value }) => (
+                <li key={label}>
+                  <span>{label}</span>
+                  <strong>{names}</strong>
+                  <b>{value}</b>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="home-state">No rankings yet.</p>
+          )}
+        </Card>
+      </div>
+    </section>
+  );
+}

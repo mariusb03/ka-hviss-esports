@@ -278,6 +278,23 @@ main:focus {
 .nupix-muted {
   color: var(--muted);
 }
+.match-result,
+.round-win {
+  display: inline-block;
+  border-radius: 6px;
+  padding: 3px 7px;
+  background: var(--panel-raised);
+  font-weight: 750;
+}
+.match-result--win,
+.round-win {
+  background: #254538;
+  color: #a8f4c4;
+}
+.match-result--loss {
+  background: #462a37;
+  color: #ffb5c1;
+}
 .matches,
 .team,
 .replay-review {
@@ -297,7 +314,7 @@ main:focus {
   gap: 16px;
   align-items: end;
 }
-.matches__header h2,
+.matches__header h1,
 .team__header h1,
 .replay-review h2 {
   font-size: clamp(1.7rem, 3.5vw, 2.7rem);

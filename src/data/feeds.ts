@@ -1,4 +1,4 @@
-import { readJson } from "./use-resource";
+import { readJson, useResource } from "./use-resource";
 import type { RosterRating } from "./premier";
 import { rememberRecentMatches, type TeamMatch } from "./team-match";
 
@@ -15,3 +15,9 @@ export async function loadMatches(signal: AbortSignal) {
   rememberRecentMatches(matches);
   return matches;
 }
+
+export function useMatchFeed(enabled: boolean) {
+  return useResource(enabled ? loadMatches : undefined);
+}
+
+export type MatchFeed = ReturnType<typeof useMatchFeed>;

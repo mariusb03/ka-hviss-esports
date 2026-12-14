@@ -36,13 +36,13 @@
   color: var(--muted);
   font-size: 0.875rem;
 }
-.match-row__info h3 {
+.match-row__info h2 {
   margin: 0;
   font-size: clamp(1.12rem, 2.2vw, 1.5rem);
   letter-spacing: -0.035em;
   overflow-wrap: anywhere;
 }
-.match-row__info h3 strong {
+.match-row__info h2 strong {
   display: block;
   font-size: 1.8rem;
   font-variant-numeric: tabular-nums;
@@ -57,23 +57,6 @@
   font-size: 0.74rem;
   font-weight: 650;
 }
-.match-result,
-.round-win {
-  display: inline-block;
-  border-radius: 6px;
-  padding: 3px 7px;
-  background: var(--panel-raised);
-  font-weight: 750;
-}
-.match-result--win,
-.round-win {
-  background: #254538;
-  color: #a8f4c4;
-}
-.match-result--loss {
-  background: #462a37;
-  color: #ffb5c1;
-}
 .match-row__actions {
   display: flex;
   flex-wrap: wrap;
@@ -85,68 +68,11 @@
   font-size: 0.8rem;
   text-underline-offset: 3px;
 }
-.roster-tag {
-  margin-left: 6px;
-  color: var(--accent);
-  font-size: 0.7rem;
-  white-space: nowrap;
-}
-.match-scoreboard thead th {
-  padding: 0;
-}
-.match-scoreboard__sort {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
-  width: 100%;
-  min-height: 44px;
-  padding: 6px 8px;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.match-scoreboard th:first-child .match-scoreboard__sort {
-  justify-content: flex-start;
-  padding-inline: 10px;
-}
-.match-scoreboard__sort:hover,
-.match-scoreboard th[aria-sort] .match-scoreboard__sort {
-  color: var(--ink);
-}
-.match-scoreboard__sort:focus-visible {
-  outline-offset: -3px;
-}
-.match-scoreboard__arrow {
-  color: var(--muted);
-  font-size: 0.72rem;
-}
-.match-scoreboard th[aria-sort] .match-scoreboard__arrow {
-  color: var(--accent);
-}
-.match-scoreboard td {
-  position: relative;
-  padding-inline-end: 16px;
-}
-.match-scoreboard td:nth-child(n + 2):nth-child(-n + 4) {
-  padding-inline-start: 7px;
-}
-.match-scoreboard__star {
-  position: absolute;
-  inset-inline-end: 4px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--color-warning);
-  font-size: 0.8em;
-  line-height: 1;
-}
 @media (max-width: 790px) {
   .match-row {
     grid-template-columns: minmax(0, 1fr);
   }
-  .match-row__info h3 strong {
+  .match-row__info h2 strong {
     display: inline;
     margin-left: 5px;
     font-size: 1.55rem;

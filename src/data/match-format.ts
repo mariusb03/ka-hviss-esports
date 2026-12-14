@@ -1,13 +1,24 @@
-const shortMatchDate = new Intl.DateTimeFormat("no-NO", {
+const matchDateOptions = {
   day: "2-digit",
   month: "short",
   hour: "2-digit",
   minute: "2-digit",
   timeZone: "Europe/Oslo",
-});
+} as const;
+const shortMatchDate = {
+  "no-NO": new Intl.DateTimeFormat("no-NO", matchDateOptions),
+  "en-GB": new Intl.DateTimeFormat("en-GB", matchDateOptions),
+};
 
 export function formatMapName(map: string | null | undefined) {
   return map ? map.replace(/^(de|cs)_/, "").toUpperCase() : "—";
+}
+
+const radarMaps = new Set(["ancient", "anubis", "cache", "cobblestone", "dust2", "inferno", "mirage", "nuke"]);
+
+export function mapRadar(map?: string | null) {
+  const name = formatMapName(map).toLowerCase();
+  return radarMaps.has(name) ? `/replay-maps/${name}.png` : undefined;
 }
 
 export function mapLabel(map: string) {
@@ -17,9 +28,9 @@ export function mapLabel(map: string) {
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-export function formatDate(date: string) {
+export function formatDate(date: string, locale: keyof typeof shortMatchDate = "no-NO") {
   const timestamp = Date.parse(date);
-  return Number.isFinite(timestamp) ? shortMatchDate.format(timestamp) : "—";
+  return Number.isFinite(timestamp) ? shortMatchDate[locale].format(timestamp) : "—";
 }
 
 export function formatGameMode(source: string) {

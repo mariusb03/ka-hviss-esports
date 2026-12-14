@@ -2,6 +2,7 @@ import { Component, type ReactNode, Suspense, useEffect, useRef, useState } from
 import Navigation from "./components/Navigation";
 import Page from "./Page";
 import { parseRoute } from "./routes";
+import { useMatchFeed } from "./data/feeds";
 import Footer from "./components/Footer";
 import "./Nupix.css";
 
@@ -33,6 +34,7 @@ function App() {
   const main = useRef<HTMLElement>(null);
   const previousComparison = useRef(false);
   const route = parseRoute(view);
+  const feed = useMatchFeed(route.page === "home" || route.page === "matches");
   const comparePage = route.page === "compare";
 
   useEffect(() => {
@@ -45,12 +47,7 @@ function App() {
     const changingPair = previousComparison.current && comparePage;
     previousComparison.current = comparePage;
     if (changingPair) return;
-    if (view === "match-list") {
-      const list = document.getElementById("match-list");
-      list?.scrollIntoView({ block: "start", behavior: "instant" });
-      list?.focus({ preventScroll: true });
-      return;
-    }
+    if (view === "match-list") return;
     window.scrollTo({ top: 0, behavior: "instant" });
     if (view !== "home") main.current?.focus({ preventScroll: true });
   }, [view, comparePage]);
@@ -72,7 +69,7 @@ function App() {
       <main id="content" ref={main} tabIndex={-1}>
         <PageBoundary key={route.page}>
           <Suspense fallback={<p role="status">Loading page…</p>}>
-            <Page route={route} view={view} />
+            <Page route={route} view={view} feed={feed} />
           </Suspense>
         </PageBoundary>
       </main>

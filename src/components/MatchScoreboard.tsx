@@ -1,4 +1,5 @@
 import { useState } from "react";
+import "./MatchScoreboard.css";
 import { formatExtraStat } from "../data/extra-match-stats";
 import {
   bestScoreboardValue,
