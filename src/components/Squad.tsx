@@ -1,5 +1,3 @@
-import { useResource } from "../data/use-resource";
-import { loadRatings } from "../data/feeds";
 import { useState, type PointerEvent } from "react";
 import { players } from "../data/players";
 import { portrait, mapPhoto } from "../data/stage";
@@ -21,7 +19,6 @@ function reset(e: PointerEvent<HTMLElement>) {
   e.currentTarget.style.removeProperty("--y");
 }
 export function Squad({ matches }: { matches: TeamMatch[] }) {
-  const { data: ratings } = useResource(loadRatings);
   const [secret, reveal] = useState(0);
   const latest = matches[0];
   const loss = matches.findIndex((m) => matchSummary(m).outcome !== "Win");
@@ -65,23 +62,12 @@ export function Squad({ matches }: { matches: TeamMatch[] }) {
             '")',
         }}
       >
-        {players.map((p) => {
-          const r = ratings?.find((v) => v.steamId === p.steamId);
-          return (
-            <a href={"#player/" + p.steamId} key={p.steamId}>
-              <img {...portrait(p)} alt="" />
-              <span>{p.name}</span>
-              <div className="peek">
-                <b>{p.name}</b>
-                <strong>{r?.currentRating?.toLocaleString("en-US") ?? "—"}</strong>Premier
-                <small>
-                  Aim {r?.overview?.aim?.toFixed(0) ?? "—"} · Utility {r?.overview?.utility?.toFixed(0) ?? "—"}
-                </small>
-                <small>View report →</small>
-              </div>
-            </a>
-          );
-        })}
+        {players.map((p) => (
+          <a href={"#player/" + p.steamId} key={p.steamId}>
+            <img {...portrait(p)} alt="" />
+            <span>{p.name}</span>
+          </a>
+        ))}
       </div>
       <div className="activity">
         <button onClick={() => reveal((v) => (v + 1) % 4)} className={wins >= 3 ? "hot" : ""}>

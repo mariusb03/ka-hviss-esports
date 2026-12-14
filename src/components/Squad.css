@@ -229,33 +229,6 @@
   }
 }
 
-.peek {
-  display: none;
-  position: absolute;
-  inset: 0 -12% 0;
-  background: linear-gradient(0deg, #051821 18%, #051821e6 58%, #05182144);
-  border: 1px solid var(--accent);
-  border-radius: 14px;
-  align-content: end;
-  padding: 12px 5px;
-  gap: 5px;
-  color: white;
-  pointer-events: none;
-}
-.squad-stage a:first-child .peek {
-  left: 0;
-}
-.squad-stage a:last-child .peek {
-  right: 0;
-}
-.peek strong {
-  color: var(--accent);
-  font: italic 900 clamp(1.2rem, 2.4vw, 2.5rem) var(--display);
-}
-.squad-stage a:is(:hover, :focus-visible) .peek {
-  display: grid;
-  animation: arrive 0.2s ease-out;
-}
 .roster-shortcut {
   display: flex;
   align-items: center;
@@ -353,32 +326,11 @@ main .player-profile__image img {
   object-fit: cover;
   object-position: top;
 }
-@media (max-width: 900px) {
-  .squad-stage .peek {
-    font-size: 0.76rem;
-    gap: 2px;
-    padding: 5px;
-  }
-  .peek small {
-    font-size: 0.7rem;
-  }
-}
 @media (max-width: 600px) {
   .player-profile__identity {
     flex-wrap: wrap;
   }
   .deck-item {
     flex-basis: min(100%, 345px);
-  }
-  .peek small:last-child {
-    display: none;
-  }
-  .squad-stage .peek {
-    inset: 0;
-    font-size: 0.68rem;
-    overflow-wrap: anywhere;
-  }
-  .squad-stage .peek small {
-    font-size: 0.65rem;
   }
 }
