@@ -18,6 +18,7 @@ export default function PlayerForm({ matches, id }: { matches: ArchivedStatMatch
     });
   }
   const recent = points(metric).slice(0, 15).reverse();
+  const average = recent.reduce((n, v) => n + v.value, 0) / Math.max(1, recent.length);
   const peak = Math.max(1, ...recent.map((p) => p.value));
   const active = recent.find((p) => p.game.id === pick) ?? recent.at(-1);
   return (
@@ -29,6 +30,15 @@ export default function PlayerForm({ matches, id }: { matches: ArchivedStatMatch
           return (
             <button
               key={k}
+              data-record={Boolean(
+                top &&
+                top.game.id === rows[0]?.game.id &&
+                top.value > 0 &&
+                points(k).length > 1 &&
+                points(k)
+                  .slice(1)
+                  .every((p) => p.value < top.value),
+              )}
               disabled={!top}
               aria-pressed={metric === k}
               onClick={() => {
@@ -53,13 +63,14 @@ export default function PlayerForm({ matches, id }: { matches: ArchivedStatMatch
         <>
           <div className="form-caption">
             <b>
-              {metrics[metric]} · latest {recent.length} recorded
+              {metrics[metric]} · latest {recent.length} recorded · Avg {average.toFixed(1)}
             </b>
             <a href={"#review-" + points(metric).sort((a, b) => b.value - a.value)[0].game.id}>
               View record match ↗
             </a>
           </div>
           <div className="player-plot">
+            <i aria-hidden="true" style={{ bottom: (average / peak) * 100 + "%" }} />
             {recent.map(({ game, value }) => (
               <button
                 key={game.id}

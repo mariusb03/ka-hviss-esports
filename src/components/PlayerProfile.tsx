@@ -58,6 +58,29 @@ export default function PlayerProfile({ player }: { player: Player }) {
         </a>
       </div>
 
+      {data && (
+        <nav aria-label="Player sections" className="profile-jump">
+          {[
+            ["Recent form", "recent-form-title"],
+            ["Skills", "profile-skills-title"],
+            ["Maps", "map-performance-title"],
+          ].map(([label, id]) => (
+            <button
+              key={id}
+              onClick={() => {
+                const heading = document.getElementById(id);
+                if (heading) {
+                  heading.tabIndex = -1;
+                  heading.focus({ preventScroll: true });
+                  heading.scrollIntoView({ block: "start" });
+                }
+              }}
+            >
+              {label} ↓
+            </button>
+          ))}
+        </nav>
+      )}
       {data && <Cabinet data={data} id={player.steamId} />}
       <PlayerHighlights player={player.name} />
 

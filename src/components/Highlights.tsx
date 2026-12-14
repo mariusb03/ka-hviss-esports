@@ -50,6 +50,22 @@ const quickTypes: ClipKind[] = [
   "team-flash",
 ];
 
+const lightBuffers = new WeakMap<HTMLVideoElement, HTMLCanvasElement>();
+function lightStage({ currentTarget: video }: React.SyntheticEvent<HTMLVideoElement>) {
+  if (!video.videoWidth || matchMedia("(prefers-reduced-motion: reduce)").matches || video.dataset.noLight) return;
+  const canvas = lightBuffers.get(video) ?? document.createElement("canvas");
+  lightBuffers.set(video, canvas);
+  if (canvas.width !== 1) canvas.width = canvas.height = 1;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  try {
+    ctx.drawImage(video, 0, 0, 1, 1);
+    const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+    video.parentElement?.style.setProperty("--glow", "rgb(" + r + " " + g + " " + b + " / .58)");
+  } catch {
+    video.dataset.noLight = "true";
+  }
+}
 function HighlightVideo({
   clip,
   advance,
@@ -81,8 +97,9 @@ function HighlightVideo({
   const [attempt, setAttempt] = useState(0);
   return (
     <>
-      <div className="clip-stage">
+      <div className="clip-stage" data-ace={clip.kind === "ace"}>
         <video
+          onTimeUpdate={lightStage}
           key={attempt}
           src={clip.src}
           poster={clip.posterSrc}
@@ -273,7 +290,7 @@ export default function Highlights({
                 <h1 id="highlights-title">Highlights</h1>
                 <nav className="clip-links" aria-label="Highlight tools">
                   <a href="#hub?tab=studio">Studio</a>
-                  <a href="#favorites">Gallery · {savedClips.length}</a>
+                  <a href="#favorites">♥ Favorites ({savedClips.length})</a>
                   <a href="#collections">Collections</a>
                 </nav>
               </>
@@ -284,16 +301,18 @@ export default function Highlights({
           <h3 id="highlights-title">Playlist</h3>
         ) : (
           <div className="highlight-modes view-tabs" role="group" aria-label="Clip collection">
-            <button
-              aria-pressed={onlyFavorites}
-              onClick={() => {
-                clearFilters();
-                setMode("all");
-                showFavorites(!onlyFavorites);
-              }}
-            >
-              ♥ Favorites ({savedClips.length})
-            </button>
+            {embedded && (
+              <button
+                aria-pressed={onlyFavorites}
+                onClick={() => {
+                  clearFilters();
+                  setMode("all");
+                  showFavorites(!onlyFavorites);
+                }}
+              >
+                ♥ Favorites ({savedClips.length})
+              </button>
+            )}
             {(Object.keys(modes) as Mode[]).map((value) => (
               <button
                 key={value}
@@ -317,7 +336,22 @@ export default function Highlights({
           aria-expanded={filtersOpen}
           onClick={() => toggleFilters(!filtersOpen)}
         >
-          {filtersOpen ? "Hide filters" : hasFilters ? "Edit active filters" : "Filter clips"}
+          {filtersOpen ? "Hide filters" : hasFilters ? "Edit active filters" : "Filter clips"} · {clips.length}
+        </button>
+      )}
+      {!playlist && !filtersOpen && hasFilters && (
+        <button className="surface-button" onClick={clearFilters}>
+          Clear ·{" "}
+          {[
+            onlyFavorites && "Favorites",
+            player,
+            map && mapLabel(map),
+            match && "Match",
+            kind && kinds[kind as keyof typeof kinds],
+            round && "R" + round,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
         </button>
       )}
       <div className="clip-filter-group" data-expanded={filtersOpen}>
@@ -469,56 +503,6 @@ export default function Highlights({
         </p>
       )}
 
-      {!playlist && !matchId && matchOptions.length > 1 && (
-        <div className="clip-strip" role="group" aria-label="Browse clips by match">
-          <button type="button" aria-pressed={!match} onClick={() => changeScope(map, "")}>
-            All matches
-          </button>
-          {matchOptions.map((c) => (
-            <button
-              type="button"
-              key={c.matchId}
-              aria-pressed={match === c.matchId}
-              onClick={() => changeScope(map, c.matchId)}
-            >
-              <img src={mapPhoto(c.map)} alt="" loading="lazy" />
-              <span>
-                {c.map && mapLabel(c.map)} {c.score}
-                <small>{c.finishedAt && matchTime.format(new Date(c.finishedAt))}</small>
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
-      {weekly && (
-        <button
-          className="weekly"
-          onClick={() => {
-            setSelected(weekly.src);
-            panel.current?.scrollIntoView({ block: "center" });
-          }}
-        >
-          Clip of the week · {clipName(weekly)} · Round {weekly.round}
-        </button>
-      )}
-      {active && !embedded && !playlist && !cinema && clips.length > 1 && (
-        <section className="reel-row" aria-label="Featured clips">
-          {clips.slice(0, 8).map((c) => (
-            <button
-              key={c.src}
-              className="film-tile"
-              aria-pressed={active.src === c.src}
-              onClick={() => {
-                setSelected(c.src);
-                panel.current?.scrollIntoView({ block: "start" });
-                panel.current?.focus({ preventScroll: true });
-              }}
-            >
-              <Tile clip={c} />
-            </button>
-          ))}
-        </section>
-      )}
       {active ? (
         <div className="highlight-layout" data-cinema={cinema}>
           <article className="highlight-watch" ref={panel} tabIndex={-1} aria-labelledby="active-highlight">
@@ -527,7 +511,7 @@ export default function Highlights({
               aria-pressed={cinema}
               onClick={() => {
                 setCinema(!cinema);
-                panel.current?.scrollIntoView({ block: "center" });
+                requestAnimationFrame(() => panel.current?.scrollIntoView({ block: "start" }));
               }}
             >
               {cinema ? "Exit cinema" : "Cinema mode"}
@@ -708,6 +692,56 @@ export default function Highlights({
         </p>
       )}
 
+      {!playlist && !matchId && matchOptions.length > 1 && (
+        <div className="clip-strip" role="group" aria-label="Browse clips by match">
+          <button type="button" aria-pressed={!match} onClick={() => changeScope(map, "")}>
+            All matches
+          </button>
+          {matchOptions.map((c) => (
+            <button
+              type="button"
+              key={c.matchId}
+              aria-pressed={match === c.matchId}
+              onClick={() => changeScope(map, c.matchId)}
+            >
+              <img src={mapPhoto(c.map)} alt="" loading="lazy" />
+              <span>
+                {c.map && mapLabel(c.map)} {c.score}
+                <small>{c.finishedAt && matchTime.format(new Date(c.finishedAt))}</small>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+      {weekly && (
+        <button
+          className="weekly"
+          onClick={() => {
+            setSelected(weekly.src);
+            panel.current?.scrollIntoView({ block: "center" });
+          }}
+        >
+          Clip of the week · {clipName(weekly)} · Round {weekly.round}
+        </button>
+      )}
+      {active && !embedded && !playlist && !cinema && clips.length > 1 && (
+        <section className="reel-row" aria-label="Featured clips">
+          {clips.slice(0, 8).map((c) => (
+            <button
+              key={c.src}
+              className="film-tile"
+              aria-pressed={active.src === c.src}
+              onClick={() => {
+                setSelected(c.src);
+                panel.current?.scrollIntoView({ block: "start" });
+                panel.current?.focus({ preventScroll: true });
+              }}
+            >
+              <Tile clip={c} />
+            </button>
+          ))}
+        </section>
+      )}
       {active && !embedded && <ClipLineup key={active.matchId} clip={active} />}
       {!playlist && (!matchId || canRecordHighlight(finishedAt)) && (
         <section className="highlight-recorder" aria-labelledby="highlight-recorder-title">

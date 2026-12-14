@@ -1,3 +1,4 @@
+import Finder from "./Finder";
 import "./Navigation.css";
 
 const links = [
@@ -21,6 +22,7 @@ export default function Navigation({ active }: { active: string }) {
           <img src="/nupix-icon.webp" width="32" height="32" alt="" />
           Nupix
         </a>
+        <Finder />
         <a className="hub-link" href="#hub" aria-current={active === "hub" ? "page" : undefined}>
           Team hub ↗
         </a>

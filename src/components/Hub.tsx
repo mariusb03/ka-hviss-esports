@@ -109,7 +109,7 @@ export default function Hub({ tab }: { tab: string }) {
           </a>
         ))}
       </nav>
-      {tab !== "replays" && (
+      {tab !== "replays" && tab !== "maps" && (
         <div className="hub-line">
           <label>
             My player{" "}

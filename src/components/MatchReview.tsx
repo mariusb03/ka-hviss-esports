@@ -19,7 +19,7 @@ import { players } from "../data/players";
 import { publishedReview } from "../replay/published";
 import { replayVideos } from "../replay/videos";
 import Highlights from "./Highlights";
-import MatchAvailability from "./MatchAvailability";
+
 import MatchDebrief from "./MatchDebrief";
 import MatchDuels from "./MatchDuels";
 import MatchReviewPlayer from "./MatchReviewPlayer";
@@ -243,15 +243,27 @@ export default function MatchReview({
               href={path === "overview" ? base : `${base}/${path}`}
               aria-current={tab === path ? "page" : undefined}
             >
-              {label}
+              {label} {path === "rounds" && demoStatus === "missing" && " · Pending"}
               {path === "highlights" && clips.length > 0 && <span>{clips.length}</span>}
             </a>
           ))}
       </nav>
       {tab === "overview" && (
         <div className="match-review__body">
-          <MatchAvailability id={id} mode={mode} finishedAt={finishedAt} />
-          {mode?.startsWith("matchmaking") && <MatchShareCode matchId={summary?.id ?? id} matchLabel={name} />}
+          {demo && (
+            <details className="display-tools">
+              <summary>Demo options</summary>
+              {mode?.startsWith("matchmaking") ? (
+                <MatchShareCode matchId={summary?.id ?? id} matchLabel={name} />
+              ) : (
+                "Replay available"
+              )}{" "}
+              <a href="nupix-recorder-status://open">Recorder status</a>
+            </details>
+          )}
+          {!demo && mode?.startsWith("matchmaking") && (
+            <MatchShareCode matchId={summary?.id ?? id} matchLabel={name} />
+          )}
           {nupixPlayers.length === 0 && (
             <div className="match-review__message" role="status">
               <p>
@@ -268,8 +280,7 @@ export default function MatchReview({
               )}
             </div>
           )}
-          <MvpFilm key={id} rows={nupixPlayers} />
-          <Standouts players={nupixPlayers} base={base} />
+
           {nupixPlayers.length > 0 && (
             <section className="match-review__panel" aria-labelledby="match-scoreboards-title">
               <header className="match-review__section-heading">
@@ -295,6 +306,8 @@ export default function MatchReview({
               </p>
             </section>
           )}
+          <MvpFilm key={id} rows={nupixPlayers} />
+          <Standouts players={nupixPlayers} base={base} />
           {rounds.length > 0 && matchRounds[id] && (
             <MatchDebrief id={id} results={rounds} evidence={matchRounds[id].evidence} />
           )}

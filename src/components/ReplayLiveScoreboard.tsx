@@ -1,3 +1,4 @@
+import { gearList } from "../replay/gear";
 import { players } from "../data/players";
 import { normalizeDemoName } from "../replay/review";
 import type { Motion, RoundEconomy } from "../replay/review";
@@ -39,11 +40,15 @@ export default function ReplayLiveScoreboard({
           </tr>
         </thead>
         {(["CT", "T"] as const).map((side) => (
-          <tbody key={side}>
+          <tbody key={side} data-team={side}>
             <tr className="live-scoreboard__team" data-side={side}>
-              <th scope="rowgroup" colSpan={economy ? 3 : 2}>
-                {side === "CT" ? "Counter-Terrorists" : "Terrorists"}
-              </th>
+              <th scope="rowgroup">{side === "CT" ? "Counter-Terrorists" : "Terrorists"}</th>
+              <th scope="col">K / D</th>
+              {economy && (
+                <th scope="col" title="Cash at start of play">
+                  Cash
+                </th>
+              )}
             </tr>
             {motion.players.map((player, index) => {
               if (player.side !== side) return null;
@@ -70,6 +75,11 @@ export default function ReplayLiveScoreboard({
                         {player.name}
                       </span>
                       <small>{!out && hp != null && alive.has(index) ? hp + " HP" : status}</small>
+                      {wallet?.loadout?.length ? (
+                        <small className="live-gear" title={gearList(wallet.loadout)}>
+                          {gearList(wallet.loadout)}
+                        </small>
+                      ) : null}
                     </button>
                     {motion.health && hp != null && (
                       <div className="vitality" aria-hidden="true">

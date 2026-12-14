@@ -152,49 +152,73 @@ function Playback({
           {highlight.name}
         </p>
       )}
-      <div className="round-toolbar">
-        {nuke && (
-          <div className="view-tabs" role="group" aria-label="Nuke floor">
-            {(["both", "upper", "lower"] as const).map((floor) => (
-              <button
-                type="button"
-                key={floor}
-                aria-pressed={floorMode === floor}
-                onClick={() => setFloorMode(floor)}
-              >
-                {floor === "both" ? "Both floors" : floor === "upper" ? "Upper" : "Lower"}
-              </button>
+      <details className="display-tools">
+        <summary>Display settings</summary>{" "}
+        <div className="round-toolbar">
+          {nuke && (
+            <div className="view-tabs" role="group" aria-label="Nuke floor">
+              {(["both", "upper", "lower"] as const).map((floor) => (
+                <button
+                  type="button"
+                  key={floor}
+                  aria-pressed={floorMode === floor}
+                  onClick={() => setFloorMode(floor)}
+                >
+                  {floor === "both" ? "Both floors" : floor === "upper" ? "Upper" : "Lower"}
+                </button>
+              ))}
+            </div>
+          )}
+          <label>
+            Follow player{" "}
+            <select
+              value={follow ?? ""}
+              onChange={(event) => {
+                followPlayer(event.target.value === "" ? null : Number(event.target.value));
+              }}
+            >
+              <option value="">Everyone</option>
+              {motion.players.map((player, index) => (
+                <option key={index} value={index}>
+                  {player.name} ({player.side})
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <input type="checkbox" checked={showNames} onChange={(event) => setShowNames(event.target.checked)} />{" "}
+            Player names
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={showTrails}
+              onChange={(event) => setShowTrails(event.target.checked)}
+            />{" "}
+            Movement trails
+          </label>
+          {nuke && floorMode === "follow" && (
+            <span className="nupix-muted">Following on the {shownFloor} floor</span>
+          )}
+        </div>
+        {hasUtility && (
+          <div className="round-utility__legend">
+            <label>
+              <input
+                type="checkbox"
+                checked={showUtility}
+                onChange={(event) => setShowUtility(event.target.checked)}
+              />{" "}
+              Utility
+            </label>
+            {Object.entries(utilityStyles).map(([kind, { label, mark }]) => (
+              <span key={kind} className={`round-utility--${kind}`}>
+                <b>{mark}</b> {label}
+              </span>
             ))}
           </div>
         )}
-        <label>
-          Follow player{" "}
-          <select
-            value={follow ?? ""}
-            onChange={(event) => {
-              followPlayer(event.target.value === "" ? null : Number(event.target.value));
-            }}
-          >
-            <option value="">Everyone</option>
-            {motion.players.map((player, index) => (
-              <option key={index} value={index}>
-                {player.name} ({player.side})
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <input type="checkbox" checked={showNames} onChange={(event) => setShowNames(event.target.checked)} />{" "}
-          Player names
-        </label>
-        <label>
-          <input type="checkbox" checked={showTrails} onChange={(event) => setShowTrails(event.target.checked)} />{" "}
-          Movement trails
-        </label>
-        {nuke && floorMode === "follow" && (
-          <span className="nupix-muted">Following on the {shownFloor} floor</span>
-        )}
-      </div>
+      </details>{" "}
       {ms >= end && economy?.winner ? (
         <div className="round-banner">
           {economy.winner} wins · {economy.winner === "CT" ? aliveCT : aliveT} surviving
@@ -223,6 +247,30 @@ function Playback({
             : "Bomb unplanted"}
         </span>
       </div>
+      <div className="round-playback__layout">
+        <div ref={mapPanel} className={`round-maps${nuke && shownFloor === "both" ? " round-maps--split" : ""}`}>
+          <ReplayMap
+            map={map}
+            calibration={calibration}
+            motion={motion}
+            frame={frame}
+            follow={follow}
+            ms={ms}
+            showNames={showNames}
+            showUtility={showUtility}
+            shownFloor={shownFloor}
+          />
+        </div>
+        <ReplayLiveScoreboard
+          ms={ms}
+          motion={motion}
+          economy={economy}
+          casualties={casualties}
+          alive={alive}
+          follow={follow}
+          onFollow={followPlayer}
+        />
+      </div>{" "}
       <div className="round-playback__controls">
         {!active && ms === 0 && !highlight && (
           <button className="surface-button" onClick={() => setCountdown(countdown ? 0 : 3)}>
@@ -351,89 +399,42 @@ function Playback({
           />
         </div>
       )}
-      <div className="round-playback__layout">
-        <div ref={mapPanel} className={`round-maps${nuke && shownFloor === "both" ? " round-maps--split" : ""}`}>
-          <ReplayMap
-            map={map}
-            calibration={calibration}
-            motion={motion}
-            frame={frame}
-            follow={follow}
-            ms={ms}
-            showNames={showNames}
-            showUtility={showUtility}
-            shownFloor={shownFloor}
-          />
-        </div>
-        <div className="round-playback__side">
-          <ReplayLiveScoreboard
-            ms={ms}
-            motion={motion}
-            economy={economy}
-            casualties={casualties}
-            alive={alive}
-            follow={follow}
-            onFollow={followPlayer}
-          />
-          <aside className="round-playback__kills" aria-label="Round events">
-            <div className="round-event-heading">
-              <h4>Round events</h4>
-              <label className="sr-only" htmlFor="round-event-filter">
-                Filter round events
-              </label>
-              <select id="round-event-filter" value={feed} onChange={(event) => setFeed(event.target.value)}>
-                <option value="all">All events</option>
-                <option value="kills">Kills</option>
-                <option value="utility">Utility</option>
-                <option value="objective">Objective</option>
-              </select>
-            </div>
-            {motion.bomb && (
-              <button
-                type="button"
-                className="round-bomb-jump"
-                onClick={() => seek(motion.bomb!.ms, motion.bomb!.at)}
-              >
-                Jump to bomb plant · {time(motion.bomb.ms)}
-              </button>
-            )}
-            {events.length ? (
-              <ol>
-                {events.map((event, index) => (
-                  <li key={index}>
-                    <button type="button" data-reached={event.ms <= ms} onClick={() => seek(event.ms, event.at)}>
-                      <span>
-                        {time(event.ms)} · {event.detail}
-                        {nuke && event.at ? ` · ${nukeFloor(event.at)}` : ""}
-                      </span>
-                      <strong>{event.label}</strong>
-                    </button>
-                  </li>
-                ))}
-              </ol>
-            ) : (
-              <p>No events of this type in this round.</p>
-            )}
-          </aside>
-        </div>
-      </div>
-      {hasUtility && (
-        <div className="round-utility__legend">
-          <label>
-            <input
-              type="checkbox"
-              checked={showUtility}
-              onChange={(event) => setShowUtility(event.target.checked)}
-            />{" "}
-            Utility
+      <aside className="round-playback__kills" aria-label="Round events">
+        <div className="round-event-heading">
+          <h4>Round events</h4>
+          <label className="sr-only" htmlFor="round-event-filter">
+            Filter round events
           </label>
-          {Object.entries(utilityStyles).map(([kind, { label, mark }]) => (
-            <span key={kind} className={`round-utility--${kind}`}>
-              <b>{mark}</b> {label}
-            </span>
-          ))}
+          <select id="round-event-filter" value={feed} onChange={(event) => setFeed(event.target.value)}>
+            <option value="all">All events</option>
+            <option value="kills">Kills</option>
+            <option value="utility">Utility</option>
+            <option value="objective">Objective</option>
+          </select>
         </div>
-      )}
+        {motion.bomb && (
+          <button type="button" className="round-bomb-jump" onClick={() => seek(motion.bomb!.ms, motion.bomb!.at)}>
+            Jump to bomb plant · {time(motion.bomb.ms)}
+          </button>
+        )}
+        {events.length ? (
+          <ol>
+            {events.map((event, index) => (
+              <li key={index}>
+                <button type="button" data-reached={event.ms <= ms} onClick={() => seek(event.ms, event.at)}>
+                  <span>
+                    {time(event.ms)} · {event.detail}
+                    {nuke && event.at ? ` · ${nukeFloor(event.at)}` : ""}
+                  </span>
+                  <strong>{event.label}</strong>
+                </button>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p>No events of this type in this round.</p>
+        )}
+      </aside>
       {calibration && (
         <small>
           Minimaps by <a href="https://setpos.gg">setpos.gg</a>

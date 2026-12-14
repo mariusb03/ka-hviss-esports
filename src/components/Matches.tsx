@@ -70,6 +70,7 @@ function focusMatchList(list: HTMLElement | null) {
 
 function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
   const { data: matches = [], loading, error, retry } = feed;
+  const [filtersInitiallyOpen] = useState(() => Object.values(lastFilters).some(Boolean));
   const [filters, setFilters] = useState(lastFilters);
   const { map, roster, outcome, replaysOnly } = filters;
   const filtered = Boolean(map || roster || outcome || replaysOnly);
@@ -107,7 +108,7 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
       aria-labelledby="matches-title"
       tabIndex={-1}
     >
-      {!loading && !error && visibleMatches[0] && (
+      {!loading && !error && !filtered && visibleMatches[0] && (
         <MatchSpotlight key={visibleMatches[0].id} match={visibleMatches[0]} />
       )}
       <div className="matches__header">
@@ -116,62 +117,65 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
           <a href="#hub?tab=replays">Replay coverage →</a>
           <p className="nupix-muted">Team games with at least two Nupix players.</p>
         </div>
-        <div className="matches__filters">
-          {!loading && !error && matches.length > 0 && (
-            <>
-              <label>
-                Map{" "}
-                <select value={map} onChange={(event) => updateFilters({ map: event.target.value })}>
-                  <option value="">All maps</option>
-                  {availableMaps.map((name) => (
-                    <option value={name} key={name}>
-                      {formatMapName(name)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Player{" "}
-                <select value={roster} onChange={(event) => updateFilters({ roster: event.target.value })}>
-                  <option value="">All players</option>
-                  {availablePlayers.map((player) => (
-                    <option key={player.steamId} value={player.steamId}>
-                      {player.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Result{" "}
-                <select value={outcome} onChange={(event) => updateFilters({ outcome: event.target.value })}>
-                  <option value="">All results</option>
-                  <option value="Win">Wins</option>
-                  <option value="Loss">Losses</option>
-                  <option value="Draw">Draws</option>
-                </select>
-              </label>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={replaysOnly}
-                  onChange={(event) => updateFilters({ replaysOnly: event.target.checked })}
-                />{" "}
-                Replays only
-              </label>
-              {filtered && (
-                <button className="surface-button" type="button" onClick={() => updateFilters(defaultFilters)}>
-                  Clear filters
-                </button>
-              )}
-            </>
-          )}
-          <a href="#map-prep" className="back-link">
-            Map prep
-          </a>
-          <a href="#import" className="back-link">
-            Import demo
-          </a>
-        </div>
+        <details className="display-tools" open={Boolean(filtersInitiallyOpen)}>
+          <summary>Filters & tools · {visibleMatches.length} matches</summary>
+          <div className="matches__filters">
+            {!loading && !error && matches.length > 0 && (
+              <>
+                <label>
+                  Map{" "}
+                  <select value={map} onChange={(event) => updateFilters({ map: event.target.value })}>
+                    <option value="">All maps</option>
+                    {availableMaps.map((name) => (
+                      <option value={name} key={name}>
+                        {formatMapName(name)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Player{" "}
+                  <select value={roster} onChange={(event) => updateFilters({ roster: event.target.value })}>
+                    <option value="">All players</option>
+                    {availablePlayers.map((player) => (
+                      <option key={player.steamId} value={player.steamId}>
+                        {player.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  Result{" "}
+                  <select value={outcome} onChange={(event) => updateFilters({ outcome: event.target.value })}>
+                    <option value="">All results</option>
+                    <option value="Win">Wins</option>
+                    <option value="Loss">Losses</option>
+                    <option value="Draw">Draws</option>
+                  </select>
+                </label>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={replaysOnly}
+                    onChange={(event) => updateFilters({ replaysOnly: event.target.checked })}
+                  />{" "}
+                  Replays only
+                </label>
+                {filtered && (
+                  <button className="surface-button" type="button" onClick={() => updateFilters(defaultFilters)}>
+                    Clear filters
+                  </button>
+                )}
+              </>
+            )}
+            <a href="#map-prep" className="back-link">
+              Map prep
+            </a>
+            <a href="#import" className="back-link">
+              Import demo
+            </a>
+          </div>
+        </details>
       </div>
       {!loading && !error && filtered && visibleMatches.length > 0 && (
         <p className="matches__count" role="status">
@@ -193,11 +197,11 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
       )}
       {!loading && !error && visibleMatches.length > 0 && (
         <div className="matches__list">
-          {visibleMatches.map((match) => (
+          {visibleMatches.map((match, index) => (
             <div key={match.id} className="fixture-block">
-              <MatchStrip match={match} />
+              {(filtered || index > 0) && <MatchStrip match={match} />}
               <details>
-                <summary>Scoreboard &amp; match tools</summary>
+                <summary>{!filtered && !index && "Featured match · "}Scoreboard &amp; match tools</summary>
                 <MatchCard match={match} />
               </details>
             </div>

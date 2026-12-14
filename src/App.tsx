@@ -8,6 +8,7 @@ import { useMatchFeed } from "./data/feeds";
 import Footer from "./components/Footer";
 import "./Nupix.css";
 import "./polish.css";
+import "./broadcast.css";
 
 function currentView() {
   return location.hash.slice(1) || "home";

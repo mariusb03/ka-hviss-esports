@@ -1,3 +1,4 @@
+import { Count } from "./Experience";
 import { useEffect, useState } from "react";
 import { ArrowRightIcon, StarIcon, PlayIcon } from "@phosphor-icons/react";
 import { players } from "../data/players";
@@ -60,7 +61,11 @@ export function MatchSpotlight({ match }: { match: TeamMatch }) {
           </a>
         </div>
         {member && (
-          <a className="broadcast-star" href={"#player/" + member.steamId}>
+          <a
+            className="broadcast-star"
+            data-exceptional={(leader.leetify_rating ?? 0) >= 0.1 || (leader.total_kills ?? 0) >= 30}
+            href={"#player/" + member.steamId}
+          >
             <img {...portrait(member)} alt="" />
             <span>
               <small>
@@ -142,7 +147,8 @@ export function MatchStrip({ match }: { match: TeamMatch }) {
                   }
                   className={row.cs_rating_change < 0 ? "stat-down" : "stat-up"}
                 >
-                  {change}
+                  {row.cs_rating_change > 0 ? "+" : ""}
+                  <Count value={row.cs_rating_change} />
                 </small>
               )}
             </a>

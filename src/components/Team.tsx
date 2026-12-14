@@ -1,3 +1,4 @@
+import { Count } from "./Experience";
 import { portrait } from "../data/stage";
 import { useState } from "react";
 import { Deck } from "./Squad";
@@ -20,7 +21,6 @@ const outcomes: Record<string, { label: string; letter: string }> = {
 };
 
 const integer = new Intl.NumberFormat("en-US");
-const changeFormat = new Intl.NumberFormat("en-US", { signDisplay: "exceptZero" });
 const leetifyFormat = new Intl.NumberFormat("en-US", {
   signDisplay: "exceptZero",
   minimumFractionDigits: 1,
@@ -62,7 +62,14 @@ function RosterRow({ player, stats }: { player: Player; stats?: RosterRating }) 
         <div>
           <dt>Last rating change</dt>
           <dd className={change ? (change > 0 ? "roster-up" : "roster-down") : undefined}>
-            {change === null ? "—" : changeFormat.format(change)}
+            {change === null ? (
+              "—"
+            ) : (
+              <>
+                {change > 0 ? "+" : ""}
+                <Count value={change} />
+              </>
+            )}
           </dd>
         </div>
         <div>

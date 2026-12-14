@@ -41,6 +41,29 @@ export default function ReplayMap({
     const onFloor = (at: Position) => !nuke || nukeFloor(at) === floor;
     const asset = nuke && floor === "lower" ? "nuke-lower" : map.slice(3);
     const floorPlayers = visible.filter(({ at }) => onFloor(at));
+    // Reserve space for markers first. In a crowd, give the followed player priority.
+    const labels = new Map<number, number>();
+    const occupied = floorPlayers.map(({ at }) => {
+      const [x, y] = point(at);
+      return { x, y, w: 19 };
+    });
+    const viewBox = nuke && shownFloor === "lower" && floor === "lower" ? lowerView : "0 0 1024 1024";
+    const [, top, , height] = viewBox.split(" ").map(Number);
+    for (const { id, at } of [...floorPlayers].sort((a, b) => Number(b.id === follow) - Number(a.id === follow))) {
+      if (!showNames && id !== follow) continue;
+      const [x, y] = point(at);
+      const w = motion.players[id].name.length * 9 + 10;
+      const offset = [-38, 38].find(
+        (d) =>
+          y + d > top + 14 &&
+          y + d < top + height - 14 &&
+          !occupied.some((p) => Math.abs(p.x - x) < p.w + w && Math.abs(p.y - y - d) < 34),
+      );
+      if (offset === undefined && id !== follow) continue;
+      const dy = offset ?? (y < top + 55 ? 38 : -38);
+      occupied.push({ x, y: y + dy, w });
+      labels.set(id, dy + 10);
+    }
     return (
       <figure className="round-map" key={floor}>
         {nuke && (
@@ -50,7 +73,7 @@ export default function ReplayMap({
           </figcaption>
         )}
         <svg
-          viewBox={nuke && shownFloor === "lower" && floor === "lower" ? lowerView : "0 0 1024 1024"}
+          viewBox={viewBox}
           className="round-playback__map"
           role="img"
           aria-label={`${map.replace(/^de_/, "")} ${nuke ? floor + " floor" : "map"}`}
@@ -136,7 +159,7 @@ export default function ReplayMap({
                   {player.name} · {player.side}
                 </title>
                 <circle r={follow === id ? 20 : 15} />
-                {(showNames || follow === id) && <text y="-24">{player.name}</text>}
+                {labels.has(id) && <text y={labels.get(id)}>{player.name}</text>}
               </g>
             );
           })}

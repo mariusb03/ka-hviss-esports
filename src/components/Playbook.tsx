@@ -1,3 +1,6 @@
+import { highlightLibrary } from "../replay/videos";
+import { publishedReview } from "../replay/published";
+import { highlightTitle } from "../replay/video-format";
 import { useState } from "react";
 import { mapLabel } from "../data/match-format";
 import { decodeLibraryItem, playSites } from "../data/team-library";
@@ -14,6 +17,10 @@ export default function Playbook({
   notes: boolean;
   shared: string | null;
 }) {
+  const examples = highlightLibrary
+    .filter((c) => publishedReview(c.matchId))
+    .filter((c, i, a) => a.findIndex((x) => x.map === c.map) === i)
+    .slice(0, 3);
   const items = useTeamLibrary();
   const [map, setMap] = useState(initialMap);
   const [site, setSite] = useState("");
@@ -105,6 +112,16 @@ export default function Playbook({
           </p>
         )}
       </section>
+      {examples.length > 0 && (
+        <section className="play-examples">
+          <h3>Study a team round</h3>
+          {examples.map((c) => (
+            <a key={c.matchId} href={"#review-" + c.matchId + "/rounds/" + c.round}>
+              {mapLabel(c.map)} · R{c.round} · {c.player} · {highlightTitle(c)} ↗
+            </a>
+          ))}
+        </section>
+      )}
       <a className="back-link" href="#match-list">
         ← Recent matches
       </a>

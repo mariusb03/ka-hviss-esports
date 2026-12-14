@@ -1,4 +1,4 @@
-import { useState, type PointerEvent } from "react";
+import { useEffect, useState, type PointerEvent } from "react";
 import { players } from "../data/players";
 import { portrait, mapPhoto } from "../data/stage";
 import type { RosterRating } from "../data/premier";
@@ -20,6 +20,8 @@ function reset(e: PointerEvent<HTMLElement>) {
 }
 export function Squad({ matches }: { matches: TeamMatch[] }) {
   const [secret, reveal] = useState(0);
+  const [index, rotate] = useState(0),
+    [paused, pause] = useState(false);
   const latest = matches[0];
   const loss = matches.findIndex((m) => matchSummary(m).outcome !== "Win");
   const wins = loss < 0 ? matches.length : loss;
@@ -49,6 +51,13 @@ export function Squad({ matches }: { matches: TeamMatch[] }) {
         : [];
     }),
   )[0];
+  const headlines = matches.slice(0, 5);
+  useEffect(() => {
+    if (paused || headlines.length < 2 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = setInterval(() => rotate((i) => (i + 1) % headlines.length), 6000);
+    return () => clearInterval(id);
+  }, [paused, headlines.length]);
+  const current = headlines[index] ?? latest;
   return (
     <section aria-label="Team activity" className="squad">
       <div
@@ -69,6 +78,16 @@ export function Squad({ matches }: { matches: TeamMatch[] }) {
           </a>
         ))}
       </div>
+      {current && (
+        <div className="ticker">
+          <b>Recent results</b>
+          <a key={current.id} href={"#review-" + current.id} onFocus={() => pause(true)}>
+            {mapLabel(current.map_name)} · {matchSummary(current).score} · {matchSummary(current).outcome}
+          </a>
+          <button onClick={() => pause(!paused)}>{paused ? "Resume" : "Pause"}</button>
+          <button onClick={() => rotate((i) => (i + 1) % headlines.length)}>Next →</button>
+        </div>
+      )}
       <div className="activity">
         <button onClick={() => reveal((v) => (v + 1) % 4)} className={wins >= 3 ? "hot" : ""}>
           {secret === 3
@@ -139,7 +158,11 @@ export function Deck({ stats }: { stats: RosterRating[] }) {
         const back = backs.includes(p.steamId);
         const recent = points.slice(-5);
         return (
-          <article className="deck-item" key={p.steamId}>
+          <article
+            data-hot={recent.length >= 3 && recent.slice(-3).every((g) => g.outcome.toLowerCase() === "win")}
+            className="deck-item"
+            key={p.steamId}
+          >
             <button
               type="button"
               aria-pressed={back}
@@ -195,9 +218,13 @@ export function Deck({ stats }: { stats: RosterRating[] }) {
               ) : (
                 <>
                   <span>🇳🇴 Norway · {role}</span>
-                  <strong>{data?.currentRating ? <Count value={data.currentRating} /> : "—"}</strong>
+                  <strong className="premier-seal">
+                    {data?.currentRating ? <Count value={data.currentRating} /> : "—"}
+                  </strong>
                   <img {...portrait(p)} alt="" />
-                  <b className="card-name">{p.name}</b>
+                  <b style={{ transform: "rotate(" + (-5 + (i % 4) * 2) + "deg)" }} className="card-name">
+                    {p.name}
+                  </b>
                   {ratings.length > 1 && (
                     <svg
                       viewBox="0 0 160 28"

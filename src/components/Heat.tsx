@@ -174,56 +174,62 @@ export default function Heat({ games, player }: { games: Game[]; player: Player 
   const peak = Math.max(1, ...(plot?.cells.values() ?? []));
   return (
     <>
-      <div className="hub-line">
-        <label>
-          Map{" "}
-          <select
-            value={map}
-            onChange={(e) => {
-              setMap(e.target.value);
-              setGame("");
-              floor(false);
-              setRound(0);
-            }}
-          >
-            {[...new Set(available.map((v) => v.game.map))].map((m) => (
-              <option key={m} value={m}>
-                {formatMapName(m)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Demo{" "}
-          <select
-            value={game || options[0]?.key}
-            onChange={(e) => {
-              setGame(e.target.value);
-              setRound(0);
-            }}
-          >
-            {options.map((v) => (
-              <option key={v.key} value={v.key}>
-                {v.game.finishedAt.slice(0, 10)} · {v.game.teamScore?.join("–")}
-              </option>
-            ))}
-            {options.length > 1 && <option value="recent">Latest {Math.min(3, options.length)} demos</option>}
-          </select>
-        </label>
-        <label>
-          Focus{" "}
-          <select disabled={layer === "Utility"} value={who} onChange={(e) => focus(e.target.value)}>
-            <option value="">Nupix</option>
-            {players.map((p) => (
-              <option key={p.steamId} value={p.steamId}>
-                {p.name}
-                {player === p ? " ★" : ""}
-              </option>
-            ))}
-          </select>
-        </label>
-        {map === "de_nuke" && <button onClick={() => floor(!lower)}>{lower ? "Lower B ↕" : "Upper A ↕"}</button>}
-      </div>
+      <details className="display-tools">
+        <summary>
+          {formatMapName(map)} · {who ? players.find((p) => p.steamId === who)?.name : "Nupix"} · Change map or
+          demo
+        </summary>
+        <div className="hub-line">
+          <label>
+            Map{" "}
+            <select
+              value={map}
+              onChange={(e) => {
+                setMap(e.target.value);
+                setGame("");
+                floor(false);
+                setRound(0);
+              }}
+            >
+              {[...new Set(available.map((v) => v.game.map))].map((m) => (
+                <option key={m} value={m}>
+                  {formatMapName(m)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Demo{" "}
+            <select
+              value={game || options[0]?.key}
+              onChange={(e) => {
+                setGame(e.target.value);
+                setRound(0);
+              }}
+            >
+              {options.map((v) => (
+                <option key={v.key} value={v.key}>
+                  {v.game.finishedAt.slice(0, 10)} · {v.game.teamScore?.join("–")}
+                </option>
+              ))}
+              {options.length > 1 && <option value="recent">Latest {Math.min(3, options.length)} demos</option>}
+            </select>
+          </label>
+          <label>
+            Focus{" "}
+            <select disabled={layer === "Utility"} value={who} onChange={(e) => focus(e.target.value)}>
+              <option value="">Nupix</option>
+              {players.map((p) => (
+                <option key={p.steamId} value={p.steamId}>
+                  {p.name}
+                  {player === p ? " ★" : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+          {map === "de_nuke" && <button onClick={() => floor(!lower)}>{lower ? "Lower B ↕" : "Upper A ↕"}</button>}
+        </div>
+      </details>
       <nav>
         {["Kills", "Deaths", "Positions", "Routes", "Utility"].map((l) => (
           <button key={l} aria-pressed={layer === l} onClick={() => change(l)}>
@@ -275,7 +281,8 @@ export default function Heat({ games, player }: { games: Game[]; player: Player 
               />
             ))}
           </svg>
-          <article className="hub-card">
+          <details className="hub-card display-tools" open>
+            <summary>Round & plant breakdown</summary>
             <label>
               Round{" "}
               <select value={round} onChange={(e) => setRound(+e.target.value)}>
@@ -287,6 +294,11 @@ export default function Heat({ games, player }: { games: Game[]; player: Player 
                   ))}
               </select>
             </label>
+            {plot.cells.size > 0 && (
+              <div className="intensity">
+                1 sample <i /> {peak} peak
+              </div>
+            )}
             <strong>{plot.count.toLocaleString()} samples</strong>
             <p>
               {plot.rounds} rounds ·{" "}
@@ -307,7 +319,7 @@ export default function Heat({ games, player }: { games: Game[]; player: Player 
               </p>
             ))}
             <p>Site results cover the team. Brighter areas show more samples within this selection.</p>
-          </article>
+          </details>
         </div>
       )}
     </>

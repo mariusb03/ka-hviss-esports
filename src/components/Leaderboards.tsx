@@ -67,14 +67,17 @@ function Rankings({ rows, metric, maximum }: { rows: StatLeader[]; metric: Extra
 }
 
 function StatCard({
+  myId,
   metric,
   rows,
   previous,
 }: {
+  myId: string | null;
   metric: ExtraMetric;
   rows: StatLeader[];
   previous: StatLeader[];
 }) {
+  const mine = rows.find((row) => row.id === myId);
   const maximum =
     metric.order !== "asc" && rows.every((row) => row.value >= 0)
       ? Math.max(0, ...rows.map((row) => row.value))
@@ -97,6 +100,11 @@ function StatCard({
             <Podium rows={rows} previous={previous} metric={metric} />
           ) : (
             <Rankings maximum={maximum} rows={rows.slice(0, 3)} metric={metric} />
+          )}
+          {mine && (
+            <a className="my-rank" href={"#player/" + mine.id}>
+              You · #{mine.rank} · {formatExtraStat(mine.value, metric.unit)}
+            </a>
           )}
           {rows.length > 3 && (
             <details className="leaderboard-more">
@@ -131,6 +139,13 @@ async function loadLeaderboard(signal: AbortSignal): Promise<LeaderboardHistory>
 }
 
 export default function Leaderboards() {
+  const [myId] = useState(() => {
+    try {
+      return localStorage.getItem("nupix:me");
+    } catch {
+      return null;
+    }
+  });
   const { data: history, error, retry } = useResource(loadLeaderboard);
   const [group, setGroup] = useState<(typeof groups)[number]["id"] | "all" | "maps">("all");
   const [perMatch, setPerMatch] = useState(false);
@@ -312,6 +327,7 @@ export default function Leaderboards() {
                     <div className="leaderboard-grid">
                       {item.metrics.map((metric) => (
                         <StatCard
+                          myId={myId}
                           previous={result.previous.get(metric.id) ?? []}
                           key={metric.id}
                           metric={perMatch && !isAverage(metric) ? { ...metric, unit: "decimal" } : metric}
