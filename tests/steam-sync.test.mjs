@@ -165,3 +165,23 @@ test("teammate cursors survive a busy game and only return verified Nupix team m
   assert.deepEqual(await collectTeammateMatches({ ...inputs, accounts: [], isIdle: () => true }), []);
   assert.deepEqual(state.matches, {});
 });
+
+test("a delayed teammate replay becomes available without a new share code", async () => {
+  const early = structuredClone(info);
+  delete early.roundstatsall[0].map;
+  let calls = 0;
+  const options = {
+    state: { cursors: {}, matches: {} },
+    accounts: [account],
+    feed: [game],
+    getNextCode: async () => ({ current: true }),
+    getMatchInfo: async () => (++calls === 1 ? early : info),
+    isIdle: () => true,
+    save: async () => {},
+    now: 0,
+  };
+  assert.deepEqual(await collectTeammateMatches(options), []);
+  assert.deepEqual(await collectTeammateMatches(options), []);
+  assert.equal(calls, 1);
+  assert.equal((await collectTeammateMatches({ ...options, now: 3600000 })).length, 1);
+});

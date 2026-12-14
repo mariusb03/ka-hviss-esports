@@ -109,13 +109,11 @@ export async function nextTeamShareCode({ steamId, authCode }, apiKey, knownCode
 function keepMatchInfo(info, owners) {
   const last = info.roundstats_legacy ?? info.roundstatsall?.at(-1);
   const accountIds = last?.reservation?.account_ids ?? [];
+  if (!accountIds.length) return null;
   const ids = new Set(accountIds.filter(Boolean).map((id) => String(76561197960265728n + BigInt(id))));
-  if (
-    !owners.some((id) => ids.has(id)) ||
-    [...ids].filter((id) => playerIds.has(id)).length < 2 ||
-    !replayUrl(info)
-  )
-    return;
+  if (!owners.some((id) => ids.has(id)) || [...ids].filter((id) => playerIds.has(id)).length < 2) return;
+  // Steam can expose the roster before the demo URL is ready.
+  if (!replayUrl(info)) return null;
   return {
     matchtime: info.matchtime,
     roundstats_legacy: {
@@ -197,7 +195,8 @@ export async function collectTeammateMatches({
       const info = await getMatchInfo(decodeSteamMatch(item.code));
       if (info) {
         item.info = keepMatchInfo(info, item.owners);
-        item.checked = true;
+        item.checked = item.info !== null || now - item.seenAt >= 2 * day;
+        if (!item.checked) item.retryAt = now + 3_600_000;
       } else item.retryAt = now + 3_600_000;
     } catch {
       item.retryAt = now + 3_600_000;

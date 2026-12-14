@@ -525,3 +525,49 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+.mvp-film {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 0 5%;
+  background:
+    linear-gradient(90deg, #071a23 12%, #06182336),
+    url("/burst.webp") center/cover;
+  border: 1px solid #917247;
+  border-radius: 15px;
+  overflow: hidden;
+}
+.mvp-film > div {
+  padding-block: 18px;
+}
+.mvp-film h2 {
+  font: italic 900 clamp(1.8rem, 4vw, 3.6rem)/1.2 var(--display);
+  margin-block: 5px;
+}
+.mvp-film small {
+  color: var(--color-warning);
+  font-weight: bold;
+  letter-spacing: 0.08em;
+}
+.mvp-film img {
+  width: min(38%, 225px);
+  align-self: end;
+}
+.mvp-film video {
+  max-height: 60vh;
+  width: min(100%, 290px);
+  margin-block: 12px;
+  border-radius: 14px;
+  background: #02080c;
+}
+.mvp-film button {
+  margin: 3px;
+}
+@media (max-width: 600px) {
+  .mvp-film:has(video) {
+    flex-direction: column;
+    gap: 0;
+  }
+}

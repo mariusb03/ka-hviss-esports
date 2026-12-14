@@ -116,3 +116,25 @@ test("optional health samples and economy give evidence without guessing missing
   delete game.motion.health;
   assert.equal(summarizeReplayCompetition([game])[1].oneHpLosses, undefined);
 });
+
+test("KAST credits a traded death once and excludes missing round data", () => {
+  const game = round(
+    ["CT", "CT", "T", "T"],
+    [
+      [2, 0],
+      [1, 2],
+      [3, 1],
+    ],
+    "T",
+  );
+  game.economy.players = game.motion.players.map((p) => ({ ...p, kills: 0, deaths: 0, assists: 0 }));
+  const luna = () => summarizeReplayCompetition([game]).find((p) => p.name === "Luna").kast;
+  assert.deepEqual(luna(), { credited: 1, rounds: 1 });
+  game.motion.deaths[1].seconds = 7;
+  game.motion.deaths[2].seconds = 8;
+  assert.equal(luna().credited, 0);
+  game.economy.players[0].assists = 1;
+  assert.equal(luna().credited, 1);
+  game.economy.players.shift();
+  assert.equal(luna(), undefined);
+});

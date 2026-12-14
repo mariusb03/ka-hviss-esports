@@ -1,4 +1,4 @@
-import { normalizeDemoName, type Combatant, type Motion, type Round } from "./review.ts";
+import { tradeWindowSeconds, normalizeDemoName, type Combatant, type Motion, type Round } from "./review.ts";
 
 export type CompetitionPlayer = {
   name: string;
@@ -6,6 +6,8 @@ export type CompetitionPlayer = {
   openingWins: number;
   openingLosses: number;
   clutchWins: number;
+  kast?: { credited: number; rounds: number };
+  sampledHealth?: boolean;
   flawlessAces?: number;
   oneHpLosses?: number;
   defuseSurvivals?: number;
@@ -94,6 +96,24 @@ export function summarizeReplayCompetition(rounds: readonly CompetitionRound[]):
         stats = statsFor(index);
       const kills = motion.deaths.filter((d) => d.attacker === index && motion.players[d.victim].side !== p.side);
       const wallet = economy?.players?.find((r) => r.name === p.name && r.side === p.side);
+      if (wallet && [wallet.assists, wallet.kills, wallet.deaths].every((n) => Number.isInteger(n) && n >= 0)) {
+        const death = motion.deaths.find((d) => d.victim === index);
+        const traded =
+          death?.attacker != null &&
+          motion.players[death.attacker].side !== p.side &&
+          motion.deaths.some(
+            (d) =>
+              d.victim === death.attacker &&
+              d.attacker !== undefined &&
+              d.attacker !== index &&
+              motion.players[d.attacker].side === p.side &&
+              d.seconds >= death.seconds &&
+              d.seconds - death.seconds <= tradeWindowSeconds,
+          );
+        const kast = (stats.kast ??= { credited: 0, rounds: 0 });
+        kast.rounds++;
+        if (kills.length > 0 || wallet.assists > 0 || !death || traded) kast.credited++;
+      }
       if (wallet?.spent != null && wallet.spent >= 0) {
         stats.spendKills = (stats.spendKills ?? 0) + kills.length;
         stats.spent = (stats.spent ?? 0) + wallet.spent;
@@ -102,6 +122,7 @@ export function summarizeReplayCompetition(rounds: readonly CompetitionRound[]):
         stats.defuseSurvivals = (stats.defuseSurvivals ?? 0) + 1;
       const samples = motion.health?.filter(([, id]) => id === index);
       if (!samples?.length) continue;
+      stats.sampledHealth = true;
       if (
         new Set(kills.map((k) => k.victim)).size >= 5 &&
         alive[p.side].has(index) &&
@@ -127,5 +148,6 @@ export function summarizeReplayCompetition(rounds: readonly CompetitionRound[]):
     if (alive[winner].size === 1 && solo.has(survivor)) statsFor(survivor).clutchWins++;
   }
 
+  for (const p of players.values()) if (p.kast?.rounds !== rounds.length) delete p.kast;
   return [...players].flatMap(([name, player]) => (ambiguous.has(name) ? [] : [player]));
 }

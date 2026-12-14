@@ -1,3 +1,5 @@
+import competition from "virtual:nupix-replay-competition";
+import { lookupReplayRow } from "../data/extra-match-stats";
 import { MatchSpotlight, MatchStrip } from "./MatchSpotlight";
 import type { MatchFeed } from "../data/feeds";
 import { useState } from "react";
@@ -20,7 +22,10 @@ let lastFilters = defaultFilters;
 
 function MatchCard({ match }: { match: TeamMatch }) {
   const { main: side, score, outcome } = matchSummary(match);
-  const teammates = teamPlayers(match, side?.team_number);
+  const teammates = teamPlayers(match, side?.team_number).map((p) => ({
+    ...p,
+    competition: lookupReplayRow(p, competition[match.id]),
+  }));
   const map = formatMapName(match.map_name);
   return (
     <article className="match-row" aria-labelledby={`match-${match.id}`}>

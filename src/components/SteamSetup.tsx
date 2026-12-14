@@ -22,8 +22,9 @@ export default function SteamSetup({ invite }: { invite: string | null }) {
           <>
             <h2>Set up your account</h2>
             <p>
-              Open Steam Support and copy your game authentication code and most recent match token. If Steam shows
-              no authentication code, create one there.
+              Open Steam Support and copy your game authentication code and a match token. Sync starts with that
+              match and moves forward. To include an earlier game, use its share code as the starting token. If
+              Steam shows no authentication code, create one there.
             </p>
             <a className="surface-button" href={steamHistoryPage} target="_blank" rel="noreferrer">
               Open Steam Support ↗
@@ -102,7 +103,7 @@ export default function SteamSetup({ invite }: { invite: string | null }) {
                 autoComplete="off"
                 required
               />
-              <label htmlFor="sync-match">Most recently completed match token</label>
+              <label htmlFor="sync-match">Starting match token or CS2 share code</label>
               <input
                 id="sync-match"
                 name="shareCode"

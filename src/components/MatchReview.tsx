@@ -1,3 +1,4 @@
+import { MvpFilm } from "./MvpFilm";
 import { Momentum } from "./Competition";
 import { Count } from "./Experience";
 import { mapPhoto } from "../data/stage";
@@ -267,6 +268,7 @@ export default function MatchReview({
               )}
             </div>
           )}
+          <MvpFilm key={id} rows={nupixPlayers} />
           <Standouts players={nupixPlayers} base={base} />
           {nupixPlayers.length > 0 && (
             <section className="match-review__panel" aria-labelledby="match-scoreboards-title">

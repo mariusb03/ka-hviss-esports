@@ -70,6 +70,8 @@ export default function Cabinet({ id, data }: { id: string; data: PlayerReport }
   });
   const flawless = evidence.reduce((sum, r) => sum + (r.flawlessAces ?? 0), 0),
     close = evidence.reduce((sum, r) => sum + (r.oneHpLosses ?? 0), 0);
+  const kast = evidence.flatMap((p) => (p.kast ? [p.kast] : []));
+  const rounds = kast.reduce((sum, k) => sum + k.rounds, 0);
   const medals = [
     {
       label: "Untouched",
@@ -97,11 +99,41 @@ export default function Cabinet({ id, data }: { id: string; data: PlayerReport }
       earned: best >= 10,
     },
   ];
-  const earned = medals.filter((m) => m.earned);
+  const ranked = medals.map((m) => ({
+    ...m,
+    available:
+      m.label === "Twenty club"
+        ? data.peakRating != null
+        : ["Untouched", "One point short"].includes(m.label)
+          ? evidence.some((e) => e.sampledHealth)
+          : m.label === "On fire"
+            ? scored.some((g) => g.teamScore)
+            : ["First star", "Sharp eye", "Season sweep", "Full house"].includes(m.label)
+              ? matches.some((g) =>
+                  g.stats.some(
+                    (r) =>
+                      r.steam64_id === id &&
+                      r[
+                        m.label === "First star" ? "mvps" : m.label === "Sharp eye" ? "total_hs_kills" : "multi5k"
+                      ] != null,
+                  ),
+                )
+              : true,
+  }));
+  const earned = ranked.filter((m) => m.earned);
   return (
     <section className="player-report-section">
       <h2>Trophy cabinet</h2>
       <div className="insights">
+        {rounds > 0 ? (
+          <p>
+            <b>KAST · {((100 * kast.reduce((sum, k) => sum + k.credited, 0)) / rounds).toFixed(1)}%</b>
+            <br />
+            {rounds} rounds · {kast.length} complete demos
+          </p>
+        ) : (
+          <p>KAST needs a complete demo.</p>
+        )}
         {skills.length === 3 && (
           <svg viewBox="0 0 240 165" role="img" aria-label={skills.map(([k, v]) => k + " " + v).join(", ")}>
             {[1, 0.66, 0.33].map((n) => (
@@ -174,15 +206,18 @@ export default function Cabinet({ id, data }: { id: string; data: PlayerReport }
             records don’t count.
           </p>
           <div className="medals">
-            {medals.map((m) => (
+            {ranked.map((m) => (
               <div key={m.label} data-earned={m.earned} data-tier={m.rarity}>
                 <small>
                   <TrophyIcon weight={m.earned ? "fill" : "regular"} /> {m.rarity} ·{" "}
-                  {m.earned ? "Earned" : "Locked"}
+                  {m.earned ? "Earned" : m.available ? "In progress" : "No data"}
                 </small>
                 <b>{m.label}</b>
+                {m.available && (
+                  <progress value={Math.min(m.value, m.target)} max={m.target} aria-label={m.goal} />
+                )}
                 <span>
-                  {m.goal} · {m.value.toLocaleString()} / {m.target.toLocaleString()}
+                  {m.goal} · {m.available ? m.value.toLocaleString() : "—"} / {m.target.toLocaleString()}
                 </span>
               </div>
             ))}

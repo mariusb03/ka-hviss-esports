@@ -106,7 +106,9 @@ export function MatchSpotlight({ match }: { match: TeamMatch }) {
 export function MatchStrip({ match }: { match: TeamMatch }) {
   const { score, outcome } = matchSummary(match);
   const members = lineup(match);
-  const [clip] = replayVideos(match.id);
+  const clips = replayVideos(match.id);
+  const [clip] = clips;
+  const top = members[0];
   const map = mapLabel(match.map_name);
   return (
     <article className="fixture">
@@ -157,6 +159,23 @@ export function MatchStrip({ match }: { match: TeamMatch }) {
           Review <ArrowRightIcon />
         </a>
       )}
+      <div className="fixture-info">
+        <span>
+          {formatGameMode(match.data_source)} · {members.length} Nupix
+        </span>
+        {top && (
+          <span>
+            {top.name} · {top.total_kills}/{top.total_deaths}/{top.total_assists} K/D/A{" "}
+            {top.leetify_rating != null && " · " + formatLeetifyRating(top.leetify_rating) + " Leetify"}
+          </span>
+        )}
+        {publishedReview(match.id) ? (
+          <a href={"#review-" + match.id + "/rounds"}>2D replay →</a>
+        ) : (
+          <span>Replay pending</span>
+        )}
+        {clips.length > 0 && <a href={"#review-" + match.id + "/highlights"}>{clips.length} clips</a>}
+      </div>
     </article>
   );
 }

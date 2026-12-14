@@ -113,7 +113,7 @@
   display: block;
 }
 .collectible strong,
-.deck .collectible h2 {
+.deck .collectible .card-name {
   font: italic 900 2.3rem/1.1 var(--display);
   color: var(--tint);
   text-shadow: 0 2px 7px #001;
@@ -226,5 +226,159 @@
     to {
       box-shadow: 0 0 22px #ff80803a;
     }
+  }
+}
+
+.peek {
+  display: none;
+  position: absolute;
+  inset: 0 -12% 0;
+  background: linear-gradient(0deg, #051821 18%, #051821e6 58%, #05182144);
+  border: 1px solid var(--accent);
+  border-radius: 14px;
+  align-content: end;
+  padding: 12px 5px;
+  gap: 5px;
+  color: white;
+  pointer-events: none;
+}
+.squad-stage a:first-child .peek {
+  left: 0;
+}
+.squad-stage a:last-child .peek {
+  right: 0;
+}
+.peek strong {
+  color: var(--accent);
+  font: italic 900 clamp(1.2rem, 2.4vw, 2.5rem) var(--display);
+}
+.squad-stage a:is(:hover, :focus-visible) .peek {
+  display: grid;
+  animation: arrive 0.2s ease-out;
+}
+.roster-shortcut {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 10px;
+  background:
+    linear-gradient(90deg, #031722e6, #03172250),
+    url("/versus.webp") center/cover;
+}
+.roster-shortcut strong {
+  font: italic 900 3rem var(--display);
+  color: var(--accent);
+}
+.deck {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.deck-item {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 clamp(265px, 22%, 335px);
+  max-width: 100%;
+  border-radius: 20px;
+  background: var(--panel);
+}
+.deck-item button {
+  width: 100%;
+  text-align: left;
+  flex: 1;
+  cursor: pointer;
+}
+.deck-item .card-name,
+.card-rear b {
+  font: italic 900 2rem/1.1 var(--display);
+  color: var(--tint);
+}
+.card-report {
+  display: block;
+  text-align: center;
+  padding: 12px;
+  color: var(--accent);
+  font-weight: bold;
+}
+.card-rear {
+  display: grid;
+  gap: 7px;
+  font-weight: 600;
+}
+.rear-view {
+  display: block;
+  justify-self: center;
+  background-size: 440% auto;
+  width: 145px;
+  height: 164px;
+  border-radius: 12px;
+  box-shadow: 0 0 24px #0005;
+}
+.collectible[aria-pressed="true"] {
+  background: #071d29;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .card-rear,
+  .deck-item button:not([aria-pressed="true"]) img {
+    animation: turn-in 0.34s ease-out;
+  }
+  @keyframes turn-in {
+    from {
+      transform: perspective(600px) rotateY(88deg);
+      opacity: 0.3;
+    }
+  }
+}
+main .roster-row__player img {
+  width: 76px;
+  height: 76px;
+  object-fit: cover;
+  object-position: top;
+  border: 0;
+  background: transparent;
+}
+main .player-profile__image {
+  width: clamp(115px, 17vw, 235px);
+  height: auto;
+  overflow: hidden;
+  aspect-ratio: 1/1;
+  border: 0;
+  background: transparent;
+}
+main .player-profile__image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+@media (max-width: 900px) {
+  .squad-stage .peek {
+    font-size: 0.76rem;
+    gap: 2px;
+    padding: 5px;
+  }
+  .peek small {
+    font-size: 0.7rem;
+  }
+}
+@media (max-width: 600px) {
+  .player-profile__identity {
+    flex-wrap: wrap;
+  }
+  .deck-item {
+    flex-basis: min(100%, 345px);
+  }
+  .peek small:last-child {
+    display: none;
+  }
+  .squad-stage .peek {
+    inset: 0;
+    font-size: 0.68rem;
+    overflow-wrap: anywhere;
+  }
+  .squad-stage .peek small {
+    font-size: 0.65rem;
   }
 }

@@ -183,6 +183,7 @@ export function buildExtraLeaders(
   matches: ExtraStatMatch[],
   replays: ReadonlyMap<string, ReplayPlayerStats[]>,
   roster: ReadonlyMap<string, string>,
+  perMatch = false,
 ) {
   const uniqueMatches = new Map(matches.map((match) => [match.id, match]));
   const covered = new Set<string>();
@@ -215,7 +216,7 @@ export function buildExtraLeaders(
       leaders.push({
         id,
         name: roster.get(id) ?? id,
-        value: isAverage(metric) ? total / available.length : total,
+        value: perMatch || isAverage(metric) ? total / available.length : total,
         matches: available.length,
       });
     }

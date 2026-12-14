@@ -1,3 +1,4 @@
+import { portrait } from "../data/stage";
 import { useState } from "react";
 import { Deck } from "./Squad";
 import { useResource } from "../data/use-resource";
@@ -37,7 +38,7 @@ function RosterRow({ player, stats }: { player: Player; stats?: RosterRating }) 
     <li className="roster-row">
       <div className="roster-row__identity">
         <a className="roster-row__player" href={`#player/${player.steamId}`}>
-          <img src={player.image} alt="" width="56" height="56" />
+          <img {...portrait(player)} alt="" width="56" height="56" />
           <span>
             <strong>{player.name}</strong>
             <span>

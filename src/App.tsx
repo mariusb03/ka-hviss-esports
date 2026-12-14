@@ -1,5 +1,5 @@
 import { Loading } from "./components/Experience";
-import { flushSync } from "react-dom";
+
 import { Component, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import Navigation from "./components/Navigation";
 import Page from "./Page";
@@ -40,19 +40,10 @@ function App() {
   const comparePage = route.page === "compare";
 
   useEffect(() => {
-    const onNavigate = () => {
-      const next = currentView();
-      if (
-        document.startViewTransition &&
-        parseRoute(next).page !== route.page &&
-        !matchMedia("(prefers-reduced-motion: reduce)").matches
-      ) {
-        document.startViewTransition(() => flushSync(() => setView(currentView())));
-      } else setView(next);
-    };
+    const onNavigate = () => setView(currentView());
     window.addEventListener("hashchange", onNavigate);
     return () => window.removeEventListener("hashchange", onNavigate);
-  }, [route.page]);
+  }, []);
 
   useEffect(() => {
     const changingPair = previousComparison.current && comparePage;

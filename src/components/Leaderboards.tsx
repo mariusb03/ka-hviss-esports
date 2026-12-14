@@ -133,6 +133,7 @@ async function loadLeaderboard(signal: AbortSignal): Promise<LeaderboardHistory>
 export default function Leaderboards() {
   const { data: history, error, retry } = useResource(loadLeaderboard);
   const [group, setGroup] = useState<(typeof groups)[number]["id"] | "all" | "maps">("all");
+  const [perMatch, setPerMatch] = useState(false);
   const [year, setYear] = useState("");
   const [season, setSeason] = useState<number>();
   const filtering = Boolean(year) || season !== undefined;
@@ -144,13 +145,13 @@ export default function Leaderboards() {
       [key, id, ...(previousIds ?? [])].some((match) => history.archived.has(match)),
     ).length;
     return {
-      ...buildExtraLeaders(matches, history.replays, roster),
+      ...buildExtraLeaders(matches, history.replays, roster, perMatch),
       saved,
       matches,
-      previous: buildExtraLeaders(matches.slice(1), history.replays, roster).rankings,
+      previous: buildExtraLeaders(matches.slice(1), history.replays, roster, perMatch).rankings,
       maps: buildTeamMapRecord(matches),
     };
-  }, [history, year, season]);
+  }, [history, year, season, perMatch]);
 
   function clearPeriod() {
     setYear("");
@@ -239,8 +240,19 @@ export default function Leaderboards() {
             </p>
           ) : (
             <>
-              <AwardShelf matches={result.matches} />
-              {!filtering && (
+              <div className="view-tabs">
+                <button aria-pressed={!perMatch} onClick={() => setPerMatch(false)}>
+                  Totals
+                </button>
+                <button aria-pressed={perMatch} onClick={() => setPerMatch(true)}>
+                  Per match
+                </button>
+              </div>
+              <p className="leaderboards-note">
+                Each stat uses only matches with a recorded value. Rates and averages stay unchanged.
+              </p>
+              {!perMatch && <AwardShelf matches={result.matches} />}
+              {!filtering && !perMatch && (
                 <details className="hall">
                   <summary>Hall of Fame · All-time records</summary>
                   <div>
@@ -302,7 +314,7 @@ export default function Leaderboards() {
                         <StatCard
                           previous={result.previous.get(metric.id) ?? []}
                           key={metric.id}
-                          metric={metric}
+                          metric={perMatch && !isAverage(metric) ? { ...metric, unit: "decimal" } : metric}
                           rows={result.rankings.get(metric.id) ?? []}
                         />
                       ))}

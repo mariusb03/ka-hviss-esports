@@ -367,3 +367,16 @@
     animation: cheer 0.6s ease-out;
   }
 }
+
+.fixture-info {
+  grid-column: 1/-1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  font-size: 0.84rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.fixture-info a {
+  color: var(--accent);
+}

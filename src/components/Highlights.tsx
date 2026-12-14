@@ -1,3 +1,5 @@
+import { useFavorites, favoriteKey } from "./useFavorites";
+import { HeartIcon } from "@phosphor-icons/react";
 import ClipPreview from "./ClipPreview";
 import { restoreVolume, rememberVolume } from "../replay/volume";
 import { compareHighlightQuality } from "../replay/highlight-quality";
@@ -175,7 +177,9 @@ export default function Highlights({
   const [autoplay, setAutoplay] = useState(false);
   const [playSrc, setPlaySrc] = useState("");
   const panel = useRef<HTMLElement>(null);
-  const hasFilters = Boolean(player || map || match || kind || round);
+  const { favorites, toggle, temporary } = useFavorites();
+  const [onlyFavorites, showFavorites] = useState(false);
+  const hasFilters = Boolean(onlyFavorites || player || map || match || kind || round);
   const kinds =
     mode === "reverse"
       ? reverseKinds
@@ -183,7 +187,10 @@ export default function Highlights({
         ? highlightKinds
         : { ...highlightKinds, ...reverseKinds };
   const base = playlist ?? (matchId ? replayVideos(matchId) : highlightLibrary);
-  const library = sharedClip && !base.some((clip) => clip.src === sharedClip.src) ? [sharedClip, ...base] : base;
+  const fullLibrary =
+    sharedClip && !base.some((clip) => clip.src === sharedClip.src) ? [sharedClip, ...base] : base;
+  const savedClips = fullLibrary.filter((c) => favorites.has(favoriteKey(c)));
+  const library = onlyFavorites ? savedClips : fullLibrary;
   const {
     modeClips,
     matchOptions,
@@ -230,6 +237,7 @@ export default function Highlights({
   }
 
   function clearFilters() {
+    showFavorites(false);
     setPlayer("");
     setMap("");
     setMatch("");
@@ -280,8 +288,26 @@ export default function Highlights({
           <h3 id="highlights-title">Playlist</h3>
         ) : (
           <div className="highlight-modes view-tabs" role="group" aria-label="Clip collection">
+            <button
+              aria-pressed={onlyFavorites}
+              onClick={() => {
+                clearFilters();
+                setMode("all");
+                showFavorites(!onlyFavorites);
+              }}
+            >
+              ♥ Favorites ({savedClips.length})
+            </button>
             {(Object.keys(modes) as Mode[]).map((value) => (
-              <button key={value} type="button" aria-pressed={value === mode} onClick={() => changeMode(value)}>
+              <button
+                key={value}
+                type="button"
+                aria-pressed={!onlyFavorites && value === mode}
+                onClick={() => {
+                  showFavorites(false);
+                  changeMode(value);
+                }}
+              >
                 {modes[value]}
               </button>
             ))}
@@ -505,6 +531,15 @@ export default function Highlights({
                 }
               }}
             />
+            <button
+              className="favorite"
+              aria-pressed={favorites.has(favoriteKey(active))}
+              onClick={() => toggle(active)}
+            >
+              <HeartIcon weight={favorites.has(favoriteKey(active)) ? "fill" : "regular"} />{" "}
+              {favorites.has(favoriteKey(active)) ? "Favorited" : "Favorite"} · this device
+            </button>
+            {temporary && <small role="status">Storage unavailable. Saved for this session only.</small>}
             <ClipReactions key={active.src + "reaction"} src={active.src} />
             <div className="highlight-watch__transport" role="group" aria-label="Navigate clips">
               <button
@@ -647,13 +682,15 @@ export default function Highlights({
         </div>
       ) : (
         <p className="highlight-empty" role="status">
-          {hasFilters
-            ? "No clips match those filters."
-            : matchId && !base.length && hasHighlightScan(matchId)
-              ? "This match was scanned. No clips qualified."
-              : mode === "reverse"
-                ? "No reverse highlights have been published yet."
-                : "Team clips will appear here after the next highlight sync."}
+          {onlyFavorites && !savedClips.length
+            ? "Select Favorite on any clip to save it here."
+            : hasFilters
+              ? "No clips match those filters."
+              : matchId && !base.length && hasHighlightScan(matchId)
+                ? "This match was scanned. No clips qualified."
+                : mode === "reverse"
+                  ? "No reverse highlights have been published yet."
+                  : "Team clips will appear here after the next highlight sync."}
         </p>
       )}
 

@@ -20,7 +20,12 @@ export type ScoreboardPlayer = ExtraStatLine & {
   flashbang_hit_foe_avg_duration?: number | null;
   ct_leetify_rating?: number | null;
   t_leetify_rating?: number | null;
-  competition?: { openingWins: number; openingLosses: number; clutchWins: number };
+  competition?: {
+    kast?: { credited: number; rounds: number };
+    openingWins: number;
+    openingLosses: number;
+    clutchWins: number;
+  };
 };
 
 type StatValue = number | null | undefined;
@@ -74,6 +79,14 @@ export const scoreboardStats: readonly ScoreboardStat[] = [
     signed: true,
   },
   { id: "kd", label: "K/D", read: (player) => player.kd_ratio, format: (value) => formatMetric(value, 2) },
+  {
+    id: "kast",
+    label: "KAST",
+    description:
+      "Rounds with a kill, assist, survival or death traded within 5 seconds. Requires complete demo stats.",
+    read: (p) => (p.competition?.kast ? p.competition.kast.credited / p.competition.kast.rounds : undefined),
+    format: (v) => formatMetric(v == null ? null : v * 100, 1, "%"),
+  },
   { id: "adr", label: "ADR", read: (player) => player.dpr, format: (value) => formatMetric(value, 1) },
   {
     id: "headshots",

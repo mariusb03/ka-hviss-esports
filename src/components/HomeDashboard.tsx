@@ -162,14 +162,14 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
           title="Roster"
           description="Explore player reports and compare teammates."
         >
-          <ul className="home-players">
-            {players.map((player) => (
-              <li key={player.steamId}>
-                <img width="72" height="72" src={player.image} alt="" />
-                {player.name}
-              </li>
-            ))}
-          </ul>
+          <div className="roster-shortcut">
+            <strong>0{players.length}</strong>
+            <span>
+              Player cards
+              <br />
+              Form · trophies · KAST
+            </span>
+          </div>
         </Card>
         <Card
           icon="leaders"

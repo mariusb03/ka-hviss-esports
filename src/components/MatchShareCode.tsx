@@ -22,6 +22,11 @@ export default function MatchShareCode({ matchId, matchLabel }: { matchId: strin
           window.location.assign(`nupix-record-match://${matchId}/${shareCode}`);
         }}
       >
+        <p>
+          Automatic sync needs a connected teammate who played this game. It checks from their starting token
+          forward while Steam is open and CS2 is closed. For earlier matches, paste the exact code here.{" "}
+          <a href="#steam-setup">Connect a teammate</a>
+        </p>
         <label htmlFor={inputId}>Teammate’s CS2 match share code</label>
         <input
           id={inputId}

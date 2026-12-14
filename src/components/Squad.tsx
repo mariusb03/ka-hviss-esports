@@ -1,3 +1,5 @@
+import { useResource } from "../data/use-resource";
+import { loadRatings } from "../data/feeds";
 import { useState, type PointerEvent } from "react";
 import { players } from "../data/players";
 import { portrait, mapPhoto } from "../data/stage";
@@ -19,6 +21,7 @@ function reset(e: PointerEvent<HTMLElement>) {
   e.currentTarget.style.removeProperty("--y");
 }
 export function Squad({ matches }: { matches: TeamMatch[] }) {
+  const { data: ratings } = useResource(loadRatings);
   const [secret, reveal] = useState(0);
   const latest = matches[0];
   const loss = matches.findIndex((m) => matchSummary(m).outcome !== "Win");
@@ -62,12 +65,23 @@ export function Squad({ matches }: { matches: TeamMatch[] }) {
             '")',
         }}
       >
-        {players.map((p) => (
-          <a href={"#player/" + p.steamId} key={p.steamId}>
-            <img {...portrait(p)} alt="" />
-            <span>{p.name}</span>
-          </a>
-        ))}
+        {players.map((p) => {
+          const r = ratings?.find((v) => v.steamId === p.steamId);
+          return (
+            <a href={"#player/" + p.steamId} key={p.steamId}>
+              <img {...portrait(p)} alt="" />
+              <span>{p.name}</span>
+              <div className="peek">
+                <b>{p.name}</b>
+                <strong>{r?.currentRating?.toLocaleString("en-US") ?? "—"}</strong>Premier
+                <small>
+                  Aim {r?.overview?.aim?.toFixed(0) ?? "—"} · Utility {r?.overview?.utility?.toFixed(0) ?? "—"}
+                </small>
+                <small>View report →</small>
+              </div>
+            </a>
+          );
+        })}
       </div>
       <div className="activity">
         <button onClick={() => reveal((v) => (v + 1) % 4)} className={wins >= 3 ? "hot" : ""}>
@@ -112,6 +126,7 @@ export function Squad({ matches }: { matches: TeamMatch[] }) {
   );
 }
 export function Deck({ stats }: { stats: RosterRating[] }) {
+  const [backs, setBacks] = useState<string[]>([]);
   return (
     <div className="deck">
       {players.map((p, i) => {
@@ -130,48 +145,100 @@ export function Deck({ stats }: { stats: RosterRating[] }) {
           ratings = points.map((v) => v.rating),
           min = Math.min(...ratings),
           range = Math.max(...ratings) - min;
+        const back = backs.includes(p.steamId);
+        const recent = points.slice(-5);
         return (
-          <a
-            className="collectible"
-            onPointerMove={move}
-            onPointerLeave={reset}
-            key={p.steamId}
-            href={"#player/" + p.steamId}
-            style={{
-              borderColor: "var(--tint)",
-              ...{
-                "--tint": ["#88e4fd", "#ffc44e", "#ec95fb", "#ffa38b", "#83f5ce", "#bda2ff", "#9dbbff", "#f598ae"][
-                  i
-                ],
-              },
-            }}
-          >
-            <span>🇳🇴 Norway · {role}</span>
-            <strong>{data?.currentRating ? <Count value={data.currentRating} /> : "—"}</strong>
-            <img {...portrait(p)} alt="" />
-            <h2>{p.name}</h2>
-            {ratings.length > 1 && (
-              <svg
-                viewBox="0 0 160 28"
-                role="img"
-                aria-label={"Premier trend, " + ratings[0] + " to " + ratings.at(-1)}
-              >
-                <polyline
-                  points={ratings
-                    .map((n, j) =>
-                      [2 + (j * 156) / (ratings.length - 1), range ? 25 - (22 * (n - min)) / range : 14].join(","),
-                    )
-                    .join(" ")}
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  fill="none"
-                />
-              </svg>
-            )}
-            <small>
-              Aim {aim?.toFixed(0) ?? "—"} · Utility {util?.toFixed(0) ?? "—"}
-            </small>
-          </a>
+          <article className="deck-item" key={p.steamId}>
+            <button
+              type="button"
+              aria-pressed={back}
+              aria-label={"Flip " + p.name + " card"}
+              onClick={() => setBacks(back ? backs.filter((id) => id !== p.steamId) : [...backs, p.steamId])}
+              className="collectible"
+              onPointerMove={move}
+              onPointerLeave={reset}
+              key={p.steamId}
+              style={{
+                borderColor: "var(--tint)",
+                ...{
+                  "--tint": [
+                    "#88e4fd",
+                    "#ffc44e",
+                    "#ec95fb",
+                    "#ffa38b",
+                    "#83f5ce",
+                    "#bda2ff",
+                    "#9dbbff",
+                    "#f598ae",
+                  ][i],
+                },
+              }}
+            >
+              {back ? (
+                <span className="card-rear">
+                  <span
+                    aria-hidden="true"
+                    className="rear-view"
+                    style={{
+                      backgroundImage: 'url("' + p.image.replace("/players/", "/turns/") + '")',
+                      backgroundPosition: p.number === "07" ? "2% 88%" : "2% 82%",
+                    }}
+                  />
+                  <b>{p.name}</b>
+                  <span>Premier · {data?.currentRating?.toLocaleString("en-US") ?? "—"}</span>
+                  <span>
+                    Peak in last {points.length} ·{" "}
+                    {points.length ? Math.max(...ratings).toLocaleString("en-US") : "—"}
+                  </span>
+                  <span>
+                    Aim {aim?.toFixed(1) ?? "—"} · Utility {util?.toFixed(1) ?? "—"}
+                  </span>
+                  <span>
+                    Leetify ·{" "}
+                    {data?.overview?.recentLeetify == null ? "—" : (data.overview.recentLeetify * 100).toFixed(2)}
+                  </span>
+                  <span>
+                    Last {recent.length} · {recent.map((r) => r.outcome[0]?.toUpperCase()).join(" ")}
+                  </span>
+                </span>
+              ) : (
+                <>
+                  <span>🇳🇴 Norway · {role}</span>
+                  <strong>{data?.currentRating ? <Count value={data.currentRating} /> : "—"}</strong>
+                  <img {...portrait(p)} alt="" />
+                  <b className="card-name">{p.name}</b>
+                  {ratings.length > 1 && (
+                    <svg
+                      viewBox="0 0 160 28"
+                      role="img"
+                      aria-label={"Premier trend, " + ratings[0] + " to " + ratings.at(-1)}
+                    >
+                      <polyline
+                        points={ratings
+                          .map((n, j) =>
+                            [
+                              2 + (j * 156) / (ratings.length - 1),
+                              range ? 25 - (22 * (n - min)) / range : 14,
+                            ].join(","),
+                          )
+                          .join(" ")}
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        fill="none"
+                      />
+                    </svg>
+                  )}
+                  <small>
+                    Aim {aim?.toFixed(0) ?? "—"} · Utility {util?.toFixed(0) ?? "—"}
+                  </small>
+                </>
+              )}
+              <small>{back ? "↻ Front" : "↻ Flip for stats"}</small>
+            </button>
+            <a className="card-report" href={"#player/" + p.steamId}>
+              View report →
+            </a>
+          </article>
         );
       })}
     </div>

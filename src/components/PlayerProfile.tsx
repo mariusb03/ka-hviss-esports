@@ -1,5 +1,5 @@
 import Cabinet from "./Cabinet";
-import { mapPhoto } from "../data/stage";
+import { portrait, mapPhoto } from "../data/stage";
 import type { PlayerReport } from "../../server/application/playerService";
 import { useResource, HttpError } from "../data/use-resource";
 import ProfileMatches from "./ProfileMatches";
@@ -35,7 +35,7 @@ export default function PlayerProfile({ player }: { player: Player }) {
       >
         <div className="player-profile__identity">
           <div className="player-profile__image">
-            <img src={player.image} alt="" />
+            <img {...portrait(player)} alt="" />
           </div>
 
           <div className="player-profile__title">
