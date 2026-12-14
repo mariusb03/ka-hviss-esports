@@ -2,7 +2,7 @@ import { BinaryReader } from "@bufbuild/protobuf/wire";
 import { decodeMatchInfo } from "cs2parser/browser";
 import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
-import { playerIds } from "../shared/players.ts";
+import { playerIds, uniquePlayerRows } from "../shared/players.ts";
 
 export function readMatchList(bytes) {
   const reader = new BinaryReader(bytes);
@@ -25,9 +25,10 @@ export function matchTeamGame(info, feed) {
   const end = start + (last.match_duration ?? 0) * 1000;
   const candidates = feed.filter((game) => {
     if (!game.data_source.startsWith("matchmaking") || !/^[a-f0-9-]{36}$/i.test(game.id)) return false;
+    if (game.team_scores?.length !== 2) return false;
+    if (game.stats.some((player) => !steamIds.has(player.steam64_id))) return false;
     const sameTeam = new Map();
-    for (const player of game.stats) {
-      if (!steamIds.has(player.steam64_id)) return false;
+    for (const player of uniquePlayerRows(game.stats)) {
       if (playerIds.has(player.steam64_id)) {
         const side = player.initial_team_number;
         sameTeam.set(side, (sameTeam.get(side) ?? 0) + 1);

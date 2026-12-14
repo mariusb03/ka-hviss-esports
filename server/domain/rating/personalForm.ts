@@ -26,7 +26,8 @@ export function buildPersonalForm(matches: Match[], steamId: string) {
     const history = historyByMode.get(match.data_source) ?? [];
     if (history.length >= MIN_HISTORY) {
       const average = history.reduce((sum, rating) => sum + rating, 0) / history.length;
-      form.set(key, { delta: score - average, matches: history.length });
+      const delta = score - average;
+      if (Number.isFinite(delta)) form.set(key, { delta, matches: history.length });
     }
     history.push(score);
     if (history.length > MAX_HISTORY) history.shift();

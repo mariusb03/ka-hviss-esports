@@ -29,26 +29,27 @@ test("direct lookup accepts either teammate ID, retains full histories and selec
   const first = result("a", [match("old", []), match("one", [row("a")], "source")]);
   const second = result("b", [match("two", [row("b")], "source")]);
   const histories = [first, second, result("c", [match("other", [])])];
+  const key = matchGroupKey(first.matches[1]);
   for (const id of ["one", "two"]) {
     const group = findMatchGroup(histories, id);
-    assert.deepEqual(group, { key: "source", histories: [first, second] });
+    assert.deepEqual(group, { key, histories: [first, second] });
     const grouped = groupMatches(group.histories, group.key);
-    assert.deepEqual([...grouped.keys()], ["source"]);
-    assert.equal(grouped.get("source").id, "one");
+    assert.deepEqual([...grouped.keys()], [key]);
+    assert.equal(grouped.get(key).id, "one");
   }
   assert.equal(findMatchGroup(histories, "source"), undefined);
   assert.equal(findMatchGroup([], "missing"), undefined);
 });
 
-test("the feed can merge across sources while leaderboard keys retain their source", () => {
+test("the feed separates sources while public leaderboard keys retain their format", () => {
   const one = match("one", [row("a")], "same");
   const two = { ...match("two", [row("b")], "same"), data_source: "faceit" };
-  assert.equal(matchGroupKey(one), matchGroupKey(two));
-  assert.equal(groupMatches([result("a", [one, two])]).size, 1);
+  assert.notEqual(matchGroupKey(one), matchGroupKey(two));
+  assert.equal(groupMatches([result("a", [one, two])]).size, 2);
   assert.equal(leaderboardKey(one), "matchmaking:same");
   assert.equal(leaderboardKey(two), "faceit:same");
   const fallback = match("local", [], "");
-  assert.equal(matchGroupKey(fallback), "local");
+  assert.equal(matchGroupKey(fallback), matchGroupKey({ ...fallback, data_source_match_id: undefined }));
   assert.equal(leaderboardKey(fallback), "local");
 });
 
@@ -58,17 +59,13 @@ test("merging enriches only owners, preserves the first metadata and appends uns
     ...match("two", [{ ...row("b"), total_kills: 50 }, row("c"), row("a")], "key"),
     map_name: "other",
   };
+  const key = matchGroupKey(first);
   const results = [
-    result(
-      "a",
-      [first],
-      [["one", { before: null, after: 800, change: null }]],
-      [["key", { delta: 1, matches: 9 }]],
-    ),
-    result("b", [second], [["two", { before: 900, after: 900, change: 0 }]], [["key", { delta: 0, matches: 5 }]]),
+    result("a", [first], [["one", { before: null, after: 800, change: null }]], [[key, { delta: 1, matches: 9 }]]),
+    result("b", [second], [["two", { before: 900, after: 900, change: 0 }]], [[key, { delta: 0, matches: 5 }]]),
   ];
   const before = structuredClone(results);
-  const grouped = groupMatches(results).get("key");
+  const grouped = groupMatches(results).get(key);
   assert.deepEqual(results, before);
   assert.notEqual(grouped, first);
   assert.notEqual(grouped.stats, first.stats);
@@ -97,12 +94,13 @@ test("merging enriches only owners, preserves the first metadata and appends uns
 
 test("rating and form fill gaps independently and later copies cannot replace a zero delta", () => {
   const copy = match("one", [row("a")]);
+  const key = matchGroupKey(copy);
   const grouped = groupMatches([
-    result("a", [copy], [], [["one", { delta: 0, matches: 8 }]]),
+    result("a", [copy], [], [[key, { delta: 0, matches: 8 }]]),
     result("a", [copy], [["one", { before: 900, after: 800, change: -100 }]]),
-    result("a", [copy], [["one", { before: 50, after: 100, change: 50 }]], [["one", { delta: 1, matches: 20 }]]),
+    result("a", [copy], [["one", { before: 50, after: 100, change: 50 }]], [[key, { delta: 1, matches: 20 }]]),
   ]);
-  assert.deepEqual(grouped.get("one").stats[0], {
+  assert.deepEqual(grouped.get(key).stats[0], {
     ...row("a"),
     cs_rating_before: 900,
     cs_rating_after: 800,
@@ -112,13 +110,13 @@ test("rating and form fill gaps independently and later copies cannot replace a 
   });
 });
 
-test("eligibility counts roster rows across sides and keeps stable newest-first order", () => {
+test("eligibility counts distinct roster players across sides and keeps newest-first order", () => {
   const split = match("split", [row("a"), row("b", 3), row("guest")]);
   const repeated = match("repeated", [row("a"), row("a")]);
   const old = { ...match("old", [row("a"), row("c")]), finished_at: "2026-11-01" };
   const solo = match("solo", [row("a"), row("guest")]);
   assert.deepEqual(rosterStats(split, roster), [row("a"), row("b", 3)]);
-  assert.deepEqual(teamMatchesNewestFirst([old, split, solo, repeated], roster), [split, repeated, old]);
+  assert.deepEqual(teamMatchesNewestFirst([old, split, solo, repeated], roster), [split, old]);
 });
 
 test("leaderboard score needs exactly two teams and an outright majority with at least two roster rows", () => {

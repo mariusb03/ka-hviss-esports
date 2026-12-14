@@ -1,3 +1,4 @@
+import { validTeamScores } from "../../shared/match-scores.ts";
 import type { CompetitionPlayer } from "../replay/competition.ts";
 import { normalizeDemoName, type Combatant, type Review, type Round } from "../replay/review.ts";
 import { formatExtraStat, lookupReplayRow } from "./extra-match-stats.ts";
@@ -130,10 +131,8 @@ export function buildMatchReview(
   competition?: readonly CompetitionPlayer[],
 ) {
   const official = summary?.stats ?? [];
-  const officialRounds =
-    summary?.team_scores.length === 2
-      ? summary.team_scores.reduce((total, team) => total + team.score, 0)
-      : undefined;
+  const officialScores = validTeamScores(summary?.team_scores);
+  const officialRounds = officialScores ? officialScores[0].score + officialScores[1].score : undefined;
   const recovered = demoLineup(demo, officialRounds).filter(
     (player) =>
       !official.some(
@@ -153,7 +152,8 @@ export function buildMatchReview(
     map_name: summary?.map_name ?? demo?.map ?? "",
     finished_at: summary?.finished_at ?? "",
     data_source: summary?.data_source ?? "",
-    team_scores: summary?.team_scores ?? [
+    // These side numbers keep the lineups visible when score metadata is missing.
+    team_scores: officialScores ?? [
       { team_number: 2, score: 0 },
       { team_number: 3, score: 0 },
     ],
@@ -170,12 +170,12 @@ export function buildMatchReview(
   const demoScore =
     !summary && rounds.length && rounds.every((round, index) => round.number === index + 1 && round.winner);
   const mainScore = summary
-    ? main?.score
+    ? officialScores && main?.score
     : demoScore
       ? rounds.filter((round) => round.winner === "main").length
       : undefined;
   const opponentScore = summary
-    ? opponent?.score
+    ? officialScores && opponent?.score
     : demoScore
       ? rounds.filter((round) => round.winner === "opponent").length
       : undefined;

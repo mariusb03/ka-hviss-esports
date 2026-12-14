@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { matchGroupKey } from "../server/domain/match/matchIdentity.ts";
 import { buildPersonalForm } from "../server/domain/rating/personalForm.ts";
 import { buildPremierHistory, buildRatingMap, isPremierMatch } from "../server/domain/rating/premierRating.ts";
 
@@ -20,7 +21,10 @@ test("personal form starts after five earlier scores for that player in the same
   const games = Array.from({ length: 5 }, (_, i) => game(i + 1, i));
   assert.equal(buildPersonalForm(games, "owner").size, 0);
   const mixed = [...games, game(6, 90, "faceit"), game(7, 1)].reverse();
-  assert.deepEqual([...buildPersonalForm(mixed, "owner")], [["game-7", { delta: -1, matches: 5 }]]);
+  assert.deepEqual(
+    [...buildPersonalForm(mixed, "owner")],
+    [[matchGroupKey(game(7, 1)), { delta: -1, matches: 5 }]],
+  );
   assert.equal(buildPersonalForm(mixed, "missing").size, 0);
 });
 
@@ -28,9 +32,9 @@ test("form drops the oldest score only after twenty prior matches and leaves inp
   const games = Array.from({ length: 22 }, (_, i) => game(i + 1, i + 1)).reverse();
   const form = buildPersonalForm(Object.freeze(games), "owner");
   assert.equal(form.size, 17);
-  assert.deepEqual(form.get("game-20"), { delta: 10, matches: 19 });
-  assert.deepEqual(form.get("game-21"), { delta: 10.5, matches: 20 });
-  assert.deepEqual(form.get("game-22"), { delta: 10.5, matches: 20 });
+  assert.deepEqual(form.get(matchGroupKey(game(20, 20))), { delta: 10, matches: 19 });
+  assert.deepEqual(form.get(matchGroupKey(game(21, 21))), { delta: 10.5, matches: 20 });
+  assert.deepEqual(form.get(matchGroupKey(game(22, 22))), { delta: 10.5, matches: 20 });
 });
 
 test("invalid dates are skipped before deduplication, missing scores still reserve a group key", () => {
@@ -49,7 +53,10 @@ test("invalid dates are skipped before deduplication, missing scores still reser
     { ...game(11, 5), data_source_match_id: "shared" },
     { ...game(12, 50), data_source_match_id: "shared" },
   ];
-  assert.deepEqual([...buildPersonalForm(games, "owner")], [["shared", { delta: 3, matches: 5 }]]);
+  assert.deepEqual(
+    [...buildPersonalForm(games, "owner")],
+    [[matchGroupKey(games.at(-2)), { delta: 3, matches: 5 }]],
+  );
 });
 
 function ranked(day, rank, leetify_rating) {
@@ -64,11 +71,10 @@ function ranked(day, rank, leetify_rating) {
   };
 }
 
-test("both Premier calculations require type 11 and a positive rank, without validating dates", () => {
-  const unrated = [ranked(1, 0), ranked(2, -1), { ...ranked(3, 1234), rank_type: 10 }];
+test("both Premier calculations require type 11, a finite positive rank and a valid date", () => {
+  const unrated = [ranked(1, 0), ranked(2, -1), { ...ranked(3, 1234), rank_type: 10 }, ranked(4, Infinity)];
   for (const match of unrated) assert.equal(isPremierMatch(match), false);
-  assert.equal(isPremierMatch({ ...ranked(1, 1234), finished_at: "invalid" }), true);
-  for (const games of [[], unrated]) {
+  for (const games of [[], [...unrated, { ...ranked(1, 1234), finished_at: "invalid" }]]) {
     assert.deepEqual(buildPremierHistory(games), { history: [], recentLeetify: null });
     assert.equal(buildRatingMap(games).size, 0);
   }
@@ -99,12 +105,12 @@ test("Premier changes compare with the next older qualifying rank, history runs 
   assert.equal(recentLeetify, null);
 });
 
-test("duplicate Premier IDs retain both history points but the older change overwrites the newer one", () => {
+test("duplicate Premier IDs retain the latest valid copy without inventing an earlier rating", () => {
   const games = [ranked(1, 100), { ...ranked(2, 200), id: "1" }];
-  assert.deepEqual([...buildRatingMap(games)], [["1", { before: null, after: 100, change: null }]]);
+  assert.deepEqual([...buildRatingMap(games)], [["1", { before: null, after: 200, change: null }]]);
   assert.deepEqual(
     buildPremierHistory(games).history.map((point) => point.rating),
-    [100, 200],
+    [200],
   );
 });
 

@@ -36,15 +36,18 @@ export async function getTeamMatches(
   const matches = await loadTeamMatches(provider, histories, id, query.kind === "leaderboards");
   if (!matches) return { kind: "unknown-match" };
 
+  if (query.kind === "single") {
+    return matches.length
+      ? { kind: "single", match: matches[0], availableHistories }
+      : { kind: "ineligible-match" };
+  }
+  // An undated match can still be opened by ID but cannot belong to a chronological feed.
+  const dated = matches.filter((match) => Number.isFinite(Date.parse(match.finished_at)));
   switch (query.kind) {
-    case "single":
-      return matches.length
-        ? { kind: "single", match: matches[0], availableHistories }
-        : { kind: "ineligible-match" };
     case "leaderboards":
-      return { kind: "leaderboards", count: matches.length, rows: () => matches.map(leaderboardRow) };
+      return { kind: "leaderboards", count: dated.length, rows: () => dated.map(leaderboardRow) };
     case "recent":
-      return { kind: "recent", matches: matches.slice(0, query.limit), availableHistories };
+      return { kind: "recent", matches: dated.slice(0, query.limit), availableHistories };
   }
 }
 

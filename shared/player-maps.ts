@@ -1,8 +1,11 @@
+import { scoreForTeam, type TeamScore } from "./match-scores.ts";
+import { finiteRatio, isNonnegativeFinite } from "./statistics.ts";
+
 export type MapMatch = {
   map_name: string;
   data_source: string;
   finished_at: string;
-  team_scores: { team_number: number; score: number }[];
+  team_scores?: TeamScore[];
   stats: {
     steam64_id: string;
     initial_team_number: number;
@@ -18,7 +21,7 @@ export const mapSampleLimit = 30;
 
 export function summarizePlayerMaps(matches: MapMatch[], steamId: string) {
   const recent = matches
-    .filter((match) => match.data_source === "matchmaking")
+    .filter((match) => match.data_source === "matchmaking" && Number.isFinite(Date.parse(match.finished_at)))
     .sort((a, b) => Date.parse(b.finished_at) - Date.parse(a.finished_at));
   const maps = new Map<
     string,
@@ -39,10 +42,9 @@ export function summarizePlayerMaps(matches: MapMatch[], steamId: string) {
   for (const match of recent) {
     if (size === mapSampleLimit) break;
     const player = match.stats.find((stats) => stats.steam64_id === steamId);
-    if (!player || !match.map_name || match.team_scores.length !== 2) continue;
-    const own = match.team_scores.find((team) => team.team_number === player.initial_team_number);
-    const other = match.team_scores.find((team) => team.team_number !== player.initial_team_number);
-    if (!own || !other || !Number.isFinite(own.score) || !Number.isFinite(other.score)) continue;
+    if (!player || !match.map_name) continue;
+    const score = scoreForTeam(match.team_scores, player.initial_team_number);
+    if (!score) continue;
 
     const row = maps.get(match.map_name) ?? {
       games: 0,
@@ -57,17 +59,17 @@ export function summarizePlayerMaps(matches: MapMatch[], steamId: string) {
       rated: 0,
     };
     row.games++;
-    row.wins += Number(own.score > other.score);
-    row.draws += Number(own.score === other.score);
-    row.losses += Number(own.score < other.score);
-    row.kills += player.total_kills;
-    row.deaths += player.total_deaths;
+    row.wins += Number(score.own > score.opponent);
+    row.draws += Number(score.own === score.opponent);
+    row.losses += Number(score.own < score.opponent);
+    if (isNonnegativeFinite(player.total_kills) && isNonnegativeFinite(player.total_deaths)) {
+      row.kills += player.total_kills;
+      row.deaths += player.total_deaths;
+    }
     if (
-      typeof player.total_damage === "number" &&
-      Number.isFinite(player.total_damage) &&
-      typeof player.rounds_count === "number" &&
-      player.rounds_count > 0 &&
-      Number.isFinite(player.rounds_count)
+      isNonnegativeFinite(player.total_damage) &&
+      isNonnegativeFinite(player.rounds_count) &&
+      player.rounds_count > 0
     ) {
       row.damage += player.total_damage;
       row.rounds += player.rounds_count;
@@ -89,9 +91,9 @@ export function summarizePlayerMaps(matches: MapMatch[], steamId: string) {
         wins: row.wins,
         draws: row.draws,
         losses: row.losses,
-        kd: row.deaths > 0 ? row.kills / row.deaths : null,
-        adr: row.rounds > 0 ? row.damage / row.rounds : null,
-        leetify: row.rated > 0 ? row.rating / row.rated : null,
+        kd: finiteRatio(row.kills, row.deaths),
+        adr: finiteRatio(row.damage, row.rounds),
+        leetify: finiteRatio(row.rating, row.rated),
       }))
       .sort((a, b) => b.games - a.games || a.name.localeCompare(b.name)),
   };
