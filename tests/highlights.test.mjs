@@ -439,6 +439,7 @@ test("demo evidence counts teamplay and selects roster mishaps without mixing he
     initialSide: "T",
     teamKills: 1,
     teamDamage: 22,
+    damageByTeammate: [{ name: "b", damage: 22 }],
     teamFlashes: 6,
     selfFlashes: 1,
     selfEliminations: 0,

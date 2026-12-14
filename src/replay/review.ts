@@ -61,6 +61,7 @@ export type ReplayPlayerStats = {
   initialSide: Combatant["side"];
   teamKills: number;
   teamDamage: number;
+  damageByTeammate?: { name: string; damage: number }[];
   teamFlashes: number;
   selfFlashes: number;
   selfEliminations: number;

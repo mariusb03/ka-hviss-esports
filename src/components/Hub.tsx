@@ -1,0 +1,173 @@
+import "./Hub.css";
+import { lazy, Suspense, useState } from "react";
+import { players } from "../data/players";
+import { loadTeamHistory } from "../data/team-history";
+import { useResource } from "../data/use-resource";
+import { coverage, row } from "../data/hub";
+import { publishedReview } from "../replay/published";
+import { hasHighlightScan, replayVideos } from "../replay/videos";
+import { canRecordHighlight } from "../replay/video-format";
+import { formatMapName as mapLabel } from "../data/match-format";
+import type { ArchivedStatMatch as Game } from "../data/match-stat-history";
+import { Personal, Wrapped } from "./Personal";
+import Chemistry from "./Chemistry";
+
+const Heat = lazy(() => import("./Heat"));
+const Studio = lazy(() => import("./Studio"));
+const tabs = {
+  overview: "My season",
+  chemistry: "Chemistry",
+  maps: "Heatmaps",
+  studio: "Studio",
+  wrapped: "Wrapped",
+  replays: "Replay desk",
+};
+const key = "nupix:me";
+function identity() {
+  try {
+    return players.find((p) => p.steamId === localStorage.getItem(key));
+  } catch {
+    return undefined;
+  }
+}
+function Desk({ games }: { games: Game[] }) {
+  const [gaps, filter] = useState(false);
+  const [limit, more] = useState(20);
+  const rows = games.map((g) =>
+    coverage(
+      g,
+      (k) => !!publishedReview(k),
+      (k) => replayVideos(k).length,
+      hasHighlightScan,
+    ),
+  );
+  const list = gaps ? rows.filter((r) => !r.replay) : rows;
+  return (
+    <>
+      <div className="hub-card">
+        <small>Archive coverage</small>
+        <h2>
+          {rows.filter((r) => r.replay).length} / {games.length} replays
+        </h2>
+        <p>
+          Steam starts at each teammate’s first shared code. Older matches may need an earlier code. Downloads
+          pause during CS2. Missing clips alone don’t mean a recording failed.
+        </p>
+        <a href="nupix-recorder-status://open">Queue & failures on recorder PC ↗</a> ·{" "}
+        <a href="#import">Import demo</a>
+      </div>
+      <label>
+        <input type="checkbox" checked={gaps} onChange={(e) => filter(e.target.checked)} /> Missing replays only (
+        {list.filter((r) => !r.replay).length})
+      </label>
+      {list.slice(0, limit).map(({ g, replay, video, count, scanned }) => (
+        <div className="hub-line" key={g.id}>
+          <a href={"#review-" + (replay ?? g.id)}>
+            {mapLabel(g.map)} {g.teamScore?.join("–")} · {g.finishedAt.slice(0, 10)}
+          </a>
+          <span>{replay ? "Replay ready" : "Demo missing"}</span>
+          {video ? (
+            <a href={"#review-" + video + "/highlights"}>{count} clips</a>
+          ) : (
+            <span>
+              {scanned
+                ? "No qualifying clips"
+                : !canRecordHighlight(g.finishedAt)
+                  ? "Outside recording window"
+                  : replay
+                    ? "Scan pending"
+                    : "Waiting for demo"}
+            </span>
+          )}
+          {!replay && <a href={"#review-" + g.id}>Add code →</a>}
+          {canRecordHighlight(g.finishedAt) && (
+            <a href={"nupix-record-match://" + (replay ?? g.id)}>Check on PC</a>
+          )}
+        </div>
+      ))}
+      {limit < list.length && <button onClick={() => more(limit + 20)}>Show more</button>}
+    </>
+  );
+}
+export default function Hub({ tab }: { tab: string }) {
+  const { data, error, retry } = useResource(loadTeamHistory);
+  const [chosen, choose] = useState(() => identity()?.steamId ?? "");
+  const [temporary, warn] = useState(false);
+  const player = players.find((p) => p.steamId === chosen) ?? players[0];
+  const games = data?.matches ?? [];
+  const mine = games.filter((g) => row(g, player.steamId));
+  return (
+    <section className="hub">
+      <small>NUPIX / TEAM HUB</small>
+      <h1>
+        {tabs[tab as keyof typeof tabs] && Object.hasOwn(tabs, tab) ? tabs[tab as keyof typeof tabs] : "My season"}
+      </h1>
+      <nav aria-label="Team hub">
+        {Object.entries(tabs).map(([id, title]) => (
+          <a key={id} aria-current={id === tab ? "page" : undefined} href={"#hub?tab=" + id}>
+            {title}
+          </a>
+        ))}
+      </nav>
+      {tab !== "replays" && (
+        <div className="hub-line">
+          <label>
+            My player{" "}
+            <select
+              value={chosen}
+              onChange={(e) => {
+                choose(e.target.value);
+                try {
+                  if (e.target.value) localStorage.setItem(key, e.target.value);
+                  else localStorage.removeItem(key);
+                } catch {
+                  warn(true);
+                }
+              }}
+            >
+              <option value="">Preview · {players[0].name}</option>
+              {players.map((p) => (
+                <option value={p.steamId} key={p.steamId}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <span>
+            {temporary
+              ? "Session only"
+              : chosen
+                ? "Saved on this device · select Preview to clear"
+                : "Choose your name to personalize Home"}
+          </span>
+        </div>
+      )}
+      {error ? (
+        <button onClick={retry}>Retry history</button>
+      ) : !data ? (
+        <p>Reading match history…</p>
+      ) : (
+        <Suspense fallback={<p>Loading…</p>}>
+          {!data.live && (
+            <p>
+              Showing saved history. <button onClick={retry}>Retry live feed</button>
+            </p>
+          )}
+          {tab === "replays" ? (
+            <Desk games={games} />
+          ) : tab === "chemistry" ? (
+            <Chemistry games={games} player={player} />
+          ) : tab === "maps" ? (
+            <Heat games={games} player={player} />
+          ) : tab === "studio" ? (
+            <Studio player={player} />
+          ) : tab === "wrapped" ? (
+            <Wrapped key={player.steamId} games={mine} player={player} />
+          ) : (
+            <Personal key={player.steamId} games={games} player={player} />
+          )}
+        </Suspense>
+      )}
+    </section>
+  );
+}

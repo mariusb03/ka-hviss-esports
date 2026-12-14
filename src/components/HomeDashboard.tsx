@@ -109,13 +109,20 @@ function Clip({ clip }: { clip?: PublishedHighlight }) {
 }
 
 export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
+  let me;
+  try {
+    me = players.find((p) => p.steamId === localStorage.getItem("nupix:me"));
+  } catch {
+    /* optional */
+  }
   return (
     <section id="home" className="home-dashboard" aria-labelledby="home-title">
       <header className="home-welcome">
         <div>
           <p>Counter-Strike 2 · Norway</p>
           <h1 id="home-title">
-            Welcome to <span>Nupix.</span>
+            {me ? "Welcome back, " : "Welcome to "}
+            <span>{me?.name ?? "Nupix"}.</span>
           </h1>
           <p>Every match. Every moment. One team.</p>
         </div>
@@ -131,6 +138,10 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
         </dl>
       </header>
       <Squad matches={feed.data ?? []} />
+      <a className="hub-door" href="#hub">
+        <strong>{me ? me.name + "’s season" : "Team hub"} ↗</strong>
+        <span>My season · Chemistry · Heatmaps · Studio · Wrapped</span>
+      </a>
       <div className="home-grid">
         <Card
           icon="matches"

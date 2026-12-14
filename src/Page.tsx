@@ -3,6 +3,7 @@ import type { Route } from "./routes";
 import { sharedHighlight } from "./replay/videos";
 import type { MatchFeed } from "./data/feeds";
 import HomeDashboard from "./components/HomeDashboard";
+const Hub = lazy(() => import("./components/Hub"));
 const Matches = lazy(() => import("./components/Matches"));
 const Team = lazy(() => import("./components/Team"));
 const Highlights = lazy(() => import("./components/Highlights"));
@@ -17,6 +18,8 @@ const MapPrep = lazy(() => import("./components/MapPrep"));
 const Playbook = lazy(() => import("./components/Playbook"));
 export default function Page({ route, view, feed }: { route: Route; view: string; feed: MatchFeed }) {
   switch (route.page) {
+    case "hub":
+      return <Hub tab={route.tab} />;
     case "review":
       return <MatchReview key={route.props.id} {...route.props} />;
     case "import":

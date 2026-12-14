@@ -138,3 +138,30 @@ test("KAST credits a traded death once and excludes missing round data", () => {
   game.economy.players.shift();
   assert.equal(luna(), undefined);
 });
+
+test("chemistry counts only living players' trade chances and follows side switches", () => {
+  const game = round(
+    ["CT", "CT", "T", "T"],
+    [
+      [2, 0],
+      [1, 2],
+      [1, 3],
+    ],
+    "CT",
+  );
+  const other = round(
+    ["T", "T", "CT", "CT"],
+    [
+      [2, 0],
+      [3, 1],
+    ],
+    "CT",
+  );
+  const stats = summarizeReplayCompetition([game, other]);
+  const echo = stats.find((p) => p.name === "Echo");
+  assert.deepEqual(echo.exchanges, [{ victim: "Luna", chances: 2, avenged: 1 }]);
+  assert.deepEqual(echo.sides, { CT: [1, 1], T: [0, 1] });
+  assert.equal(echo.attempts, 2);
+  assert.deepEqual(echo.swings, [1]);
+  assert.equal(stats.find((p) => p.name === "Luna").exchanges, undefined);
+});

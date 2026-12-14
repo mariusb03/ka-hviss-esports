@@ -268,7 +268,10 @@ export default function Highlights({
             {embedded ? (
               <h2 id="highlights-title">Match highlights</h2>
             ) : (
-              <h1 id="highlights-title">Highlights</h1>
+              <>
+                <h1 id="highlights-title">Highlights</h1>
+                <a href="#hub?tab=studio">Highlight studio →</a>
+              </>
             )}
             {!embedded && (
               <p>

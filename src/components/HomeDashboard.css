@@ -327,3 +327,26 @@
     font-size: 0.8rem;
   }
 }
+.hub-door {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 18px 22px;
+  margin: 16px 0;
+  border: 1px solid var(--accent);
+  background: linear-gradient(115deg, #143d49, #071923);
+  color: var(--accent);
+  border-radius: 14px;
+  text-decoration: none;
+}
+.hub-door strong {
+  font-size: 1.35rem;
+}
+.hub-door span {
+  color: #e0eff2;
+}
+.hub-door:hover {
+  background: #154052;
+}

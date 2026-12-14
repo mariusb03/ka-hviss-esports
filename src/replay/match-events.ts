@@ -16,6 +16,7 @@ type RoundEvents = {
   rows: Map<string, ReplayPlayerStats>;
   moments: ReverseMoment[];
   flashes: Flash[];
+  damage: { from: string; to: Combatant; amount: number }[];
   latestFlash: Map<string, Flash>;
 };
 
@@ -74,7 +75,11 @@ export function captureMatchEvents(
     const attacker = combatant(event.attackerPlayer);
     const victim = combatant(event.player);
     if (!context || !attacker || !victim || attacker.id === victim.id || !(event.dmg_health > 0)) return;
-    if (attacker.side === victim.side) row(context.round, attacker).teamDamage += Math.min(100, event.dmg_health);
+    if (attacker.side === victim.side) {
+      const amount = Math.min(100, event.dmg_health);
+      row(context.round, attacker).teamDamage += amount;
+      context.round.damage.push({ from: attacker.id, to: victim, amount });
+    }
     if (event.weapon) whiffs?.hurt(attacker.id, victim, event.weapon, context.seconds, event.dmg_health);
   });
 
@@ -175,7 +180,7 @@ export function captureMatchEvents(
   return {
     start(number: number) {
       for (const previous of rounds.keys()) if (previous >= number) rounds.delete(previous);
-      const round: RoundEvents = { rows: new Map(), moments: [], flashes: [], latestFlash: new Map() };
+      const round: RoundEvents = { rows: new Map(), moments: [], damage: [], flashes: [], latestFlash: new Map() };
       rounds.set(number, round);
       selfBlindUntil.clear();
       falls.clear();
@@ -192,6 +197,14 @@ export function captureMatchEvents(
         for (const [id, stats] of round.rows) {
           const total = totals.get(id) ?? emptyStats(aliases?.get(id) || stats.name, stats.initialSide);
           for (const counter of counters) total[counter] += stats[counter];
+          for (const hit of round.damage) {
+            if (hit.from !== id) continue;
+            const name = aliases?.get(hit.to.id) || hit.to.name;
+            const entries = (total.damageByTeammate ??= []);
+            const prev = entries.find((e) => e.name === name);
+            if (prev) prev.damage += hit.amount;
+            else entries.push({ name, damage: hit.amount });
+          }
           totals.set(id, total);
         }
       }

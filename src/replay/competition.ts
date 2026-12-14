@@ -6,6 +6,10 @@ export type CompetitionPlayer = {
   openingWins: number;
   openingLosses: number;
   clutchWins: number;
+  attempts?: number;
+  sides?: { CT: [number, number]; T: [number, number] };
+  exchanges?: { victim: string; avenged: number; chances: number }[];
+  swings?: number[];
   kast?: { credited: number; rounds: number };
   sampledHealth?: boolean;
   flawlessAces?: number;
@@ -22,7 +26,7 @@ export function summarizeReplayCompetition(rounds: readonly CompetitionRound[]):
   const players = new Map<string, CompetitionPlayer>();
   const ambiguous = new Set<string>();
 
-  for (const { motion, economy } of rounds) {
+  for (const [roundIndex, { motion, economy }] of rounds.entries()) {
     const firstFrame = motion?.frames[0];
     const winner = economy?.winner;
     if (!motion || !firstFrame || !winner) return;
@@ -131,6 +135,38 @@ export function summarizeReplayCompetition(rounds: readonly CompetitionRound[]):
       )
         stats.flawlessAces = (stats.flawlessAces ?? 0) + 1;
     }
+    for (const index of lineup) {
+      const row = statsFor(index),
+        side = motion.players[index].side;
+      const sides = (row.sides ??= { CT: [0, 0], T: [0, 0] });
+      sides[side][1]++;
+      if (side === winner) sides[side][0]++;
+      if (solo.has(index)) row.attempts = (row.attempts ?? 0) + 1;
+      for (const death of motion.deaths) {
+        if (
+          death.attacker == null ||
+          motion.players[death.attacker].side === side ||
+          motion.players[death.victim].side !== side ||
+          death.victim === index
+        )
+          continue;
+        if (motion.deaths.some((d) => d.victim === index && d.seconds <= death.seconds)) continue;
+        const avenged = motion.deaths.some(
+          (d) =>
+            d.attacker === index &&
+            d.victim === death.attacker &&
+            d.seconds >= death.seconds &&
+            d.seconds - death.seconds <= tradeWindowSeconds,
+        );
+        const victim = motion.players[death.victim].name;
+        const exchanges = (row.exchanges ??= []);
+        const record = exchanges.find((e) => e.victim === victim);
+        if (record) {
+          record.chances++;
+          record.avenged += Number(avenged);
+        } else exchanges.push({ victim, chances: 1, avenged: Number(avenged) });
+      }
+    }
     const [survivor] = alive[winner];
     const last = motion.deaths.at(-1);
     if (
@@ -145,7 +181,11 @@ export function summarizeReplayCompetition(rounds: readonly CompetitionRound[]):
       const lost = statsFor(last.victim);
       lost.oneHpLosses = (lost.oneHpLosses ?? 0) + 1;
     }
-    if (alive[winner].size === 1 && solo.has(survivor)) statsFor(survivor).clutchWins++;
+    if (alive[winner].size === 1 && solo.has(survivor)) {
+      const s = statsFor(survivor);
+      s.clutchWins++;
+      (s.swings ??= []).push(roundIndex + 1);
+    }
   }
 
   for (const p of players.values()) if (p.kast?.rounds !== rounds.length) delete p.kast;

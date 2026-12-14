@@ -113,6 +113,7 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
       <div className="matches__header">
         <div>
           <h1 id="matches-title">Recent matches</h1>
+          <a href="#hub?tab=replays">Replay coverage →</a>
           <p className="nupix-muted">Team games with at least two Nupix players.</p>
         </div>
         <div className="matches__filters">
