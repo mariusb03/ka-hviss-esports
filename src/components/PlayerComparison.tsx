@@ -1,3 +1,4 @@
+import { MatchRivals, Versus } from "./Versus";
 import { useResource } from "../data/use-resource";
 import { useState } from "react";
 import { players, type Player } from "../data/players";
@@ -259,6 +260,7 @@ function TogetherMatches({
               Showing {Math.min(visible, shared.length)} of {shared.length} shared{" "}
               {shared.length === 1 ? "match" : "matches"}
             </p>
+            <MatchRivals games={shared} left={left.name} right={right.name} />
             <ol className="together-list" aria-label="Shared match comparisons">
               {shared.slice(0, visible).map((match) => {
                 const result =
@@ -360,7 +362,7 @@ export default function PlayerComparison({ left, right }: { left: Player; right:
         ← Roster
       </a>
       <header className="comparison-header">
-        <h1 id="comparison-title">Compare players</h1>
+        <h1 id="comparison-title">Head to head</h1>
         <div className="comparison-pair" role="group" aria-label="Players to compare">
           {[left, right].map((player, index) => (
             <label key={index}>
@@ -400,6 +402,12 @@ export default function PlayerComparison({ left, right }: { left: Player; right:
         />
       ) : (
         <>
+          <Versus
+            key={left.steamId + right.steamId}
+            left={left.name}
+            right={right.name}
+            metrics={[["Premier", leftData?.premier.currentRating, rightData?.premier.currentRating]]}
+          />
           <section className="comparison-section" aria-labelledby="comparison-form-title">
             <h2 id="comparison-form-title">Recent form</h2>
             <p>Up to five rated Premier matches per player, newest first.</p>

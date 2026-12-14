@@ -1,3 +1,4 @@
+import { mapPhoto } from "../data/stage";
 import { reviewTabs as tabs, type MatchReviewTab } from "../routes";
 import { HttpError, useResource } from "../data/use-resource";
 import competition, { matchRounds } from "virtual:nupix-replay-competition";
@@ -8,7 +9,7 @@ import {
   reviewColumns,
   type ReviewRound,
 } from "../data/match-review";
-import { formatGameMode, formatLeetifyRating, formatMetric, mapLabel, mapRadar } from "../data/match-format";
+import { formatGameMode, formatLeetifyRating, formatMetric, mapLabel } from "../data/match-format";
 import type { ScoreboardPlayer } from "../data/match-scoreboard";
 import { recentMatch, rosterIds, type TeamMatch } from "../data/team-match";
 import { players } from "../data/players";
@@ -166,7 +167,7 @@ export default function MatchReview({
 
   const clips = replayVideos(id);
   const map = summary?.map_name || demo?.map || clips[0]?.map || "";
-  const radar = mapRadar(map);
+  const radar = mapPhoto(map);
   const name = map ? mapLabel(map) : "Match review";
   const finishedAt = summary?.finished_at || clips[0]?.finishedAt;
   const mode = summary?.data_source;

@@ -2,6 +2,9 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
 import App from "./App.tsx";
+import "@fontsource/barlow-condensed/latin-900-italic.css";
+import "@fontsource/barlow/latin-800.css";
+import "./arena.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

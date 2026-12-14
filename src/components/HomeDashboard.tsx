@@ -1,8 +1,9 @@
+import { mapPhoto } from "../data/stage";
 import type { ReactNode } from "react";
 import archive from "virtual:nupix-dashboard-archive";
 import { clipPreview } from "../data/dashboard";
 import type { MatchFeed } from "../data/feeds";
-import { formatDate, formatMapName, mapLabel, mapRadar } from "../data/match-format";
+import { formatDate, formatMapName, mapLabel } from "../data/match-format";
 import { players } from "../data/players";
 import { matchSummary } from "../data/team-match";
 import { highlightTitle } from "../replay/video-format";
@@ -72,7 +73,7 @@ function RecentMatches({ data = [], loading, error }: MatchFeed) {
     <ul className="home-results">
       {data.slice(0, 3).map((match) => {
         const { score, outcome } = matchSummary(match);
-        const radar = mapRadar(match.map_name);
+        const radar = mapPhoto(match.map_name);
         return (
           <li key={match.id}>
             {radar && <img width="48" height="48" src={radar} alt="" />}

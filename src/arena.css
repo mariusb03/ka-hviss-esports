@@ -1,0 +1,247 @@
+:root {
+  --color-bg: #06141b;
+  --panel: #0e252e;
+  --panel-raised: #173440;
+  --line: #31515e;
+  --accent-rgb: 154 227 241;
+  --color-warning: #ffc078;
+  --site-width: 1480px;
+  --display: "Barlow Condensed", Impact, sans-serif;
+}
+body .site-header {
+  background: #051219f5;
+  backdrop-filter: blur(16px);
+}
+.site-header .navigation {
+  padding-block: 14px;
+}
+.navigation .nupix-brand {
+  font:
+    800 29px Barlow,
+    sans-serif;
+  letter-spacing: -0.03em;
+}
+.navigation .navigation__links a {
+  font-family: Barlow, sans-serif;
+  font-weight: 800;
+  font-size: 1.06rem;
+  transition:
+    color 0.2s,
+    box-shadow 0.2s;
+}
+.navigation .navigation__links a[aria-current] {
+  box-shadow: inset 0 -4px var(--accent);
+  background: transparent;
+  color: white;
+}
+main h1,
+main .home-welcome h1,
+main .matches__header h1,
+main .team h1,
+main .review-library h1,
+main .leaderboards-header h1,
+main .highlights-header h1 {
+  font: italic 900 clamp(2.4rem, 4.2vw, 4.5rem)/1 var(--display);
+  letter-spacing: -0.012em;
+}
+main h2,
+main h3,
+main .nupix-action,
+main .surface-button {
+  font-family: Barlow, system-ui, sans-serif;
+  letter-spacing: 0;
+  font-weight: 800;
+}
+main
+  :is(
+    .surface-button,
+    .nupix-action,
+    .view-tabs a,
+    .view-tabs button,
+    .match-review__tabs a,
+    .home-card,
+    .roster-row,
+    .leaderboard-card,
+    .match-review__standout,
+    .review-library-card,
+    .highlight-queue__clip
+  ) {
+  transition:
+    background-color 0.18s,
+    transform 0.18s,
+    border-color 0.18s,
+    box-shadow 0.18s;
+}
+main :is(.surface-button, .nupix-action, .view-tabs a, .view-tabs button):not(:disabled):hover {
+  transform: translateY(-2px);
+  box-shadow: 0 5px 19px #68dbf022;
+}
+main :is(.nupix-action, .surface-button):active {
+  transform: scale(0.96);
+}
+main .match-result {
+  font: italic 900 1.05rem/1 var(--display);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  text-shadow: none;
+}
+main .match-result--win {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+main .match-result--loss {
+  background: var(--color-warning);
+  color: #331e0b;
+}
+main .home-welcome {
+  background: #081a23;
+  min-height: 185px;
+}
+main .home-welcome::before {
+  opacity: 0.65;
+  background: url("/burst.webp") center/cover;
+  mix-blend-mode: screen;
+  mask-image: linear-gradient(90deg, transparent 10%, black 52%, transparent 78%);
+}
+main .home-welcome dl div {
+  background: #06141be0;
+}
+main .home-card h2 {
+  font: italic 900 clamp(26px, 2.4vw, 38px)/1.1 var(--display);
+}
+main .home-card--matches,
+main .home-card--roster {
+  background-color: #11313c;
+}
+main .home-card--reverse,
+main .home-card--leaders {
+  border-top-color: var(--color-warning);
+}
+main .home-players img,
+main .roster-row img,
+.leaderboard-player img {
+  transition: transform 0.25s;
+}
+main :is(.home-players li, .roster-row, .leaderboard-player):hover img {
+  transform: scale(1.09) rotate(-3deg);
+}
+main :is(.leaderboard-card, .match-review__standout, .review-library-card, .roster-row):hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+main
+  :is(
+    .team__header,
+    .review-library__heading,
+    .player-profile__top,
+    .leaderboards-header,
+    .comparison-header,
+    .steam-setup > header
+  ) {
+  background: var(--panel);
+  isolation: isolate;
+  position: relative;
+  padding: clamp(16px, 2vw, 30px);
+  border-radius: 16px;
+  border: 1px solid var(--line);
+}
+main
+  :is(
+    .team__header,
+    .review-library__heading,
+    .player-profile__top,
+    .leaderboards-header,
+    .comparison-header,
+    .steam-setup > header
+  )::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/burst.webp") center/cover;
+  mix-blend-mode: screen;
+  opacity: 0.22;
+  z-index: -1;
+  pointer-events: none;
+}
+main .leaderboard-position--first,
+.match-review__score strong {
+  color: var(--color-warning);
+}
+main .match-review__tabs [aria-current] {
+  box-shadow: inset 0 -3px var(--accent);
+}
+main .scoreboard tbody tr:hover {
+  background: #a4edf317;
+}
+main .round-playback,
+main .highlight-watch {
+  border-color: #49707f;
+}
+@keyframes arrive {
+  from {
+    transform: translateY(7px);
+    opacity: 0.35;
+  }
+}
+@keyframes cheer {
+  45% {
+    transform: scale(1.46) rotate(-14deg);
+  }
+}
+main > section,
+.highlight-watch video,
+.match-review__body,
+.leaderboard-positions,
+.player-profile,
+.fixture-block[open] {
+  animation: arrive 0.28s ease-out;
+}
+@media (max-width: 760px) {
+  .navigation .navigation__links a {
+    font-size: 0.91rem;
+    padding: 8px 2px;
+  }
+  .site-header .navigation {
+    padding-block: 8px;
+  }
+  .navigation .nupix-brand {
+    font-size: 24px;
+  }
+  main .home-welcome::before {
+    opacity: 0.28;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  main :is(a, button, li, img, article):hover {
+    transform: none !important;
+  }
+}
+main .home-results img {
+  object-fit: cover;
+  filter: none;
+}
+main .match-review__radar {
+  width: 62%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.75;
+  filter: none;
+  mask-image: linear-gradient(90deg, transparent 4%, black 92%);
+}
+main .match-review__score {
+  font-family: var(--display);
+  font-style: italic;
+  font-weight: 900;
+  text-shadow: 0 2px 8px #000;
+}
+@media (max-width: 760px) {
+  .site-header .navigation__links {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .site-header .navigation__links a {
+    padding: 10px 2px;
+    font-size: clamp(0.69rem, 3.25vw, 0.91rem);
+  }
+}

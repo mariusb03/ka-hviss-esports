@@ -1,3 +1,4 @@
+import { MatchSpotlight, MatchStrip } from "./MatchSpotlight";
 import type { MatchFeed } from "../data/feeds";
 import { useState } from "react";
 
@@ -101,6 +102,9 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
       aria-labelledby="matches-title"
       tabIndex={-1}
     >
+      {!loading && !error && visibleMatches[0] && (
+        <MatchSpotlight key={visibleMatches[0].id} match={visibleMatches[0]} />
+      )}
       <div className="matches__header">
         <div>
           <h1 id="matches-title">Recent matches</h1>
@@ -184,7 +188,13 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
       {!loading && !error && visibleMatches.length > 0 && (
         <div className="matches__list">
           {visibleMatches.map((match) => (
-            <MatchCard key={match.id} match={match} />
+            <div key={match.id} className="fixture-block">
+              <MatchStrip match={match} />
+              <details>
+                <summary>Scoreboard &amp; match tools</summary>
+                <MatchCard match={match} />
+              </details>
+            </div>
           ))}
         </div>
       )}

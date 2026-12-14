@@ -1,3 +1,6 @@
+import ClipLineup from "./ClipLineup";
+import { mapPhoto } from "../data/stage";
+import ClipReactions from "./ClipReactions";
 import { useRef, useState } from "react";
 import { mapLabel } from "../data/match-format";
 import { hasHighlightScan, highlightLibrary, replayVideos, type PublishedHighlight } from "../replay/videos";
@@ -18,6 +21,7 @@ import ShareHighlight from "./ShareHighlight";
 import SaveClip from "./SaveClip";
 import { publishedReview } from "../replay/published";
 import "./Highlights.css";
+import "./ClipStage.css";
 
 const dateFormat = { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Oslo" } as const;
 const matchDate = new Intl.DateTimeFormat("en-GB", dateFormat);
@@ -40,21 +44,43 @@ const quickTypes: ClipKind[] = [
   "team-flash",
 ];
 
-function HighlightVideo({ clip }: { clip: PublishedHighlight }) {
+function HighlightVideo({
+  clip,
+  advance,
+  play,
+}: {
+  clip: PublishedHighlight;
+  advance: () => void;
+  play: boolean;
+}) {
+  const [started, setStarted] = useState(false);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   return (
     <>
-      <video
-        key={attempt}
-        src={clip.src}
-        poster={clip.posterSrc}
-        controls
-        playsInline
-        preload="metadata"
-        aria-labelledby="active-highlight"
-        onError={() => setFailed(true)}
-      />
+      <div className="clip-stage">
+        <video
+          key={attempt}
+          src={clip.src}
+          poster={clip.posterSrc}
+          autoPlay={play}
+          onEnded={advance}
+          controls
+          onPlay={() => setStarted(true)}
+          playsInline
+          preload="metadata"
+          aria-labelledby="active-highlight"
+          onError={() => setFailed(true)}
+        />
+        {!started && !failed && (
+          <div className="clip-intro">
+            <small>
+              Round {clip.round} · {highlightTitle(clip)}
+            </small>
+            <b>{clip.player}</b>
+          </div>
+        )}
+      </div>
       {failed && (
         <div className="highlight-watch__error">
           <p role="status">This clip couldn’t load.</p>
@@ -103,6 +129,9 @@ export default function Highlights({
   );
   const [selected, setSelected] = useState(sharedClip?.src ?? "");
   const [order, setOrder] = useState<"latest" | "best">("latest");
+  const [filtersOpen, toggleFilters] = useState(false);
+  const [autoplay, setAutoplay] = useState(false);
+  const [playSrc, setPlaySrc] = useState("");
   const panel = useRef<HTMLElement>(null);
   const hasFilters = Boolean(player || map || match || kind || round);
   const kinds =
@@ -133,7 +162,7 @@ export default function Highlights({
     : [];
   const finishedAt = matchFinishedAt ?? base[0]?.finishedAt;
   const categoryName =
-    mode === "reverse" ? "Latest reverse highlights" : order === "best" ? "Best plays" : "Latest clips";
+    mode === "reverse" ? "Latest reverse highlights" : order === "best" ? "Best plays" : "Up next";
 
   function changeScope(nextMap: string, nextMatch: string, available = modeClips, nextRound = round) {
     const selectedRound = nextMatch === match && nextRound ? nextRound : undefined;
@@ -211,156 +240,201 @@ export default function Highlights({
         )}
       </header>
       {!playlist && (library.length > 0 || hasFilters) && (
-        <div className="highlight-filters" role="group" aria-label="Clip filters">
-          {!matchId && (
+        <button
+          className="surface-button clip-filter-toggle"
+          type="button"
+          aria-expanded={filtersOpen}
+          onClick={() => toggleFilters(!filtersOpen)}
+        >
+          {filtersOpen ? "Hide filters" : hasFilters ? "Edit active filters" : "Filter clips"}
+        </button>
+      )}
+      <div className="clip-filter-group" data-expanded={filtersOpen}>
+        {!playlist && (library.length > 0 || hasFilters) && (
+          <div className="highlight-filters" role="group" aria-label="Clip filters">
+            {!matchId && (
+              <label>
+                <span id="highlight-filter-map">Map</span>
+                <select
+                  aria-labelledby="highlight-filter-map"
+                  value={map}
+                  onChange={(event) => {
+                    const next = event.target.value;
+                    changeScope(
+                      next,
+                      match && (!next || library.some((clip) => clip.matchId === match && clip.map === next))
+                        ? match
+                        : "",
+                    );
+                  }}
+                >
+                  <option value="">All maps</option>
+                  {mapOptions.map((code) => (
+                    <option key={code} value={code}>
+                      {mapLabel(code)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {!matchId && (
+              <label className="highlight-filter-match">
+                <span id="highlight-filter-match">Match</span>
+                <select
+                  aria-labelledby="highlight-filter-match"
+                  value={match}
+                  onChange={(event) => changeScope(map, event.target.value)}
+                >
+                  <option value="">All matches</option>
+                  {matchOptions.map((clip) => (
+                    <option key={clip.matchId} value={clip.matchId}>
+                      {clip.map && mapLabel(clip.map)}
+                      {clip.score && ` ${clip.score}`}
+                      {clip.finishedAt && ` · ${matchTime.format(new Date(clip.finishedAt))}`}
+                    </option>
+                  ))}
+                  {match && !matchOptions.some((clip) => clip.matchId === match) && (
+                    <option value={match}>Selected match</option>
+                  )}
+                </select>
+              </label>
+            )}
+            {(matchId || match) && (
+              <label>
+                Round
+                <select
+                  value={round ?? ""}
+                  onChange={(event) => {
+                    changeScope(map, match, modeClips, Number(event.target.value));
+                  }}
+                >
+                  <option value="">All rounds</option>
+                  {roundOptions.map((number) => (
+                    <option key={number} value={number}>
+                      Round {number}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label>
-              <span id="highlight-filter-map">Map</span>
+              <span id="highlight-filter-player">Player</span>
               <select
-                aria-labelledby="highlight-filter-map"
-                value={map}
-                onChange={(event) => {
-                  const next = event.target.value;
-                  changeScope(
-                    next,
-                    match && (!next || library.some((clip) => clip.matchId === match && clip.map === next))
-                      ? match
-                      : "",
+                aria-labelledby="highlight-filter-player"
+                value={player}
+                onChange={(event) => setPlayer(event.target.value)}
+              >
+                <option value="">All players</option>
+                {playerOptions.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span id="highlight-filter-type">Type</span>
+              <select
+                aria-labelledby="highlight-filter-type"
+                value={kind}
+                onChange={(event) => setKind(event.target.value as ClipKind | "")}
+              >
+                <option value="">All types</option>
+                {Object.entries(kinds).map(([key, label]) => {
+                  const count = byPlayer.filter((clip) => clipMatchesKind(clip, key as ClipKind)).length;
+                  return (
+                    <option key={key} value={key} disabled={!count && kind !== key}>
+                      {label} ({count})
+                    </option>
                   );
-                }}
-              >
-                <option value="">All maps</option>
-                {mapOptions.map((code) => (
-                  <option key={code} value={code}>
-                    {mapLabel(code)}
-                  </option>
-                ))}
+                })}
               </select>
             </label>
-          )}
-          {!matchId && (
-            <label className="highlight-filter-match">
-              <span id="highlight-filter-match">Match</span>
-              <select
-                aria-labelledby="highlight-filter-match"
-                value={match}
-                onChange={(event) => changeScope(map, event.target.value)}
-              >
-                <option value="">All matches</option>
-                {matchOptions.map((clip) => (
-                  <option key={clip.matchId} value={clip.matchId}>
-                    {clip.map && mapLabel(clip.map)}
-                    {clip.score && ` ${clip.score}`}
-                    {clip.finishedAt && ` · ${matchTime.format(new Date(clip.finishedAt))}`}
-                  </option>
-                ))}
-                {match && !matchOptions.some((clip) => clip.matchId === match) && (
-                  <option value={match}>Selected match</option>
-                )}
-              </select>
-            </label>
-          )}
-          {(matchId || match) && (
             <label>
-              Round
+              <span id="highlight-filter-sort">Sort by</span>
               <select
-                value={round ?? ""}
-                onChange={(event) => {
-                  changeScope(map, match, modeClips, Number(event.target.value));
-                }}
+                aria-labelledby="highlight-filter-sort"
+                value={order}
+                onChange={(event) => setOrder(event.target.value === "best" ? "best" : "latest")}
+                disabled={mode === "reverse"}
               >
-                <option value="">All rounds</option>
-                {roundOptions.map((number) => (
-                  <option key={number} value={number}>
-                    Round {number}
-                  </option>
-                ))}
+                <option value="latest">Newest</option>
+                <option value="best">Best plays</option>
               </select>
             </label>
-          )}
-          <label>
-            <span id="highlight-filter-player">Player</span>
-            <select
-              aria-labelledby="highlight-filter-player"
-              value={player}
-              onChange={(event) => setPlayer(event.target.value)}
+            <button
+              type="button"
+              className="surface-button"
+              aria-label="Clear filters"
+              onClick={clearFilters}
+              disabled={!hasFilters}
             >
-              <option value="">All players</option>
-              {playerOptions.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
+              Clear
+            </button>
+          </div>
+        )}
+        {!playlist && byPlayer.length > 0 && (
+          <div className="highlight-quick-types view-tabs" role="group" aria-label="Quick highlight types">
+            {quickTypes
+              .filter((type) => Object.hasOwn(kinds, type) && byPlayer.some((clip) => clipMatchesKind(clip, type)))
+              .map((type) => (
+                <button
+                  type="button"
+                  key={type}
+                  aria-pressed={kind === type}
+                  onClick={() => setKind(kind === type ? "" : type)}
+                >
+                  {Object.hasOwn(highlightKinds, type)
+                    ? highlightKinds[type as keyof typeof highlightKinds]
+                    : reverseKinds[type as keyof typeof reverseKinds]}
+                </button>
               ))}
-            </select>
-          </label>
-          <label>
-            <span id="highlight-filter-type">Type</span>
-            <select
-              aria-labelledby="highlight-filter-type"
-              value={kind}
-              onChange={(event) => setKind(event.target.value as ClipKind | "")}
-            >
-              <option value="">All types</option>
-              {Object.entries(kinds).map(([key, label]) => {
-                const count = byPlayer.filter((clip) => clipMatchesKind(clip, key as ClipKind)).length;
-                return (
-                  <option key={key} value={key} disabled={!count && kind !== key}>
-                    {label} ({count})
-                  </option>
-                );
-              })}
-            </select>
-          </label>
-          <label>
-            <span id="highlight-filter-sort">Sort by</span>
-            <select
-              aria-labelledby="highlight-filter-sort"
-              value={order}
-              onChange={(event) => setOrder(event.target.value === "best" ? "best" : "latest")}
-              disabled={mode === "reverse"}
-            >
-              <option value="latest">Newest</option>
-              <option value="best">Best plays</option>
-            </select>
-          </label>
-          <button
-            type="button"
-            className="surface-button"
-            aria-label="Clear filters"
-            onClick={clearFilters}
-            disabled={!hasFilters}
-          >
-            Clear
-          </button>
-        </div>
-      )}
-      {!playlist && byPlayer.length > 0 && (
-        <div className="highlight-quick-types view-tabs" role="group" aria-label="Quick highlight types">
-          {quickTypes
-            .filter((type) => Object.hasOwn(kinds, type) && byPlayer.some((clip) => clipMatchesKind(clip, type)))
-            .map((type) => (
-              <button
-                type="button"
-                key={type}
-                aria-pressed={kind === type}
-                onClick={() => setKind(kind === type ? "" : type)}
-              >
-                {Object.hasOwn(highlightKinds, type)
-                  ? highlightKinds[type as keyof typeof highlightKinds]
-                  : reverseKinds[type as keyof typeof reverseKinds]}
-              </button>
-            ))}
-        </div>
-      )}
+          </div>
+        )}
+      </div>
       {sharedClip === null && (
         <p className="highlight-empty highlight-unavailable" role="status">
           That shared highlight is unavailable.
         </p>
       )}
 
+      {!playlist && !matchId && matchOptions.length > 1 && (
+        <div className="clip-strip" role="group" aria-label="Browse clips by match">
+          <button type="button" aria-pressed={!match} onClick={() => changeScope(map, "")}>
+            All matches
+          </button>
+          {matchOptions.map((c) => (
+            <button
+              type="button"
+              key={c.matchId}
+              aria-pressed={match === c.matchId}
+              onClick={() => changeScope(map, c.matchId)}
+            >
+              <img src={mapPhoto(c.map)} alt="" loading="lazy" />
+              <span>
+                {c.map && mapLabel(c.map)} {c.score}
+                <small>{c.finishedAt && matchTime.format(new Date(c.finishedAt))}</small>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
       {active ? (
         <div className="highlight-layout">
           <article className="highlight-watch" ref={panel} tabIndex={-1} aria-labelledby="active-highlight">
-            <HighlightVideo key={active.src} clip={active} />
+            <HighlightVideo
+              key={active.src}
+              clip={active}
+              play={autoplay && playSrc === active.src}
+              advance={() => {
+                const next = clips[activeIndex + 1];
+                if (autoplay && next) {
+                  setPlaySrc(next.src);
+                  setSelected(next.src);
+                }
+              }}
+            />
+            <ClipReactions key={active.src + "reaction"} src={active.src} />
             <div className="highlight-watch__transport" role="group" aria-label="Navigate clips">
               <button
                 className="surface-button"
@@ -444,6 +518,17 @@ export default function Highlights({
           </article>
           <section className="highlight-queue" aria-labelledby="highlight-queue-title">
             <header>
+              <label className="auto-next">
+                <input
+                  type="checkbox"
+                  checked={autoplay}
+                  onChange={(e) => {
+                    setAutoplay(e.target.checked);
+                    setPlaySrc("");
+                  }}
+                />{" "}
+                Autoplay
+              </label>
               <h2 id="highlight-queue-title">
                 {playlist
                   ? "Collection order"
@@ -473,6 +558,12 @@ export default function Highlights({
                     }}
                   >
                     <span>
+                      <img
+                        className="clip-thumb"
+                        loading="lazy"
+                        alt=""
+                        src={clip.posterSrc ?? mapPhoto(clip.map)}
+                      />
                       <strong>{clipName(clip)}</strong>
                       <span>
                         {clip.map && `${mapLabel(clip.map)} · `}Round {clip.round}
@@ -500,6 +591,7 @@ export default function Highlights({
         </p>
       )}
 
+      {active && !embedded && <ClipLineup key={active.matchId} clip={active} />}
       {!playlist && (!matchId || canRecordHighlight(finishedAt)) && (
         <section className="highlight-recorder" aria-labelledby="highlight-recorder-title">
           <div>

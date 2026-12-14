@@ -1,0 +1,148 @@
+import { useEffect, useState } from "react";
+import { ArrowRightIcon, StarIcon, PlayIcon } from "@phosphor-icons/react";
+import { players } from "../data/players";
+import {
+  formatGameMode,
+  formatLeetifyRating,
+  formatDate,
+  mapLabel,
+  formatRatingChange,
+} from "../data/match-format";
+import { mapPhoto, portrait } from "../data/stage";
+import { buildMatchReview, type ReviewRound } from "../data/match-review";
+import { matchSummary, teamPlayers, rosterIds, type TeamMatch } from "../data/team-match";
+import { publishedReview } from "../replay/published";
+import { replayVideos } from "../replay/videos";
+import { highlightClipKey, highlightTitle } from "../replay/video-format";
+import "./MatchSpotlight.css";
+
+function lineup(match: TeamMatch) {
+  const { main } = matchSummary(match);
+  return main ? teamPlayers(match, main.team_number).filter((p) => rosterIds.has(p.steam64_id)) : [];
+}
+export function MatchSpotlight({ match }: { match: TeamMatch }) {
+  const { score, outcome } = matchSummary(match);
+  const leader = lineup(match)[0];
+  const member = players.find((p) => p.steamId === leader?.steam64_id);
+  const [rounds, setRounds] = useState<ReviewRound[]>([]);
+  const clips = replayVideos(match.id);
+  const base = "#review-" + match.id;
+  useEffect(() => {
+    let current = true;
+    const load = publishedReview(match.id);
+    if (load)
+      void load()
+        .then((demo) => {
+          if (current) setRounds(buildMatchReview(match.id, match, demo).rounds);
+        })
+        .catch(() => {
+          if (current) setRounds([]);
+        });
+    return () => {
+      current = false;
+    };
+  }, [match]);
+  return (
+    <div className="broadcast">
+      <div className="broadcast-scene">
+        <img className="broadcast-map" src={mapPhoto(match.map_name)} alt="" />
+        <div className="broadcast-copy">
+          <div>
+            <span className={"match-result match-result--" + outcome.toLowerCase()}>{outcome}</span>{" "}
+            {formatGameMode(match.data_source)}
+          </div>
+          <b>
+            {mapLabel(match.map_name)} · {formatDate(match.finished_at)}
+          </b>
+          <strong>{score}</strong>
+          <a className="nupix-action" href={base}>
+            Review match <ArrowRightIcon weight="bold" />
+          </a>
+        </div>
+        {member && (
+          <a className="broadcast-star" href={"#player/" + member.steamId}>
+            <img src={portrait(member)} alt="" />
+            <span>
+              <small>
+                <StarIcon weight="fill" />
+                {leader.leetify_rating != null
+                  ? formatLeetifyRating(leader.leetify_rating) + " Leetify"
+                  : leader.total_kills + " kills"}
+              </small>
+              {member.name}
+            </span>
+          </a>
+        )}
+      </div>
+      {rounds.length > 0 && (
+        <nav className="round-rail" aria-label="Jump to round">
+          {rounds.map((r) => {
+            const clip = clips.find((c) => c.round === r.number);
+            const result = r.winner === "main" ? "W" : r.winner === "opponent" ? "L" : "–";
+            const label =
+              "Round " +
+              r.number +
+              " · " +
+              result +
+              (clip ? " · " + clip.player + " " + highlightTitle(clip) : "");
+            return (
+              <a
+                key={r.number}
+                href={base + "/rounds/" + r.number}
+                title={label}
+                aria-label={label}
+                data-clip={clip ? true : undefined}
+              >
+                R{r.number}
+                <b data-side={r.winner}>{result}</b>
+              </a>
+            );
+          })}
+        </nav>
+      )}
+    </div>
+  );
+}
+export function MatchStrip({ match }: { match: TeamMatch }) {
+  const { score, outcome } = matchSummary(match);
+  const members = lineup(match);
+  const [clip] = replayVideos(match.id);
+  const map = mapLabel(match.map_name);
+  return (
+    <article className="fixture">
+      <a href={"#review-" + match.id} className="fixture-map">
+        <img src={mapPhoto(match.map_name)} loading="lazy" alt="" />
+        <span>
+          {map}
+          <small>{formatDate(match.finished_at)}</small>
+        </span>
+      </a>
+      <span className={"match-result match-result--" + outcome.toLowerCase()}>{outcome}</span>
+      <b>{score}</b>
+      <div className="fixture-line">
+        {members.map((row) => {
+          const p = players.find((p) => p.steamId === row.steam64_id)!;
+          const change = formatRatingChange(row.cs_rating_change);
+          return (
+            <a href={"#player/" + p.steamId} key={p.steamId} title={p.name + " · CS rating " + change}>
+              <img src={p.image} alt={p.name} />
+              {row.cs_rating_change != null && (
+                <small className={row.cs_rating_change < 0 ? "stat-down" : "stat-up"}>{change}</small>
+              )}
+            </a>
+          );
+        })}
+      </div>
+      {clip ? (
+        <a className="surface-button" href={"#highlights/" + match.id + "/" + highlightClipKey(clip)}>
+          <PlayIcon weight="fill" />
+          Play clip
+        </a>
+      ) : (
+        <a className="surface-button" href={"#review-" + match.id}>
+          Review <ArrowRightIcon />
+        </a>
+      )}
+    </article>
+  );
+}
