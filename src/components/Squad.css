@@ -1,0 +1,230 @@
+.squad {
+  margin-block: 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--panel);
+}
+.squad-stage {
+  display: flex;
+  align-items: end;
+  isolation: isolate;
+  overflow: hidden;
+  background-position: center;
+  background-size: cover;
+  padding-top: 24px;
+}
+.squad-stage a {
+  flex: 1;
+  position: relative;
+  text-decoration: none;
+  text-align: center;
+  color: white;
+  min-width: 0;
+}
+.squad-stage img {
+  width: 150%;
+  max-width: none;
+  margin-inline: -25%;
+  display: block;
+  transition: transform 0.32s;
+}
+.squad-stage span {
+  display: block;
+  background: #04121ceb;
+  padding: 9px 2px;
+  font:
+    800 clamp(0.74rem, 1.25vw, 1.1rem) Barlow,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.squad-stage a:is(:hover, :focus-visible) {
+  z-index: 1;
+  color: var(--accent);
+}
+.activity,
+.insights {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding: 16px;
+}
+.activity > * {
+  flex: 1 0 135px;
+  color: var(--ink);
+  font-weight: bold;
+  text-decoration: none;
+}
+.activity button {
+  font: italic 900 1.5rem/1.15 var(--display);
+  border: none;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+  padding: 12px;
+  cursor: pointer;
+}
+.activity button.hot {
+  background: var(--color-warning);
+  box-shadow: 0 0 18px #ffad5644;
+}
+.activity small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+}
+.activity svg {
+  color: var(--color-warning);
+  vertical-align: middle;
+}
+.deck,
+.medals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+  gap: 18px;
+  margin-block: 18px;
+}
+.collectible {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  text-decoration: none;
+  display: grid;
+  padding: 20px;
+  gap: 6px;
+  background: #081a23 url("/burst.webp") center/cover;
+  color: white;
+  border: 1px solid;
+  border-radius: 20px;
+  transition: transform 0.25s;
+}
+.collectible:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(145deg, #03121b 8%, transparent 60%, #03121b 90%),
+    linear-gradient(115deg, transparent 28%, color-mix(in srgb, var(--tint) 35%, transparent), transparent 65%);
+  z-index: -1;
+}
+.collectible img {
+  width: 100%;
+  display: block;
+}
+.collectible strong,
+.deck .collectible h2 {
+  font: italic 900 2.3rem/1.1 var(--display);
+  color: var(--tint);
+  text-shadow: 0 2px 7px #001;
+}
+.collectible svg {
+  width: 100%;
+  height: 36px;
+  color: var(--tint);
+}
+.collectible > span,
+.collectible > small {
+  font:
+    800 1rem Barlow,
+    sans-serif;
+}
+.insights svg {
+  width: min(230px, 100%);
+}
+.insights a {
+  color: var(--accent);
+}
+.insights p {
+  margin-bottom: 8px;
+}
+.medals {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr));
+  gap: 10px;
+}
+.medals > div {
+  display: grid;
+  gap: 6px;
+  padding: 15px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface-deep);
+  --tier: #d7e4ea;
+}
+.medals [data-tier="Uncommon"] {
+  --tier: #8ee6ad;
+}
+.medals [data-tier="Rare"] {
+  --tier: #98e7ff;
+}
+.medals [data-tier="Epic"] {
+  --tier: #cfacff;
+}
+.medals [data-tier="Legendary"] {
+  --tier: #ffcc75;
+}
+.medals [data-tier="Mythic"] {
+  --tier: #ff818e;
+}
+.medals [data-earned="true"] {
+  border-color: var(--tier);
+  background: linear-gradient(130deg, color-mix(in srgb, var(--tier) 12%, var(--panel)), var(--surface-deep));
+}
+.medals small {
+  color: var(--tier);
+}
+.medals span {
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+.unlock {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  background: #092631;
+  color: var(--accent);
+  padding: 18px;
+  border: 1px solid;
+  border-radius: 12px;
+  z-index: 30;
+  max-width: 90%;
+  animation: arrive 0.4s;
+}
+@media (max-width: 760px) {
+  .squad-stage {
+    flex-wrap: wrap;
+  }
+  .squad-stage a {
+    flex: 0 0 25%;
+  }
+  .squad-stage img {
+    width: 120%;
+    margin-inline: -10%;
+  }
+  .squad-stage span {
+    min-height: 42px;
+  }
+  .activity > * {
+    flex-basis: 45%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .collectible:hover {
+    transform: perspective(900px) rotateY(calc(var(--x, 0) * 15deg)) rotateX(calc(var(--y, 0) * -14deg));
+    background-position: calc(50% + var(--x, 0) * 16%) center;
+  }
+  .squad-stage img {
+    transform: translate(calc(var(--x, 0) * 14px), calc(var(--y, 0) * 10px)) scale(1.04);
+  }
+  .squad-stage a:is(:hover, :focus-visible) img {
+    transform: scale(1.11) translateY(-4%);
+  }
+  .medals [data-earned="true"][data-tier="Mythic"] {
+    animation: mythic 2s ease-in-out 3 alternate;
+  }
+  @keyframes mythic {
+    to {
+      box-shadow: 0 0 22px #ff80803a;
+    }
+  }
+}

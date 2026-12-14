@@ -1,3 +1,5 @@
+import Cabinet from "./Cabinet";
+import { mapPhoto } from "../data/stage";
 import type { PlayerReport } from "../../server/application/playerService";
 import { useResource, HttpError } from "../data/use-resource";
 import ProfileMatches from "./ProfileMatches";
@@ -21,7 +23,16 @@ export default function PlayerProfile({ player }: { player: Player }) {
   );
   return (
     <div className="player-profile">
-      <div className="player-profile__top">
+      <div
+        className="player-profile__top"
+        style={
+          data?.mapPerformance.rows[0]
+            ? {
+                background: `linear-gradient(90deg,#051824,#051824b5),url("${mapPhoto(data.mapPerformance.rows[0].name)}") center/cover`,
+              }
+            : undefined
+        }
+      >
         <div className="player-profile__identity">
           <div className="player-profile__image">
             <img src={player.image} alt="" />
@@ -38,6 +49,7 @@ export default function PlayerProfile({ player }: { player: Player }) {
         </a>
       </div>
 
+      {data && <Cabinet data={data} id={player.steamId} />}
       <PlayerHighlights player={player.name} />
 
       {loading && (

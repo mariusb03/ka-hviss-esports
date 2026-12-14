@@ -12,6 +12,16 @@ import {
   type ScoreboardStat,
 } from "../data/match-scoreboard";
 
+const definitions: Record<string, string> = {
+  kills: "Opponents eliminated",
+  deaths: "Times eliminated",
+  assists: "Kills assisted",
+  "cs-rating": "Premier rating after this match",
+  change: "Premier points gained or lost",
+  leetify: "Leetify rating for this match",
+  kd: "Kills per death",
+  adr: "Average damage per round",
+};
 function SortableHeader({
   column,
   sort,
@@ -25,7 +35,7 @@ function SortableHeader({
   const label = column === "player" ? "Player" : column.label;
   const name = column === "player" ? label : (column.name ?? label);
   const subtitle = column === "player" ? undefined : column.subtitle;
-  const description = column === "player" ? undefined : column.description;
+  const description = column === "player" ? undefined : (column.description ?? definitions[column.id]);
   return (
     <th scope="col" aria-sort={direction}>
       <button
@@ -33,6 +43,7 @@ function SortableHeader({
         type="button"
         onClick={() => onSort(column)}
         aria-label={`Sort by ${name}`}
+        aria-description={description}
         title={description ?? `Sort by ${name}`}
       >
         <span>

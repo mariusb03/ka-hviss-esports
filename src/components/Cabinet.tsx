@@ -1,0 +1,169 @@
+import { useEffect, useState } from "react";
+import { TrophyIcon } from "@phosphor-icons/react";
+import type { PlayerReport } from "../../server/application/playerService";
+import { loadTeamHistory } from "../data/team-history";
+import { useResource } from "../data/use-resource";
+import { players } from "../data/players";
+import { highlightLibrary } from "../replay/videos";
+import { mapLabel } from "../data/match-format";
+import { honors, streak } from "../data/honors";
+import "./Squad.css";
+function Unlock({ id, earned }: { id: string; earned: string }) {
+  const [notice, set] = useState("");
+  useEffect(() => {
+    const key = "nupix:trophies:" + id;
+    try {
+      const old = localStorage.getItem(key),
+        saved = new Set(old?.split("|") ?? []);
+      const fresh = earned.split("|").filter((v) => v && !saved.has(v));
+      if (!fresh.length) return;
+      localStorage.setItem(key, [...saved, ...fresh].join("|"));
+      if (!old) return;
+      const show = setTimeout(() => set("Unlocked · " + fresh.join(" · ")), 100);
+      const hide = setTimeout(() => set(""), 6000);
+      return () => {
+        clearTimeout(show);
+        clearTimeout(hide);
+      };
+    } catch {
+      /* storage optional */
+    }
+  }, [earned, id]);
+  return notice ? (
+    <aside role="status" className="unlock">
+      {notice}
+    </aside>
+  ) : null;
+}
+export default function Cabinet({ id, data }: { id: string; data: PlayerReport }) {
+  const { data: history, error, retry } = useResource(loadTeamHistory);
+  const name = players.find((p) => p.steamId === id)?.name;
+  const clips = highlightLibrary.filter((c) => c.player.toLowerCase() === name?.toLowerCase());
+  const skills = Object.entries(data.profile.rating).filter(
+    (r): r is [string, number] => typeof r[1] === "number",
+  );
+  const maps = data.mapPerformance.rows
+    .filter((m) => m.games >= 3)
+    .sort((a, b) => b.wins / b.games - a.wins / a.games);
+  const matches = (history?.matches ?? []).filter((m) => m.stats.some((r) => r.steam64_id === id));
+  const scored = matches.filter((m) =>
+    m.stats.every((r) => r.initial_team_number > 0 && r.initial_team_number === m.stats[0].initial_team_number),
+  );
+  const mate = players
+    .filter((p) => p.steamId !== id)
+    .map((p) => ({
+      p,
+      wins: scored.filter(
+        (m) => m.teamScore && m.teamScore[0] > m.teamScore[1] && m.stats.some((r) => r.steam64_id === p.steamId),
+      ).length,
+    }))
+    .sort((a, b) => b.wins - a.wins)[0];
+  const best = streak(
+    matches.map((m) => (scored.includes(m) && m.teamScore && m.teamScore[0] > m.teamScore[1] ? "Win" : "Other")),
+  );
+  const medals = [
+    ...honors(matches, id, clips, data.peakRating),
+    {
+      label: "On fire",
+      rarity: "Epic",
+      goal: "Consecutive Nupix wins",
+      value: best,
+      target: 10,
+      earned: best >= 10,
+    },
+  ];
+  const earned = medals.filter((m) => m.earned);
+  return (
+    <section className="player-report-section">
+      <h2>Trophy cabinet</h2>
+      <div className="insights">
+        {skills.length === 3 && (
+          <svg viewBox="0 0 240 165" role="img" aria-label={skills.map(([k, v]) => k + " " + v).join(", ")}>
+            {[1, 0.66, 0.33].map((n) => (
+              <polygon
+                key={n}
+                points="120,28 35,125 205,125"
+                transform={"translate(120 93) scale(" + n + ") translate(-120 -93)"}
+                stroke="var(--line)"
+                fill="none"
+              />
+            ))}
+            <polygon
+              fill="#9ae3f155"
+              stroke="var(--accent)"
+              points={skills
+                .map(([, v], i) =>
+                  [120 + ([0, -85, 85][i] * v) / 100, 93 + ([-65, 32, 32][i] * v) / 100].join(","),
+                )
+                .join(" ")}
+            />
+            {skills.map(([k, v], i) => (
+              <text
+                key={k}
+                x={[120, 54, 187][i]}
+                y={i === 0 ? 18 : 148}
+                fontSize="12"
+                textAnchor="middle"
+                fill="currentColor"
+              >
+                {k} {Math.round(v)}
+              </text>
+            ))}
+          </svg>
+        )}
+        <div>
+          {maps.length > 1 && (
+            <p>
+              Premier win rate · 3+ games per map
+              <br />
+              {[maps[0], maps[maps.length - 1]].map((m) => (
+                <b key={m.name}>
+                  {mapLabel(m.name)} {Math.round((m.wins / m.games) * 100)}%{" "}
+                </b>
+              ))}
+            </p>
+          )}
+          {history && (
+            <p>
+              {matches.length} archived appearances · {best} straight wins at best
+            </p>
+          )}
+          {mate?.wins > 0 && (
+            <a href={"#compare/" + id + "/" + mate.p.steamId}>
+              Most shared wins · {mate.p.name} ({mate.wins})
+            </a>
+          )}
+        </div>
+      </div>
+      {error ? (
+        <button className="surface-button" onClick={retry}>
+          Retry trophy history
+        </button>
+      ) : !history ? (
+        <p role="status">Checking team history…</p>
+      ) : (
+        <>
+          <Unlock id={id} earned={earned.map((m) => m.label).join("|")} />
+          <p className="nupix-muted">
+            {earned.length} of {medals.length} · Archive, published clips and recent rating history. Missing
+            records don’t count.
+          </p>
+          <div className="medals">
+            {medals.map((m) => (
+              <div key={m.label} data-earned={m.earned} data-tier={m.rarity}>
+                <small>
+                  <TrophyIcon weight={m.earned ? "fill" : "regular"} /> {m.rarity} ·{" "}
+                  {m.earned ? "Earned" : "Locked"}
+                </small>
+                <b>{m.label}</b>
+                <span>
+                  {m.goal} · {m.value.toLocaleString()} / {m.target.toLocaleString()}
+                </span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}

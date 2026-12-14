@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { Deck } from "./Squad";
 import { useResource } from "../data/use-resource";
 import { loadRatings } from "../data/feeds";
 import type { RosterRating } from "../data/premier";
@@ -106,6 +108,7 @@ function RosterRow({ player, stats }: { player: Player; stats?: RosterRating }) 
 
 function RosterList() {
   const { data: stats = [], loading, error, retry } = useResource(loadRatings);
+  const [cards, showCards] = useState(false);
   const byPlayer = new Map(stats.map((item) => [item.steamId, item]));
   return (
     <>
@@ -122,11 +125,26 @@ function RosterList() {
           </button>
         </div>
       )}
-      <ul className="roster-list" aria-label="Roster player summaries">
-        {players.map((player) => (
-          <RosterRow key={player.steamId} player={player} stats={byPlayer.get(player.steamId)} />
-        ))}
-      </ul>
+      <div className="view-tabs">
+        <button aria-pressed={!cards} onClick={() => showCards(false)}>
+          Stats
+        </button>
+        <button aria-pressed={cards} onClick={() => showCards(true)}>
+          Player cards
+        </button>
+      </div>
+      {cards ? (
+        <>
+          <Deck stats={stats} />
+          <p>Roles compare profile aim and utility. Lines show up to ten Premier ratings.</p>
+        </>
+      ) : (
+        <ul className="roster-list" aria-label="Roster player summaries">
+          {players.map((player) => (
+            <RosterRow key={player.steamId} player={player} stats={byPlayer.get(player.steamId)} />
+          ))}
+        </ul>
+      )}
       <p className="roster-note">
         Recent Leetify and results use up to five rated Premier matches, newest result first. Aim and utility come
         from the player’s Leetify profile.

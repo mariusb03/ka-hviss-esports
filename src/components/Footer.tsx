@@ -1,3 +1,4 @@
+import { Preferences } from "./Experience";
 export default function Footer() {
   return (
     <footer className="nupix-footer">
@@ -5,7 +6,7 @@ export default function Footer() {
         <img src="/nupix-icon.webp" width="32" height="32" alt="" />
         Nupix
       </a>
-      <p>See you in the queue.</p>
+      <Preferences />
       <a href="#steam-setup">Steam match sync</a>
       <small>
         Minimaps by <a href="https://setpos.gg">setpos.gg</a>

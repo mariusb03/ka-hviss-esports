@@ -1,0 +1,162 @@
+import { useState, type PointerEvent } from "react";
+import { players } from "../data/players";
+import { portrait, mapPhoto } from "../data/stage";
+import type { RosterRating } from "../data/premier";
+import { matchSummary, type TeamMatch } from "../data/team-match";
+import { formatLeetifyRating, mapLabel } from "../data/match-format";
+import { Count } from "./Experience";
+import { TrophyIcon } from "@phosphor-icons/react";
+import "./Squad.css";
+function move(e: PointerEvent<HTMLElement>) {
+  if (e.pointerType !== "mouse" || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  const el = e.currentTarget,
+    r = el.getBoundingClientRect();
+  el.style.setProperty("--x", String((e.clientX - r.left) / r.width - 0.5));
+  el.style.setProperty("--y", String((e.clientY - r.top) / r.height - 0.5));
+}
+function reset(e: PointerEvent<HTMLElement>) {
+  e.currentTarget.style.removeProperty("--x");
+  e.currentTarget.style.removeProperty("--y");
+}
+export function Squad({ matches }: { matches: TeamMatch[] }) {
+  const [secret, reveal] = useState(0);
+  const latest = matches[0];
+  const loss = matches.findIndex((m) => matchSummary(m).outcome !== "Win");
+  const wins = loss < 0 ? matches.length : loss;
+  const [now] = useState(Date.now);
+  const week = matches.filter((m) => Date.parse(m.finished_at) >= now - 7 * 86400000);
+  const board = players
+    .flatMap((p) => {
+      const scores = week.flatMap((m) => {
+        const v = m.stats.find((r) => r.steam64_id === p.steamId)?.leetify_rating;
+        return v == null ? [] : [v];
+      });
+      return scores.length
+        ? [{ ...p, avg: scores.reduce((a, b) => a + b, 0) / scores.length, count: scores.length }]
+        : [];
+    })
+    .sort((a, b) => b.avg - a.avg);
+  const star = board[0];
+  return (
+    <section aria-label="Team activity" className="squad">
+      <div
+        className="squad-stage"
+        onPointerMove={move}
+        onPointerLeave={reset}
+        style={{
+          backgroundImage:
+            'linear-gradient(0deg,#03141e 1%,transparent 72%),url("' +
+            (latest ? mapPhoto(latest.map_name) : "/burst.webp") +
+            '")',
+        }}
+      >
+        {players.map((p) => (
+          <a href={"#player/" + p.steamId} key={p.steamId}>
+            <img {...portrait(p)} alt={p.name} />
+            <span>{p.name}</span>
+          </a>
+        ))}
+      </div>
+      <div className="activity">
+        <button onClick={() => reveal((v) => (v + 1) % 4)} className={wins >= 3 ? "hot" : ""}>
+          {secret === 3
+            ? "Eight online. Still need one."
+            : latest
+              ? wins
+                ? wins + " straight wins"
+                : "Latest · " + mapLabel(latest.map_name) + " " + matchSummary(latest).score
+              : "Nupix · Norway"}
+        </button>
+        {star && (
+          <a href={"#player/" + star.steamId}>
+            <TrophyIcon weight="fill" /> Seven-day leader · {star.name} {formatLeetifyRating(star.avg)}{" "}
+            <small>
+              Mean Leetify · {star.count} of {week.length} recent matches
+            </small>
+          </a>
+        )}
+        {matches.slice(0, 2).map((m) => {
+          const top = m.stats
+            .filter((r) => players.some((p) => p.steamId === r.steam64_id) && r.cs_rating_change != null)
+            .sort((a, b) => b.cs_rating_change! - a.cs_rating_change!)[0];
+          return (
+            <a key={m.id} href={"#review-" + m.id}>
+              {mapLabel(m.map_name)} · {matchSummary(m).score}
+              <small>
+                {top && top.cs_rating_change! > 0
+                  ? top.name + " +" + top.cs_rating_change + " Premier"
+                  : matchSummary(m).outcome}
+              </small>
+            </a>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+export function Deck({ stats }: { stats: RosterRating[] }) {
+  return (
+    <div className="deck">
+      {players.map((p, i) => {
+        const data = stats.find((r) => r.steamId === p.steamId),
+          aim = data?.overview?.aim,
+          util = data?.overview?.utility;
+        const role =
+          aim == null || util == null
+            ? "Player"
+            : Math.abs(aim - util) < 6
+              ? "All-rounder"
+              : aim > util
+                ? "Sharpshooter"
+                : "Support";
+        const points = data?.history.slice(-10) ?? [],
+          ratings = points.map((v) => v.rating),
+          min = Math.min(...ratings),
+          range = Math.max(...ratings) - min;
+        return (
+          <a
+            className="collectible"
+            onPointerMove={move}
+            onPointerLeave={reset}
+            key={p.steamId}
+            href={"#player/" + p.steamId}
+            style={{
+              borderColor: "var(--tint)",
+              ...{
+                "--tint": ["#88e4fd", "#ffc44e", "#ec95fb", "#ffa38b", "#83f5ce", "#bda2ff", "#9dbbff", "#f598ae"][
+                  i
+                ],
+              },
+            }}
+          >
+            <span>NO · {role}</span>
+            <strong>{data?.currentRating ? <Count value={data.currentRating} /> : "—"}</strong>
+            <img {...portrait(p)} alt="" />
+            <h2>{p.name}</h2>
+            {ratings.length > 1 && (
+              <svg
+                viewBox="0 0 160 28"
+                role="img"
+                aria-label={"Premier trend, " + ratings[0] + " to " + ratings.at(-1)}
+              >
+                <polyline
+                  points={ratings
+                    .map((n, j) =>
+                      [2 + (j * 156) / (ratings.length - 1), range ? 25 - (22 * (n - min)) / range : 14].join(","),
+                    )
+                    .join(" ")}
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  fill="none"
+                />
+              </svg>
+            )}
+            <small>
+              Aim {aim?.toFixed(0) ?? "—"} · Utility {util?.toFixed(0) ?? "—"}
+            </small>
+          </a>
+        );
+      })}
+    </div>
+  );
+}

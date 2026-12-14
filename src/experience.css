@@ -1,0 +1,74 @@
+html[data-theme="Winter"] {
+  --accent-rgb: 169 208 255;
+  --color-bg: #081327;
+  --panel: #122940;
+  --panel-raised: #203b57;
+}
+html[data-theme="Summer"] {
+  --accent-rgb: 116 241 209;
+  --color-bg: #041c20;
+  --panel: #0d3136;
+  --color-warning: #ffd58c;
+}
+html[data-theme="Major"] {
+  --accent-rgb: 255 209 120;
+  --color-bg: #130f21;
+  --panel: #262139;
+  --panel-raised: #3e3550;
+}
+.preferences {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.preferences :is(button, select) {
+  border-radius: 8px;
+  background: var(--panel-raised);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  padding: 8px;
+  cursor: pointer;
+}
+.preferences button[aria-pressed="true"] {
+  color: var(--accent);
+  border-color: currentColor;
+}
+.shimmer {
+  margin: 30px 0;
+  height: 230px;
+  border-radius: 18px;
+  padding: 30px;
+  background: var(--panel);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .navigation__links a[aria-current] {
+    view-transition-name: current-tab;
+  }
+  .site-header {
+    view-transition-name: site-nav;
+  }
+  .nupix-brand:hover img {
+    animation: salute 0.5s ease-out;
+  }
+  @keyframes salute {
+    45% {
+      transform: rotate(-12deg) scale(1.13);
+    }
+  }
+  .shimmer,
+  .roster-status[role="status"],
+  .leaderboard-status[role="status"],
+  .player-profile__state[role="status"] {
+    background: linear-gradient(105deg, var(--panel) 30%, var(--panel-raised), var(--panel) 70%) 0 0/250% 100%;
+    animation: loading-glow 1.5s infinite;
+  }
+  @keyframes loading-glow {
+    to {
+      background-position: -170% 0;
+    }
+  }
+  ::view-transition-group(*) {
+    animation-duration: 0.25s;
+  }
+}

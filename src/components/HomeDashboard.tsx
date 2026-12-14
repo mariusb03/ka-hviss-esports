@@ -1,3 +1,5 @@
+import { Squad } from "./Squad";
+import { Count } from "./Experience";
 import { mapPhoto } from "../data/stage";
 import type { ReactNode } from "react";
 import archive from "virtual:nupix-dashboard-archive";
@@ -121,11 +123,14 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
           {totals.map(([label, count]) => (
             <div key={label}>
               <dt>{label}</dt>
-              <dd>{count}</dd>
+              <dd>
+                <Count value={Number(count)} />
+              </dd>
             </div>
           ))}
         </dl>
       </header>
+      <Squad matches={feed.data ?? []} />
       <div className="home-grid">
         <Card
           icon="matches"
