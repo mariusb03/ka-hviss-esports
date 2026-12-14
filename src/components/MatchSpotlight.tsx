@@ -44,7 +44,7 @@ export function MatchSpotlight({ match }: { match: TeamMatch }) {
   }, [match]);
   return (
     <div className="broadcast">
-      <div className="broadcast-scene">
+      <div className="broadcast-scene" data-map={match.map_name}>
         <img className="broadcast-map" src={mapPhoto(match.map_name)} alt="" />
         <div className="broadcast-copy">
           <div>
@@ -111,7 +111,12 @@ export function MatchStrip({ match }: { match: TeamMatch }) {
   return (
     <article className="fixture">
       <a href={"#review-" + match.id} className="fixture-map">
-        <img src={mapPhoto(match.map_name)} loading="lazy" alt="" />
+        <img
+          style={{ viewTransitionName: "map-" + match.id }}
+          src={mapPhoto(match.map_name)}
+          loading="lazy"
+          alt=""
+        />
         <span>
           {map}
           <small>{formatDate(match.finished_at)}</small>
@@ -127,7 +132,16 @@ export function MatchStrip({ match }: { match: TeamMatch }) {
             <a href={"#player/" + p.steamId} key={p.steamId} title={p.name + " · CS rating " + change}>
               <img src={p.image} alt={p.name} />
               {row.cs_rating_change != null && (
-                <small className={row.cs_rating_change < 0 ? "stat-down" : "stat-up"}>{change}</small>
+                <small
+                  data-tier={
+                    row.cs_rating_before != null &&
+                    row.cs_rating_after != null &&
+                    Math.floor(row.cs_rating_before / 5000) !== Math.floor(row.cs_rating_after / 5000)
+                  }
+                  className={row.cs_rating_change < 0 ? "stat-down" : "stat-up"}
+                >
+                  {change}
+                </small>
               )}
             </a>
           );

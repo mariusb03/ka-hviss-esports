@@ -25,6 +25,7 @@ export type BombPlant = {
   result?: { ms: number; kind: "defused" | "exploded" };
 };
 export type Motion = {
+  health?: [ms: number, player: number, hp: number][];
   players: Omit<Combatant, "id">[];
   frames: Frame[];
   deaths: ReplayDeath[];

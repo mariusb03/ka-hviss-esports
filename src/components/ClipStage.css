@@ -229,3 +229,84 @@ main .clip-filter-toggle {
     margin-bottom: 10px;
   }
 }
+.clip-thumb {
+  position: relative;
+  overflow: hidden;
+  display: block;
+}
+.clip-thumb :is(img, video) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.clip-thumb img + img {
+  object-position: top;
+  width: 66%;
+  left: 34%;
+}
+.highlights-page[data-reverse="true"] {
+  --accent-rgb: 255 181 129;
+  --panel: #2d2121;
+  --panel-raised: #432e2a;
+}
+.weekly,
+.cinema-toggle,
+.countdown {
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--panel);
+  color: var(--accent);
+  cursor: pointer;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+.weekly {
+  color: var(--color-warning);
+  background: linear-gradient(100deg, #35271a, var(--panel));
+}
+.countdown {
+  position: absolute;
+  top: 8%;
+  right: 4%;
+  background: #05121eee;
+}
+.highlight-layout[data-cinema="true"] .highlight-watch {
+  position: relative;
+  z-index: 12;
+  box-shadow: 0 0 0 200vmax #02070cd9;
+}
+.highlight-layout[data-cinema="true"] .clip-stage {
+  max-height: 76vh;
+}
+.highlight-layout[data-cinema="true"] video {
+  max-height: 76vh;
+  object-fit: contain;
+}
+.reactions {
+  position: relative;
+}
+.reaction-pop {
+  position: absolute;
+  bottom: 100%;
+  left: 40%;
+  pointer-events: none;
+  font: italic 900 2.5rem var(--display);
+  text-shadow: 0 3px 6px #001;
+  color: var(--color-warning);
+  animation: pop-reaction 1s ease-out forwards;
+}
+@keyframes pop-reaction {
+  to {
+    transform: translateY(-100px) rotate(-10deg);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .clip-intro small {
+    animation: stamp 0.4s ease-out;
+  }
+}

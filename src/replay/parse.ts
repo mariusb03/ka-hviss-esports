@@ -51,6 +51,7 @@ export async function parseReplay(
   const matchEvents = captureMatchEvents(parser, combatant, liveRound, Boolean(recordingRounds));
   let lastPercent = -1;
   let motion: Motion | undefined;
+  const lastHealth = new Map<number, number>();
   const playerIndices = new Map<string, number>();
   const lastPositions = new Map<number, Position>();
   let nextSample = 0;
@@ -81,6 +82,7 @@ export async function parseReplay(
     // A restarted round supersedes its earlier attempt.
     for (const previous of rounds.keys()) if (previous >= number) rounds.delete(previous);
     motion = { players: [], frames: [], deaths: [] };
+    lastHealth.clear();
     playerIndices.clear();
     lastPositions.clear();
     utility.reset();
@@ -114,6 +116,11 @@ export async function parseReplay(
       const at = position(player);
       if (!participant || !at) continue;
       const index = playerIndex(participant, motion);
+      const hp = player.health;
+      if (Number.isInteger(hp) && hp > 0 && hp <= 100 && lastHealth.get(index) !== hp) {
+        (motion.health ??= []).push([ms, index, hp]);
+        lastHealth.set(index, hp);
+      }
       lastPositions.set(index, at);
       frame.push([index, ...at]);
     }

@@ -1,3 +1,5 @@
+import { players } from "../data/players";
+import { normalizeDemoName } from "../replay/review";
 import type { Motion, RoundEconomy } from "../replay/review";
 
 const formatCash = (value: number | undefined) =>
@@ -5,6 +7,7 @@ const formatCash = (value: number | undefined) =>
 
 export default function ReplayLiveScoreboard({
   motion,
+  ms,
   economy,
   casualties,
   alive,
@@ -12,6 +15,7 @@ export default function ReplayLiveScoreboard({
   onFollow,
 }: {
   motion: Motion;
+  ms: number;
   economy?: RoundEconomy;
   casualties: Motion["deaths"];
   alive: Set<number>;
@@ -47,8 +51,10 @@ export default function ReplayLiveScoreboard({
               const kills = casualties.filter(
                 (death) => death.attacker === index && motion.players[death.victim]?.side !== side,
               ).length;
-              const rows = economy?.players.filter((row) => row.name === player.name && row.side === player.side);
+              const rows = economy?.players?.filter((row) => row.name === player.name && row.side === player.side);
               const wallet = rows?.length === 1 ? rows[0] : undefined;
+              const portrait = players.find((p) => normalizeDemoName(p.name) === normalizeDemoName(player.name));
+              const hp = out ? 0 : motion.health?.findLast(([at, id]) => id === index && at <= ms)?.[2];
               const status = out ? "Out" : alive.has(index) ? "Alive" : "Unseen";
               return (
                 <tr key={index} data-out={out}>
@@ -59,11 +65,17 @@ export default function ReplayLiveScoreboard({
                       type="button"
                       onClick={() => onFollow(follow === index ? null : index)}
                     >
+                      {portrait && <img width="23" height="23" src={portrait.image} alt="" />}
                       <span className="live-scoreboard__name" title={player.name}>
                         {player.name}
                       </span>
-                      <small>{status}</small>
+                      <small>{!out && hp != null && alive.has(index) ? hp + " HP" : status}</small>
                     </button>
+                    {motion.health && hp != null && (
+                      <div className="vitality" aria-hidden="true">
+                        <div style={{ width: hp + "%" }} />
+                      </div>
+                    )}
                   </th>
                   <td>
                     {kills} / {out ? 1 : 0}

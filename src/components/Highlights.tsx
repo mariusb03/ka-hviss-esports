@@ -1,7 +1,10 @@
+import ClipPreview from "./ClipPreview";
+import { restoreVolume, rememberVolume } from "../replay/volume";
+import { compareHighlightQuality } from "../replay/highlight-quality";
 import ClipLineup from "./ClipLineup";
 import { mapPhoto } from "../data/stage";
 import ClipReactions from "./ClipReactions";
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import { mapLabel } from "../data/match-format";
 import { hasHighlightScan, highlightLibrary, replayVideos, type PublishedHighlight } from "../replay/videos";
 import {
@@ -47,12 +50,29 @@ const quickTypes: ClipKind[] = [
 function HighlightVideo({
   clip,
   advance,
+  canAdvance,
   play,
 }: {
   clip: PublishedHighlight;
   advance: () => void;
+  canAdvance: boolean;
   play: boolean;
 }) {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (!count) return;
+    if (!canAdvance) {
+      const cancel = setTimeout(() => setCount(0), 0);
+      return () => clearTimeout(cancel);
+    }
+    const timer = setTimeout(() => {
+      if (count === 1) {
+        setCount(0);
+        advance();
+      } else setCount(count - 1);
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [count, canAdvance, advance]);
   const [started, setStarted] = useState(false);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -64,14 +84,26 @@ function HighlightVideo({
           src={clip.src}
           poster={clip.posterSrc}
           autoPlay={play}
-          onEnded={advance}
+          ref={restoreVolume}
+          onVolumeChange={(e) => rememberVolume(e.currentTarget)}
+          onEnded={() => {
+            if (canAdvance) setCount(3);
+          }}
           controls
-          onPlay={() => setStarted(true)}
+          onPlay={() => {
+            setCount(0);
+            setStarted(true);
+          }}
           playsInline
           preload="metadata"
           aria-labelledby="active-highlight"
           onError={() => setFailed(true)}
         />
+        {count > 0 && canAdvance && (
+          <button className="countdown" onClick={() => setCount(0)}>
+            Next in {count} · Cancel
+          </button>
+        )}
         {!started && !failed && (
           <div className="clip-intro">
             <small>
@@ -130,6 +162,16 @@ export default function Highlights({
   const [selected, setSelected] = useState(sharedClip?.src ?? "");
   const [order, setOrder] = useState<"latest" | "best">("latest");
   const [filtersOpen, toggleFilters] = useState(false);
+  const [now] = useState(Date.now);
+  const [cinema, setCinema] = useState(false);
+  useEffect(() => {
+    if (!cinema) return;
+    const exit = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setCinema(false);
+    };
+    window.addEventListener("keydown", exit);
+    return () => window.removeEventListener("keydown", exit);
+  }, [cinema]);
   const [autoplay, setAutoplay] = useState(false);
   const [playSrc, setPlaySrc] = useState("");
   const panel = useRef<HTMLElement>(null);
@@ -153,6 +195,12 @@ export default function Highlights({
     active,
     activeIndex,
   } = filterClips(library, { mode, order, match, map, round, kind, player, selected });
+  const weekly =
+    !embedded && !playlist && !hasFilters && mode === "highlights"
+      ? clips
+          .filter((c) => c.finishedAt && Date.parse(c.finishedAt) >= now - 604800000)
+          .sort(compareHighlightQuality)[0]
+      : undefined;
   const replayLink =
     active && publishedReview(active.matchId)
       ? `#review-${active.matchId}/rounds/${active.round}?at=${active.momentMs}`
@@ -202,6 +250,7 @@ export default function Highlights({
 
   return (
     <section
+      data-reverse={mode === "reverse"}
       className={`highlights-page${embedded ? " highlights-page--embedded" : ""}`}
       aria-labelledby="highlights-title"
     >
@@ -419,10 +468,32 @@ export default function Highlights({
           ))}
         </div>
       )}
+      {weekly && (
+        <button
+          className="weekly"
+          onClick={() => {
+            setSelected(weekly.src);
+            panel.current?.scrollIntoView({ block: "center" });
+          }}
+        >
+          Clip of the week · {clipName(weekly)} · Round {weekly.round}
+        </button>
+      )}
       {active ? (
-        <div className="highlight-layout">
+        <div className="highlight-layout" data-cinema={cinema}>
           <article className="highlight-watch" ref={panel} tabIndex={-1} aria-labelledby="active-highlight">
+            <button
+              className="cinema-toggle"
+              aria-pressed={cinema}
+              onClick={() => {
+                setCinema(!cinema);
+                panel.current?.scrollIntoView({ block: "center" });
+              }}
+            >
+              {cinema ? "Exit cinema" : "Cinema mode"}
+            </button>
             <HighlightVideo
+              canAdvance={autoplay && activeIndex + 1 < clips.length}
               key={active.src}
               clip={active}
               play={autoplay && playSrc === active.src}
@@ -558,12 +629,7 @@ export default function Highlights({
                     }}
                   >
                     <span>
-                      <img
-                        className="clip-thumb"
-                        loading="lazy"
-                        alt=""
-                        src={clip.posterSrc ?? mapPhoto(clip.map)}
-                      />
+                      <ClipPreview clip={clip} />
                       <strong>{clipName(clip)}</strong>
                       <span>
                         {clip.map && `${mapLabel(clip.map)} · `}Round {clip.round}

@@ -406,7 +406,15 @@ export default function PlayerComparison({ left, right }: { left: Player; right:
             key={left.steamId + right.steamId}
             left={left.name}
             right={right.name}
-            metrics={[["Premier", leftData?.premier.currentRating, rightData?.premier.currentRating]]}
+            metrics={[
+              ["Premier", leftData?.premier.currentRating, rightData?.premier.currentRating],
+              ["Change", leftData?.premier.ratingChange, rightData?.premier.ratingChange],
+              [
+                "Leetify",
+                leftData?.premier.recentRating == null ? null : leftData.premier.recentRating * 100,
+                rightData?.premier.recentRating == null ? null : rightData.premier.recentRating * 100,
+              ],
+            ]}
           />
           <section className="comparison-section" aria-labelledby="comparison-form-title">
             <h2 id="comparison-form-title">Recent form</h2>

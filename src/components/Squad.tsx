@@ -37,6 +37,18 @@ export function Squad({ matches }: { matches: TeamMatch[] }) {
     })
     .sort((a, b) => b.avg - a.avg);
   const star = board[0];
+  const tier = matches.flatMap((m) =>
+    m.stats.flatMap((r) => {
+      const p = players.find((p) => p.steamId === r.steam64_id);
+      return p &&
+        r.cs_rating_after != null &&
+        r.cs_rating_before != null &&
+        r.cs_rating_before > 0 &&
+        Math.floor(r.cs_rating_after / 5000) > Math.floor(r.cs_rating_before / 5000)
+        ? [{ name: p.name, rating: r.cs_rating_after, id: m.id }]
+        : [];
+    }),
+  )[0];
   return (
     <section aria-label="Team activity" className="squad">
       <div
@@ -52,7 +64,7 @@ export function Squad({ matches }: { matches: TeamMatch[] }) {
       >
         {players.map((p) => (
           <a href={"#player/" + p.steamId} key={p.steamId}>
-            <img {...portrait(p)} alt={p.name} />
+            <img {...portrait(p)} alt="" />
             <span>{p.name}</span>
           </a>
         ))}
@@ -75,7 +87,12 @@ export function Squad({ matches }: { matches: TeamMatch[] }) {
             </small>
           </a>
         )}
-        {matches.slice(0, 2).map((m) => {
+        {tier && (
+          <a href={"#review-" + tier.id}>
+            {tier.name} · Rank up<small>{tier.rating.toLocaleString("en-US")} Premier</small>
+          </a>
+        )}
+        {matches.slice(0, tier ? 1 : 2).map((m) => {
           const top = m.stats
             .filter((r) => players.some((p) => p.steamId === r.steam64_id) && r.cs_rating_change != null)
             .sort((a, b) => b.cs_rating_change! - a.cs_rating_change!)[0];
@@ -129,7 +146,7 @@ export function Deck({ stats }: { stats: RosterRating[] }) {
               },
             }}
           >
-            <span>NO · {role}</span>
+            <span>🇳🇴 Norway · {role}</span>
             <strong>{data?.currentRating ? <Count value={data.currentRating} /> : "—"}</strong>
             <img {...portrait(p)} alt="" />
             <h2>{p.name}</h2>

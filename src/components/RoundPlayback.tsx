@@ -36,6 +36,16 @@ function Playback({
   const end = useMemo(() => roundDuration(motion), [motion]);
   const [ms, setMs] = useState(Math.min(end, highlight?.startMs ?? startMs ?? 0));
   const [playing, setPlaying] = useState(Boolean(highlight));
+  const [countdown, setCountdown] = useState(0);
+  useEffect(() => {
+    if (countdown === 0) return;
+    const t = setTimeout(() => {
+      setCountdown(countdown - 1);
+      if (countdown === 1) setPlaying(true);
+    }, 700);
+    return () => clearTimeout(t);
+  }, [countdown]);
+
   const [clipEnd, setClipEnd] = useState(highlight?.endMs);
   const [speed, setSpeed] = useState(1);
   const [showUtility, setShowUtility] = useState(true);
@@ -83,6 +93,7 @@ function Playback({
     if (nuke) setFloorMode(player === null ? "both" : "follow");
   }
   function seek(target: number, at?: Position, bringMap = true) {
+    setCountdown(0);
     setPlaying(false);
     setClipEnd(undefined);
     setMs(Math.min(end, target));
@@ -106,6 +117,7 @@ function Playback({
   const aliveT = visible.length - aliveCT;
 
   function togglePlayback() {
+    setCountdown(0);
     if (ms >= end) setMs(0);
     if (!active) setClipEnd(undefined);
     setPlaying(!active);
@@ -114,6 +126,7 @@ function Playback({
   return (
     <div
       className="round-playback"
+      data-edge={aliveCT === aliveT ? "even" : aliveCT > aliveT ? "ct" : "t"}
       role="region"
       aria-label="2D map playback"
       tabIndex={0}
@@ -182,6 +195,19 @@ function Playback({
           <span className="nupix-muted">Following on the {shownFloor} floor</span>
         )}
       </div>
+      {ms >= end && economy?.winner ? (
+        <div className="round-banner">
+          {economy.winner} wins · {economy.winner === "CT" ? aliveCT : aliveT} surviving
+        </div>
+      ) : countdown ? (
+        <div className="round-banner" key={countdown}>
+          Round {round} · {countdown}
+        </div>
+      ) : aliveCT > 0 && aliveT > 0 && Math.min(aliveCT, aliveT) === 1 ? (
+        <div className="round-banner">
+          Clutch · {aliveCT} CT vs {aliveT} T
+        </div>
+      ) : null}
       <div className="round-status" aria-label="Round status">
         <span className="round-playback__ct">
           <b>{aliveCT}</b> CT alive
@@ -198,6 +224,11 @@ function Playback({
         </span>
       </div>
       <div className="round-playback__controls">
+        {!active && ms === 0 && !highlight && (
+          <button className="surface-button" onClick={() => setCountdown(countdown ? 0 : 3)}>
+            {countdown ? "Cancel countdown" : "Count in"}
+          </button>
+        )}
         <div className="replay-transport" role="group" aria-label="Playback controls">
           <button
             type="button"
@@ -222,7 +253,10 @@ function Playback({
             type="button"
             aria-label="Forward 5 seconds"
             disabled={ms >= end}
-            onClick={() => setMs((value) => Math.min(end, value + 5000))}
+            onClick={() => {
+              setCountdown(0);
+              setMs((value) => Math.min(end, value + 5000));
+            }}
           >
             +5s
           </button>
@@ -230,7 +264,10 @@ function Playback({
             type="button"
             aria-label="Forward 15 seconds"
             disabled={ms >= end}
-            onClick={() => setMs((value) => Math.min(end, value + 15_000))}
+            onClick={() => {
+              setCountdown(0);
+              setMs((value) => Math.min(end, value + 15_000));
+            }}
           >
             +15s
           </button>
@@ -330,6 +367,7 @@ function Playback({
         </div>
         <div className="round-playback__side">
           <ReplayLiveScoreboard
+            ms={ms}
             motion={motion}
             economy={economy}
             casualties={casualties}

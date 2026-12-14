@@ -1,3 +1,5 @@
+import competition from "virtual:nupix-replay-competition";
+import { lookupReplayRow } from "../data/extra-match-stats";
 import { useEffect, useState } from "react";
 import { TrophyIcon } from "@phosphor-icons/react";
 import type { PlayerReport } from "../../server/application/playerService";
@@ -61,7 +63,30 @@ export default function Cabinet({ id, data }: { id: string; data: PlayerReport }
   const best = streak(
     matches.map((m) => (scored.includes(m) && m.teamScore && m.teamScore[0] > m.teamScore[1] ? "Win" : "Other")),
   );
+  const evidence = matches.flatMap((m) => {
+    const row = m.stats.find((r) => r.steam64_id === id)!;
+    const stats = lookupReplayRow(row, [m.id, ...(m.previousIds ?? [])].map((k) => competition[k]).find(Boolean));
+    return stats ? [stats] : [];
+  });
+  const flawless = evidence.reduce((sum, r) => sum + (r.flawlessAces ?? 0), 0),
+    close = evidence.reduce((sum, r) => sum + (r.oneHpLosses ?? 0), 0);
   const medals = [
+    {
+      label: "Untouched",
+      rarity: "Mythic",
+      goal: "Surviving ace with every HP sample at 100",
+      value: flawless,
+      target: 1,
+      earned: flawless > 0,
+    },
+    {
+      label: "One point short",
+      rarity: "Rare",
+      goal: "Lost final duel to a player last sampled at 1 HP",
+      value: close,
+      target: 1,
+      earned: close > 0,
+    },
     ...honors(matches, id, clips, data.peakRating),
     {
       label: "On fire",

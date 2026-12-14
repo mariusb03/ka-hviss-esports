@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useState } from "react";
 import "./MatchScoreboard.css";
 import { formatExtraStat } from "../data/extra-match-stats";
@@ -31,6 +32,14 @@ function SortableHeader({
   sort?: ScoreboardSort;
   onSort: (column: ScoreboardColumn) => void;
 }) {
+  const [tip, show] = useState<{ left: number; top: number }>();
+  function explain(el: HTMLElement) {
+    const rect = el.getBoundingClientRect();
+    show({
+      left: Math.max(8, Math.min(innerWidth - 248, rect.left)),
+      top: rect.top > 130 ? rect.top - 8 : rect.bottom + 108,
+    });
+  }
   const direction = sort?.column === column ? sort.direction : undefined;
   const label = column === "player" ? "Player" : column.label;
   const name = column === "player" ? label : (column.name ?? label);
@@ -44,7 +53,14 @@ function SortableHeader({
         onClick={() => onSort(column)}
         aria-label={`Sort by ${name}`}
         aria-description={description}
-        title={description ?? `Sort by ${name}`}
+        onMouseEnter={(e) => explain(e.currentTarget)}
+        onMouseLeave={() => show(undefined)}
+        onFocus={(e) => explain(e.currentTarget)}
+        onBlur={() => show(undefined)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") show(undefined);
+        }}
+        onClickCapture={() => show(undefined)}
       >
         <span>
           {label}
@@ -54,6 +70,14 @@ function SortableHeader({
           {direction === "ascending" ? "↑" : direction === "descending" ? "↓" : "↕"}
         </span>
       </button>
+      {tip &&
+        description &&
+        createPortal(
+          <span aria-hidden="true" className="stat-tip" style={tip}>
+            {description}
+          </span>,
+          document.body,
+        )}
     </th>
   );
 }

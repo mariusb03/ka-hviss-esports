@@ -4,6 +4,8 @@ export type ExtraStatLine = {
   steam64_id: string;
   name: string;
   initial_team_number: number;
+  total_kills?: number | null;
+  leetify_rating?: number | null;
   total_hs_kills?: number | null;
   flashbang_hit_friend?: number | null;
   flashbang_hit_foe?: number | null;
@@ -61,6 +63,23 @@ export const performanceMetrics: ExtraMetric[] = [
         return counts.reduce((sum, value) => sum + value, 0);
       }
     },
+  },
+  {
+    id: "match-rating",
+    label: "The Carry · Leetify",
+    source: "leetify",
+    unit: "decimal",
+    read: ({ feed }) => (feed?.leetify_rating != null ? feed.leetify_rating * 100 : undefined),
+  },
+  {
+    id: "headshot-share",
+    label: "Human Aimbot · HS%",
+    source: "leetify",
+    unit: "percent",
+    read: ({ feed }) =>
+      feed?.total_kills && feed.total_kills > 0 && feed.total_hs_kills != null
+        ? feed.total_hs_kills / feed.total_kills
+        : undefined,
   },
   { id: "aces", label: "Aces", source: "leetify", read: ({ feed }) => feed?.multi5k },
 ];

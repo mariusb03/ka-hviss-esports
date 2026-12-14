@@ -1,3 +1,5 @@
+import { AwardShelf } from "./AwardShelf";
+import { Podium } from "./Competition";
 import { useMemo, useState } from "react";
 import {
   buildExtraLeaders,
@@ -64,7 +66,15 @@ function Rankings({ rows, metric, maximum }: { rows: StatLeader[]; metric: Extra
   );
 }
 
-function StatCard({ metric, rows }: { metric: ExtraMetric; rows: StatLeader[] }) {
+function StatCard({
+  metric,
+  rows,
+  previous,
+}: {
+  metric: ExtraMetric;
+  rows: StatLeader[];
+  previous: StatLeader[];
+}) {
   const maximum =
     metric.order !== "asc" && rows.every((row) => row.value >= 0)
       ? Math.max(0, ...rows.map((row) => row.value))
@@ -83,11 +93,15 @@ function StatCard({ metric, rows }: { metric: ExtraMetric; rows: StatLeader[] })
       </header>
       {rows.length ? (
         <>
-          <Rankings maximum={maximum} rows={rows.slice(0, 3)} metric={metric} />
+          {rows[0].value > 0 ? (
+            <Podium rows={rows} previous={previous} metric={metric} />
+          ) : (
+            <Rankings maximum={maximum} rows={rows.slice(0, 3)} metric={metric} />
+          )}
           {rows.length > 3 && (
             <details className="leaderboard-more">
               <summary>
-                Full leaderboard <span>({rows.length})</span>
+                More players <span>({rows.length})</span>
               </summary>
               <Rankings maximum={maximum} rows={rows.slice(3)} metric={metric} />
             </details>
@@ -129,7 +143,13 @@ export default function Leaderboards() {
     const saved = matches.filter(({ key, id, previousIds }) =>
       [key, id, ...(previousIds ?? [])].some((match) => history.archived.has(match)),
     ).length;
-    return { ...buildExtraLeaders(matches, history.replays, roster), saved, maps: buildTeamMapRecord(matches) };
+    return {
+      ...buildExtraLeaders(matches, history.replays, roster),
+      saved,
+      matches,
+      previous: buildExtraLeaders(matches.slice(1), history.replays, roster).rankings,
+      maps: buildTeamMapRecord(matches),
+    };
   }, [history, year, season]);
 
   function clearPeriod() {
@@ -219,6 +239,36 @@ export default function Leaderboards() {
             </p>
           ) : (
             <>
+              <AwardShelf matches={result.matches} />
+              {!filtering && (
+                <details className="hall">
+                  <summary>Hall of Fame · All-time records</summary>
+                  <div>
+                    {groups
+                      .flatMap((g) => g.metrics)
+                      .map((metric) => {
+                        const rows = result.rankings.get(metric.id) ?? [];
+                        if (!(rows[0]?.value > 0)) return null;
+                        return (
+                          <p key={metric.id}>
+                            <small>{metric.label}</small>
+                            <strong>
+                              {rows
+                                .filter((r) => r.rank === 1)
+                                .map((r) => r.name)
+                                .join(" · ")}
+                            </strong>{" "}
+                            {formatExtraStat(rows[0].value, metric.unit)}
+                          </p>
+                        );
+                      })}
+                  </div>
+                </details>
+              )}
+              <p className="leaderboards-note">
+                Arrows show rank changes since the latest team match in this period. Gaps use the same units as
+                each stat.
+              </p>
               <div className="view-tabs leaderboard-groups" role="group" aria-label="Leaderboard stat groups">
                 <button type="button" aria-pressed={group === "all"} onClick={() => setGroup("all")}>
                   All stats
@@ -249,7 +299,12 @@ export default function Leaderboards() {
                     <h2 id={`leaderboard-group-${item.id}`}>{item.name}</h2>
                     <div className="leaderboard-grid">
                       {item.metrics.map((metric) => (
-                        <StatCard key={metric.id} metric={metric} rows={result.rankings.get(metric.id) ?? []} />
+                        <StatCard
+                          previous={result.previous.get(metric.id) ?? []}
+                          key={metric.id}
+                          metric={metric}
+                          rows={result.rankings.get(metric.id) ?? []}
+                        />
                       ))}
                     </div>
                   </section>

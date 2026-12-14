@@ -102,3 +102,17 @@ test("an incomplete demo stays unavailable while players with no qualifying even
     ["Aero"],
   );
 });
+test("optional health samples and economy give evidence without guessing missing history", () => {
+  const game = round(["CT", "T"], [[0, 1]], "CT");
+  game.motion.health = [
+    [0, 0, 100],
+    [900, 0, 1],
+  ];
+  game.economy.players = [{ name: "Luna", side: "CT", spent: 2000 }];
+  const [winner, loser] = summarizeReplayCompetition([game]);
+  assert.equal(winner.spendKills, 1);
+  assert.equal(winner.spent, 2000);
+  assert.equal(loser.oneHpLosses, 1);
+  delete game.motion.health;
+  assert.equal(summarizeReplayCompetition([game])[1].oneHpLosses, undefined);
+});

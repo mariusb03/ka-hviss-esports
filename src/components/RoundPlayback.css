@@ -581,3 +581,45 @@
 .round-seek {
   padding-inline: 5px;
 }
+.round-playback[data-edge="ct"] {
+  box-shadow: inset 0 3px #83dfff;
+}
+.round-playback[data-edge="t"] {
+  box-shadow: inset 0 3px #ffbc6d;
+}
+.round-banner {
+  background: linear-gradient(95deg, #143c53, #563922);
+  padding: 10px;
+  border-radius: 10px;
+  text-align: center;
+  margin-bottom: 8px;
+  font: italic 900 1.5rem var(--display);
+  animation: arrive 0.25s;
+}
+.live-scoreboard__player img {
+  border-radius: 6px;
+}
+.live-scoreboard tr[data-out="true"] img {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+.vitality {
+  height: 4px;
+  background: #06151c;
+  border-radius: 5px;
+  overflow: hidden;
+}
+.vitality div {
+  height: 100%;
+  background: #7ce5ba;
+  transition: width 0.18s ease-out;
+}
+.round-utility[data-flight] polyline {
+  stroke-dasharray: 6 3;
+  animation: flight 0.65s linear infinite;
+}
+@keyframes flight {
+  to {
+    stroke-dashoffset: -18;
+  }
+}

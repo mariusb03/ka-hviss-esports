@@ -10,6 +10,8 @@ export type ArchivedStatMatch = ExtraStatMatch & {
 };
 
 const numericFields = [
+  "total_kills",
+  "leetify_rating",
   "total_hs_kills",
   "flashbang_hit_friend",
   "flashbang_hit_foe",

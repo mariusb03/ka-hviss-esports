@@ -55,3 +55,17 @@
   font-size: 0.8em;
   line-height: 1;
 }
+.stat-tip {
+  position: fixed;
+  transform: translateY(-100%);
+  width: 240px;
+  padding: 12px;
+  border: 1px solid var(--accent);
+  border-radius: 9px;
+  color: white;
+  background: #041821;
+  box-shadow: 0 4px 18px #0019;
+  font-size: 0.875rem;
+  pointer-events: none;
+  z-index: 500;
+}

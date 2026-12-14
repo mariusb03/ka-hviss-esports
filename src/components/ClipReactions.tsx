@@ -9,6 +9,7 @@ const reactions = [
 ] as const;
 export default function ClipReactions({ src }: { src: string }) {
   const key = "nupix:reaction:" + src;
+  const [burst, animate] = useState("");
   const [pick, setPick] = useState(() => {
     try {
       return localStorage.getItem(key);
@@ -18,6 +19,11 @@ export default function ClipReactions({ src }: { src: string }) {
   });
   return (
     <div className="reactions" role="group" aria-label="Your reaction on this device">
+      {burst && (
+        <b className="reaction-pop" key={burst} aria-hidden="true" onAnimationEnd={() => animate("")}>
+          {burst}
+        </b>
+      )}
       {reactions.map(([label, Icon]) => (
         <button
           type="button"
@@ -26,6 +32,7 @@ export default function ClipReactions({ src }: { src: string }) {
           onClick={() => {
             const value = pick === label ? null : label;
             setPick(value);
+            animate(value ?? "");
             try {
               if (value) localStorage.setItem(key, value);
               else localStorage.removeItem(key);

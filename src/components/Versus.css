@@ -185,3 +185,54 @@
     height: 36vw;
   }
 }
+.versus-art [data-leading="true"] b {
+  box-shadow: 0 0 18px var(--accent);
+}
+.versus-art [data-leading="true"]:last-child b {
+  box-shadow: 0 0 18px var(--color-warning);
+}
+.verdict {
+  text-align: center;
+  padding: 9px 8px;
+  color: var(--accent);
+  font-weight: 700;
+}
+.rival-history {
+  margin-top: 15px;
+}
+.rival-history div {
+  display: flex;
+  background: linear-gradient(transparent 49%, var(--line) 49% 51%, transparent 51%);
+  height: 70px;
+}
+.rival-history button {
+  flex: 1;
+  position: relative;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+}
+.rival-history button:is(:hover, [aria-pressed="true"]) {
+  background: #9ae3f122;
+}
+.rival-history i {
+  position: absolute;
+  left: 12%;
+  width: 76%;
+  border-radius: 3px;
+  min-height: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .versus-art > div:last-child {
+    animation: rival-in 0.4s ease-out;
+  }
+  @keyframes rival-in {
+    from {
+      transform: translateX(35px);
+      opacity: 0.3;
+    }
+  }
+  .verdict {
+    animation: arrive 0.35s 0.45s backwards;
+  }
+}

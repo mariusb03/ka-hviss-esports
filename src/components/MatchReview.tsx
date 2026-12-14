@@ -1,3 +1,5 @@
+import { Momentum } from "./Competition";
+import { Count } from "./Experience";
 import { mapPhoto } from "../data/stage";
 import { reviewTabs as tabs, type MatchReviewTab } from "../routes";
 import { HttpError, useResource } from "../data/use-resource";
@@ -37,17 +39,22 @@ const numberAvailable = (value: number | null | undefined): value is number =>
 function Standouts({ players, base }: { players: ScoreboardPlayer[]; base: string }) {
   const categories = [
     {
-      label: "Top Leetify rating",
+      label: "The Carry · Leetify rating",
       read: (player: ScoreboardPlayer) => player.leetify_rating,
       format: formatLeetifyRating,
     },
     { label: "Most damage per round", read: (player: ScoreboardPlayer) => player.dpr, format: formatMetric },
     {
-      label: "Most clutch wins",
+      label: "Ice Cold · Clutches",
       read: (player: ScoreboardPlayer) => player.competition?.clutchWins || undefined,
       format: String,
     },
   ];
+  categories.push(
+    { label: "Human Aimbot · Headshot kills", read: (p) => p.total_hs_kills || undefined, format: String },
+    { label: "Wingman · Assists", read: (p) => p.total_assists || undefined, format: String },
+    { label: "Flash master · Flash assists", read: (p) => p.flash_assist || undefined, format: String },
+  );
   const leaders = categories.flatMap(({ label, read, format }) => {
     const best = Math.max(...players.map(read).filter(numberAvailable));
     if (!Number.isFinite(best)) return [];
@@ -93,6 +100,7 @@ function RoundsStrip({ rounds, base }: { rounds: ReviewRound[]; base: string }) 
           Open 2D replay <span aria-hidden="true">→</span>
         </a>
       </header>
+      <Momentum rounds={rounds} />
       <ol aria-label="Open a round in the 2D replay">
         {rounds.map((round, i) => {
           const isSwap = i > 0 && round.side && rounds[i - 1].side && round.side !== rounds[i - 1].side;
@@ -192,7 +200,9 @@ export default function MatchReview({
         </a>
       </div>
       <header className={`match-review__hero${tab === "overview" ? "" : " match-review__hero--compact"}`}>
-        {radar && <img className="match-review__radar" src={radar} alt="" />}
+        {radar && (
+          <img style={{ viewTransitionName: "map-" + id }} className="match-review__radar" src={radar} alt="" />
+        )}
         <div className="match-review__identity">
           <div className="match-review__meta">
             {outcome && <span className={`match-result match-result--${outcome.toLowerCase()}`}>{outcome}</span>}
@@ -206,14 +216,18 @@ export default function MatchReview({
         {outcome && (
           <div className="match-review__score" aria-label={`Nupix side ${mainScore}, opponents ${opponentScore}`}>
             <span>
-              <strong>{mainScore}</strong>
+              <strong>
+                <Count value={mainScore!} />
+              </strong>
               <small>Nupix side</small>
             </span>
             <span className="match-review__score-dash" aria-hidden="true">
               –
             </span>
             <span>
-              <strong>{opponentScore}</strong>
+              <strong>
+                <Count value={opponentScore!} />
+              </strong>
               <small>Opponents</small>
             </span>
           </div>

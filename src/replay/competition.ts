@@ -6,6 +6,11 @@ export type CompetitionPlayer = {
   openingWins: number;
   openingLosses: number;
   clutchWins: number;
+  flawlessAces?: number;
+  oneHpLosses?: number;
+  defuseSurvivals?: number;
+  spendKills?: number;
+  spent?: number;
 };
 
 type CompetitionRound = { economy?: Round["economy"]; motion?: Motion };
@@ -84,7 +89,41 @@ export function summarizeReplayCompetition(rounds: readonly CompetitionRound[]):
     )
       return;
 
+    for (const index of lineup) {
+      const p = motion.players[index],
+        stats = statsFor(index);
+      const kills = motion.deaths.filter((d) => d.attacker === index && motion.players[d.victim].side !== p.side);
+      const wallet = economy?.players?.find((r) => r.name === p.name && r.side === p.side);
+      if (wallet?.spent != null && wallet.spent >= 0) {
+        stats.spendKills = (stats.spendKills ?? 0) + kills.length;
+        stats.spent = (stats.spent ?? 0) + wallet.spent;
+      }
+      if (winner === "CT" && alive.CT.has(index) && motion.bomb?.result?.kind === "defused")
+        stats.defuseSurvivals = (stats.defuseSurvivals ?? 0) + 1;
+      const samples = motion.health?.filter(([, id]) => id === index);
+      if (!samples?.length) continue;
+      if (
+        new Set(kills.map((k) => k.victim)).size >= 5 &&
+        alive[p.side].has(index) &&
+        samples[0][0] <= 250 &&
+        samples.every(([, , hp]) => hp === 100)
+      )
+        stats.flawlessAces = (stats.flawlessAces ?? 0) + 1;
+    }
     const [survivor] = alive[winner];
+    const last = motion.deaths.at(-1);
+    if (
+      last &&
+      alive[winner].size === 1 &&
+      last.attacker === survivor &&
+      solo.has(survivor) &&
+      solo.has(last.victim) &&
+      motion.players[last.victim].side !== winner &&
+      motion.health?.findLast(([ms, id]) => id === survivor && ms <= last.seconds * 1000)?.[2] === 1
+    ) {
+      const lost = statsFor(last.victim);
+      lost.oneHpLosses = (lost.oneHpLosses ?? 0) + 1;
+    }
     if (alive[winner].size === 1 && solo.has(survivor)) statsFor(survivor).clutchWins++;
   }
 

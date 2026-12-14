@@ -110,7 +110,14 @@ export default function ReplayMap({
                     transform={`translate(${x} ${y})`}
                   >
                     <title>{label}</title>
-                    <circle r={effect.kind === "smoke" ? Math.max(radius, 140 / bounds.scale) : radius} />
+                    <circle
+                      r={
+                        effect.kind === "smoke"
+                          ? Math.max(radius, 140 / bounds.scale) *
+                            Math.min(1, 0.24 + Math.max(0, ms - effect.ms) / 850)
+                          : radius
+                      }
+                    />
                     <text dy=".35em">{mark}</text>
                   </g>
                 );

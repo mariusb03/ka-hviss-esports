@@ -8,13 +8,16 @@ import "./Versus.css";
 type Games = ReturnType<typeof matchesAsTeammates>;
 type Pair = [string, number | null | undefined, number | null | undefined];
 export function Versus({ left, right, metrics }: { left: string; right: string; metrics: Pair[] }) {
+  const comparable = metrics.filter(([, a, b]) => a != null && b != null);
+  const first = comparable.filter(([, a, b]) => a! > b!).length;
+  const second = comparable.filter(([, a, b]) => b! > a!).length;
   return (
     <section className="versus" aria-label={left + " versus " + right}>
       <div className="versus-art">
         {[left, right].map((name, i) => {
           const p = players.find((p) => p.name.toLowerCase() === name.toLowerCase());
           return (
-            <div key={i}>
+            <div key={i} data-leading={i === 0 ? first > second : second > first}>
               {p ? <img {...portrait(p)} alt="" /> : <UserIcon weight="fill" />}
               <b>{name}</b>
             </div>
@@ -42,10 +45,27 @@ export function Versus({ left, right, metrics }: { left: string; right: string; 
           </div>
         );
       })}
+      {comparable.length > 0 && (
+        <p className="verdict">
+          {first === second ? "Level" : (first > second ? left : right) + " leads"} · {first}–{second} in
+          categories won
+        </p>
+      )}
     </section>
   );
 }
 export function MatchRivals({ games, left, right }: { games: Games; left: string; right: string }) {
+  const history = games
+    .slice(0, 20)
+    .reverse()
+    .map((g) => ({
+      ...g,
+      gap:
+        g.left.leetify_rating != null && g.right.leetify_rating != null
+          ? (g.left.leetify_rating - g.right.leetify_rating) * 100
+          : null,
+    }));
+  const max = Math.max(1, ...history.map((h) => Math.abs(h.gap ?? 0)));
   const [choice, choose] = useState("");
   const game = games.find((g) => g.id === choice) ?? games[0];
   if (!game) return null;
@@ -86,6 +106,31 @@ export function MatchRivals({ games, left, right }: { games: Games; left: string
             ["K/D", a.kd_ratio, b.kd_ratio],
           ]}
         />
+        <figure className="rival-history">
+          <figcaption>
+            Leetify gap · {left} above, {right} below · oldest first
+          </figcaption>
+          <div>
+            {history.map((h) => (
+              <button
+                key={h.id}
+                onClick={() => choose(h.id)}
+                title={mapLabel(h.map) + " · " + formatDate(h.date) + " · " + (h.gap?.toFixed(2) ?? "No rating")}
+                aria-pressed={game.id === h.id}
+              >
+                <i
+                  style={{
+                    height: (Math.abs(h.gap ?? 0) * 48) / max + "%",
+                    top: (h.gap ?? 0) > 0 ? "auto" : "50%",
+                    bottom: (h.gap ?? 0) > 0 ? "50%" : "auto",
+                    background:
+                      h.gap == null ? "transparent" : h.gap > 0 ? "var(--accent)" : "var(--color-warning)",
+                  }}
+                />
+              </button>
+            ))}
+          </div>
+        </figure>
         <a className="nupix-action" href={"#review-" + game.id}>
           Open match review <ArrowRightIcon weight="bold" />
         </a>
