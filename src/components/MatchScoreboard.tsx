@@ -132,7 +132,11 @@ export default function MatchScoreboard({
                 const value = typeof raw === "number" && Number.isFinite(raw) ? raw : undefined;
                 const trend = column.signed && value ? (value > 0 ? "stat-up" : "stat-down") : undefined;
                 return (
-                  <td key={column.id} className={trend}>
+                  <td
+                    key={column.id}
+                    className={trend}
+                    data-best={(best !== undefined && value === best) || undefined}
+                  >
                     {(column.format ?? formatExtraStat)(value)}
                     {best !== undefined && value === best && (
                       <>

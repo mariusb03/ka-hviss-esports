@@ -3,7 +3,7 @@ import { formatExtraStat, type ExtraMetric, type StatLeader } from "../data/extr
 import { players } from "../data/players";
 import type { ReviewRound } from "../data/match-review";
 import "./Competition.css";
-export function Momentum({ rounds }: { rounds: ReviewRound[] }) {
+export function Momentum({ rounds, base }: { rounds: ReviewRound[]; base: string }) {
   if (!rounds.length || rounds.some((r) => !r.winner)) return null;
   const scores = rounds.reduce<number[]>(
     (list, r) => [...list, (list.at(-1) ?? 0) + (r.winner === "main" ? 1 : -1)],
@@ -12,22 +12,33 @@ export function Momentum({ rounds }: { rounds: ReviewRound[] }) {
   const limit = Math.max(1, ...scores.map(Math.abs));
   return (
     <figure className="momentum">
-      <figcaption>Round lead · Nupix above the line, opponents below</figcaption>
-      <svg viewBox="0 0 600 70" role="img" aria-label={"Round leads " + scores.join(", ")}>
+      <figcaption>Round lead · Nupix above, opponents below. Select a bar to replay.</figcaption>
+      <svg viewBox="0 0 600 70" role="group" aria-label={"Round leads " + scores.join(", ")}>
         <path d="M0 35H600" stroke="var(--muted)" strokeDasharray="4 4" />
         {scores.map((n, i) => (
-          <rect
+          <a
             key={i}
-            x={(i * 600) / scores.length + 1}
-            y={35 - (Math.max(0, n) * 32) / limit}
-            width={600 / scores.length - 2}
-            height={Math.max(2, (Math.abs(n) * 32) / limit)}
-            fill={n > 0 ? "var(--accent)" : n < 0 ? "var(--color-warning)" : "var(--muted)"}
+            href={base + "/rounds/" + rounds[i].number}
+            aria-label={
+              "Watch round " +
+              rounds[i].number +
+              " · " +
+              (n === 0 ? "tied" : (n > 0 ? "Nupix" : "Opponents") + " lead by " + Math.abs(n))
+            }
           >
-            <title>
-              Round {rounds[i].number} · {n}
-            </title>
-          </rect>
+            <rect fill="transparent" x={(i * 600) / scores.length} width={600 / scores.length} height="70" />
+            <rect
+              x={(i * 600) / scores.length + 1}
+              y={35 - (Math.max(0, n) * 32) / limit}
+              width={600 / scores.length - 2}
+              height={Math.max(2, (Math.abs(n) * 32) / limit)}
+              fill={n > 0 ? "var(--accent)" : n < 0 ? "var(--color-warning)" : "var(--muted)"}
+            >
+              <title>
+                Round {rounds[i].number} · {n}
+              </title>
+            </rect>
+          </a>
         ))}
       </svg>
     </figure>

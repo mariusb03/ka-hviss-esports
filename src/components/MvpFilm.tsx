@@ -11,10 +11,13 @@ export function MvpFilm({ rows }: { rows: ScoreboardPlayer[] }) {
   if (most <= 0 || !winners.length) return null;
   const pick = winners.find((p) => p.steamId === selected);
   return (
-    <section className="mvp-film">
+    <section className="mvp-film" aria-label="Round MVP">
+      <span className="mvp-stamp" aria-hidden="true">
+        MVP
+      </span>
       <div>
         <small>
-          NUPIX · {most} ROUND MVP{most === 1 ? "" : "S"} {winners.length > 1 ? "· TIED" : ""}
+          ★ NUPIX · {most} ROUND MVP{most === 1 ? "" : "S"} {winners.length > 1 ? "· TIED" : ""}
         </small>
         <h2>{winners.map((p) => p.name).join(" & ")}</h2>
         {winners.map((p) => (

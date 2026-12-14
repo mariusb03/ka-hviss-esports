@@ -248,16 +248,13 @@ export function roundInsights(evidence: readonly RoundEvidence[], results: reado
 
 export function debriefMoments(moments: readonly ReviewMoment[], limit = 4) {
   const rounds = new Set<number>();
-  const kinds = new Set<ReviewMoment["kind"]>();
   const best: ReviewMoment[] = [];
-  for (const differentKind of [true, false])
-    for (const moment of moments) {
-      if (best.length >= limit) return best;
-      if (rounds.has(moment.round) || (differentKind && kinds.has(moment.kind))) continue;
-      best.push(moment);
-      rounds.add(moment.round);
-      kinds.add(moment.kind);
-    }
+  for (const m of moments.toSorted((a, b) => b.priority - a.priority || a.round - b.round)) {
+    if (best.length >= limit) break;
+    if (rounds.has(m.round)) continue;
+    rounds.add(m.round);
+    best.push(m);
+  }
   return best;
 }
 

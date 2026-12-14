@@ -1,7 +1,50 @@
+import PlayerForm from "./PlayerForm";
 import competition from "virtual:nupix-replay-competition";
 import { lookupReplayRow } from "../data/extra-match-stats";
 import { useEffect, useState } from "react";
-import { TrophyIcon } from "@phosphor-icons/react";
+import {
+  TrophyIcon,
+  StarIcon,
+  LightningIcon,
+  FireIcon,
+  ShieldIcon,
+  EyeIcon,
+  CrownIcon,
+  HeartIcon,
+  MedalIcon,
+  GhostIcon,
+  DiamondIcon,
+} from "@phosphor-icons/react";
+const symbols: Record<string, typeof TrophyIcon> = {
+  "On fire": FireIcon,
+  Untouched: ShieldIcon,
+  "One point short": HeartIcon,
+  "First star": StarIcon,
+  "Sharp eye": EyeIcon,
+  "Full house": CrownIcon,
+  "Season sweep": MedalIcon,
+  "Twenty club": DiamondIcon,
+  Ghost: GhostIcon,
+  "Last alive": LightningIcon,
+};
+function Crest({ label }: { label: string }) {
+  const SymbolIcon = symbols[label] ?? TrophyIcon;
+  return (
+    <div className="crest" aria-hidden="true">
+      <svg viewBox="0 0 80 86">
+        <path
+          d="M40 3 75 16 71 55 40 81 9 55 5 16Z"
+          stroke="currentColor"
+          strokeWidth="3"
+          fill="currentColor"
+          fillOpacity=".12"
+        />
+        <path d="M15 22 40 12 65 22M21 53 40 69 59 53" stroke="currentColor" strokeWidth="3" fill="none" />
+      </svg>
+      <SymbolIcon weight="fill" size={29} />
+    </div>
+  );
+}
 import type { PlayerReport } from "../../server/application/playerService";
 import { loadTeamHistory } from "../data/team-history";
 import { useResource } from "../data/use-resource";
@@ -21,7 +64,10 @@ function Unlock({ id, earned }: { id: string; earned: string }) {
       if (!fresh.length) return;
       localStorage.setItem(key, [...saved, ...fresh].join("|"));
       if (!old) return;
-      const show = setTimeout(() => set("Unlocked · " + fresh.join(" · ")), 100);
+      const show = setTimeout(() => {
+        set("Unlocked · " + fresh.join(" · "));
+        document.dispatchEvent(new Event("nupix-unlock"));
+      }, 100);
       const hide = setTimeout(() => set(""), 6000);
       return () => {
         clearTimeout(show);
@@ -123,6 +169,7 @@ export default function Cabinet({ id, data }: { id: string; data: PlayerReport }
   const earned = ranked.filter((m) => m.earned);
   return (
     <section className="player-report-section">
+      {history && <PlayerForm key={id} matches={matches} id={id} />}
       <h2>Trophy cabinet</h2>
       <div className="insights">
         {rounds > 0 ? (
@@ -208,9 +255,10 @@ export default function Cabinet({ id, data }: { id: string; data: PlayerReport }
           <div className="medals">
             {ranked.map((m) => (
               <div key={m.label} data-earned={m.earned} data-tier={m.rarity}>
+                <Crest label={m.label} />
                 <small>
-                  <TrophyIcon weight={m.earned ? "fill" : "regular"} /> {m.rarity} ·{" "}
-                  {m.earned ? "Earned" : m.available ? "In progress" : "No data"}
+                  {" "}
+                  {m.rarity} · {m.earned ? "Earned" : m.available ? "In progress" : "No data"}
                 </small>
                 <b>{m.label}</b>
                 {m.available && (

@@ -6,6 +6,7 @@ import HomeDashboard from "./components/HomeDashboard";
 const Hub = lazy(() => import("./components/Hub"));
 const Matches = lazy(() => import("./components/Matches"));
 const Team = lazy(() => import("./components/Team"));
+const Gallery = lazy(() => import("./components/ClipGallery"));
 const Highlights = lazy(() => import("./components/Highlights"));
 const Leaderboards = lazy(() => import("./components/Leaderboards"));
 const PlayerProfile = lazy(() => import("./components/PlayerProfile"));
@@ -54,6 +55,8 @@ export default function Page({ route, view, feed }: { route: Route; view: string
       return <Team key={view} ratings={route.ratings} />;
     case "leaderboards":
       return <Leaderboards />;
+    case "favorites":
+      return <Gallery />;
     case "highlights": {
       const clip = route.clip ? (sharedHighlight(route.clip.id, route.clip.key) ?? null) : route.clip;
       return (

@@ -20,23 +20,34 @@ export function Preferences() {
     }
     if (!sound || !window.AudioContext) return;
     let ctx: AudioContext | undefined;
-    function play(e: MouseEvent) {
-      if (!(e.target instanceof Element) || !e.target.closest("a,button")) return;
+    function play(e: Event) {
+      const unlock = e.type === "nupix-unlock";
+      if (
+        !unlock &&
+        (!(e.target instanceof Element) || !e.target.closest("a,button") || e.target.closest(".preferences"))
+      )
+        return;
+      if (unlock && !ctx) return;
       ctx ??= new AudioContext();
       const osc = ctx.createOscillator(),
         gain = ctx.createGain(),
         t = ctx.currentTime;
       osc.frequency.setValueAtTime(640, t);
       osc.frequency.exponentialRampToValueAtTime(920, t + 0.045);
+      if (unlock) {
+        osc.frequency.setValueAtTime(1280, t + 0.11);
+      }
       gain.gain.setValueAtTime(0.025, t);
-      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + (unlock ? 0.35 : 0.08));
       osc.connect(gain).connect(ctx.destination);
       osc.start();
-      osc.stop(t + 0.09);
+      osc.stop(t + (unlock ? 0.36 : 0.09));
     }
     document.addEventListener("click", play);
+    document.addEventListener("nupix-unlock", play);
     return () => {
       document.removeEventListener("click", play);
+      document.removeEventListener("nupix-unlock", play);
       void ctx?.close();
     };
   }, [theme, sound]);

@@ -73,7 +73,7 @@ function RecentMatches({ data = [], loading, error }: MatchFeed) {
   }
   return (
     <ul className="home-results">
-      {data.slice(0, 3).map((match) => {
+      {data.slice(data.length > 1 ? 1 : 0, 4).map((match) => {
         const { score, outcome } = matchSummary(match);
         const radar = mapPhoto(match.map_name);
         return (
@@ -108,6 +108,55 @@ function Clip({ clip }: { clip?: PublishedHighlight }) {
   );
 }
 
+function Feature({ feed }: { feed: MatchFeed }) {
+  const game = feed.data?.[0];
+  if (!game)
+    return feed.error ? (
+      <div className="quiet">
+        Latest result unavailable.{" "}
+        <button className="surface-button" onClick={feed.retry}>
+          Retry
+        </button>
+      </div>
+    ) : feed.loading ? (
+      <div className="shimmer" role="status">
+        Loading latest match…
+      </div>
+    ) : null;
+  const { score, outcome } = matchSummary(game);
+  const form = feed.data!.slice(0, 10).reverse();
+  return (
+    <section
+      className="home-feature"
+      style={{
+        backgroundImage:
+          "linear-gradient(100deg,#03101bf5 5%,#04132299 65%,#04132244),url(" + mapPhoto(game.map_name) + ")",
+      }}
+    >
+      <a href={"#review-" + game.id}>
+        <small>Latest match · {formatDate(game.finished_at, "en-GB")}</small>
+        <h2>
+          {mapLabel(game.map_name)} <span>{score}</span>
+        </h2>
+        <b>{outcome} · Review match →</b>
+      </a>
+      <div>
+        <small>Recent form · latest on right</small>
+        <div className="form-run">
+          {form.map((g) => {
+            const r = matchSummary(g);
+            const title = mapLabel(g.map_name) + " " + r.score + " · " + r.outcome;
+            return (
+              <a key={g.id} data-form={r.outcome} title={title} aria-label={title} href={"#review-" + g.id}>
+                {r.outcome === "Unknown" ? "?" : r.outcome[0]}
+              </a>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
 export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
   let me;
   try {
@@ -138,6 +187,8 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
         </dl>
       </header>
       <Squad matches={feed.data ?? []} />
+      <Feature feed={feed} />
+
       <a className="hub-door" href="#hub">
         <strong>{me ? me.name + "’s season" : "Team hub"} ↗</strong>
         <span>My season · Chemistry · Heatmaps · Studio · Wrapped</span>

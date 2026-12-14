@@ -40,8 +40,10 @@ export function parseRoute(view: string) {
     } as const;
   }
   switch (path) {
+    case "favorites":
+      return { page: "favorites", active: "highlights" } as const;
     case "hub":
-      return { page: "hub", active: "home", tab: params.get("tab") ?? "overview" } as const;
+      return { page: "hub", active: "hub", tab: params.get("tab") ?? "overview" } as const;
     case "":
     case "home":
       return { page: "home", active: "home" } as const;

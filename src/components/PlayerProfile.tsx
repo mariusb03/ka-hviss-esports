@@ -3,7 +3,7 @@ import { portrait, mapPhoto } from "../data/stage";
 import type { PlayerReport } from "../../server/application/playerService";
 import { useResource, HttpError } from "../data/use-resource";
 import ProfileMatches from "./ProfileMatches";
-import type { Player } from "../data/players";
+import { players, type Player } from "../data/players";
 import {
   formatCsRating,
   formatLeetifyRating,
@@ -22,7 +22,16 @@ export default function PlayerProfile({ player }: { player: Player }) {
     "/api/player?steamId=" + player.steamId + "&view=report",
   );
   return (
-    <div className="player-profile">
+    <div
+      className="player-profile"
+      style={
+        {
+          "--personal": ["#97e7ff", "#ffbb77", "#b4f4bb", "#e1abff", "#ff9890", "#6be6d7", "#a0baff", "#ffe38e"][
+            players.findIndex((p) => p.steamId === player.steamId)
+          ],
+        } as React.CSSProperties
+      }
+    >
       <div
         className="player-profile__top"
         style={
@@ -40,7 +49,7 @@ export default function PlayerProfile({ player }: { player: Player }) {
 
           <div className="player-profile__title">
             <h1>{player.name}</h1>
-            <p>Player report</p>
+            <p>NUPIX / {player.number} · Player report</p>
           </div>
         </div>
 

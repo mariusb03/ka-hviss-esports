@@ -21,33 +21,38 @@ export default function MatchDebrief({
 }) {
   const [side, setSide] = useState<"all" | "T" | "CT">("all");
   const { moments, bySide } = roundInsights(evidence, results);
-  const highlights = debriefMoments(moments);
+  const highlights = debriefMoments(moments, 3);
 
   return (
     <section className="match-review__panel review-debrief" aria-labelledby="debrief-title">
       <header className="match-review__section-heading">
-        <h2 id="debrief-title">Team debrief</h2>
+        <h2 id="debrief-title">Turning points</h2>
         <a href={`#review-${id}/rounds`}>
           Open replay <span aria-hidden="true">→</span>
         </a>
       </header>
       {highlights.length > 0 ? (
-        <ol className="review-debrief__moments">
-          {highlights.map((moment) => (
-            <li key={moment.round}>
-              <a href={roundMomentLink(id, moment.round, moment.ms)}>
-                <span className="review-moment__meta" data-outcome={moment.won ? "win" : "loss"}>
-                  Round {moment.round} · {moment.side}
-                </span>
-                <strong>{moment.title}</strong>
-                <span>{moment.detail}</span>
-                <span className="review-moment__link">
-                  Watch moment <span aria-hidden="true">→</span>
-                </span>
-              </a>
-            </li>
-          ))}
-        </ol>
+        <>
+          <p className="nupix-muted">
+            Ranked by player advantage, clutch difficulty and equipment gaps. Select a round to watch.
+          </p>
+          <ol className="review-debrief__moments">
+            {highlights.map((moment) => (
+              <li key={moment.round}>
+                <a href={roundMomentLink(id, moment.round, moment.ms)}>
+                  <span className="review-moment__meta" data-outcome={moment.won ? "win" : "loss"}>
+                    Round {moment.round} · {moment.side}
+                  </span>
+                  <strong>{moment.title}</strong>
+                  <span>{moment.detail}</span>
+                  <span className="review-moment__link">
+                    Watch moment <span aria-hidden="true">→</span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </>
       ) : (
         <p className="nupix-muted">No standout swings were found in the recorded round data.</p>
       )}

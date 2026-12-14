@@ -126,7 +126,7 @@ export default function Chemistry({ games, player }: { games: Game[]; player: Pl
         </div>
       </details>
       <h2>Who clicks with {player.name}?</h2>
-      <p>Pick a teammate to compare. Cells show win rate and scored games.</p>
+      <p>Select a teammate · win rate and games.</p>
       <div className="hub-grid">
         {players
           .filter((p) => p !== player)
@@ -136,6 +136,9 @@ export default function Chemistry({ games, player }: { games: Game[]; player: Pl
               <button key={p.steamId} aria-pressed={partner === p} onClick={() => pick(p.steamId)}>
                 {p.name}
                 <strong>{rate(list)}</strong>
+                {list.length > 0 && (
+                  <meter aria-label={p.name + " win rate"} value={list.filter(won).length} max={list.length} />
+                )}
               </button>
             );
           })}
@@ -159,7 +162,7 @@ export default function Chemistry({ games, player }: { games: Game[]; player: Pl
             ? friendly.reduce((a, b) => a + b, 0) + " HP across " + friendly.length + " tracked demos"
             : "awaiting detailed demos"}
         </p>
-        <p>Each opportunity is a teammate killed by an opponent while you were alive. Distance is unknown.</p>
+        <p>Opportunities count teammate deaths while you were alive, regardless of distance.</p>
       </div>
       <div className="hub-grid">
         {[duos, full].map((list, i) => (

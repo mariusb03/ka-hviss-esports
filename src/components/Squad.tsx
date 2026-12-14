@@ -75,8 +75,13 @@ export function Squad({ matches }: { matches: TeamMatch[] }) {
             ? "Eight online. Still need one."
             : latest
               ? wins
-                ? wins + " straight wins"
-                : "Latest · " + mapLabel(latest.map_name) + " " + matchSummary(latest).score
+                ? wins === 1
+                  ? "Won last match"
+                  : wins + " straight wins"
+                : week.filter((m) => matchSummary(m).outcome === "Win").length +
+                  " wins in " +
+                  week.length +
+                  " recent games"
               : "Nupix · Norway"}
         </button>
         {star && (
@@ -92,7 +97,7 @@ export function Squad({ matches }: { matches: TeamMatch[] }) {
             {tier.name} · Rank up<small>{tier.rating.toLocaleString("en-US")} Premier</small>
           </a>
         )}
-        {matches.slice(0, tier ? 1 : 2).map((m) => {
+        {matches.slice(1, tier ? 2 : 3).map((m) => {
           const top = m.stats
             .filter((r) => players.some((p) => p.steamId === r.steam64_id) && r.cs_rating_change != null)
             .sort((a, b) => b.cs_rating_change! - a.cs_rating_change!)[0];

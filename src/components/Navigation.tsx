@@ -21,6 +21,9 @@ export default function Navigation({ active }: { active: string }) {
           <img src="/nupix-icon.webp" width="32" height="32" alt="" />
           Nupix
         </a>
+        <a className="hub-link" href="#hub" aria-current={active === "hub" ? "page" : undefined}>
+          Team hub ↗
+        </a>
         <div className="navigation__links">
           {links.map(([page, label]) => (
             <a href={`#${page}`} key={page} aria-current={active === page ? "page" : undefined}>

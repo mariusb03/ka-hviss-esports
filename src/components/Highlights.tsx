@@ -1,3 +1,4 @@
+import { Tile } from "./ClipGallery";
 import { useFavorites, favoriteKey } from "./useFavorites";
 import { HeartIcon } from "@phosphor-icons/react";
 import ClipPreview from "./ClipPreview";
@@ -270,20 +271,12 @@ export default function Highlights({
             ) : (
               <>
                 <h1 id="highlights-title">Highlights</h1>
-                <a href="#hub?tab=studio">Highlight studio →</a>
+                <nav className="clip-links" aria-label="Highlight tools">
+                  <a href="#hub?tab=studio">Studio</a>
+                  <a href="#favorites">Gallery · {savedClips.length}</a>
+                  <a href="#collections">Collections</a>
+                </nav>
               </>
-            )}
-            {!embedded && (
-              <p>
-                {mode === "reverse"
-                  ? "Team flashes, team kills, and other replay-verified mishaps."
-                  : "First-person clips from Nupix matches."}
-              </p>
-            )}
-            {!embedded && (
-              <a className="back-link" href="#collections">
-                Highlight collections →
-              </a>
             )}
           </div>
         )}
@@ -507,6 +500,24 @@ export default function Highlights({
         >
           Clip of the week · {clipName(weekly)} · Round {weekly.round}
         </button>
+      )}
+      {active && !embedded && !playlist && !cinema && clips.length > 1 && (
+        <section className="reel-row" aria-label="Featured clips">
+          {clips.slice(0, 8).map((c) => (
+            <button
+              key={c.src}
+              className="film-tile"
+              aria-pressed={active.src === c.src}
+              onClick={() => {
+                setSelected(c.src);
+                panel.current?.scrollIntoView({ block: "start" });
+                panel.current?.focus({ preventScroll: true });
+              }}
+            >
+              <Tile clip={c} />
+            </button>
+          ))}
+        </section>
       )}
       {active ? (
         <div className="highlight-layout" data-cinema={cinema}>

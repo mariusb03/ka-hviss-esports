@@ -7,6 +7,21 @@ const matchId = "6c9e5f8d-c9c8-4da8-94ec-ddff8cc2173c";
 const id = "bcfd001b-c45a-418c-b3d1-e1660a8b76dd";
 const point = { matchId, map: "de_anubis", round: 4, ms: 12_345 };
 
+test("turning points rank unique rounds by evidence and resolve ties chronologically", () => {
+  const moments = [
+    { round: 6, priority: 7 },
+    { round: 3, priority: 7 },
+    { round: 2, priority: 1 },
+    { round: 8, priority: 10 },
+    { round: 8, priority: 8 },
+  ];
+  assert.deepEqual(
+    debriefMoments(moments, 3).map((m) => m.round),
+    [8, 3, 6],
+  );
+  assert.deepEqual(debriefMoments([], 3), []);
+});
+
 function recordedRound(winner, events, number = 4) {
   const players = Array.from({ length: 10 }, (_, index) => ({
     name: `Player ${index + 1}`,

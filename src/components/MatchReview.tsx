@@ -101,7 +101,7 @@ function RoundsStrip({ rounds, base }: { rounds: ReviewRound[]; base: string }) 
           Open 2D replay <span aria-hidden="true">→</span>
         </a>
       </header>
-      <Momentum rounds={rounds} />
+      <Momentum rounds={rounds} base={base} />
       <ol aria-label="Open a round in the 2D replay">
         {rounds.map((round, i) => {
           const isSwap = i > 0 && round.side && rounds[i - 1].side && round.side !== rounds[i - 1].side;

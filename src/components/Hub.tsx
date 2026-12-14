@@ -50,8 +50,8 @@ function Desk({ games }: { games: Game[] }) {
           {rows.filter((r) => r.replay).length} / {games.length} replays
         </h2>
         <p>
-          Steam starts at each teammate’s first shared code. Older matches may need an earlier code. Downloads
-          pause during CS2. Missing clips alone don’t mean a recording failed.
+          Steam coverage starts at each teammate’s first code. Downloads pause during CS2. Missing clips alone
+          don’t mean a recording failed.
         </p>
         <a href="nupix-recorder-status://open">Queue & failures on recorder PC ↗</a> ·{" "}
         <a href="#import">Import demo</a>
@@ -97,7 +97,7 @@ export default function Hub({ tab }: { tab: string }) {
   const games = data?.matches ?? [];
   const mine = games.filter((g) => row(g, player.steamId));
   return (
-    <section className="hub">
+    <section className="hub" data-hub={tab}>
       <small>NUPIX / TEAM HUB</small>
       <h1>
         {tabs[tab as keyof typeof tabs] && Object.hasOwn(tabs, tab) ? tabs[tab as keyof typeof tabs] : "My season"}

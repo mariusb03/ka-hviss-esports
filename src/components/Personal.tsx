@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { players, type Player } from "../data/players";
 import type { ArchivedStatMatch as Game } from "../data/match-stat-history";
 import { row, mean, rate, progress, weekStart, won, ids } from "../data/hub";
@@ -30,7 +30,10 @@ function Unlock({ level, id }: { level: number; id: string }) {
       if (previous >= level) return;
       localStorage.setItem(key, String(level));
       if (previous) {
-        const timer = setTimeout(() => show(true), 10);
+        const timer = setTimeout(() => {
+          show(true);
+          document.dispatchEvent(new Event("nupix-unlock"));
+        }, 10);
         return () => clearTimeout(timer);
       }
     } catch {
@@ -212,6 +215,7 @@ export function Personal({ games, player }: Props) {
 }
 export function Wrapped({ games, player }: Props) {
   const [period, set] = useState(games[0]?.finishedAt.slice(0, 7) ?? "");
+  const dialog = useRef<HTMLDialogElement>(null);
   const [slide, go] = useState(0);
   const [message, notify] = useState("");
   const points = usePoints(player).filter((p) => p.date.startsWith(period));
@@ -313,6 +317,42 @@ export function Wrapped({ games, player }: Props) {
       </label>
       {pool.length ? (
         <>
+          <button onClick={() => dialog.current?.showModal()}>Play full screen ↗</button>
+          <dialog
+            className="wrapped-show"
+            ref={dialog}
+            aria-label="Wrapped presentation"
+            onKeyDown={(e) => {
+              if (e.key === "ArrowRight") go((slide + 1) % slides.length);
+              if (e.key === "ArrowLeft") go((slide + slides.length - 1) % slides.length);
+            }}
+          >
+            <div
+              className="show-inner"
+              style={{
+                backgroundImage: "linear-gradient(110deg,#03131ff7,#071c32ad),url(" + mapPhoto(maps[0]?.m) + ")",
+              }}
+            >
+              <div className="hub-line">
+                <b>NUPIX / {period}</b>
+                <button onClick={() => dialog.current?.close()}>Close ×</button>
+              </div>
+              <div className="show-body" key={item.label} aria-live="polite">
+                <img {...portrait(player)} alt="" />
+                <small>
+                  {player.name} · {item.label}
+                </small>
+                <strong>{item.value}</strong>
+                {item.url && <a href={item.url}>Revisit ↗</a>}
+              </div>
+              <progress aria-label="Slide" max={slides.length} value={(slide % slides.length) + 1} />
+              <div className="hub-line">
+                <button onClick={() => go((slide + slides.length - 1) % slides.length)}>← Previous</button>
+                <button onClick={save}>Download card</button>
+                <button onClick={() => go((slide + 1) % slides.length)}>Continue →</button>
+              </div>
+            </div>
+          </dialog>
           <article
             key={item.label}
             className="hub-card recap"
