@@ -64,7 +64,14 @@ function Matches() {
   const [filters, setFilters] = useState(lastFilters);
   const { map, roster, outcome, replaysOnly } = filters;
   const filtered = Boolean(map || roster || outcome || replaysOnly);
-  const availableMaps = [...new Set(matches.map((match) => match.map_name).concat(map ? [map] : []))].sort();
+  const availableMaps = [
+    ...new Set(
+      matches
+        .map((match) => match.map_name)
+        .filter(Boolean)
+        .concat(map ? [map] : []),
+    ),
+  ].sort();
   const availablePlayers = players.filter(
     (player) =>
       player.steamId === roster ||

@@ -1,3 +1,4 @@
+import { scoreForTeam } from "../../shared/match-scores.ts";
 import type { MapMatch } from "../../shared/player-maps.ts";
 import type { RatingPoint } from "./premier.ts";
 
@@ -18,18 +19,6 @@ type SharedMatch = {
   left: MatchPlayerStats;
   right: MatchPlayerStats;
 };
-
-function scoreForTeam(scores: PlayerMatch["team_scores"], team: number) {
-  if (scores.length !== 2) return null;
-  const own = scores.find((item) => item.team_number === team)?.score;
-  const opponent = scores.find((item) => item.team_number !== team)?.score;
-  return typeof own === "number" &&
-    Number.isFinite(own) &&
-    typeof opponent === "number" &&
-    Number.isFinite(opponent)
-    ? { own, opponent }
-    : null;
-}
 
 export function matchesAsTeammates(left: PlayerMatch[], right: PlayerMatch[], leftId: string, rightId: string) {
   if (leftId === rightId) return [];

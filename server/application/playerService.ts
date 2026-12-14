@@ -1,4 +1,5 @@
 import { summarizePlayerMaps } from "../../shared/player-maps.ts";
+import { finiteRatio, isNonnegativeFinite } from "../../shared/statistics.ts";
 import type { PlayerStats } from "../domain/match/matchTypes.ts";
 import {
   getMatchResult,
@@ -30,16 +31,32 @@ export async function getPlayer(
 
 function average(sample: (number | null | undefined)[]) {
   const values = sample.filter((value): value is number => typeof value === "number" && Number.isFinite(value));
-  return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
+  return finiteRatio(
+    values.reduce((sum, value) => sum + value, 0),
+    values.length,
+  );
 }
 
 function recentForm(rows: PlayerStats[]) {
-  const kills = rows.reduce((sum, row) => sum + row.total_kills, 0);
-  const deaths = rows.reduce((sum, row) => sum + row.total_deaths, 0);
-  const headshots = rows.reduce((sum, row) => sum + row.total_hs_kills, 0);
+  let kdKills = 0;
+  let deaths = 0;
+  let hsKills = 0;
+  let headshots = 0;
+  for (const row of rows) {
+    if (!isNonnegativeFinite(row.total_kills)) continue;
+    if (isNonnegativeFinite(row.total_deaths)) {
+      kdKills += row.total_kills;
+      deaths += row.total_deaths;
+    }
+    if (isNonnegativeFinite(row.total_hs_kills) && row.total_hs_kills <= row.total_kills) {
+      hsKills += row.total_kills;
+      headshots += row.total_hs_kills;
+    }
+  }
+  const hsRatio = finiteRatio(headshots, hsKills);
   return {
-    kd: deaths > 0 ? kills / deaths : null,
-    hsPercentage: kills > 0 ? (headshots / kills) * 100 : null,
+    kd: finiteRatio(kdKills, deaths),
+    hsPercentage: hsRatio === null ? null : hsRatio * 100,
     leetifyRating: average(rows.map((row) => row.leetify_rating)),
     damagePerRound: average(rows.map((row) => row.dpr)),
   };
@@ -99,6 +116,7 @@ export function playerReport({ profile, matches }: PlayerApiResponse, steamId: s
   if (currentRating !== null) ratings.push(currentRating);
   const recent = matches
     .flatMap((match) => {
+      if (!Number.isFinite(Date.parse(match.finished_at))) return [];
       const stats = getPlayerStats(match, steamId);
       return stats ? [{ match, stats }] : [];
     })

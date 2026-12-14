@@ -1,8 +1,12 @@
 import type { Match, PlayerHistory } from "./matchTypes.ts";
 
-// Feed grouping and form have historically used the source ID without a mode prefix.
+// Internal grouping distinguishes source namespaces and fallback Leetify IDs.
 export function matchGroupKey(match: Match) {
-  return match.data_source_match_id || match.id;
+  return JSON.stringify(
+    match.data_source_match_id
+      ? [match.data_source, "source", match.data_source_match_id]
+      : [match.data_source, "leetify", match.id],
+  );
 }
 
 export function leaderboardKey(match: Match) {

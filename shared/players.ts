@@ -66,3 +66,12 @@ export const players: Player[] = [
 ];
 
 export const playerIds: ReadonlySet<string> = new Set(players.map((player) => player.steamId));
+
+export function uniquePlayerRows<T extends { steam64_id: string }>(rows: readonly T[]) {
+  const seen = new Set<string>();
+  return rows.filter((row) => {
+    if (seen.has(row.steam64_id)) return false;
+    seen.add(row.steam64_id);
+    return true;
+  });
+}

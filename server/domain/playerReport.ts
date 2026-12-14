@@ -1,5 +1,6 @@
+import { scoreForTeam } from "../../shared/match-scores.ts";
 import type { Match } from "./match/matchTypes.ts";
-import { isPremierMatch, type ProfileMatch } from "./rating/premierRating.ts";
+import { chronologicalPremierMatches, type ProfileMatch } from "./rating/premierRating.ts";
 
 export type PlayerProfile = {
   name: string;
@@ -28,10 +29,9 @@ export function getPlayerStats(match: Match, steamId: string) {
 
 export function getMatchResult(match: Match, steamId: string) {
   const stats = getPlayerStats(match, steamId);
-  if (!stats) return { result: "DRAW", playerScore: 0, opponentScore: 0 };
-  const playerScore = match.team_scores.find((team) => team.team_number === stats.initial_team_number)?.score ?? 0;
-  const opponentScore =
-    match.team_scores.find((team) => team.team_number !== stats.initial_team_number)?.score ?? 0;
+  const score = stats ? scoreForTeam(match.team_scores, stats.initial_team_number) : null;
+  if (!score) return { result: "UNKNOWN", playerScore: null, opponentScore: null } as const;
+  const { own: playerScore, opponent: opponentScore } = score;
   const result = playerScore > opponentScore ? "WIN" : playerScore < opponentScore ? "LOSS" : "DRAW";
   return { result, playerScore, opponentScore };
 }
@@ -42,16 +42,10 @@ export function getRatingChange(
   days: number,
   now = Date.now(),
 ): RatingChange {
-  if (currentRating === null) return { value: null, available: false };
+  if (currentRating === null || !Number.isFinite(currentRating)) return { value: null, available: false };
   const cutoff = now - days * 24 * 60 * 60 * 1000;
-  let baseline: ProfileMatch | undefined;
-  let latest = -Infinity;
-  for (const match of history) {
-    const timestamp = Date.parse(match.finished_at);
-    if (isPremierMatch(match) && timestamp <= cutoff && timestamp >= latest) {
-      baseline = match;
-      latest = timestamp;
-    }
-  }
+  const baseline = chronologicalPremierMatches(history).findLast(
+    (match) => Date.parse(match.finished_at) <= cutoff,
+  );
   return baseline ? { value: currentRating - baseline.rank, available: true } : { value: null, available: false };
 }

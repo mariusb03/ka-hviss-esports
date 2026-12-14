@@ -46,6 +46,14 @@ test("official stats remain available when a match has no synced demo", () => {
   assert.ok(!scoreboardStats.some((column) => column.id === "opening-wins"));
 });
 
+test("a review with missing scores retains its lineup without displaying an invented score", () => {
+  const review = buildMatchReview(id, { ...summary, team_scores: undefined });
+  assert.equal(review.mainPlayers[0].total_kills, 5);
+  assert.equal(review.mainScore, undefined);
+  assert.equal(review.opponentScore, undefined);
+  assert.equal(review.outcome, undefined);
+});
+
 test("demo lineups add K/D/A without overwriting feed stats and track team identity across a side switch", () => {
   const competition = [{ name: "brotato", initialSide: "CT", openingWins: 1, openingLosses: 0, clutchWins: 1 }];
   const review = buildMatchReview(id, summary, demo, competition);

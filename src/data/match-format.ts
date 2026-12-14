@@ -6,8 +6,8 @@ const shortMatchDate = new Intl.DateTimeFormat("no-NO", {
   timeZone: "Europe/Oslo",
 });
 
-export function formatMapName(map: string) {
-  return map.replace(/^(de|cs)_/, "").toUpperCase();
+export function formatMapName(map: string | null | undefined) {
+  return map ? map.replace(/^(de|cs)_/, "").toUpperCase() : "—";
 }
 
 export function mapLabel(map: string) {
@@ -18,7 +18,8 @@ export function mapLabel(map: string) {
 }
 
 export function formatDate(date: string) {
-  return shortMatchDate.format(new Date(date));
+  const timestamp = Date.parse(date);
+  return Number.isFinite(timestamp) ? shortMatchDate.format(timestamp) : "—";
 }
 
 export function formatGameMode(source: string) {

@@ -1,9 +1,6 @@
-// Keep the feed's field names so extra provider statistics survive aggregation.
-type TeamScore = {
-  team_number: number;
-  score: number;
-};
+import type { TeamScore } from "../../../shared/match-scores.ts";
 
+// Keep the feed's field names so extra provider statistics survive aggregation.
 export type PlayerStats = {
   steam64_id: string;
   name: string;
@@ -35,7 +32,7 @@ export type Match = {
   data_source: string;
   data_source_match_id?: string;
   map_name: string;
-  team_scores: TeamScore[];
+  team_scores?: TeamScore[];
   stats: PlayerStats[];
 };
 

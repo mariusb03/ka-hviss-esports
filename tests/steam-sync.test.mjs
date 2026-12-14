@@ -33,7 +33,9 @@ test("Steam sync identifies a unique team match by players, scores and time", ()
   for (const changed of [
     { finished_at: "2010-01-01T12:00:00Z" },
     { team_scores: [{ score: 13 }, { score: 9 }] },
+    { team_scores: undefined },
     { stats: game.stats.slice(1) },
+    { stats: [game.stats[0], game.stats[0]] },
     { stats: [game.stats[0], { ...game.stats[1], initial_team_number: 2 }] },
     { stats: [...game.stats, { steam64_id: "unknown", initial_team_number: 3 }] },
     { data_source: "faceit" },

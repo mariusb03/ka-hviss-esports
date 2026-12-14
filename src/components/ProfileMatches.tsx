@@ -63,11 +63,15 @@ function MatchCard({ match }: { match: Match }) {
         </div>
 
         <div className="profile-match__score">
-          {playerScore}
-
-          <small>:</small>
-
-          {opponentScore}
+          {playerScore === null || opponentScore === null ? (
+            "—"
+          ) : (
+            <>
+              {playerScore}
+              <small>:</small>
+              {opponentScore}
+            </>
+          )}
         </div>
       </div>
 

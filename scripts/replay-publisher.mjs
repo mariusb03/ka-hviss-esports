@@ -20,7 +20,7 @@ export function identifyMatch(game) {
     id: game.id,
     map: game.map_name,
     finishedAt: game.finished_at,
-    score: game.team_scores.map((team) => team.score).join("–"),
+    score: game.team_scores?.length === 2 ? game.team_scores.map((team) => team.score).join("–") : "—",
   };
 }
 
