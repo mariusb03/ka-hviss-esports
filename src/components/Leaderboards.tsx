@@ -34,7 +34,7 @@ type LeaderboardHistory = {
   live: boolean;
 };
 
-function Rankings({ rows, metric }: { rows: StatLeader[]; metric: ExtraMetric }) {
+function Rankings({ rows, metric, maximum }: { rows: StatLeader[]; metric: ExtraMetric; maximum: number }) {
   return (
     <ol className="leaderboard-positions" aria-label={`${metric.label} ranking`}>
       {rows.map((row) => (
@@ -51,6 +51,13 @@ function Rankings({ rows, metric }: { rows: StatLeader[]; metric: ExtraMetric })
             </small>
           </div>
           <strong>{formatExtraStat(row.value, metric.unit)}</strong>
+          {maximum > 0 && (
+            <span
+              className="leaderboard-meter"
+              aria-hidden="true"
+              style={{ width: (row.value / maximum) * 100 + "%" }}
+            />
+          )}
         </li>
       ))}
     </ol>
@@ -58,6 +65,10 @@ function Rankings({ rows, metric }: { rows: StatLeader[]; metric: ExtraMetric })
 }
 
 function StatCard({ metric, rows }: { metric: ExtraMetric; rows: StatLeader[] }) {
+  const maximum =
+    metric.order !== "asc" && rows.every((row) => row.value >= 0)
+      ? Math.max(0, ...rows.map((row) => row.value))
+      : 0;
   const measure = metric.order === "asc" ? "Fastest average" : isAverage(metric) ? "Match average" : "Total";
   return (
     <article
@@ -72,13 +83,13 @@ function StatCard({ metric, rows }: { metric: ExtraMetric; rows: StatLeader[] })
       </header>
       {rows.length ? (
         <>
-          <Rankings rows={rows.slice(0, 3)} metric={metric} />
+          <Rankings maximum={maximum} rows={rows.slice(0, 3)} metric={metric} />
           {rows.length > 3 && (
             <details className="leaderboard-more">
               <summary>
                 Full leaderboard <span>({rows.length})</span>
               </summary>
-              <Rankings rows={rows.slice(3)} metric={metric} />
+              <Rankings maximum={maximum} rows={rows.slice(3)} metric={metric} />
             </details>
           )}
         </>

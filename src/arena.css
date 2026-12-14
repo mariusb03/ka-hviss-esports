@@ -42,7 +42,9 @@ main .review-library h1,
 main .leaderboards-header h1,
 main .highlights-header h1 {
   font: italic 900 clamp(2.4rem, 4.2vw, 4.5rem)/1 var(--display);
-  letter-spacing: -0.012em;
+  letter-spacing: 0.012em;
+  line-height: 1.1;
+  text-wrap: balance;
 }
 main h2,
 main h3,
@@ -107,6 +109,7 @@ main .home-welcome dl div {
   background: #06141be0;
 }
 main .home-card h2 {
+  padding-inline-end: 0.16em;
   font: italic 900 clamp(26px, 2.4vw, 38px)/1.1 var(--display);
 }
 main .home-card--matches,
@@ -136,7 +139,7 @@ main
     .player-profile__top,
     .leaderboards-header,
     .comparison-header,
-    .steam-setup > header
+    .steam-setup__panel
   ) {
   background: var(--panel);
   isolation: isolate;
@@ -152,7 +155,7 @@ main
     .player-profile__top,
     .leaderboards-header,
     .comparison-header,
-    .steam-setup > header
+    .steam-setup__panel
   )::before {
   content: "";
   position: absolute;
@@ -168,7 +171,7 @@ main .leaderboard-position--first,
   color: var(--color-warning);
 }
 main .match-review__tabs [aria-current] {
-  box-shadow: inset 0 -3px var(--accent);
+  background: rgb(var(--accent-rgb) / 0.09);
 }
 main .scoreboard tbody tr:hover {
   background: #a4edf317;
@@ -243,5 +246,252 @@ main .match-review__score {
   .site-header .navigation__links a {
     padding: 10px 2px;
     font-size: clamp(0.69rem, 3.25vw, 0.91rem);
+  }
+}
+/* Shared reading and interaction details */
+main :is(.clip-strip, .rivals-picker) button {
+  flex: none;
+}
+main :is(.clip-strip, .rivals-picker) img {
+  flex: none;
+}
+main
+  :is(.clip-strip, .rivals-picker, .round-rail, .replay-round-rail, .scoreboard-scroll, .rating-history__filters) {
+  scrollbar-color: #6594a5 var(--surface-deep);
+  scrollbar-width: thin;
+  scroll-padding-inline: 10px;
+}
+main :is(.clip-strip, .rivals-picker, .round-rail) :focus-visible {
+  outline-offset: -2px;
+}
+main :is(.match-review__tabs, .view-tabs, .round-toolbar, .rating-history) :is(a, button):focus-visible {
+  outline-offset: -3px;
+  outline-color: currentColor;
+}
+main .team__header {
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+main
+  :is(
+    .rating-history__header h3,
+    .player-profile__identity h1,
+    .cs-rating__main strong,
+    .highlights-header h1,
+    .home-welcome h1,
+    .comparison-header h1
+  ) {
+  letter-spacing: 0.005em;
+  line-height: 1.1;
+}
+main .rating-history__header h3 {
+  font: italic 900 clamp(2rem, 4vw, 3.5rem)/1.1 var(--display);
+}
+main .rating-history__header p {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+main
+  :is(
+    .match-review__section-heading,
+    .match-review__standouts,
+    .leaderboard-section,
+    .player-report-section,
+    .review-library-card,
+    .round-playback,
+    .player-profile
+  )
+  h2 {
+  font: italic 900 clamp(1.55rem, 2vw, 2.1rem)/1.15 var(--display);
+  letter-spacing: 0.014em;
+  text-wrap: balance;
+}
+main :is(.roster-row, .scoreboard, .leaderboard-positions, .report-metrics, .round-status, .fixture-line) {
+  font-variant-numeric: tabular-nums;
+}
+main .match-scoreboard__sort:hover,
+main .match-scoreboard th[aria-sort] {
+  background: rgb(var(--accent-rgb) / 0.1);
+}
+main .match-scoreboard th[aria-sort] {
+  box-shadow: inset 0 -2px var(--accent);
+}
+main
+  :is(
+    .leaderboard-card,
+    .review-library-card,
+    .match-review__panel,
+    .round-playback,
+    .report-metrics > div,
+    .profile-match,
+    .cs-rating,
+    .rating-history__chart
+  ) {
+  background-image: linear-gradient(125deg, #63dff00c, transparent 55%);
+  border-top-color: #49717f;
+}
+main .leaderboard-positions .leaderboard-position--first {
+  background: linear-gradient(105deg, #403226, var(--panel-raised));
+  box-shadow: inset 3px 0 var(--color-warning);
+}
+main .leaderboard-position--first :is(strong, .leaderboard-place) {
+  color: var(--color-warning);
+}
+main :is(.report-metrics dd, .review-metrics dd, .round-status strong) {
+  color: var(--accent);
+}
+main
+  :is(
+    .review-metrics > div,
+    .report-metrics > div,
+    .leaderboard-positions li,
+    .roster-row,
+    .round-status span,
+    .rating-history button,
+    .replay-transport button,
+    .round-toolbar button,
+    .match-review__tabs a,
+    .home-card__arrow
+  ) {
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    box-shadow 0.2s,
+    transform 0.22s;
+}
+main :is(.review-metrics > div, .report-metrics > div, .leaderboard-positions li, .roster-row):hover {
+  box-shadow: inset 3px 0 var(--accent);
+  background-color: #1b3945;
+}
+main
+  :is(
+    .rating-history button,
+    .round-toolbar button,
+    .clip-strip button,
+    .rivals-picker button,
+    .replay-transport button
+  ):hover:not(:disabled) {
+  border-color: var(--accent);
+}
+main :is(.match-review__tabs, .view-tabs) [aria-current] {
+  border-radius: 6px 6px 0 0;
+}
+main .round-status span:first-child {
+  border-left: 3px solid #8bd9ff;
+}
+main .round-status span:nth-child(2) {
+  border-left: 3px solid var(--color-warning);
+}
+main
+  :is(
+    .steam-setup__panel,
+    .team__header,
+    .comparison-header,
+    .review-library__heading,
+    .leaderboards-header,
+    .player-profile__top
+  )::before {
+  border-radius: inherit;
+}
+@media (max-width: 640px) {
+  main .team__header {
+    align-items: stretch;
+  }
+  main .team__header .view-tabs a {
+    flex: 1 0 auto;
+    justify-content: center;
+    font-size: 0.85rem;
+    min-height: 42px;
+  }
+  main .match-review__hero .match-review__radar {
+    opacity: 0.4;
+  }
+  main .match-review__hero {
+    gap: 12px;
+    padding: 15px;
+  }
+  main .match-review__score small {
+    font-size: 0.75rem;
+  }
+  main .round-toolbar .view-tabs button {
+    padding-inline: 8px;
+  }
+  main .roster-tag {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes sweep-in {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+  @keyframes map-settle {
+    from {
+      transform: scale(1.07);
+      filter: brightness(0.65);
+    }
+  }
+  @keyframes winner-in {
+    from {
+      opacity: 0.2;
+      transform: translateY(6px) scale(0.98);
+    }
+  }
+  main :is(.round-rail, .rating-history__line) {
+    animation: sweep-in 0.65s ease-out;
+  }
+  main :is(.match-review__radar, .broadcast-map) {
+    animation: map-settle 1.2s ease-out;
+  }
+  main
+    :is(
+      .leaderboard-card,
+      .roster-row,
+      .fixture-block,
+      .report-metrics > div,
+      .match-review__standout,
+      .home-card,
+      .review-library-card,
+      .player-highlight-grid > li,
+      .match-review__lineup
+    ) {
+    animation: winner-in 0.38s ease-out backwards;
+  }
+  main :is(.leaderboard-card, .roster-row, .fixture-block, .report-metrics > div, .home-card):nth-child(2) {
+    animation-delay: 55ms;
+  }
+  main :is(.leaderboard-card, .roster-row, .fixture-block, .report-metrics > div, .home-card):nth-child(3) {
+    animation-delay: 110ms;
+  }
+  main :is(.leaderboard-card, .roster-row, .fixture-block, .report-metrics > div, .home-card):nth-child(4) {
+    animation-delay: 165ms;
+  }
+  main :is(.home-card, .fixture-map, .clip-strip button, .rivals-picker button, .player-highlight-grid a) img {
+    transition:
+      transform 0.3s ease-out,
+      filter 0.3s;
+  }
+  main
+    :is(.fixture-map, .clip-strip button, .rivals-picker button, .player-highlight-grid a):is(
+      :hover,
+      :focus-visible
+    )
+    img {
+    transform: translateY(-2px);
+    filter: brightness(1.18);
+  }
+  main .home-card:is(:hover, :focus-visible) .home-card__arrow {
+    transform: translateX(3px);
+  }
+  main :is(.replay-transport button, .round-toolbar button, .rating-history button):active:not(:disabled) {
+    transform: scale(0.96);
+  }
+  main :is(.fixture-block, .leaderboard-card) details[open] > :not(summary) {
+    animation: arrive 0.23s ease-out;
   }
 }

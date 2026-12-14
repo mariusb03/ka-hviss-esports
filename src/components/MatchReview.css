@@ -54,7 +54,7 @@
 .match-review__identity h1 {
   font-size: clamp(2.35rem, 5.5vw, 4.15rem);
   line-height: 1.02;
-  letter-spacing: -0.07em;
+  letter-spacing: 0.01em;
   overflow-wrap: anywhere;
   margin-block: 5px;
 }
@@ -83,7 +83,7 @@
   color: var(--accent);
   font-size: clamp(2.2rem, 5.3vw, 4.25rem);
   line-height: 0.98;
-  letter-spacing: -0.06em;
+  letter-spacing: 0.01em;
 }
 .match-review__score > span:last-child strong {
   color: var(--ink);
@@ -472,19 +472,23 @@
     grid-template-columns: 1fr;
   }
   .match-review__tabs {
-    flex-wrap: nowrap;
-    overflow-x: auto;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px;
   }
   .match-review__tabs a {
-    flex: none;
+    flex: 1 0 auto;
+    justify-content: center;
     white-space: nowrap;
-    padding-inline: 8px;
+    padding-inline: 5px;
+    font-size: 0.82rem;
+    min-height: 44px;
   }
   .match-review__hero {
     gap: 14px 24px;
   }
   .match-review__radar {
-    right: -45px;
+    right: 0;
     opacity: 0.22;
   }
   .match-duels {
@@ -509,4 +513,15 @@
   .match-review__replay .round-select select {
     padding-inline: 4px;
   }
+}
+.match-review__score small {
+  font:
+    600 0.8rem/1.35 system-ui,
+    sans-serif;
+  text-shadow: 0 1px 4px #02151c;
+}
+.match-duels .scoreboard th[scope="row"],
+.match-duels__opponent {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }

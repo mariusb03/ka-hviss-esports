@@ -1,6 +1,6 @@
 .rating-history {
-  margin-top: 80px;
-  padding-top: 56px;
+  margin-top: 28px;
+  padding-top: 24px;
 
   border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
@@ -47,7 +47,7 @@
 .rating-history__header p {
   max-width: 320px;
 
-  color: #8995aa;
+  color: var(--muted);
 
   font-size: 12px;
   line-height: 1.45;
@@ -88,7 +88,7 @@
 
   background: var(--panel);
 
-  color: #8995aa;
+  color: var(--muted);
 
   cursor: pointer;
 
@@ -416,7 +416,7 @@
 
   background: var(--panel);
 
-  color: #8995aa;
+  color: var(--muted);
 
   font-size: 0.78rem;
   font-weight: 700;
@@ -430,7 +430,7 @@
 .rating-history__credit {
   margin-top: 18px;
 
-  color: #718095;
+  color: var(--muted);
 
   font-size: 0.78rem;
   font-weight: 600;
@@ -471,8 +471,8 @@
 
 @media (max-width: 600px) {
   .rating-history {
-    margin-top: 52px;
-    padding-top: 44px;
+    margin-top: 24px;
+    padding-top: 20px;
   }
 
   .rating-history__header {
@@ -498,9 +498,9 @@
   .rating-history__filters {
     flex-wrap: nowrap;
 
-    width: calc(100% + 20px);
+    width: 100%;
 
-    padding-right: 20px;
+    padding-right: 4px;
 
     overflow-x: auto;
 

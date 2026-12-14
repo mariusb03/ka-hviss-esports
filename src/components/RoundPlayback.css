@@ -218,9 +218,8 @@
 }
 .live-scoreboard__name {
   flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
 }
 .live-scoreboard__player small {
   color: var(--muted);
@@ -568,4 +567,17 @@
   .round-elimination-ring {
     display: none;
   }
+}
+.round-toolbar > *,
+.round-toolbar label,
+.round-toolbar select {
+  min-width: 0;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.round-toolbar label select {
+  flex: 1 1 8rem;
+}
+.round-seek {
+  padding-inline: 5px;
 }

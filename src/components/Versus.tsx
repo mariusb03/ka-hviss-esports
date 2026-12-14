@@ -15,7 +15,7 @@ export function Versus({ left, right, metrics }: { left: string; right: string; 
           const p = players.find((p) => p.name.toLowerCase() === name.toLowerCase());
           return (
             <div key={i}>
-              {p ? <img src={portrait(p)} alt="" /> : <UserIcon weight="fill" />}
+              {p ? <img {...portrait(p)} alt="" /> : <UserIcon weight="fill" />}
               <b>{name}</b>
             </div>
           );

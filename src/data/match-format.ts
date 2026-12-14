@@ -28,7 +28,7 @@ export function mapLabel(map: string) {
     .replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
-export function formatDate(date: string, locale: keyof typeof shortMatchDate = "no-NO") {
+export function formatDate(date: string, locale: keyof typeof shortMatchDate = "en-GB") {
   const timestamp = Date.parse(date);
   return Number.isFinite(timestamp) ? shortMatchDate[locale].format(timestamp) : "—";
 }

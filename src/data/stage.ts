@@ -6,5 +6,8 @@ export function mapPhoto(map?: string) {
   return photos.has(name) ? "/stage/" + name + ".webp" : (mapRadar(map) ?? "/nupix-icon.webp");
 }
 export function portrait(player: Player) {
-  return player.image.replace("/players/", "/stage/");
+  const src = player.image.replace("/players/", "/stage/");
+  // Match the silhouette to the same top-centered crop as the portrait.
+  const mask = src.replace(/\.webp$/, ".svg");
+  return { src, style: { mask: `url("${mask}") center top / cover no-repeat` } };
 }

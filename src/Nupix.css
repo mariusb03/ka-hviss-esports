@@ -145,10 +145,12 @@ main:focus {
 .scoreboard tbody tr:hover th {
   background: var(--panel-raised);
 }
-.scoreboard .stat-up {
+.scoreboard .stat-up,
+.fixture-line .stat-up {
   color: #a8f4c4;
 }
-.scoreboard .stat-down {
+.scoreboard .stat-down,
+.fixture-line .stat-down {
   color: #ffb5c1;
 }
 .round-economy__side {

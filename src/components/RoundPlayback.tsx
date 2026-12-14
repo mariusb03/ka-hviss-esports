@@ -265,7 +265,7 @@ function Playback({
                 type="button"
                 key={index}
                 data-kind={event.kind}
-                style={{ left: `${end ? (event.ms * 100) / end : 0}%` }}
+                style={{ left: `clamp(11px, ${end ? (event.ms * 100) / end : 0}%, 100% - 11px)` }}
                 title={`${time(event.ms)} · ${event.label}`}
                 aria-label={`Jump to ${event.label} at ${time(event.ms)}`}
                 onClick={() => seek(event.ms, event.at, false)}

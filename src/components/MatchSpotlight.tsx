@@ -61,7 +61,7 @@ export function MatchSpotlight({ match }: { match: TeamMatch }) {
         </div>
         {member && (
           <a className="broadcast-star" href={"#player/" + member.steamId}>
-            <img src={portrait(member)} alt="" />
+            <img {...portrait(member)} alt="" />
             <span>
               <small>
                 <StarIcon weight="fill" />

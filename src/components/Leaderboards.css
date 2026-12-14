@@ -183,3 +183,30 @@
 .leaderboard-map-note {
   margin-bottom: 10px;
 }
+.leaderboard-positions li {
+  position: relative;
+  overflow: hidden;
+}
+.leaderboard-meter {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: var(--accent);
+  transform-origin: left;
+  opacity: 0.7;
+  transition: width 0.4s;
+}
+.leaderboard-position--first .leaderboard-meter {
+  background: var(--color-warning);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .leaderboard-meter {
+    animation: meter-fill 0.55s ease-out;
+  }
+  @keyframes meter-fill {
+    from {
+      transform: scaleX(0);
+    }
+  }
+}

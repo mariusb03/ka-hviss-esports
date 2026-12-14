@@ -91,7 +91,6 @@
   width: 100%;
   object-position: top;
   object-fit: cover;
-  mask-image: radial-gradient(ellipse at center, black 53%, transparent 75%);
 }
 .versus-art > div > svg {
   height: 76%;
@@ -102,9 +101,9 @@
   bottom: 7%;
   font-size: clamp(14px, 2vw, 24px);
   max-width: 94%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  text-align: center;
+  line-height: 1.15;
   background: #06151eee;
   border: 1px solid var(--accent);
   padding: 5px 14px;
