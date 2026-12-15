@@ -6,3 +6,10 @@ export function clipPreview(library: readonly PublishedHighlight[], reverse: boo
   const clips = library.filter((clip) => isReverseClip(clip) === reverse);
   return { count: clips.length, latest: clips.at(0) };
 }
+
+export function recentForm<T extends { finished_at: string }>(games: readonly T[]) {
+  return games
+    .filter((g) => Number.isFinite(Date.parse(g.finished_at)))
+    .sort((a, b) => Date.parse(a.finished_at) - Date.parse(b.finished_at))
+    .slice(-10);
+}

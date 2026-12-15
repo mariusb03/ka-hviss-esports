@@ -5,7 +5,7 @@ import { Count } from "./Experience";
 import { mapPhoto } from "../data/stage";
 import type { ReactNode } from "react";
 import archive from "virtual:nupix-dashboard-archive";
-import { clipPreview } from "../data/dashboard";
+import { clipPreview, recentForm } from "../data/dashboard";
 import type { MatchFeed } from "../data/feeds";
 import { formatDate, formatMapName, mapLabel } from "../data/match-format";
 import { players } from "../data/players";
@@ -111,7 +111,8 @@ function Clip({ clip }: { clip?: PublishedHighlight }) {
 }
 
 function Feature({ feed }: { feed: MatchFeed }) {
-  const game = feed.data?.[0];
+  const form = recentForm(feed.data ?? []);
+  const game = form.at(-1);
   if (!game)
     return feed.error ? (
       <div className="quiet">
@@ -126,7 +127,7 @@ function Feature({ feed }: { feed: MatchFeed }) {
       </div>
     ) : null;
   const { score, outcome } = matchSummary(game);
-  const form = feed.data!.slice(0, 10).reverse();
+
   return (
     <section
       className="home-feature"
@@ -143,13 +144,29 @@ function Feature({ feed }: { feed: MatchFeed }) {
         <b>{outcome} · Review match →</b>
       </a>
       <div>
-        <small>Recent form · latest on right</small>
+        <small>Recent form · oldest → latest</small>
         <div className="form-run">
           {form.map((g) => {
             const r = matchSummary(g);
-            const title = mapLabel(g.map_name) + " " + r.score + " · " + r.outcome;
+            const title =
+              (g === game ? "Latest · " : "") +
+              formatDate(g.finished_at, "en-GB") +
+              " · " +
+              mapLabel(g.map_name) +
+              " " +
+              r.score +
+              " · " +
+              r.outcome;
             return (
-              <a key={g.id} data-form={r.outcome} title={title} aria-label={title} href={"#review-" + g.id}>
+              <a
+                key={g.id}
+                data-form={r.outcome}
+                data-latest={g === game}
+                data-finished={g.finished_at}
+                title={title}
+                aria-label={title}
+                href={"#review-" + g.id}
+              >
                 {r.outcome === "Unknown" ? "?" : r.outcome[0]}
               </a>
             );

@@ -604,3 +604,12 @@ main .medals .crest {
     padding-top: 14px;
   }
 }
+
+.form-run a[data-latest="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.form-run a:focus-visible {
+  outline: 3px solid white;
+  outline-offset: 2px;
+}
