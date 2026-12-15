@@ -2,7 +2,7 @@ import { Academy } from "./Academy";
 import { useState } from "react";
 import Nemesis from "./Nemesis";
 import competition from "virtual:nupix-replay-competition";
-import { members, mean, performance, progress, row, won, rate } from "../data/hub";
+import { members, mean, performance, progress, ranks, row, won, rate } from "../data/hub";
 import { players } from "../data/players";
 import { form, veto } from "../data/career";
 import type { ArchivedStatMatch as Game } from "../data/match-stat-history";
@@ -57,7 +57,7 @@ export function Career({ games, id, earned }: { games: Game[]; id: string; earne
     avg: adr,
   } = performance(played.slice(0, 20), id, competition);
   const best = ratings.toSorted((a, b) => b.v - a.v)[0];
-  const { level, xp } = progress(played, id);
+  const { level, xp, title: rank, nextRank } = progress(played, id);
   const [month, select] = useState("");
   const months = [...new Set(played.map((g) => g.finishedAt.slice(0, 7)))];
   const period = month || months[0];
@@ -70,7 +70,7 @@ export function Career({ games, id, earned }: { games: Game[]; id: string; earne
     }
   });
   const [failed, warn] = useState(false);
-  const title = badge && earned.includes(badge) ? badge : "Level " + level;
+  const title = badge && earned.includes(badge) ? badge : rank;
   const partners = players
     .filter((p) => p.steamId !== id)
     .map((p) => ({
@@ -102,9 +102,16 @@ export function Career({ games, id, earned }: { games: Game[]; id: string; earne
   return (
     <section className="career">
       <small>
-        {title} · {xp} XP
+        Level {level} · {title} · {xp} XP
       </small>
       <h3>{role}</h3>
+      <div className="level-track">
+        <progress aria-label="Level progress" max={100} value={xp % 100} />
+        <small>
+          {100 - (xp % 100)} XP to level {level + 1}
+          {nextRank && " · " + nextRank[1] + " at level " + nextRank[0]}
+        </small>
+      </div>
       <Academy key={id} games={played} id={id} />
       <Nemesis games={played} id={id} />
       <p>
@@ -133,26 +140,39 @@ export function Career({ games, id, earned }: { games: Game[]; id: string; earne
           ]}
         />
       </div>
-      <label>
-        Featured title · this browser{" "}
-        <select
-          value={badge ?? ""}
-          onChange={(e) => {
-            pin(e.target.value);
-            try {
-              localStorage.setItem(saved, e.target.value);
-            } catch {
-              warn(true);
-            }
-          }}
-        >
-          <option value="">Level {level}</option>
-          {earned.map((x) => (
-            <option key={x}>{x}</option>
+      <details>
+        <summary>Customize title & view levels</summary>
+        <label>
+          Featured title · this browser{" "}
+          <select
+            value={badge ?? ""}
+            onChange={(e) => {
+              pin(e.target.value);
+              try {
+                localStorage.setItem(saved, e.target.value);
+              } catch {
+                warn(true);
+              }
+            }}
+          >
+            <option value="">
+              {rank} · Level {level}
+            </option>
+            {earned.map((x) => (
+              <option key={x}>{x}</option>
+            ))}
+          </select>
+        </label>
+        {failed && " Session only"}
+        <p>10 XP per game · 10 per win · 2 per MVP</p>
+        <div className="rank-list">
+          {ranks.map(([n, label]) => (
+            <span key={n}>
+              {level >= n ? "✓ " : ""}Lv {n} · {label}
+            </span>
           ))}
-        </select>
-      </label>
-      {failed && " Session only"}
+        </div>
+      </details>
       <details>
         <summary>Career timeline & map mastery</summary>
         <p>

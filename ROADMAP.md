@@ -1,27 +1,34 @@
-# Nupix development log
+# Nupix roadmap
 
-Resume here after an interruption. Inspect git status, git log and AGENTS.md, then start with the first unchecked item. Preserve automated archive updates and the existing routes. NUPIX-PLAN.md covers the previous release. Update this file at each checkpoint with evidence and outstanding dependencies. Never publish credentials, private Steam state or raw demos.
+Keep open work here. Use Git history for past release checklists. Follow [AGENTS.md](AGENTS.md) for release checks.
 
-## Delivery sequence
+## Interface and data gaps
 
-1. [~] Reliability. Reconcile recent feed, permanent archive, alias IDs, replay files and published clips. Surface gaps, retry paths and recording progress. Inspect the installed teammate worker and failure handling. Cache successful reads, recover transient failures and keep computations outside UI. Verify a missed match and a known ready match. Keep CS2 undisturbed.
-2. [x] Performance and chemistry. Derive impact, opening success, clutches, trade rate, economy, consistency, close games, side splits and round swings. Compare duos, with/without, lineup and map splits, directional trades and friendly damage. Show samples and handle incomplete evidence. Test ties, missing data, aliases and small samples.
-3. [~] Studio. Weekly clip nominations and shared voting, Hall of Shame, player collections, clip frames, slow motion, vertical export and automatic monthly montage. Check playback volume, downloads and fallback for limited browsers. Require durable storage and abuse controls for shared votes.
-4. [x] Personal dashboard. Opt-in local identity, form, Premier history, highlights, challenges, strengths and personal baseline. Verify switching and clearing. Evaluate Steam sign-in and synced preferences separately from demo credentials.
-5. [x] Map analytics. Lazy load replay evidence for kills, deaths, positions, routes, site frequency and outcomes, utility, team/player selection and Nuke floors. Check coordinate alignment, sample counts and missing maps.
-6. [x] Progression. Evidence-based XP, levels, seasonal cards, titles, borders, weekly challenges, unlock animation, ceremony, record links and measured rarity. Check period boundaries, duplicate visits and reduced motion.
-7. [x] Wrapped. Monthly and annual slides for highs/lows, teammate, map, comeback, fun and standout clips, play style and shareable cards. Test sparse periods, ties and sharing.
-8. [ ] Release. Run npm run check, desktop and phone flows, commit and push main, verify GitHub checks and https://nupix.vercel.app. Record limitations and concrete next actions.
+- Verify replay label collisions on dense rounds and phone landscape. The sticky dock contains transport and scrub controls. Event stepping stays in the page.
+- Finish queue restoration across replay navigation and back. Display clip runtimes only when reliable timing data exists.
+- Check Home touch previews, rear portrait alignment, rating picker search and map recommendation confidence. Comparison radar shares a scale for CT/T positions, kills and deaths. Utility and routes remain combined.
+- Setup can detect missing or invalid links. The current public key does not expose expiry or redemption. Recorder success timestamps require a status source from the PC. Picks remain local.
+- Next checks after release include a real teammate connection, PC recorder run and exported video inspection. Do not trigger those from browser smoke tests.
 
-## Checkpoint log
+## Demo verification
 
-Starting revision bb06b1d. Existing favorites and volume are local. Archive and shared replay coverage differ. Never infer a failed recording from missing clips alone. Use stable player IDs and explicit denominators.
+- [ ] Treat live HP, precise round clock, and changing inventories as data upgrades. Existing v3 bundles publish sampled positions, kills, utility, bomb events, and round snapshots. Only add those live fields after verifying parser output and introducing a backward-compatible format. For existing demos, cash and gear are snapshots and the time shown is elapsed gameplay time.
+- [ ] Run a live capture and verify original round sequence links and tag accuracy on a new published clip. Explicit low-buy and retake categorization and further overlap rules should use real demo fixtures before shipping. The existing one-tap, ace, clutch and failed-clutch rules are covered by tests.
 
-### Hub implementation checkpoint
-The hub lives at #hub with ?tab=chemistry, maps, replays, studio and wrapped. Domain logic is in src/data/hub.ts and src/replay/competition.ts. The Vite plugin computes demo evidence at build time. 152 tests passed. Desktop and phone checks covered selection persistence, map layers, Nuke floor, replay filters, recap download and studio. Chrome exported an actual seven-clip monthly montage (1280×720 WebM with Opus) and vertical clip (720×1280 with Opus). No test media belongs in Git.
+## Data coverage
 
-- 1 [~] Archive reconciliation, recent API cache and retry, PC queue/status links and recording actions implemented. Real queue data stays on the host. Verify the next eligible teammate demo end to end when one arrives. Missing history before the initial token still requires a code. Check the installed match-events.ts hash against the repo before updating it after recording.
-- 2 Uses observed Leetify ratings for impact, ADR standard deviation for consistency, close game win rates and clutch wins for swings. Trades count living teammates, with no assumption about proximity. Previous demos cannot attribute nonzero friendly damage to specific victims.
-- 3 [~] Weekly nominations use the latest week with clips. Vote codes import into a single device tally. A hosted, authenticated tally and synced preferences need a Nupix database and identity provider. No unrelated Supabase project was used. Export is generated on request and requires browser media recording support.
-- 4–7 Local player preferences, monthly and yearly summaries, team or individual heatmaps over up to three demos, awards and seasonal levels shipped in the hub. Utilities are both teams combined. Weekly challenges use UTC. No Steam account is required. Revisit synchronized Steam sign-in only with dedicated storage and a host callback.
-- 8 Next verify final built bundle and production routes at 375 and 1366 pixels, status checks, and clean main. Resume with git log --oneline -5 and git status -sb.
+Older matches without map results can still contribute individual stats. Missing ratings must remain distinct from zero. Match odds exclude missing results and ties.
+
+- Exact proprietary per-match Aim and Utility ratings were not exposed in the sampled public feed. Nupix uses observed accuracy, reaction time, utility, and round metrics.
+- A separate FACEIT integration would need a developer key and a decision about mixing FACEIT matches with the current Nupix history. The sampled team feed was entirely Valve Premier.
+
+## Integration handoff
+
+
+No remote storage was authorized yet. Leave room disabled until approval. Use a dedicated Supabase project only after checking cost. Run server/team.sql once as database owner. Add SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY (legacy server JWT) and a random NUPIX_SESSION_SECRET of at least 32 bytes in Vercel production server settings only. Redeploy. Sign in at https://nupix.vercel.app/#hub?tab=room through Steam OpenID. Verify with two roster accounts and a non-member. Test sign-out, posts, stars, private favorite backups and merge, shared plans, locked picks and Brotato moderation. Room reads the most recent 1000 visible entries. Add pagination before that limit. Never paste secrets into chat, git or client variables.
+
+Optional Discord worker uses modern Node with TypeScript stripping. Run node scripts/team-discord.mjs --check offline. For live use install discord.js v14 in the separate worker checkout, configure DISCORD_TOKEN and DISCORD_GUILD privately and run node scripts/team-discord.mjs. This registers six guild commands using local published files. Only enable DISCORD_CHANNEL and --announce with explicit permission to publish new match and clip alerts. Keep that checkout updated. No interaction with Steam credentials.
+
+## Remaining after this release
+
+Verify live integrations once approved. Add authoritative server settlement, automatic private favorite reconciliation, recording progress relay, record alerts, remaining edition variants and exact movement and shot telemetry if the parser provides reliable evidence. Current Discord poll uses a static map list. New tools do not replace the PC recorder or modify its tasks.

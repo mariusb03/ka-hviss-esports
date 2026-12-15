@@ -79,12 +79,16 @@ export function Academy({ games, id }: { games: Game[]; id: string }) {
   return (
     <div className="lab">
       <div className="pass" data-edition={edition}>
-        <img {...portrait(p)} alt="" />
-        <small>NUPIX / {edition}</small>
-        <h3>
-          {overall ?? "—"} · {p.name}
-        </h3>
-        <div>
+        <div className="pass-head">
+          <img {...portrait(p)} alt="" />
+          <div>
+            <small>{edition} · Overall</small>
+            <h3>
+              {overall ?? "—"} · {p.name}
+            </h3>
+          </div>
+        </div>
+        <div className="attributes">
           {items.map(([label, v]) => (
             <span key={label}>
               {label} <b>{v ?? "—"}</b>
@@ -93,9 +97,14 @@ export function Academy({ games, id }: { games: Game[]; id: string }) {
         </div>
       </div>
       {ranked.length > 1 && (
-        <p>
-          Highest attribute · {ranked[0][0]} · Focus · {ranked.at(-1)![0]}
-        </p>
+        <div className="focus-pair">
+          <span>
+            Strength <b>{ranked[0][0]}</b>
+          </span>
+          <span>
+            Focus <b>{ranked.at(-1)![0]}</b>
+          </span>
+        </div>
       )}
       <div id="showcase">
         <div className="pills">
