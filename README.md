@@ -21,20 +21,17 @@ React UI components that the tests never import are absent from the report.
 ### GitHub Actions
 
 The **Quality checks** workflow runs for pull requests into `main`, pushes to
-`main` or branches under `refactor/`, `fix/`, `test/`, `docs/`, `ci/`,
-`feature/`, and `feat/`, and through **Actions → Quality checks → Run workflow**
-once manual dispatch is available on the default branch.
+`main`, and manual dispatch from **Actions → Quality checks → Run workflow**.
+Updating an open PR runs its checks. A development branch without a PR has no
+automatic Quality checks run.
 
 The `check` job runs the same quality checks as `npm run check`, using
-`npm run coverage` for the single test run. In the run summary, inspect source
-line, branch, and function coverage or download the `source-coverage` artifact
-for file details. Open the failed step in the job to see the underlying output.
-The npm download cache uses `package-lock.json` as its key input.
-
-Push runs test the branch tip and pull request runs test GitHub's merge commit.
-Both can run for the same branch update. Concurrency cancels older development
-runs within each event and ref, so a push cannot cancel the required PR check.
-In-progress runs on `main` are allowed to finish.
+`npm run coverage:backend` to report loaded-source and backend coverage from one
+test run. It also runs `npm run architecture:check` and `npm run vercel:check`.
+See [Quality gates](QUALITY-GATES.md) for report-only targets, artifacts and
+local commands. The npm download cache uses `package-lock.json` as its key input.
+New PR runs cancel older runs for that PR. Each main and manual run has its own
+concurrency group.
 
 The separate **Dependency audit** job runs `npm audit --omit=dev` and a full
 `npm audit` with development dependencies included. It reports severity counts
@@ -45,6 +42,9 @@ fails the audit as an execution error. Keep the audit out of the required checks
 until its policy is reviewed.
 
 ### Protecting main and verifying deployment
+
+Branch protection and any changes to direct recorder publishing are deferred
+to Task 14. Every push to `main` still runs the full workflow.
 
 - In **GitHub → Settings → Rules → Rulesets** (or **Branches** for classic
   branch protection), target `main`, require pull requests, and select the

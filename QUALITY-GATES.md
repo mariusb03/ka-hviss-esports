@@ -1,0 +1,140 @@
+# Quality checks
+
+GitHub Actions runs **Quality checks** for a PR targeting `main` when it opens,
+reopens or receives new commits, for every push to `main`, and on manual
+dispatch. Removing development-branch push runs drops the duplicate check for
+an open PR update. For a normal PR revision that is then merged, expect one PR
+run and one main run instead of the previous development push, PR and main
+runs. A branch without a PR has no automatic run. PRs are grouped by ref for
+concurrency. Main and manual runs have individual groups. Main pushes, including
+recorder pushes, apply the same checks. [GitHub Actions workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)
+
+## Run locally
+
+Use Node 22.24.0 and `npm ci --ignore-scripts --no-audit`.
+
+```sh
+npm run check
+npm run coverage:backend
+npm run architecture:check
+npm run vercel:check
+node --test tests/quality-tools.test.mjs
+actionlint .github/workflows/quality.yml
+```
+
+Prettier, strict TypeScript, ESLint, tests, frontend build and Vercel Function
+validation fail the `check` job on tool failure. The separate dependency audit
+fails on high or critical production findings, registry errors or malformed
+reports. Full dependency-tree findings are informational.
+
+## Coverage and architecture policy
+
+| Report-only target | Lines | Branches | Functions |
+| --- | ---: | ---: | ---: |
+| Loaded source | 92% | 89% | 90% |
+| Measured backend | 99% | 99% | 99% |
+
+Inventory aims to measure every executable backend file. The report discovers
+modules under `api/`, `server/` and `shared/`, checks TypeScript's emitted
+statements and lists eligible, measured, missing, type-only and excluded files.
+Declaration files and non-source files such as SQL are listed with their
+exclusion reasons. Mixed declarations and side-effect imports count when the
+compiler emits runtime code. Identical duplicate records count once.
+
+One Node test execution emits TAP and structured coverage counters. Totals are
+weighted by covered and total lines, branches and functions before rounding.
+Loaded-source coverage excludes `tests/**` and only describes loaded files.
+Backend percentages describe measured eligible files, with missing modules
+reported separately. This uses the same counters as the Node TAP summary and
+does not parse rounded values or use LCOV's format-specific records. The
+existing `npm run coverage` and `npm run coverage:historical` commands remain
+available. Historical results include test files for comparison.
+[Node test reporters](https://nodejs.org/download/release/v22.17.0/docs/api/test.html)
+
+The architecture check resolves imports using the API and frontend TypeScript
+configurations. Domain code can depend on domain and shared code. Application
+code may also use its ports and services. Infrastructure may implement ports
+and depend on domain and shared code. HTTP maps application results, with
+`server/http/leetify.ts` allowed to initialize its existing adapter. API routes
+own composition and may use the backend layers, while endpoint-to-endpoint
+imports are flagged. Shared modules stay independent of server and UI code.
+Browser modules may import server types when TypeScript erases the import.
+
+The runtime graph includes source imports, re-exports and literal dynamic
+imports. Explicit `import type` and `export type` relationships do not form
+runtime edges. Under `verbatimModuleSyntax` an inline type-only specifier can
+still emit an empty import with side effects. Generated data, assets, npm
+packages, declarations and the three known Vite virtual modules are outside
+the graph. The check reports cycle chains found during traversal. It does not
+enumerate every possible path in a strongly connected group. Computed imports
+are reported as analysis limitations. Unresolved imports fail analysis.
+
+The Task 11.6 Windows run passed 215 tests with zero failures or skips. Loaded
+source measured 93.55% lines, 89.26% branches and 91.45% functions in the
+combined report. All 34 eligible backend modules measured 100% on all three
+metrics. Five modules are type-only, and one SQL file is outside runtime
+coverage. A separate source-only run measured 89.22% branches. The combined
+report matched the TAP totals from the same execution.
+
+Coverage shortfalls, missing modules, dependency direction and detected cycles
+produce annotations and summaries in report-only mode. The existing ESLint
+rules still apply. Failed tests, absent
+or malformed required coverage output and analysis failures remain blocking.
+After explicit review, append `-- --enforce` to either coverage or architecture
+command to preview enforcement locally. Review results on repeated Ubuntu runs
+and agree on a baseline before adding the flag in CI. The existing frontend
+cycle between `Tactics.tsx` and `ReplayMap.tsx` is visible for that review.
+
+## Artifacts and Vercel
+
+- `source-coverage` contains the TAP log and source coverage table.
+- `quality-reports` contains `coverage.json`, `architecture.json` and
+  `vercel-functions.json` from completed steps.
+- `dependency-audit` contains the production and full npm audit reports.
+
+Reports are retained for 14 days. The Vercel check uses the installed
+`@vercel/node` builder in disposable directories, enables fatal TypeScript
+diagnostics and loads each compiled default handler. It skips package
+installation and the frontend build during this check. ESLint and the
+architecture report check source boundaries. The Vercel check does not invoke
+handlers or verify hosted runtime configuration and deployment behavior.
+
+## Repository security
+
+The repository is public and eligible for GitHub CodeQL default setup. The
+connected account lacks repository administration access and the security
+settings were unavailable. There is no checked-in CodeQL workflow. An
+administrator should go to **Settings → Advanced Security → CodeQL analysis**.
+If default setup is active, keep it and confirm JavaScript/TypeScript and recent
+PR and main scans under **Security and quality → Code scanning**. If it is
+inactive, select **Set up → Default**, select JavaScript/TypeScript and click
+**Enable CodeQL** after approval. Use one setup. Confirm successful scans
+before treating the scanner as operational. Scan findings and scanner failures
+are separate outcomes. [GitHub CodeQL default setup](https://docs.github.com/en/code-security/how-tos/find-and-fix-code-vulnerabilities/configure-code-scanning/configure-code-scanning)
+
+GitHub provides automatic scanning for public repositories. Repository alert
+settings and push protection could not be verified. In **Settings → Advanced
+Security**, an administrator can enable **Secret Protection** and **Push
+protection** after approval. Keep Leetify, Supabase and session secrets in server
+settings. Keep Steam and recorder configuration on the recorder and Discord
+tokens with the worker. The standard local environment filenames are ignored
+by Git. Provider patterns may miss custom secrets such as session HMAC keys.
+If native coverage is inadequate, evaluate a separate Gitleaks scan locally
+with reviewed patterns and redacted output before enabling a hosted check.
+[GitHub secret scanning](https://docs.github.com/en/code-security/how-tos/secure-your-secrets/detect-secret-leaks/enable-secret-scanning) · [Push protection](https://docs.github.com/en/code-security/how-tos/secure-your-secrets/prevent-future-leaks/enable-push-protection)
+
+Checkout, Node setup and artifact upload use the full commit SHA resolved from
+each official upstream v7.0.0 tag. Both jobs use read-only repository access
+and checkout leaves credentials unpersisted. There is no deployment step or
+privileged PR trigger.
+
+## Hosted verification and recorder
+
+On the first authorized PR, verify the `check` identity, updated summaries,
+warning annotations, all three artifacts and isolated builder behavior on
+Ubuntu. After merge, verify main validation including a normal recorder push
+when one occurs. Vercel's Git integration controls deployment separately.
+Repository-wide gate enforcement and branch protections require approval.
+Task 14 should review recorder publishing before introducing PR-only rules.
+Task 12.5 can revisit whether operations and pipeline reporting need changes
+after observing real runs.

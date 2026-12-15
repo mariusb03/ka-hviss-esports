@@ -13,6 +13,11 @@ Task 11 compared its test changes with `73090dc` on Windows using Node 22.24.0, 
 
 ## Reproduce locally
 
+Task 11.6 adds `npm run coverage:backend`. It reports both scopes with the
+runtime inventory from one Node test execution. See [Quality gates](QUALITY-GATES.md)
+for measurement and policy details. The manual commands below remain useful
+for comparing the original Task 11 measurements.
+
 Run from the repository root with locked dependencies installed and service credentials unset. The last two commands measure the backend and list loaded sources respectively.
 
 ```sh
