@@ -1,7 +1,7 @@
 import { players } from "../shared/players.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { forecast } from "../src/features/matches/index.ts";
+import { forecast } from "../src/features/matches/forecast.ts";
 import { progress } from "../src/data/hub.ts";
 const match = { id: "m", finished_at: "2026-12-10T10:00:00Z", data_source: "matchmaking", map_name: "de_nuke" };
 const games = Array.from({ length: 5 }, (_, i) => ({
