@@ -1,4 +1,4 @@
 declare module "virtual:nupix-dashboard-archive" {
-  const preview: ReturnType<typeof import("../../scripts/dashboard-archive-plugin").archivePreview>;
+  const preview: import("../../scripts/dashboard-archive-plugin").DashboardPreview;
   export default preview;
 }

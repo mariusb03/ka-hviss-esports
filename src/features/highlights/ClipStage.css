@@ -1,3 +1,53 @@
+/* Highlights layout and cinema mode */
+.highlights-page .clip-filter-toggle {
+  display: inline-flex;
+}
+.highlights-page .clip-filter-group[data-expanded="false"] {
+  display: none;
+}
+.highlight-watch .clip-stage {
+  box-shadow: 0 0 50px var(--glow, #169fc638);
+  transition: box-shadow 0.65s;
+}
+.highlights-page:has([data-cinema="true"]) :is(.clip-strip, .weekly, .reel-row) {
+  display: none;
+}
+@media (max-width: 700px) {
+  .highlights-page:not(.highlights-page--embedded) .highlight-modes {
+    display: flex;
+    flex-wrap: nowrap;
+    width: 100%;
+  }
+  .highlights-page:not(.highlights-page--embedded) .highlight-modes button {
+    flex: auto;
+    padding: 8px 3px;
+    min-width: 0;
+    font-size: 0.79rem;
+  }
+  .clip-stage .clip-intro {
+    bottom: auto;
+    top: 5%;
+    font-size: 21px;
+  }
+}
+
+.highlights-page .highlight-layout[data-cinema="true"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.highlight-layout[data-cinema="true"] .highlight-queue {
+  display: none;
+}
+.highlight-layout .highlight-watch {
+  scroll-margin-top: 110px;
+}
+.highlight-layout[data-cinema="true"] .clip-stage {
+  background: black;
+}
+.highlight-layout[data-cinema="true"] .clip-stage video {
+  max-height: calc(100dvh - 182px);
+  object-fit: contain;
+}
+
 .clip-strip,
 .reactions {
   display: flex;
@@ -210,9 +260,6 @@ main .clip-filter-toggle {
   main .clip-filter-toggle {
     display: inline-flex;
     margin-bottom: 10px;
-  }
-  .clip-filter-group[data-expanded="false"] {
-    display: none;
   }
   main .highlight-modes.view-tabs {
     display: grid;

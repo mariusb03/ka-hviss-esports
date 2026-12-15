@@ -84,8 +84,6 @@ main:focus {
   display: flex;
   align-items: center;
   gap: 7px;
-}
-.round-select {
   flex-wrap: wrap;
 }
 .round-select button:disabled {

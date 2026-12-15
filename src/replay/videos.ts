@@ -1,66 +1,11 @@
-import {
-  highlightClipKey,
-  highlightPosterPath,
-  highlightVideoPath,
-  videoVersion,
-  type ReplayVideo,
-  type VideoManifest,
-} from "./video-format";
+import { highlightClipKey, videoVersion, type ReplayVideo, type VideoManifest } from "./video-format";
+import { orderedHighlights, publishedClip, videosForMatch } from "./video-library";
+export type { PublishedHighlight } from "./video-library";
 
 const videos = import.meta.glob<ReplayVideo | VideoManifest>("./video/*.json", { eager: true, import: "default" });
 
-export type PublishedHighlight = ReplayVideo & {
-  matchId: string;
-  player: string;
-  map?: string;
-  finishedAt?: string;
-  score?: string;
-  src: string;
-  posterSrc?: string;
-  gameAudio: boolean;
-};
-
-function publishedClip(
-  id: string,
-  clip: ReplayVideo,
-  manifest: VideoManifest,
-  version = manifest.version,
-): PublishedHighlight {
-  const kind = clip.kind === "one-tap" && !clip.singleShot ? undefined : clip.kind;
-  return {
-    ...clip,
-    kind,
-    matchId: id,
-    player: clip.player ?? clip.name,
-    map: manifest.map,
-    finishedAt: manifest.finishedAt,
-    score: manifest.score,
-    src: `/${highlightVideoPath(id, clip, version)}`,
-    posterSrc: clip.poster ? `/${highlightPosterPath(id, clip, version)}` : undefined,
-    gameAudio: true,
-  };
-}
-
-export function replayVideos(id: string): PublishedHighlight[] {
-  const video = videos[`./video/${id}.json`];
-  if (!video) return [];
-  if ("version" in video) {
-    return video.version === 2 || video.version === videoVersion
-      ? [
-          ...video.clips.map((clip) => publishedClip(id, clip, video)),
-          ...(video.reverseClips ?? []).map((clip) => publishedClip(id, clip, video, videoVersion)),
-        ]
-      : [];
-  }
-  return [
-    {
-      ...video,
-      matchId: id,
-      player: video.player ?? video.name,
-      src: `/highlight-videos/${id}.mp4`,
-      gameAudio: false,
-    },
-  ];
+export function replayVideos(id: string) {
+  return videosForMatch(id, videos[`./video/${id}.json`]);
 }
 
 export function sharedHighlight(id: string, clipKey: string) {
@@ -80,9 +25,6 @@ export function hasHighlightScan(id: string) {
   );
 }
 
-export const highlightLibrary = Object.keys(videos)
-  .flatMap((path) => replayVideos(path.slice("./video/".length, -".json".length)))
-  .filter((clip): clip is PublishedHighlight & { map: string; finishedAt: string } =>
-    Boolean(clip.map && clip.finishedAt && Number.isFinite(Date.parse(clip.finishedAt))),
-  )
-  .sort((a, b) => Date.parse(b.finishedAt) - Date.parse(a.finishedAt));
+export const highlightLibrary = orderedHighlights(
+  Object.entries(videos).map(([path, video]) => [path.slice("./video/".length, -".json".length), video]),
+);

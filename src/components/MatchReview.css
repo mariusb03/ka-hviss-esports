@@ -1,3 +1,51 @@
+/* Embedded replay layout */
+.match-review:has(.match-review__replay)
+  :is(.match-review__hero, .match-review__body, .replay-result, .round-playback) {
+  padding: 6px;
+  margin-block: 5px;
+  min-height: 0;
+}
+.match-review:has(.match-review__replay) :is(.match-review__tabs, .round-views, .round-status) {
+  display: flex;
+  overflow: auto;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  justify-content: start;
+  gap: 5px;
+  margin-block: 5px;
+}
+.match-review:has(.match-review__replay) :is(.match-review__tabs, .round-views) > * {
+  flex: none;
+  padding: 9px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .match-review__hero .match-review__radar {
+    animation: drift 22s ease-in-out infinite alternate;
+  }
+}
+.match-review .replay-result > header {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+}
+@media (max-width: 700px) {
+  .match-review:has(.match-review__replay) :is(.match-review__body, .replay-result, .round-playback) {
+    padding: 2px;
+  }
+  .match-review .replay-result > header h2 {
+    font-size: 1rem;
+  }
+  .match-review .replay-result > header h2 small {
+    display: none;
+  }
+  .match-review .replay-result > header .replay-workspace__tools {
+    font-size: 0.78rem;
+    gap: 4px;
+  }
+}
+
 .match-review {
   padding-block: clamp(20px, 3.5vw, 40px);
   min-width: 0;
