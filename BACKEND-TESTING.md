@@ -1,6 +1,6 @@
 # Backend regression coverage
 
-Task 11 compares the uncommitted test changes with `73090dc` on Windows using Node 22.24.0, the version pinned by Quality checks. Percentages are lines / branches / functions. Node counts execution, so a covered branch can still accept an invalid request.
+Task 11 compared its test changes with `73090dc` on Windows using Node 22.24.0, the version pinned by Quality checks. Percentages are lines / branches / functions. Coverage records execution. The assertions establish which behaviors the tests verify.
 
 | Measurement | Baseline | Task 11 |
 | --- | --- | --- |
@@ -27,7 +27,7 @@ Compare unique LCOV `SF:` paths relative to the repository root, using forward s
 
 ## Backend inventory and risk
 
-All 25 runtime TypeScript modules below appeared in both measurements. Names omit the `.ts` suffix.
+All 25 runtime TypeScript modules below appeared in both Task 11 measurements. Names omit the `.ts` suffix.
 
 | Directory | Measured modules | Behavior protected and remaining risks |
 | --- | --- | --- |
@@ -38,23 +38,41 @@ All 25 runtime TypeScript modules below appeared in both measurements. Names omi
 | `server/infrastructure/leetify/` | leetifyClient, validatePayload | HTTP, timeout, network, interrupted bodies, malformed nested data and raw payload compatibility. Upstream schema changes still require fixture review. |
 | `shared/` | match-scores, player-maps, players, statistics | Roster identity, nullable outcomes, valid zeros, paired observations, round weighting and tie ordering. |
 
-Three of 28 TypeScript files contain only types and have no runtime coverage. Strict TypeScript checks `server/application/ports/PlayerDataProvider.ts`, `server/domain/match/matchTypes.ts`, `shared/premier.ts` and typed tests. No executable backend module was missing. SQL is outside Node coverage.
+The Task 11 inventory contained three type-only files. Strict TypeScript checks `server/application/ports/PlayerDataProvider.ts`, `server/domain/match/matchTypes.ts`, `shared/premier.ts` and typed tests. SQL is outside Node coverage.
 
 The original team rejection assertion could pass without proving storage was untouched. New tests check outgoing requests, owner filters and the absence of calls on denial. The other three handlers already had 100% execution coverage. Checking actual serialized fields, cache headers and failure responses adds protection that the previous totals could not show.
 
-## Team room boundaries
+## Team API after Task 11.5
 
-The handler combines environment configuration, HMAC cookies, time, Steam OpenID, roster and administrator decisions, request validation and privileged Supabase REST calls. Tests use a fixed clock, synthetic keys and intercepted fetch calls. They exercise state binding, signed fields, nonce freshness, allowlisting, expiry, logout, picks, private reads, owner-scoped deletion, moderation, redaction and private no-store responses.
+The local baseline came from `4a7d6ce` on Node 22.24.0. The branch includes Task 11. The newer `origin/main` commit contains replay and highlight assets.
 
-The tests check requested filters. They cannot establish database enforcement of privacy, row-level security or the unique owner/kind/ref constraint in `server/team.sql`. Steam signature verification and nonce reuse across requests, browser cookie delivery and Vercel body parsing need separate integration review. No live services, migrations or Discord notifications are needed for this suite.
+| Measurement | Branch baseline | Task 11.5 |
+| --- | --- | --- |
+| Passing tests / test files | 198 / 40 | 208 / 41 |
+| Loaded source, excluding tests | 93.13 / 89.40 / 90.73 | 93.37 / 89.78 / 91.10 |
+| Historical, including tests | 96.15 / 91.90 / 94.15 | 96.33 / 92.26 / 94.44 |
+| Backend runtime coverage | 100 / 100 / 100 | 100 / 100 / 100 |
+| Backend runtime files measured / eligible | 25 / 25 | 34 / 34 |
 
-## Confirmed defects for separate review
+All Team runtime modules measured 100% for lines, branches and functions. The nine new executable files are `teamAuthService.ts`, `teamRoomService.ts`, `TeamUpstreamError.ts`, `teamRoomRules.ts`, `server/http/team.ts`, `signedSession.ts`, `steamOpenIdClient.ts`, `supabaseTeamRoom.ts` and `upstream.ts`. The eligible runtime inventory has no gaps. `TeamAuth.ts` and `TeamRoomRepository.ts` bring the total to five type-only files checked by TypeScript.
 
-Both handler findings used a synthetic signed roster session, the expected origin, a parsed POST body and mocked storage. Neither demonstrated an authorization bypass. Production behavior is unchanged.
+`api/team.ts` reads server configuration and composes the route. `server/http/team.ts` handles requests, cookies, redirects, caching and public errors. The application services coordinate authentication and room access through `TeamSessions`, `TeamIdentityProvider` and `TeamRoomRepository`. Pure domain rules enforce roster membership, moderation and prediction constraints. The roster defines the existing administrator Steam ID once. The infrastructure adapters implement HMAC, direct Steam verification and Supabase queries.
 
-1. With `Content-Type: application/jsonp` and a logout body, the handler returned 200 and cleared the cookie. The prefix check accepts a different media type. Compare the exact media type case-insensitively after separating parameters and verify platform parsing.
-2. A `remove` value of 36 hyphens reached the mocked DELETE and subsequent read. The character and length test does not validate UUID structure. Reject malformed IDs before issuing a storage request.
-3. A monthly archive correction adding kills and rating to an older player line can trigger one extra write on the next identical refresh. Key ordering changes while parsed values and aliases remain equal. Serialize merged fields in consistent order before comparing files. Tests verify semantic preservation and byte-for-byte safety on failed refreshes.
+- The previous prefix match accepted `application/jsonp` with a parsed body. Team writes now require `application/json`, case-insensitively, and accept media-type parameters such as charset. Unsupported media types receive 403 before any mutation.
+- A 36-hyphen deletion ID previously reached Supabase. Deletion now requires the canonical UUID shape in either hex case without a version restriction. A supplied malformed identifier receives 403 before storage, including non-string values that previously fell through to creation.
+- HMAC-SHA256, the cookie name and attributes, the wire format, the ten-minute state lifetime and the seven-day session lifetime carry forward. Verification rejects extra segments and malformed or unsafe expiry values. The callback requires state to match the signed cookie and the actual callback parameters.
+- An eight-second upstream deadline covers Steam verification, Supabase fetches and body reads. Mutations and subsequent reads share the same deadline. Expiry returns the existing generic 503, which can occur after a mutation reaches storage. Mutation requests are sent once. A rejected Steam verification still returns 403.
+- Supabase reads and deletes use encoded query parameters with the original owner, visibility, prediction, ordering and limit filters. Responses retain `Cache-Control: private, no-store` and explicitly set both shared-cache headers to `no-store`. Unexpected local failures log a static message.
+
+Tests use synthetic keys, a fixed clock, typed application fakes and intercepted fetch calls. They verify allowed and denied operations and the exact filters sent to storage. Database enforcement of privacy, grants and the unique owner/kind/ref constraint in `server/team.sql` remains unverified. Live Steam responses, browser cookie delivery, Vercel's body parser and deployed execution limits require separate validation.
+
+The nonce check bounds timestamp freshness. The application has no shared record of consumed nonces and relies on direct Steam verification for provider-side nonce reuse handling. Review a persistent nonce record if the application needs independent replay protection. Logout clears the browser cookie. Copies of valid session cookies can remain usable through expiry because the system has no server-side revocation list. [OpenID 2.0, section 11.3](https://openid.net/specs/openid-authentication-2_0.html)
+
+The room still requires `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` and `NUPIX_SESSION_SECRET`, with a minimum secret length of 32 characters. Use a randomly generated production secret and keep it and the service-role key in server settings. The trusted origin remains `https://nupix.vercel.app`. A future preview environment should have a separately configured trusted origin, secret and storage.
+
+## Deferred archive issue
+
+A monthly archive correction adding kills and rating to an older player line can trigger one extra write on the next identical refresh. Key ordering changes while parsed values and aliases remain equal. Task 14 is the place to make serialization consistent. Tests verify semantic preservation and byte-for-byte safety on failed refreshes.
 
 ## Archive, recorder and independent calculations
 
@@ -77,4 +95,4 @@ Keep the existing source coverage and dependency audit artifacts. Start with rep
 
 Confirm stability on repeated Ubuntu runs with the pinned Node version before seeking approval for any blocking check. Node supports `--test-coverage-lines`, `--test-coverage-branches` and `--test-coverage-functions`. No workflow or gate changed here.
 
-Prioritize a focused Task 11.5 before Task 12 to address both validation findings and isolate session verification, OpenID, access rules and storage behind independently testable boundaries. Review database and provider guarantees before enabling the room.
+For Task 11.6, propose report-only checks for dependency direction, cycles and runtime coverage inventory, and confirm the report on Ubuntu with the pinned Node version. Review database and provider guarantees before enabling the room.

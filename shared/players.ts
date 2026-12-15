@@ -6,10 +6,12 @@ export type Player = {
   role: string;
 };
 
+export const teamAdminSteamId = "76561198285667407";
+
 export const players: Player[] = [
   {
     name: "Brotato",
-    steamId: "76561198285667407",
+    steamId: teamAdminSteamId,
     image: "/players/brotato.webp",
     number: "01",
     role: "CS2 PLAYER",
