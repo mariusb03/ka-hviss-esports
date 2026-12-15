@@ -7,7 +7,7 @@ const Hub = lazy(() => import("../components/Hub"));
 const Matches = lazy(() => import("../components/Matches"));
 const Team = lazy(() => import("../components/Team"));
 const Gallery = lazy(() => import("../components/ClipGallery"));
-const Highlights = lazy(() => import("../components/Highlights"));
+const Highlights = lazy(() => import("../features/highlights"));
 const Leaderboards = lazy(() => import("../components/Leaderboards"));
 const PlayerProfile = lazy(() => import("../components/PlayerProfile"));
 const PlayerComparison = lazy(() => import("../components/PlayerComparison"));

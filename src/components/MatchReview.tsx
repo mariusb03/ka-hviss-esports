@@ -19,7 +19,7 @@ import { recentMatch, rosterIds, type TeamMatch } from "../data/team-match";
 import { players } from "../data/players";
 import { publishedReview } from "../replay/published";
 import { replayVideos } from "../replay/videos";
-import Highlights from "./Highlights";
+import Highlights from "../features/highlights";
 
 import MatchDebrief from "./MatchDebrief";
 import MatchDuels from "./MatchDuels";
