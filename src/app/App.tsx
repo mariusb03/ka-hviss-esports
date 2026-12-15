@@ -1,18 +1,18 @@
-import "./season.css";
-import MiniPlayer from "./components/MiniPlayer";
-import { Loading } from "./components/Experience";
+import "../season.css";
+import MiniPlayer from "../components/MiniPlayer";
+import { Loading } from "../components/Experience";
 
 import { Component, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
-import Navigation from "./components/Navigation";
+import Navigation from "../components/Navigation";
 import Page from "./Page";
-import { parseRoute } from "./routes";
-import { useMatchFeed } from "./data/feeds";
-import Footer from "./components/Footer";
-import "./Nupix.css";
-import "./polish.css";
-import "./broadcast.css";
-import "./career.css";
-import "./edition.css";
+import { parseRoute } from "../routes";
+import { useMatchFeed } from "../data/feeds";
+import Footer from "../components/Footer";
+import "../Nupix.css";
+import "../polish.css";
+import "../broadcast.css";
+import "../career.css";
+import "../edition.css";
 
 function currentView() {
   return location.hash.slice(1) || "home";

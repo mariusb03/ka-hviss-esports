@@ -1,6 +1,6 @@
 import { useState, type PointerEvent } from "react";
-import { nearestPoint, HOVER_DISTANCE, type RatingGraph, type TooltipPoint } from "../../data/rating-chart";
-import { formatCsRating as formatRating } from "../../data/match-format";
+import { nearestPoint, HOVER_DISTANCE, type RatingGraph, type TooltipPoint } from "../../../data/rating-chart";
+import { formatCsRating as formatRating } from "../../../data/match-format";
 import { RatingTooltip } from "./RatingDetails";
 function formatAxisRating(rating: number) {
   return `${Math.round(rating / 1000)}K`;

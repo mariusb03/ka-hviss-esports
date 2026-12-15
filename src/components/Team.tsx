@@ -8,7 +8,7 @@ import { Deck } from "./Squad";
 import { useResource } from "../data/use-resource";
 import { loadRatings } from "../data/feeds";
 import type { RosterRating } from "../data/premier";
-import RatingHistory from "./RatingHistory";
+import RatingHistory from "../features/players/ratings/RatingHistory";
 import { players, type Player } from "../data/players";
 import "./Team.css";
 

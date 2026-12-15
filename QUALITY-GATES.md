@@ -60,6 +60,17 @@ own composition and may use the backend layers, while endpoint-to-endpoint
 imports are flagged. Shared modules stay independent of server and UI code.
 Browser modules may import server types when TypeScript erases the import.
 
+For frontend boundaries, only `src/main.tsx` and app modules may import
+`src/app/`. Feature modules can use their own components, shared UI and hooks,
+and legacy reusable data or replay utilities. Between feature directories, use
+the target feature's `index`. Shared UI in `src/components/ui/` stays independent
+of features and legacy presentation. Shared hooks in `src/hooks/` stay independent
+of features and presentation. The analyzer also guards explicitly designated
+pure modules from UI and React imports. This initial set is `src/routes.ts`,
+`src/data/rating-chart.ts` and `clock.ts`, `motion.ts` and `playback.ts` under
+`src/replay/`. Legacy data and replay directories also contain browser integration,
+so the analyzer does not apply a blanket purity rule to those directories.
+
 The runtime graph includes source imports, re-exports and literal dynamic
 imports. Explicit `import type` and `export type` relationships do not form
 runtime edges. Under `verbatimModuleSyntax` an inline type-only specifier can
@@ -82,8 +93,9 @@ rules still apply. Failed tests, absent
 or malformed required coverage output and analysis failures remain blocking.
 After explicit review, append `-- --enforce` to either coverage or architecture
 command to preview enforcement locally. Review results on repeated Ubuntu runs
-and agree on a baseline before adding the flag in CI. The existing frontend
-cycle between `Tactics.tsx` and `ReplayMap.tsx` is visible for that review.
+and agree on a baseline before adding the flag in CI. Task 12A split the former
+`Tactics.tsx` cycle into `Parallel → ReplayMap → Chalk`. The runtime graph
+continues to check these modules.
 
 ## Artifacts and Vercel
 

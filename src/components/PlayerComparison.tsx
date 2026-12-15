@@ -7,7 +7,7 @@ import { pairPlayerMaps, type PlayerMapRow } from "../../shared/player-maps";
 import type { ComparisonData } from "../../server/application/playerService";
 import { mapLabel as mapName } from "../data/match-format";
 import { matchesAsTeammates, premierChanges, type MatchPlayerStats } from "../data/shared-matches";
-import RatingHistory from "./RatingHistory";
+import RatingHistory from "../features/players/ratings/RatingHistory";
 import "./PlayerComparison.css";
 
 type PlayerResult = { id: string; data?: ComparisonData; error?: string };

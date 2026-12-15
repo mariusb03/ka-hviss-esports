@@ -33,11 +33,12 @@ For a new feature, identify the HTTP contract, use case, reusable business rules
 
 ## 3. Frontend and shared code
 
-- Follow current routing in `src/routes.ts` and `src/Page.tsx`. Preserve Home, deep links, browser history and shared-link formats. Retain lazy loading and existing design, responsive behavior, accessibility and user preferences unless the feature explicitly changes them.
-- React components own rendering and interaction. Extract reusable calculations, selectors and state transitions into pure modules; extract cohesive stateful behavior into hooks. Keep data fetching, cancellation, loading and error handling consistent with existing utilities such as `src/data/use-resource.ts`.
-- Keep feature-specific code together and use shared UI only for genuinely reusable behavior. Split large mixed-responsibility components when changing them warrants it; do not impose arbitrary line limits or start a broad directory migration during a feature task.
+- `src/app/` owns composition, page selection, Suspense, navigation effects and error boundaries. `src/main.tsx` mounts the app. Keep the route parser and reusable route contracts in `src/routes.ts` so features can use them independently. Preserve Home, deep links, browser history, shared links, lazy loading, responsive behavior and accessibility.
+- Put new product code in `src/features/<feature>/`. Use `src/features/players/ratings/` as a reference for components, local interaction state and a feature stylesheet. Keep feature hooks with the feature and cross-feature imports justified, acyclic and routed through the destination feature's public `index`. Legacy components can coexist during targeted migrations.
+- Use `src/components/ui/` for reusable presentation and `src/hooks/` for reusable React behavior when needed. Shared UI and hooks must stay independent of features and app composition. Shared hooks must stay independent of presentation.
+- Keep short-lived presentation state in components and cohesive feature coordination in feature modules or hooks. Reuse `readJson` and `useResource` for HTTP and request lifecycles, and existing storage modules for persistent preferences and libraries. Keep pure selectors and replay calculations independent of presentation and browser side effects. Check Vite, worker and recorder consumers before moving a legacy module.
 - Keep shared calculations and contracts platform-neutral. The roster in `shared/players.ts` is authoritative; do not duplicate player IDs, administrator identity or score/rating rules. Preserve valid zeros, unknown scores, chronological ordering, match-source identity and historical aliases.
-- Do not introduce new runtime cycles. The known `Tactics.tsx` / `ReplayMap.tsx` cycle is existing debt to be resolved in frontend refactoring, not an allowed pattern. Do not hide cycles by modifying the analyzer.
+- Use `npm run architecture:check` to check frontend and backend dependencies. Keep runtime dependencies acyclic. Lower-level modules must stay independent of app composition, and browser code may import backend types only when the import is erased.
 
 ## 4. Security, reliability and compatibility
 

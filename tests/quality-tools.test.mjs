@@ -180,6 +180,57 @@ test("architecture detects direct and indirect runtime cycles through aliases, r
   assert.deepEqual(findCycles(new Map([["leaf", []]])), []);
 });
 
+test("app composition and feature entry points can use shared UI, utilities and erased server types", (t) => {
+  const { cwd } = fixture(t, {
+    "src/main.tsx": "import './app/App.tsx';",
+    "src/app/App.tsx": "import './Page.tsx';",
+    "src/app/Page.tsx": "import '../features/players/index.ts';",
+    "src/features/players/index.ts": "export { Rating } from './Rating.tsx';",
+    "src/features/players/Rating.tsx":
+      "import '../../components/ui/Chart.tsx'; import '../replay/index.ts'; export const Rating = 1;",
+    "src/features/replay/index.ts": "import '../../data/rating-chart.ts';",
+    "src/components/ui/Chart.tsx":
+      "import '../../hooks/use-measure.ts'; import type { Reply } from '../../../api/team.ts'; export type Props = Reply;",
+    "src/hooks/use-measure.ts": "import '../data/rating-chart.ts';",
+    "src/data/rating-chart.ts": "export const width = 320;",
+    "api/team.ts": "export type Reply = { enabled: boolean };",
+  });
+  const result = analyzeArchitecture(cwd);
+  assert.deepEqual(result.violations, []);
+  assert.deepEqual(result.cycles, []);
+  assert.deepEqual(result.unresolved, []);
+});
+
+test("architecture flags shared and pure presentation imports, private feature imports, and imports into composition", (t) => {
+  const { cwd } = fixture(t, {
+    "src/app/App.tsx": "export const App = 1;",
+    "src/app/Page.tsx": "export type Page = string;",
+    "src/components/Legacy.tsx": "export const Legacy = 1;",
+    "src/components/ui/Chart.tsx": "import '../../features/players/Rating.tsx';",
+    "src/features/players/Rating.tsx": "import '../replay/Chalk.tsx'; import '../../app/App.tsx';",
+    "src/features/replay/Chalk.tsx": "export const Chalk = 1;",
+    "src/hooks/use-measure.ts":
+      "import '../components/Legacy.tsx'; import type { Page } from '../app/Page.tsx'; export type Input = Page;",
+    "src/replay/playback.ts": "import '../components/Legacy.tsx';",
+  });
+  const result = analyzeArchitecture(cwd);
+  assert.deepEqual(
+    result.violations.map(({ file, rule }) => [file, rule]),
+    [
+      ["src/components/ui/Chart.tsx", "Shared UI cannot depend on features or legacy presentation"],
+      ["src/features/players/Rating.tsx", "Cross-feature imports must use the destination feature index"],
+      [
+        "src/features/players/Rating.tsx",
+        "Only the browser entry and app modules may import application composition",
+      ],
+      ["src/hooks/use-measure.ts", "Shared hooks cannot depend on features or presentation"],
+      ["src/hooks/use-measure.ts", "Only the browser entry and app modules may import application composition"],
+      ["src/replay/playback.ts", "Pure frontend modules cannot depend on presentation, features or React"],
+    ],
+  );
+  assert.deepEqual(result.unresolved, []);
+});
+
 test("architecture CLI warns for a cycle in report-only mode and fails unresolved imports or explicit enforcement", (t) => {
   const { cwd, put } = fixture(t, { "shared/a.ts": "import './a.ts';" });
   assert.equal(run(cwd, "architecture.mjs", cwd).status, 0);

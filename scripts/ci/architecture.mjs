@@ -23,6 +23,54 @@ const allowed = {
 };
 const layer = (file) => Object.keys(allowed).find((key) => file.startsWith(key + "/"));
 
+const pureFrontend = new Set([
+  "src/routes.ts",
+  "src/data/rating-chart.ts",
+  "src/replay/clock.ts",
+  "src/replay/motion.ts",
+  "src/replay/playback.ts",
+]);
+const featureOf = (file) => /^src\/features\/([^/]+)\//.exec(file)?.[1];
+const reactModule = (specifier) => /^react(?:-dom)?(?:\/|$)/.test(specifier);
+
+function frontendRule(file, target, specifier) {
+  const destination = target ?? "";
+  const feature = featureOf(file);
+  const targetFeature = featureOf(destination);
+  const fromUi = file.startsWith("src/components/ui/");
+  const toUi = destination.startsWith("src/components/ui/");
+  const toComponent =
+    destination.startsWith("src/components/") || (destination.startsWith("src/") && /\.[jt]sx$/.test(destination));
+
+  if (
+    destination === "src/main.tsx" ||
+    (destination.startsWith("src/app/") && file !== "src/main.tsx" && !file.startsWith("src/app/"))
+  ) {
+    return "Only the browser entry and app modules may import application composition";
+  }
+  if (
+    pureFrontend.has(file) &&
+    (toComponent || targetFeature || destination.startsWith("src/hooks/") || reactModule(specifier))
+  ) {
+    return "Pure frontend modules cannot depend on presentation, features or React";
+  }
+  if (fromUi && (targetFeature || (toComponent && !toUi))) {
+    return "Shared UI cannot depend on features or legacy presentation";
+  }
+  if (file.startsWith("src/hooks/") && (targetFeature || toComponent)) {
+    return "Shared hooks cannot depend on features or presentation";
+  }
+  if (
+    feature &&
+    targetFeature &&
+    feature !== targetFeature &&
+    !/^src\/features\/[^/]+\/index\.[cm]?[jt]sx?$/.test(destination)
+  ) {
+    return "Cross-feature imports must use the destination feature index";
+  }
+  return null;
+}
+
 function dependencies(source) {
   const imports = [];
   function add(node, typeOnly, location = node) {
@@ -96,7 +144,10 @@ export function findCycles(graph) {
 function ruleFor(file, target, specifier, typeOnly) {
   const from = layer(file),
     to = target && layer(target);
-  if (from === "src" && typeOnly) return null;
+  if (from === "src") {
+    const frontend = frontendRule(file, target, specifier);
+    if (frontend || typeOnly) return frontend;
+  }
   if (to) {
     if (file === "server/http/leetify.ts" && target === "server/infrastructure/leetify/leetifyClient.ts")
       return null;
@@ -112,7 +163,7 @@ function ruleFor(file, target, specifier, typeOnly) {
     return from + " cannot depend on source outside the application layers";
   } else if (from === "server/domain" || from === "server/application") {
     return from + " cannot depend on external modules";
-  } else if (from !== "src" && /^react(?:-dom)?(?:\/|$)/.test(specifier)) {
+  } else if (from !== "src" && reactModule(specifier)) {
     return from + " cannot depend on React";
   } else if ((from === "src" || from === "shared") && (isBuiltin(specifier) || specifier.startsWith("@vercel/"))) {
     return from + " cannot use privileged runtime modules";
