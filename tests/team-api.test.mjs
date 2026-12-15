@@ -15,6 +15,11 @@ const config = {
   NUPIX_SESSION_SECRET: "synthetic-test-secret-for-room-only",
 };
 const table = config.SUPABASE_URL + "/rest/v1/nupix_room?";
+const privateHeaders = {
+  "Cache-Control": "private, no-store",
+  "CDN-Cache-Control": "no-store",
+  "Vercel-CDN-Cache-Control": "no-store",
+};
 const admin = players.find((player) => player.name === "Brotato").steamId;
 const member = players.find((player) => player.steamId !== admin).steamId;
 const outsider = "00000000000000000";
@@ -60,13 +65,23 @@ function room(t, respond = () => Response.json([])) {
         },
       },
     );
-    assert.equal(result.headers["Cache-Control"], "private, no-store");
+    for (const [key, value] of Object.entries(privateHeaders)) assert.equal(result.headers[key], value);
     assert.ok(!JSON.stringify(result).includes(config.SUPABASE_SERVICE_ROLE_KEY));
     assert.ok(!JSON.stringify(result).includes(config.NUPIX_SESSION_SECRET));
     return result;
   }
   const post = (body, id = member) => request({ method: "POST", cookie: session(id), body });
   return { request, post, calls };
+}
+
+function checkQuery(url, expected) {
+  const [endpoint] = url.split("?");
+  assert.equal(endpoint + "?", table);
+  assert.deepEqual([...new URL(url).searchParams.entries()], Object.entries(expected));
+}
+
+function checkVisibleQuery(url, viewer) {
+  checkQuery(url, { or: "(kind.neq.save,owner.eq." + viewer + ")", order: "created.desc", limit: "1000" });
 }
 
 function denied(result) {
@@ -109,6 +124,8 @@ test("anonymous, expired, malformed, tampered and non-roster sessions never acce
     session(outsider),
     session(member).replace(member, admin),
     member + "." + (now + 1) + ".short",
+    [session(member)],
+    session(member) + ".extra",
   ]) {
     const read = await request({ cookie });
     assert.equal(read.status, 200);
@@ -143,7 +160,10 @@ test("Steam login binds a short-lived state, verifies with Steam, then issues a 
   const { request, calls } = room(t, (url) =>
     url === steam ? new Response("ns:" + namespace + "\r\nis_valid:true\r\n") : Response.json([]),
   );
-  const login = await request({ url: "/api/team?login=1" });
+  const login = await request({
+    url: "/api/team?login=1",
+    headers: { host: "other.invalid", "x-forwarded-host": "other.invalid" },
+  });
   assert.equal(login.status, 302);
   const redirect = new URL(login.location);
   assert.equal(redirect.origin + redirect.pathname, steam);
@@ -184,6 +204,7 @@ test("callback rejects incorrect binding, identity, signed fields, provider and 
     callback(state).split("&openid.signed=")[0],
     callback(state, outsider),
     callback(state) + "&openid.mode=id_res",
+    callback(state) + "&state=" + state,
     ...[
       { identity: "invalid" },
       { claimed_id: "different" },
@@ -222,6 +243,7 @@ test("room writes require the expected origin, JSON and bounded fields, includin
     { ...jsonHeaders, origin: "https://other.invalid" },
     { origin },
     { origin, "content-type": "text/plain" },
+    { origin, "content-type": "application/jsonp" },
   ]) {
     denied(await request({ method: "POST", cookie: session(member), headers, body: { kind: "logout" } }));
   }
@@ -247,6 +269,43 @@ test("room writes require the expected origin, JSON and bounded fields, includin
   assert.deepEqual(calls, []);
 });
 
+test("write requests accept the JSON media type with optional parameters and reject unsupported types", async (t) => {
+  const { request, calls } = room(t);
+  const body = { kind: "post", ref: "message", body: "hello" };
+  const send = (mediaType) =>
+    request({
+      method: "POST",
+      cookie: session(member),
+      headers: { origin, "content-type": mediaType },
+      body,
+    });
+
+  for (const type of [
+    undefined,
+    "application/jsonp",
+    "application/problem+json",
+    "text/plain",
+    "application/json, text/plain",
+    "application/json; charset",
+    ["application/json"],
+  ])
+    denied(await send(type));
+  assert.deepEqual(calls, []);
+
+  for (const type of [
+    "application/json",
+    "application/json; charset=utf-8",
+    'Application/JSON; Charset="UTF-8"',
+  ]) {
+    const result = await send(type);
+    assert.deepEqual(result.body, { enabled: true, id: member, admin: false, items: [] });
+    const [write, read] = calls.splice(0);
+    assert.equal(write.method, "POST");
+    assert.deepEqual(JSON.parse(write.body), { owner: member, ...body });
+    assert.equal(read.method, "GET");
+  }
+});
+
 test("writes take the owner from the session and request only public items or the reader's own saves", async (t) => {
   const items = [{ owner: member, kind: "save", ref: "clip", body: "saved" }];
   const { post, calls } = room(t, (_url, { method }) =>
@@ -265,7 +324,7 @@ test("writes take the owner from the session and request only public items or th
     assert.equal(write.method, "POST");
     assert.deepEqual(JSON.parse(write.body), { ...item, owner: member });
     assert.equal(read.method, "GET");
-    assert.equal(read.url, table + `or=(kind.neq.save,owner.eq.${member})&order=created.desc&limit=1000`);
+    checkVisibleQuery(read.url, member);
     for (const call of [write, read]) {
       assert.equal(call.headers.apikey, config.SUPABASE_SERVICE_ROLE_KEY);
       assert.equal(call.headers.Authorization, "Bearer " + config.SUPABASE_SERVICE_ROLE_KEY);
@@ -283,12 +342,38 @@ test("deletion scopes regular users to their own items and excludes picks even f
     assert.equal(calls.length, 2);
     const [deletion, read] = calls.splice(0);
     assert.equal(deletion.method, "DELETE");
-    assert.equal(
-      deletion.url,
-      table + "id=eq." + remove + "&kind=neq.pick" + (id === admin ? "" : "&owner=eq." + member),
-    );
-    assert.equal(read.url, table + `or=(kind.neq.save,owner.eq.${id})&order=created.desc&limit=1000`);
+    checkQuery(deletion.url, {
+      id: "eq." + remove,
+      kind: "neq.pick",
+      ...(id === admin ? {} : { owner: "eq." + member }),
+    });
+    checkVisibleQuery(read.url, id);
   }
+});
+
+test("only UUID-shaped deletion IDs can reach the repository", async (t) => {
+  const { post, calls } = room(t);
+  const uuid = "6AE1E135-2055-7A29-8BC1-47EB9D096CB3";
+  for (const remove of [
+    "",
+    uuid.slice(1),
+    uuid + "f",
+    "6AE1E13-52055-7A29-8BC1-47EB9D096CB3",
+    uuid.replace("A", "G"),
+    "-".repeat(36),
+    true,
+    0,
+    null,
+    [uuid],
+  ]) {
+    denied(await post({ remove, kind: "post", ref: "message", body: "hello" }));
+  }
+  assert.deepEqual(calls, []);
+  assert.equal((await post({ remove: uuid })).status, 200);
+  const [deletion, read] = calls;
+  assert.equal(deletion.method, "DELETE");
+  checkQuery(deletion.url, { id: "eq." + uuid, kind: "neq.pick", owner: "eq." + member });
+  assert.equal(read.method, "GET");
 });
 
 test("picks accept six typed answers for the current UTC date and enforce roster and round bounds", async (t) => {
@@ -341,8 +426,101 @@ test("Steam transport and storage failures return a private generic response wit
   for (const result of failed) {
     assert.deepEqual(result, {
       status: 503,
-      headers: { "Cache-Control": "private, no-store" },
+      headers: privateHeaders,
       body: { error: "Room unavailable or duplicate entry" },
     });
   }
+});
+
+function deadline(t) {
+  const controller = new AbortController();
+  const timeout = t.mock.method(AbortSignal, "timeout", (milliseconds) => {
+    assert.equal(milliseconds, 8000);
+    return controller.signal;
+  });
+  const expire = () => controller.abort(new DOMException("Fixture deadline", "TimeoutError"));
+  function interruptedBody(method, bodyError) {
+    const response = new Response(
+      new ReadableStream({
+        start(stream) {
+          controller.signal.addEventListener("abort", () => stream.error(bodyError ?? controller.signal.reason), {
+            once: true,
+          });
+        },
+      }),
+    );
+    const consume = response[method].bind(response);
+    t.mock.method(response, method, () => {
+      const bytes = consume();
+      expire();
+      return bytes;
+    });
+    return response;
+  }
+  return { controller, timeout, expire, interruptedBody };
+}
+
+test("Steam verification can time out during response-body consumption without issuing a session", async (t) => {
+  const { controller, timeout, interruptedBody } = deadline(t);
+  const { request, calls } = room(t, () =>
+    interruptedBody("text", new DOMException("Response body was aborted", "AbortError")),
+  );
+  const result = await request({ cookie: session("pending"), url: callback("pending") });
+  assert.deepEqual(result, {
+    status: 503,
+    headers: privateHeaders,
+    body: { error: "Room unavailable or duplicate entry" },
+  });
+  assert.equal(timeout.mock.callCount(), 1);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, steam);
+  assert.equal(calls[0].signal, controller.signal);
+  assert.equal(controller.signal.aborted, true);
+});
+
+test("a mutation and its follow-up read share the same deadline through body consumption", async (t) => {
+  const { controller, timeout, interruptedBody } = deadline(t);
+  const { post, calls } = room(t, (_url, { method }) =>
+    method === "POST" ? new Response(null, { status: 201 }) : interruptedBody("json"),
+  );
+  const result = await post({ kind: "post", ref: "thread", body: "hello" });
+  assert.equal(result.status, 503);
+  assert.deepEqual(result.body, { error: "Room unavailable or duplicate entry" });
+  assert.equal(timeout.mock.callCount(), 1);
+  assert.deepEqual(
+    calls.map((call) => call.method),
+    ["POST", "GET"],
+  );
+  assert.ok(calls.every((call) => call.signal === controller.signal));
+});
+
+test("an exhausted mutation budget prevents the follow-up fetch and does not retry the delete", async (t) => {
+  const { expire } = deadline(t);
+  const { post, calls } = room(t, () => {
+    expire();
+    return new Response(null, { status: 204 });
+  });
+  const result = await post({ remove: "649c31f7-12ae-4d51-8d85-02f433527e51" });
+  assert.equal(result.status, 503);
+  assert.deepEqual(
+    calls.map((call) => call.method),
+    ["DELETE"],
+  );
+});
+
+test("unexpected handler failures are distinguishable in logs without exposing sensitive details", async (t) => {
+  const log = t.mock.method(console, "error", () => {});
+  const { request } = room(t, () => {
+    throw new Error("fixture with privileged upstream details");
+  });
+  const result = await request({ cookie: session(member) });
+  assert.deepEqual(result, {
+    status: 503,
+    headers: privateHeaders,
+    body: { error: "Room unavailable or duplicate entry" },
+  });
+  assert.deepEqual(
+    log.mock.calls.map((call) => call.arguments),
+    [["Unexpected team room request failure"]],
+  );
 });
