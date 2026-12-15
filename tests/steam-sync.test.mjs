@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { BinaryWriter, WireType } from "@bufbuild/protobuf/wire";
-import { matchTeamGame, replayUrl, verifySharedDemo } from "../scripts/steam-matches.mjs";
+import { matchTeamGame, readMatchList, replayUrl, verifySharedDemo } from "../scripts/steam-matches.mjs";
 import { collectTeammateMatches, decodeSteamMatch, nextTeamShareCode } from "../scripts/steam-teammates.mjs";
 import { parseMatchShareCode } from "../src/replay/share-code.ts";
 
@@ -184,4 +184,52 @@ test("a delayed teammate replay becomes available without a new share code", asy
   assert.deepEqual(await collectTeammateMatches(options), []);
   assert.equal(calls, 1);
   assert.equal((await collectTeammateMatches({ ...options, now: 3600000 })).length, 1);
+});
+
+test("match lists skip unrelated fields, retain multiple entries and fail closed on truncated data", () => {
+  const writer = new BinaryWriter();
+  writer.tag(1, WireType.Varint).uint32(99);
+  for (const start of [info.matchtime, info.matchtime + 3600]) {
+    writer.tag(4, WireType.LengthDelimited).fork().tag(2, WireType.Varint).uint32(start).join();
+  }
+  const bytes = writer.finish();
+  assert.deepEqual(
+    readMatchList(bytes).map((m) => m.matchtime),
+    [info.matchtime, info.matchtime + 3600],
+  );
+  assert.throws(() => readMatchList(bytes.slice(0, -1)));
+  const legacy = { matchtime: info.matchtime, roundstats_legacy: info.roundstatsall[0] };
+  const atOffset = (ms) => ({ ...game, finished_at: new Date(Date.parse(game.finished_at) + ms).toISOString() });
+  assert.equal(matchTeamGame(legacy, [atOffset(300000)])?.id, game.id);
+  assert.equal(matchTeamGame(legacy, [atOffset(300001)]), undefined);
+});
+
+test("blocked teammate history stops queued replay lookups until the connection is verified again", async () => {
+  const state = { cursors: {}, matches: {} };
+  let polls = 0;
+  let lookups = 0;
+  const poll = (now) =>
+    collectTeammateMatches({
+      now,
+      state,
+      accounts: [account],
+      feed: [game],
+      save: async () => {},
+      isIdle: () => now > 0,
+      getNextCode: async () => (++polls === 2 ? { health: "Reconnect" } : { current: true }),
+      getMatchInfo: async () => {
+        lookups++;
+        return info;
+      },
+    });
+  assert.deepEqual(await poll(0), []);
+  assert.deepEqual(await poll(1), []);
+  assert.equal(state.cursors[account.steamId].blocked, true);
+  const retry = 1 + 6 * 3600000;
+  assert.deepEqual(await poll(retry - 1), []);
+  assert.equal(polls, 2);
+  assert.equal(lookups, 0);
+  assert.equal((await poll(retry)).length, 1);
+  assert.equal(lookups, 1);
+  assert.equal(state.cursors[account.steamId].blocked, undefined);
 });

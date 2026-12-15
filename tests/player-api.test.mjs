@@ -175,3 +175,59 @@ test("invalid upstream profiles return 502 and log only category and operation",
     [["Player data provider failed", "invalid-payload", "profile"]],
   );
 });
+
+test("report JSON preserves explicit unknown scores and comparison keeps only the requested player's line", async (t) => {
+  const base = matches[0];
+  const history = [
+    { ...base, id: "incomplete", team_scores: undefined },
+    { ...base, id: "unassigned", stats: [{ ...base.stats[0], initial_team_number: 9 }] },
+    {
+      ...base,
+      id: "zero",
+      team_scores: [
+        { team_number: 3, score: 13 },
+        { team_number: 2, score: 0 },
+      ],
+    },
+    { ...base, id: "guest-only", stats: base.stats.slice(1) },
+  ];
+  fixture(t, async (url) =>
+    Response.json(url.includes("/matches?") ? history : { ranks: null, recent_matches: null }),
+  );
+  const load = async (view) => {
+    const res = response();
+    const data = await player({ query: { steamId, view } }, res);
+    assert.equal(res.headers["Vercel-CDN-Cache-Control"], "s-maxage=180, stale-while-revalidate=60");
+    return JSON.parse(JSON.stringify(data));
+  };
+  const report = await load("report");
+  assert.deepEqual(
+    report.detailedMatches.map((m) => [m.id, m.result, m.playerScore, m.opponentScore]),
+    [
+      ["incomplete", "UNKNOWN", null, null],
+      ["unassigned", "UNKNOWN", null, null],
+      ["zero", "LOSS", 0, 13],
+    ],
+  );
+  assert.equal(report.currentRating, null);
+  assert.equal(report.peakRating, null);
+  assert.equal(report.mapPerformance.size, 1);
+  const comparison = await load("comparison");
+  assert.deepEqual(comparison.maps, report.mapPerformance);
+  assert.deepEqual(comparison.premier, {
+    currentRating: null,
+    history: [],
+    recent: [],
+    recentRating: null,
+    ratingChange: null,
+  });
+  assert.deepEqual(
+    comparison.matches.map((m) => [m.id, m.stats.map((row) => row.steam64_id)]),
+    [
+      ["incomplete", [steamId]],
+      ["unassigned", [steamId]],
+      ["zero", [steamId]],
+    ],
+  );
+  assert.equal("team_scores" in comparison.matches[0], false);
+});

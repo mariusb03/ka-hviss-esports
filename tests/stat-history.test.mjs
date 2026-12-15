@@ -6,6 +6,8 @@ import { join } from "node:path";
 import test from "node:test";
 import { archiveMatchStats, archivePath } from "../scripts/archive-match-stats.mjs";
 import { mergeStatHistory } from "../src/data/match-stat-history.ts";
+import { coverage } from "../src/data/hub.ts";
+import { identifyMatch } from "../scripts/replay-publisher.mjs";
 
 const first = "76561198285667407";
 const second = "76561198815099525";
@@ -73,4 +75,66 @@ test("map records retain earlier known scores and skip games with incomplete map
   assert.deepEqual(buildTeamMapRecord(merged), [
     { map: "de_nuke", played: 3, wins: 1, draws: 1, losses: 1, difference: -5 },
   ]);
+});
+
+test("archive corrections across months preserve public replay and highlight IDs and survive a failed refresh", async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "nupix-alias-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const original = "3930dd05-9489-4b53-9f0d-a64dab51a904";
+  const corrected = "766d9205-4e90-4942-8356-cdc37f532b35";
+  const key = "matchmaking:shared";
+  const old = {
+    ...snapshot(original, "10", [row(first, 4), row(second, 5)], key),
+    teamScore: [13, 0],
+    map: "de_nuke",
+  };
+  const update = {
+    ...snapshot(corrected, "11", [{ ...row(first, 5), total_kills: 0, leetify_rating: 0 }], key),
+    teamScore: [13],
+  };
+  const other = { ...snapshot("another", "11", [row(first, 1)], "faceit:shared"), mode: "faceit" };
+  const sync = (games) => archiveMatchStats(directory, async () => Response.json(games));
+  await sync([old]);
+  assert.deepEqual(await sync([update, other]), { matches: 2, changed: 2 });
+  const read = (month) => readFile(join(directory, archivePath, `2026-${month}.json`), "utf8");
+  assert.deepEqual(JSON.parse(await read("10")), []);
+  const saved = await read("11");
+  const game = JSON.parse(saved).find((g) => g.key === key);
+  assert.equal(game.id, corrected);
+  assert.deepEqual(game.previousIds, [original]);
+  assert.deepEqual(game.teamScore, [13, 0]);
+  assert.equal(game.stats.length, 2);
+  assert.equal(game.stats[0].total_kills, 0);
+  assert.equal(game.stats[0].leetify_rating, 0);
+  const lookup = coverage(
+    game,
+    (k) => k === original,
+    (k) => (k === original ? 3 : 0),
+    (k) => k === original,
+  );
+  assert.deepEqual([lookup.replay, lookup.video, lookup.count, lookup.scanned], [original, original, 3, true]);
+  await assert.rejects(sync([{ ...update, finishedAt: "invalid" }]), /no complete snapshots/);
+  await assert.rejects(
+    archiveMatchStats(directory, async () => new Response(null, { status: 503 })),
+    /HTTP 503/,
+  );
+  assert.equal(await read("11"), saved);
+  await sync([update, other]);
+  assert.deepEqual(JSON.parse(await read("11")), JSON.parse(saved));
+});
+
+test("recorder metadata preserves the public identifier and score order without inventing missing rounds", () => {
+  const game = {
+    id: "3930dd05-9489-4b53-9f0d-a64dab51a904",
+    map_name: "de_ancient",
+    finished_at: "2026-12-13T20:47:08.000Z",
+  };
+  assert.deepEqual(identifyMatch(game), {
+    id: game.id,
+    map: "de_ancient",
+    finishedAt: game.finished_at,
+    score: "—",
+  });
+  assert.equal(identifyMatch({ ...game, team_scores: [{ score: 13 }] }).score, "—");
+  assert.equal(identifyMatch({ ...game, team_scores: [{ score: 0 }, { score: 13 }] }).score, "0–13");
 });
