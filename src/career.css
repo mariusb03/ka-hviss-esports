@@ -337,11 +337,6 @@
   .match-review:has(.match-review__replay) .match-review__hero .match-review__identity {
     padding: 2px;
   }
-  .match-review:has(.match-review__replay) .match-review__body,
-  .match-review__replay .replay-result,
-  .match-review__replay .round-playback {
-    padding: 2px;
-  }
   .round-playback__layout:has([data-pair="true"]) .round-maps {
     grid-template-columns: minmax(0, 1fr);
   }

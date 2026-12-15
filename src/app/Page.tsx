@@ -1,6 +1,5 @@
 import { lazy } from "react";
 import type { Route } from "../routes";
-import { sharedHighlight } from "../replay/videos";
 import type { MatchFeed } from "../data/feeds";
 import HomeDashboard from "../components/HomeDashboard";
 const Hub = lazy(() => import("../components/Hub"));
@@ -57,17 +56,15 @@ export default function Page({ route, view, feed }: { route: Route; view: string
       return <Leaderboards />;
     case "favorites":
       return <Gallery />;
-    case "highlights": {
-      const clip = route.clip ? (sharedHighlight(route.clip.id, route.clip.key) ?? null) : route.clip;
+    case "highlights":
       return (
         <Highlights
           key={view}
-          sharedClip={clip}
+          shared={route.clip}
           initialMatch={route.match}
           initialMode={route.reverse ? "reverse" : undefined}
         />
       );
-    }
     case "home":
       return <HomeDashboard feed={feed} />;
     case "matches":

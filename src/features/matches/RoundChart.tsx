@@ -22,20 +22,26 @@ export function RoundChart({ id, summary, rounds, evidence, own, other }: Props)
   const { data, loading } = useResource(loadTeamHistory);
   const prior = useMemo(() => (data && summary ? forecast(data.matches, summary) : null), [data, summary]);
   const initial = prior?.win ?? 50;
-  const points = useMemo(() => roundOdds(rounds, initial, own, other), [rounds, initial, own, other]);
+  const chart = useMemo(() => {
+    const points = roundOdds(rounds, initial, own, other);
+    if (!points) return;
+    const drops = points
+      .filter((p) => !p.won)
+      .sort((a, b) => a.change - b.change)
+      .slice(0, 3);
+    const gain = points.filter((p) => p.won).sort((a, b) => b.change - a.change)[0];
+    const x = (i: number) => (100 * i) / points.length;
+    const path = "M0 " + (100 - initial) + points.map((p) => " L" + x(p.round) + " " + (100 - p.after)).join("");
+    return { points, drops, gain, x, path };
+  }, [rounds, initial, own, other]);
+  const moments = useMemo(() => roundInsights(evidence, rounds).moments, [evidence, rounds]);
   const [selected, select] = useState<number>();
-  if (!points)
+  if (!chart)
     return <p className="match-review__legend">Win probability needs a consistent round history and score.</p>;
-  const drops = points
-    .filter((p) => !p.won)
-    .sort((a, b) => a.change - b.change)
-    .slice(0, 3);
-  const gain = points.filter((p) => p.won).sort((a, b) => b.change - a.change)[0];
+  const { points, drops, gain, x, path } = chart;
   const start = selected === 0;
   const active = points[(selected ?? 0) - 1] ?? drops[0] ?? gain;
-  const moment = roundInsights(evidence, rounds).moments.find((m) => m.round === active.round);
-  const x = (i: number) => (100 * i) / points.length;
-  const path = "M0 " + (100 - initial) + points.map((p) => " L" + x(p.round) + " " + (100 - p.after)).join("");
+  const moment = moments.find((m) => m.round === active.round);
   const tied = own != null && own === other;
   return (
     <section className="match-review__panel probability-panel" aria-labelledby="odds-heading">

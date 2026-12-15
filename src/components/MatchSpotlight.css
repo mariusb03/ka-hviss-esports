@@ -345,7 +345,7 @@
     mask-image: linear-gradient(115deg, transparent 40%, black 80%);
     opacity: 0.52;
     z-index: -1;
-    animation: drift 6s linear infinite;
+    animation: spotlight-glints 6s linear infinite;
   }
   .broadcast-scene[data-map="de_inferno"] {
     --glint: #ff973d;
@@ -353,7 +353,7 @@
   .broadcast-scene[data-map="de_mirage"] {
     --glint: #ffe5a4;
   }
-  @keyframes drift {
+  @keyframes spotlight-glints {
     to {
       background-position:
         91px -77px,

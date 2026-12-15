@@ -1,9 +1,17 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { posix } from "node:path";
 import { normalizePath, type Plugin } from "vite";
+import { clipPreview, type DigestClip, type DigestClips } from "../src/data/dashboard.ts";
 import { buildExtraLeaders, formatExtraStat, performanceMetrics } from "../src/data/extra-match-stats.ts";
 import { mergeStatHistory, type ArchivedStatMatch } from "../src/data/match-stat-history.ts";
 import { players } from "../src/data/players.ts";
+import { orderedHighlights } from "../src/replay/video-library.ts";
+import {
+  highlightClipKey,
+  highlightTitle,
+  type ReplayVideo,
+  type VideoManifest,
+} from "../src/replay/video-format.ts";
 
 export function archivePreview(archive: ArchivedStatMatch[]) {
   const roster = new Map(players.map(({ steamId, name }) => [steamId, name]));
@@ -23,36 +31,83 @@ export function archivePreview(archive: ArchivedStatMatch[]) {
   return { matchCount, leaders };
 }
 
-// Send only the saved totals and leaders to Home. Full history stays lazy on Leaderboards.
+export function dashboardClips(manifests: [string, ReplayVideo | VideoManifest][]) {
+  const library = orderedHighlights(manifests);
+  function preview(reverse: boolean) {
+    const { count, latest } = clipPreview(library, reverse);
+    return {
+      count,
+      latest: latest && {
+        posterSrc: latest.posterSrc,
+        title: (latest.player || latest.name) + " · " + highlightTitle(latest),
+        map: latest.map,
+        round: latest.round,
+      },
+    };
+  }
+  // The library keeps clips from each manifest together, including ties between matches.
+  const matches = new Map<string, DigestClip[]>();
+  for (const clip of library) {
+    const entries = matches.get(clip.matchId) ?? [];
+    const prefix = "/highlight-videos/" + clip.matchId;
+    entries.push({
+      file: clip.src.slice(prefix.length),
+      key: highlightClipKey(clip),
+      title: clip.player + " · " + highlightTitle(clip),
+    });
+    matches.set(clip.matchId, entries);
+  }
+  const digestClips: DigestClips = [...matches];
+  return { highlights: preview(false), reverse: preview(true), digestClips };
+}
+
+export type DashboardPreview = ReturnType<typeof archivePreview> & ReturnType<typeof dashboardClips>;
+
+// Supply compact Home previews without shipping the original archive or clip manifests through the entry.
 export function dashboardArchivePlugin(): Plugin {
   const moduleId = "virtual:nupix-dashboard-archive";
   const resolvedId = "\0" + moduleId;
-  let directory: string;
+  let historyDirectory: string;
+  let videoDirectory: string;
   return {
     name: "nupix-dashboard-archive",
     configResolved(config) {
-      directory = posix.join(normalizePath(config.root), "src/data/stat-history");
+      const root = normalizePath(config.root);
+      historyDirectory = posix.join(root, "src/data/stat-history");
+      videoDirectory = posix.join(root, "src/replay/video");
     },
     resolveId(id) {
       if (id === moduleId) return resolvedId;
     },
     // Vite dev resolves watched paths as imports. Track files only and handle membership changes here.
     hotUpdate({ type, file, modules }) {
-      if (type === "update" || !file.endsWith(".json") || posix.dirname(normalizePath(file)) !== directory) return;
+      const directory = posix.dirname(normalizePath(file));
+      if (
+        type === "update" ||
+        !file.endsWith(".json") ||
+        (directory !== historyDirectory && directory !== videoDirectory)
+      )
+        return;
       const preview = this.environment.moduleGraph.getModuleById(resolvedId);
       if (preview && !modules.includes(preview)) return [...modules, preview];
     },
     load(id) {
       if (id !== resolvedId) return;
-      const archive = readdirSync(directory)
-        .filter((file) => file.endsWith(".json"))
-        .sort()
-        .flatMap((file) => {
-          const path = posix.join(directory, file);
-          this.addWatchFile(path);
-          return JSON.parse(readFileSync(path, "utf8")) as ArchivedStatMatch[];
-        });
-      return "export default " + JSON.stringify(archivePreview(archive));
+      const files = (directory: string) =>
+        readdirSync(directory)
+          .filter((file) => file.endsWith(".json"))
+          .sort()
+          .map((file): [string, string] => {
+            const path = posix.join(directory, file);
+            this.addWatchFile(path);
+            return [posix.basename(file, ".json"), readFileSync(path, "utf8")];
+          });
+      const archive = files(historyDirectory).flatMap(([, text]) => JSON.parse(text) as ArchivedStatMatch[]);
+      const manifests = files(videoDirectory).map(([id, text]): [string, ReplayVideo | VideoManifest] => [
+        id,
+        JSON.parse(text),
+      ]);
+      return "export default " + JSON.stringify({ ...archivePreview(archive), ...dashboardClips(manifests) });
     },
   };
 }

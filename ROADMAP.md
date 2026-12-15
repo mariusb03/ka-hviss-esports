@@ -6,9 +6,9 @@ Keep open work here. Use Git history for past release checklists. Follow [AGENTS
 
 - Task 12A is complete. Application composition and frontend feature boundaries are established.
 - Task 12B is complete. Highlight browsing and replay playback have separate modules and state owners.
-- Task 12C is ready for review. Public HTTP reads, Room commands and practice storage, match data coordination, and player queries have focused boundaries.
-- Task 12D remains. Review frontend styling and performance.
-- Task 12.5 remains. Broaden end-to-end verification. Playback follow-ups include the inherited countdown tick restart on parent rerender, mounted timer and animation cleanup coverage, and verification of a physical mobile swipe.
+- Task 12C is complete. Public HTTP reads, Room commands and practice storage, match data coordination, and player queries have focused boundaries.
+- Task 12D is ready for review. Replay and player styles load with their routes, and Home clip previews use build-time summaries.
+- Task 12.5 remains. Broaden end-to-end verification, including route CSS after navigation and the digest’s archive loading and layout shifts. Playback follow-ups include the inherited countdown restart on parent rerender, mounted timer and animation cleanup coverage, and a physical mobile swipe. Capture the duplicate comparison keys and repeated Room submissions in focused regressions.
 - Task 14 remains. Review recorder publishing, archive serialization, and branch protection. Investigate legacy replay-data retention and historical link compatibility before proposing any cleanup. No deletion is approved.
 
 ## Interface and data gaps

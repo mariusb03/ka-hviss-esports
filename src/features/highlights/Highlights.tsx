@@ -2,9 +2,9 @@ import { History, Mixes } from "../../components/ClipClub";
 import { Tile } from "../../components/ClipGallery";
 import ClipLineup from "../../components/ClipLineup";
 import { mapPhoto } from "../../data/stage";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { mapLabel } from "../../data/match-format";
-import { hasHighlightScan, type PublishedHighlight } from "../../replay/videos";
+import { hasHighlightScan, sharedHighlight, type PublishedHighlight } from "../../replay/videos";
 import { canRecordHighlight } from "../../replay/video-format";
 import { compareHighlightQuality } from "../../replay/highlight-quality";
 import { clipName, matchTime } from "./clip-display";
@@ -17,7 +17,7 @@ import "./Highlights.css";
 import "./ClipStage.css";
 
 export default function Highlights({
-  sharedClip,
+  shared,
   initialMatch = "",
   initialMode = "highlights",
   matchId,
@@ -26,7 +26,7 @@ export default function Highlights({
   embedded,
   playlist,
 }: {
-  sharedClip?: PublishedHighlight | null;
+  shared?: { id: string; key: string } | null;
   initialMatch?: string;
   initialMode?: HighlightMode;
   matchId?: string;
@@ -35,6 +35,7 @@ export default function Highlights({
   initialRound?: number;
   playlist?: PublishedHighlight[];
 }) {
+  const sharedClip = useMemo(() => (shared ? (sharedHighlight(shared.id, shared.key) ?? null) : shared), [shared]);
   const browser = useHighlightBrowser({ sharedClip, initialMatch, initialMode, matchId, initialRound, playlist });
   const {
     active,

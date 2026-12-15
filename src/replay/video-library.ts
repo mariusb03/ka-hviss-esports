@@ -1,0 +1,69 @@
+import {
+  highlightPosterPath,
+  highlightVideoPath,
+  videoVersion,
+  type ReplayVideo,
+  type VideoManifest,
+} from "./video-format.ts";
+
+export type PublishedHighlight = ReplayVideo & {
+  matchId: string;
+  player: string;
+  map?: string;
+  finishedAt?: string;
+  score?: string;
+  src: string;
+  posterSrc?: string;
+  gameAudio: boolean;
+};
+
+export function publishedClip(
+  id: string,
+  clip: ReplayVideo,
+  manifest: VideoManifest,
+  version = manifest.version,
+): PublishedHighlight {
+  const kind = clip.kind === "one-tap" && !clip.singleShot ? undefined : clip.kind;
+  return {
+    ...clip,
+    kind,
+    matchId: id,
+    player: clip.player ?? clip.name,
+    map: manifest.map,
+    finishedAt: manifest.finishedAt,
+    score: manifest.score,
+    src: `/${highlightVideoPath(id, clip, version)}`,
+    posterSrc: clip.poster ? `/${highlightPosterPath(id, clip, version)}` : undefined,
+    gameAudio: true,
+  };
+}
+
+export function videosForMatch(id: string, video?: ReplayVideo | VideoManifest): PublishedHighlight[] {
+  if (!video) return [];
+  if ("version" in video) {
+    return video.version === 2 || video.version === videoVersion
+      ? [
+          ...video.clips.map((clip) => publishedClip(id, clip, video)),
+          ...(video.reverseClips ?? []).map((clip) => publishedClip(id, clip, video, videoVersion)),
+        ]
+      : [];
+  }
+  return [
+    {
+      ...video,
+      matchId: id,
+      player: video.player ?? video.name,
+      src: `/highlight-videos/${id}.mp4`,
+      gameAudio: false,
+    },
+  ];
+}
+
+export function orderedHighlights(manifests: [string, ReplayVideo | VideoManifest][]) {
+  return manifests
+    .flatMap(([id, video]) => videosForMatch(id, video))
+    .filter((clip): clip is PublishedHighlight & { map: string; finishedAt: string } =>
+      Boolean(clip.map && clip.finishedAt && Number.isFinite(Date.parse(clip.finishedAt))),
+    )
+    .sort((a, b) => Date.parse(b.finishedAt) - Date.parse(a.finishedAt));
+}

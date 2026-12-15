@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createServer } from "vite";
-import { archivePreview, dashboardArchivePlugin } from "../scripts/dashboard-archive-plugin.ts";
-import { clipPreview } from "../src/data/dashboard.ts";
+import { archivePreview, dashboardArchivePlugin, dashboardClips } from "../scripts/dashboard-archive-plugin.ts";
+import { clipPreview, digestLinks } from "../src/data/dashboard.ts";
 import { formatDate, formatMapName, mapRadar } from "../src/data/match-format.ts";
 import { players } from "../src/data/players.ts";
 import { matchSummary } from "../src/data/team-match.ts";
@@ -80,6 +80,63 @@ test("clip previews follow the gallery's latest order and handle an absent poste
   assert.deepEqual(clipPreview(clips, true), { count: 3, latest: reverse });
   assert.deepEqual(clipPreview([], false), { count: 0, latest: undefined });
   assert.deepEqual(clipPreview([regular], true), { count: 0, latest: undefined });
+});
+
+test("the build-time dashboard keeps current clip counts, order and stored digest identities", () => {
+  const clip = { round: 1, momentMs: 9000, poster: true, name: "Ada", kills: 2 };
+  const reverse = { ...clip, kind: "whiff", name: "Lin", sequence: 2, poster: false };
+  const preview = dashboardClips([
+    ["legacy-unlisted", clip],
+    ["legacy", { ...clip, map: "de_inferno", finishedAt: "2026-12-11" }],
+    ["older", { version: 2, map: "de_mirage", finishedAt: "2026-12-12", clips: [clip] }],
+    [
+      "newer",
+      {
+        version: 3,
+        map: "de_nuke",
+        finishedAt: "2026-12-13",
+        clips: [clip],
+        reverseClips: [reverse],
+        previousClips: [clip],
+      },
+    ],
+    ["invalid-date", { version: 3, map: "de_nuke", finishedAt: "", clips: [clip] }],
+  ]);
+  assert.deepEqual(preview.highlights, {
+    count: 3,
+    latest: {
+      posterSrc: "/highlight-videos/newer/v3/round-1-9000.jpg",
+      title: "Ada · 2 kills",
+      round: 1,
+      map: "de_nuke",
+    },
+  });
+  assert.deepEqual(preview.reverse, {
+    count: 1,
+    latest: { title: "Lin · Big whiff", map: "de_nuke", round: 1, posterSrc: undefined },
+  });
+  assert.deepEqual(digestLinks(preview.digestClips), [
+    {
+      src: "/highlight-videos/newer/v3/round-1-9000.mp4",
+      href: "#highlights/newer/1-9000",
+      title: "Ada · 2 kills",
+    },
+    {
+      src: "/highlight-videos/newer/v3/round-1-9000-2.mp4",
+      href: "#highlights/newer/1-9000-2",
+      title: "Lin · Big whiff",
+    },
+    {
+      src: "/highlight-videos/older/v2/round-1.mp4",
+      href: "#highlights/older/1-9000",
+      title: "Ada · 2 kills",
+    },
+    {
+      src: "/highlight-videos/legacy.mp4",
+      href: "#highlights/legacy/1-9000",
+      title: "Ada · 2 kills",
+    },
+  ]);
 });
 
 test("the summary keeps zero scores, team orientation and unknown results", () => {

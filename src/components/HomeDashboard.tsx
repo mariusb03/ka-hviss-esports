@@ -1,21 +1,18 @@
 import { useState } from "react";
-import { Digest } from "./Season";
+import Digest from "./Digest";
 import { Squad } from "./Squad";
 import { Count } from "./Experience";
 import { mapPhoto } from "../data/stage";
 import type { ReactNode } from "react";
 import archive from "virtual:nupix-dashboard-archive";
-import { clipPreview, recentForm } from "../data/dashboard";
+import { recentForm } from "../data/dashboard";
 import type { MatchFeed } from "../data/feeds";
 import { formatDate, formatMapName, mapLabel } from "../data/match-format";
 import { players } from "../data/players";
 import { matchSummary } from "../data/team-match";
-import { highlightTitle } from "../replay/video-format";
-import { highlightLibrary, type PublishedHighlight } from "../replay/videos";
 import "./HomeDashboard.css";
 
-const highlights = clipPreview(highlightLibrary, false);
-const reverse = clipPreview(highlightLibrary, true);
+const { highlights, reverse } = archive;
 const totals = [
   ["Archived matches", archive.matchCount],
   ["Highlights", highlights.count],
@@ -94,16 +91,14 @@ function RecentMatches({ data = [], loading, error }: MatchFeed) {
   );
 }
 
-function Clip({ clip }: { clip?: PublishedHighlight }) {
+function Clip({ clip }: { clip?: typeof highlights.latest }) {
   if (!clip) return <p className="home-state">No clips yet.</p>;
   return (
     <figure className="home-clip">
-      {clip.posterSrc && <img src={clip.posterSrc} alt="" width="640" height="360" />}
+      {clip.posterSrc && <img src={clip.posterSrc} alt="" width="640" height="360" loading="lazy" />}
       <span aria-hidden="true" />
       <figcaption>
-        <strong>
-          {clip.player || clip.name} · {highlightTitle(clip)}
-        </strong>
+        <strong>{clip.title}</strong>
         {[clip.map && mapLabel(clip.map), clip.round && `Round ${clip.round}`].filter(Boolean).join(" · ")}
       </figcaption>
     </figure>

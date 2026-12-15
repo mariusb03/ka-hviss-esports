@@ -1,6 +1,7 @@
 import type { ArchivedStatMatch as Game } from "./match-stat-history.ts";
 import type { ReviewRound } from "./match-review.ts";
 import { row, won, mean } from "./hub.ts";
+import { players } from "./players.ts";
 
 export function story(rounds: ReviewRound[]) {
   if (!rounds.length || rounds.some((r) => !r.winner)) return;
@@ -97,6 +98,11 @@ export function form(games: Game[], id: string) {
     spread: ratings.length >= 5 ? Math.sqrt(mean(ratings.map((x) => (x.v - avg!) ** 2))!) : undefined,
   };
 }
+
+export function rosterForm(games: Game[]) {
+  return players.map((p) => ({ ...p, ...form(games, p.steamId) })).filter((player) => player.played.length);
+}
+
 export function estimate(ct: number, t: number, planted: boolean, gearGap = 0) {
   if (!ct && !t) return;
   if (!ct) return 0;
