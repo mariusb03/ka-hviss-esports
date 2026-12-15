@@ -1,3 +1,4 @@
+import { Season } from "./Season";
 import { AwardShelf } from "./AwardShelf";
 import { Podium } from "./Competition";
 import { useMemo, useState } from "react";
@@ -78,6 +79,7 @@ function StatCard({
   previous: StatLeader[];
 }) {
   const mine = rows.find((row) => row.id === myId);
+  const target = rows.findLast((r) => mine && r.rank < mine.rank);
   const maximum =
     metric.order !== "asc" && rows.every((row) => row.value >= 0)
       ? Math.max(0, ...rows.map((row) => row.value))
@@ -103,7 +105,12 @@ function StatCard({
           )}
           {mine && (
             <a className="my-rank" href={"#player/" + mine.id}>
-              You · #{mine.rank} · {formatExtraStat(mine.value, metric.unit)}
+              You · #{mine.rank} · {formatExtraStat(mine.value, metric.unit)}{" "}
+              {target &&
+                " · " +
+                  formatExtraStat(Math.abs(target.value - mine.value), metric.unit) +
+                  " behind #" +
+                  target.rank}
             </a>
           )}
           {rows.length > 3 && (
@@ -151,11 +158,15 @@ export default function Leaderboards() {
   const [perMatch, setPerMatch] = useState(false);
   const [year, setYear] = useState("");
   const [season, setSeason] = useState<number>();
-  const filtering = Boolean(year) || season !== undefined;
+  const [from, since] = useState(""),
+    [to, until] = useState("");
+  const filtering = Boolean(from || to) || Boolean(year) || season !== undefined;
   const years = useMemo(() => leaderboardYears(history?.matches ?? []), [history]);
   const result = useMemo(() => {
     if (!history) return null;
-    const matches = filterLeaderboardMatches(history.matches, year, season);
+    const matches = filterLeaderboardMatches(history.matches, year, season).filter(
+      (g) => (!from || g.finishedAt.slice(0, 10) >= from) && (!to || g.finishedAt.slice(0, 10) <= to),
+    );
     const saved = matches.filter(({ key, id, previousIds }) =>
       [key, id, ...(previousIds ?? [])].some((match) => history.archived.has(match)),
     ).length;
@@ -166,9 +177,11 @@ export default function Leaderboards() {
       previous: buildExtraLeaders(matches.slice(1), history.replays, roster, perMatch).rankings,
       maps: buildTeamMapRecord(matches),
     };
-  }, [history, year, season, perMatch]);
+  }, [history, year, season, perMatch, from, to]);
 
   function clearPeriod() {
+    since("");
+    until("");
     setYear("");
     setSeason(undefined);
   }
@@ -244,6 +257,15 @@ export default function Leaderboards() {
                   ))}
                 </select>
               </label>
+              <label>
+                From UTC
+                <input type="date" value={from} max={to} onChange={(e) => since(e.target.value)} />
+              </label>
+              <label>
+                Through UTC
+                <input type="date" value={to} min={from} onChange={(e) => until(e.target.value)} />
+              </label>
+              {from && to && from > to && <p role="alert">Start must precede end.</p>}
               <button className="surface-button" type="button" disabled={!filtering} onClick={clearPeriod}>
                 Clear filters
               </button>
@@ -266,6 +288,7 @@ export default function Leaderboards() {
               <p className="leaderboards-note">
                 Each stat uses only matches with a recorded value. Rates and averages stay unchanged.
               </p>
+              <Season games={result.matches} board={result.rankings} perMatch={perMatch} />
               {!perMatch && <AwardShelf matches={result.matches} />}
               {!filtering && !perMatch && (
                 <details className="hall">

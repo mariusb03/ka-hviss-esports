@@ -53,8 +53,17 @@ export function Squad({ matches }: { matches: TeamMatch[] }) {
   )[0];
   const headlines = matches.slice(0, 5);
   useEffect(() => {
-    if (paused || headlines.length < 2 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const id = setInterval(() => rotate((i) => (i + 1) % headlines.length), 6000);
+    if (
+      document.documentElement.dataset.reduce === "true" ||
+      paused ||
+      headlines.length < 2 ||
+      matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    const id = setInterval(
+      () => document.documentElement.dataset.reduce !== "true" && rotate((i) => (i + 1) % headlines.length),
+      6000,
+    );
     return () => clearInterval(id);
   }, [paused, headlines.length]);
   const current = headlines[index] ?? latest;

@@ -1,3 +1,5 @@
+import { Parallel } from "./Tactics";
+import { estimate } from "../data/career";
 import { roundClock as time } from "../replay/clock";
 import { useResource } from "../data/use-resource";
 import ReplayMap from "./ReplayMap";
@@ -12,7 +14,20 @@ import ReplayLiveScoreboard from "./ReplayLiveScoreboard";
 import { ReplayEntryEditor } from "./ReplayEntry";
 import "./RoundPlayback.css";
 
-type FollowOptions = { followedName?: string; onFollowChange: (name: string | undefined) => void };
+type FollowOptions = {
+  tools: {
+    chain: boolean;
+    setChain: (v: boolean) => void;
+    director: boolean;
+    direct: (v: boolean) => void;
+    autoStart: boolean;
+    advance?: () => void;
+    rounds: Round[];
+    version?: number;
+  };
+  followedName?: string;
+  onFollowChange: (name: string | undefined) => void;
+};
 
 function Playback({
   map,
@@ -20,6 +35,7 @@ function Playback({
   economy,
   highlight,
   startMs,
+  tools,
   followedName,
   onFollowChange,
   reportId,
@@ -35,7 +51,7 @@ function Playback({
 }) {
   const end = useMemo(() => roundDuration(motion), [motion]);
   const [ms, setMs] = useState(Math.min(end, highlight?.startMs ?? startMs ?? 0));
-  const [playing, setPlaying] = useState(Boolean(highlight));
+  const [playing, setPlaying] = useState(Boolean(highlight || tools.autoStart));
   const [countdown, setCountdown] = useState(0);
   useEffect(() => {
     if (countdown === 0) return;
@@ -48,16 +64,17 @@ function Playback({
 
   const [clipEnd, setClipEnd] = useState(highlight?.endMs);
   const [speed, setSpeed] = useState(1);
+  const [vision, cones] = useState(false);
   const [showUtility, setShowUtility] = useState(true);
   const [showNames, setShowNames] = useState(true);
   const [showTrails, setShowTrails] = useState(true);
-  const [follow, setFollow] = useState<number | null>(() => {
+  const [manual, setFollow] = useState<number | null>(() => {
     const matches = motion.players.flatMap((player, index) =>
       normalizeDemoName(player.name) === followedName ? [index] : [],
     );
     return matches.length === 1 ? matches[0] : null;
   });
-  const [floorMode, setFloorMode] = useState<"both" | Floor | "follow">(follow === null ? "both" : "follow");
+  const [floorMode, setFloorMode] = useState<"both" | Floor | "follow">(manual === null ? "both" : "follow");
   const [feed, setFeed] = useState("all");
   const mapPanel = useRef<HTMLDivElement>(null);
   const nuke = map === "de_nuke";
@@ -79,12 +96,29 @@ function Playback({
 
   const calibration = maps[map as keyof typeof maps];
 
+  const [shape, pen] = useState(""),
+    [erase, clear] = useState(0),
+    [compare, pair] = useState(0);
+  const other = tools.rounds.find((r) => r.number === compare);
+  const focus = motion.deaths.find((d) => d.seconds * 1000 > ms - 650 && d.seconds * 1000 < ms + 3300);
+  const follow = tools.director ? (focus?.attacker ?? focus?.victim ?? null) : manual;
+  const advance = tools.advance;
+  useEffect(() => {
+    if (!advance || !tools.chain || highlight || !playing || ms < end) return;
+    const timer = setTimeout(advance, 900);
+    return () => clearTimeout(timer);
+  }, [advance, tools.chain, highlight, playing, ms, end]);
   const frame = frameAt(motion, ms, follow, showTrails);
   const { casualties, visible, alive, bomb, result, followedPosition } = frame;
   const hasUtility = Boolean(motion.utility?.length || motion.projectiles?.length);
   const shownFloor =
-    floorMode === "follow" ? (followedPosition ? nukeFloor(followedPosition) : "upper") : floorMode;
+    (tools.director && nuke && follow != null) || floorMode === "follow"
+      ? followedPosition
+        ? nukeFloor(followedPosition)
+        : "upper"
+      : floorMode;
   function followPlayer(player: number | null) {
+    tools.direct(false);
     setFollow(player);
     const name = player === null ? undefined : normalizeDemoName(motion.players[player].name);
     onFollowChange(
@@ -116,6 +150,25 @@ function Playback({
   const aliveCT = visible.filter(({ id }) => motion.players[id].side === "CT").length;
   const aliveT = visible.length - aliveCT;
 
+  const gear = economy?.players;
+  const gap =
+    gear?.length === 10 && gear.every((p) => p.loadout != null)
+      ? gear.reduce((n, p) => n + (p.side === "CT" ? 1 : -1) * Math.min(6, p.loadout!.length), 0) / 5
+      : 0;
+  const chance = estimate(aliveCT, aliveT, !!bomb, gap);
+  const pressure = useMemo(() => {
+    const moments = [
+      0,
+      ...motion.deaths.map((d) => d.seconds * 1000),
+      ...(motion.bomb ? [motion.bomb.ms] : []),
+      end,
+    ].sort((a, b) => a - b);
+    return moments.map((t) => {
+      const { visible, bomb } = frameAt(motion, t, null, false);
+      const ct = visible.filter((v) => motion.players[v.id].side === "CT").length;
+      return { t, y: 100 - (estimate(ct, visible.length - ct, !!bomb, gap) ?? 50) };
+    });
+  }, [motion, end, gap]);
   function togglePlayback() {
     setCountdown(0);
     if (ms >= end) setMs(0);
@@ -153,7 +206,59 @@ function Playback({
         </p>
       )}
       <details className="display-tools">
-        <summary>Display settings</summary>{" "}
+        <summary>Display & tactics</summary>
+        {motion.facing?.some((f) => f.some((a) => a != null)) ? (
+          <label>
+            <input type="checkbox" checked={vision} onChange={(e) => cones(e.target.checked)} /> View directions ·
+            approximate 90° arcs, ignore walls
+          </label>
+        ) : (
+          <small>View direction wasn’t recorded in this demo.</small>
+        )}
+        <div className="pills">
+          <label>
+            <input type="checkbox" checked={tools.director} onChange={(e) => tools.direct(e.target.checked)} />{" "}
+            Auto director
+          </label>
+          <label>
+            <input type="checkbox" checked={tools.chain} onChange={(e) => tools.setChain(e.target.checked)} /> Next
+            round automatically
+          </label>
+          <label>
+            Compare{" "}
+            <select value={compare} onChange={(e) => pair(+e.target.value)}>
+              <option value={0}>Off</option>
+              {tools.rounds
+                .filter((r) => r.number !== round && (r.hasMotion || r.motion))
+                .map((r) => (
+                  <option key={r.number} value={r.number}>
+                    Round {r.number}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <label>
+            Draw{" "}
+            <select
+              value={shape}
+              onChange={(e) => {
+                pen(e.target.value);
+                setPlaying(false);
+                setCountdown(0);
+              }}
+            >
+              <option value="">Off</option>
+              <option>Arrow</option>
+              <option>Circle</option>
+              <option>Line</option>
+            </select>
+          </label>
+          <button onClick={() => clear(erase + 1)}>Clear sketch</button>
+        </div>
+        <small>
+          Sketches stay on this round until you leave. Compare uses the same elapsed time. Director follows
+          upcoming eliminations.
+        </small>{" "}
         <div className="round-toolbar">
           {nuke && (
             <div className="view-tabs" role="group" aria-label="Nuke floor">
@@ -247,19 +352,69 @@ function Playback({
             : "Bomb unplanted"}
         </span>
       </div>
-      <div className="round-playback__layout">
-        <div ref={mapPanel} className={`round-maps${nuke && shownFloor === "both" ? " round-maps--split" : ""}`}>
-          <ReplayMap
-            map={map}
-            calibration={calibration}
-            motion={motion}
-            frame={frame}
-            follow={follow}
-            ms={ms}
-            showNames={showNames}
-            showUtility={showUtility}
-            shownFloor={shownFloor}
+      {chance != null && !result && ms < end && (
+        <div
+          className="odds"
+          title="Heuristic estimate from players alive, bomb and starting equipment counts. Not a calibrated prediction."
+        >
+          <span style={{ width: chance + "%" }} />
+          <b>
+            CT {chance}% · estimate · T {100 - chance}%
+          </b>
+        </div>
+      )}
+      <details className="pressure">
+        <summary>Round forecast · show full timeline</summary>
+        <p>
+          Estimated CT chance at each elimination or plant. Uses players alive, plant status and starting equipment
+          counts where available. This is a heuristic and reveals later events.
+        </p>
+        <svg viewBox="0 0 500 104" role="img" aria-label="Estimated CT chance from round start to finish">
+          <path stroke="#ffffff55" strokeDasharray="5" d="M0 50H500" />
+          <path
+            fill="none"
+            stroke="#9ceaff"
+            strokeWidth="3"
+            d={pressure
+              .map(({ t, y }, i) => (i ? "H" + (500 * t) / Math.max(1, end) + "V" + y : "M0 " + y))
+              .join(" ")}
           />
+          <line
+            x1={(500 * ms) / Math.max(1, end)}
+            x2={(500 * ms) / Math.max(1, end)}
+            y1="0"
+            y2="100"
+            stroke="#ffb678"
+            strokeWidth="2"
+          />
+        </svg>
+      </details>
+      <div data-clutch={Math.min(aliveCT, aliveT) === 1} className="round-playback__layout">
+        <div
+          data-pair={!!other}
+          ref={mapPanel}
+          className={`round-maps${nuke && shownFloor === "both" ? " round-maps--split" : ""}`}
+        >
+          <div className="primary-map">
+            {other && <b className="parallel-title">Round {round} · Main</b>}
+            <ReplayMap
+              vision={vision}
+              shape={shape}
+              erase={erase}
+              map={map}
+              calibration={calibration}
+              motion={motion}
+              frame={frame}
+              follow={follow}
+              ms={ms}
+              showNames={showNames}
+              showUtility={showUtility}
+              shownFloor={shownFloor}
+            />
+          </div>{" "}
+          {other && (
+            <Parallel key={compare} round={other} map={map} id={reportId} ms={ms} version={tools.version} />
+          )}
         </div>
         <ReplayLiveScoreboard
           ms={ms}
@@ -457,6 +612,7 @@ export default function RoundPlayback({
   version,
   highlight,
   startMs,
+  tools,
   followedName,
   onFollowChange,
 }: FollowOptions & {
@@ -480,6 +636,7 @@ export default function RoundPlayback({
   if (data?.frames.some((frame) => frame.length > 1)) {
     return (
       <Playback
+        tools={tools}
         map={map}
         motion={data}
         economy={round.economy}

@@ -41,6 +41,9 @@ export default function RoundReview({
   const [seekOnOpen, setSeekOnOpen] = useState(startMs);
   const [seekRevision, setSeekRevision] = useState(0);
   const [followedName, setFollowedName] = useState<string>();
+  const [chain, setChain] = useState(false);
+  const [director, direct] = useState(false);
+  const [autoStart, start] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [fullscreenError, setFullscreenError] = useState(false);
   const workspace = useRef<HTMLDivElement>(null);
@@ -87,8 +90,9 @@ export default function RoundReview({
   const clips = reportId ? replayVideos(reportId) : [];
   const roundClipCount = clips.filter((clip) => clip.round === round.number).length;
   const opening = round.duels[0];
-  function selectRound(index: number) {
+  function selectRound(index: number, auto = false) {
     if (index < 0 || index >= review.rounds.length || index === selected) return;
+    start(auto);
     setSelected(index);
     setCue(undefined);
     setSeekOnOpen(undefined);
@@ -257,6 +261,16 @@ export default function RoundReview({
       )}
       {view === "map" ? (
         <RoundPlayback
+          tools={{
+            chain,
+            setChain,
+            director,
+            direct,
+            autoStart,
+            advance: selected + 1 < review.rounds.length ? () => selectRound(selected + 1, true) : undefined,
+            rounds: review.rounds,
+            version: review.motionVersion,
+          }}
           key={`${round.number}-${cue?.sequence ?? 0}-${seekRevision}`}
           map={review.map}
           round={round}

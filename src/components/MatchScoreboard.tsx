@@ -51,6 +51,7 @@ function SortableHeader({
         className="match-scoreboard__sort"
         type="button"
         onClick={() => onSort(column)}
+        title={name + " · Sort column"}
         aria-label={`Sort by ${name}`}
         aria-description={description}
         onMouseEnter={(e) => explain(e.currentTarget)}

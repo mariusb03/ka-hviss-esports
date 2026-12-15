@@ -32,3 +32,14 @@ export function positionsAt(motion: Motion, ms: number) {
     ];
   });
 }
+
+export function facingAt(motion: Motion, ms: number, id: number) {
+  if (!motion.facing) return;
+  const index = motion.frames.findLastIndex((f) => f[0] <= ms);
+  const frame = motion.frames[index];
+  if (!frame) return;
+  for (let i = 1; i < frame.length; i++) {
+    const entry = frame[i];
+    if (Array.isArray(entry) && entry[0] === id) return motion.facing[index]?.[i - 1] ?? undefined;
+  }
+}

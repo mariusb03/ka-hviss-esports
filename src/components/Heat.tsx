@@ -142,9 +142,12 @@ export default function Heat({ games, player }: { games: Game[]; player: Player 
       }),
     [games],
   );
-  const [map, setMap] = useState(available[0]?.game.map ?? "");
+  const requested = new URLSearchParams(location.hash.split("?")[1]).get("map");
+  const [map, setMap] = useState(
+    available.find((v) => v.game.map === requested)?.game.map ?? available[0]?.game.map ?? "",
+  );
   const [game, setGame] = useState("");
-  const [layer, change] = useState("Kills");
+  const [layer, change] = useState(requested ? "Deaths" : "Kills");
   const [round, setRound] = useState(0);
   const [lower, floor] = useState(false);
   const [who, focus] = useState("");
@@ -176,6 +179,7 @@ export default function Heat({ games, player }: { games: Game[]; player: Player 
     <>
       <details className="display-tools">
         <summary>
+          {requested && !available.some((v) => v.game.map === requested) ? "Requested demo unavailable · " : ""}
           {formatMapName(map)} · {who ? players.find((p) => p.steamId === who)?.name : "Nupix"} · Change map or
           demo
         </summary>

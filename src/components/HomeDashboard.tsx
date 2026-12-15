@@ -1,3 +1,4 @@
+import { Digest } from "./Season";
 import { Squad } from "./Squad";
 import { Count } from "./Experience";
 import { mapPhoto } from "../data/stage";
@@ -187,6 +188,7 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
         </dl>
       </header>
       <Squad matches={feed.data ?? []} />
+      <Digest />
       <Feature feed={feed} />
 
       <a className="hub-door" href="#hub">

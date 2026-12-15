@@ -41,7 +41,18 @@ function Desk({ games }: { games: Game[] }) {
       hasHighlightScan,
     ),
   );
-  const list = gaps ? rows.filter((r) => !r.replay) : rows;
+  const [state, select] = useState("");
+  const category = (r: (typeof rows)[number]) =>
+    r.replay
+      ? "Replay ready"
+      : r.count
+        ? "Clips only"
+        : !Number.isFinite(Date.parse(r.g.finishedAt))
+          ? "Unknown"
+          : !canRecordHighlight(r.g.finishedAt)
+            ? "Historical"
+            : "Check on PC";
+  const list = rows.filter((r) => (!gaps || !r.replay) && (!state || category(r) === state));
   return (
     <>
       <div className="hub-card">
@@ -56,16 +67,51 @@ function Desk({ games }: { games: Game[] }) {
         <a href="nupix-recorder-status://open">Queue & failures on recorder PC ↗</a> ·{" "}
         <a href="#import">Import demo</a>
       </div>
+      <div className="pills">
+        <button
+          aria-pressed={!state && !gaps}
+          onClick={() => {
+            filter(false);
+            select("");
+          }}
+        >
+          All
+        </button>
+        {[...new Set(rows.map(category))].map((k) => (
+          <button
+            key={k}
+            aria-pressed={k === state}
+            onClick={() => {
+              filter(false);
+              select(k);
+              more(20);
+            }}
+          >
+            {k} · {rows.filter((r) => category(r) === k).length}
+          </button>
+        ))}
+      </div>
+      <p>
+        Historical means before automatic clip recording began. Check download progress, teammate access and
+        failures on the recorder PC.
+      </p>
       <label>
-        <input type="checkbox" checked={gaps} onChange={(e) => filter(e.target.checked)} /> Missing replays only (
-        {list.filter((r) => !r.replay).length})
+        <input
+          type="checkbox"
+          checked={gaps}
+          onChange={(e) => {
+            select("");
+            filter(e.target.checked);
+          }}
+        />{" "}
+        Missing replays only ({rows.filter((r) => !r.replay).length})
       </label>
       {list.slice(0, limit).map(({ g, replay, video, count, scanned }) => (
         <div className="hub-line" key={g.id}>
           <a href={"#review-" + (replay ?? g.id)}>
             {mapLabel(g.map)} {g.teamScore?.join("–")} · {g.finishedAt.slice(0, 10)}
           </a>
-          <span>{replay ? "Replay ready" : "Demo missing"}</span>
+          <span>{category({ g, replay, video, count, scanned })}</span>
           {video ? (
             <a href={"#review-" + video + "/highlights"}>{count} clips</a>
           ) : (
@@ -79,7 +125,12 @@ function Desk({ games }: { games: Game[] }) {
                     : "Waiting for demo"}
             </span>
           )}
-          {!replay && <a href={"#review-" + g.id}>Add code →</a>}
+          {!replay &&
+            (canRecordHighlight(g.finishedAt) ? (
+              <a href={"#review-" + g.id}>Add code →</a>
+            ) : (
+              <a href="#import">Import demo</a>
+            ))}
           {canRecordHighlight(g.finishedAt) && (
             <a href={"nupix-record-match://" + (replay ?? g.id)}>Check on PC</a>
           )}

@@ -25,6 +25,8 @@ export type BombPlant = {
   result?: { ms: number; kind: "defused" | "exploded" };
 };
 export type Motion = {
+  /** Optional yaw degrees in frame position order, null if unavailable. */
+  facing?: (number | null)[][];
   health?: [ms: number, player: number, hp: number][];
   players: Omit<Combatant, "id">[];
   frames: Frame[];

@@ -26,7 +26,7 @@ export function Versus({ left, right, metrics }: { left: string; right: string; 
       </div>
       {metrics.map(([label, a, b]) => {
         const floor = Math.min(0, a ?? 0, b ?? 0);
-        const scale = Math.max(0, a ?? 0, b ?? 0) - floor || 1;
+        const scale = Math.max(Math.abs(a ?? 0), Math.abs(b ?? 0)) || 1;
         return (
           <div className="versus-stat" key={label}>
             {[a, b].map((n, i) => {
@@ -35,8 +35,16 @@ export function Versus({ left, right, metrics }: { left: string; right: string; 
                 <div key={i}>
                   {n == null ? "—" : Number(n.toFixed(2)).toLocaleString("en-US")}
                   {best && <StarIcon weight="fill" aria-label="Best" />}
-                  <span>
-                    <i style={{ width: (((n ?? floor) - floor) / scale) * 100 + "%" }} />
+                  <span
+                    data-signed={floor < 0}
+                    title={floor < 0 ? "Center is zero. Negative values extend left." : label}
+                  >
+                    <i
+                      style={{
+                        width: (Math.abs(n ?? 0) / scale) * (floor < 0 ? 50 : 100) + "%",
+                        ...(floor < 0 ? { marginLeft: 50 + (Math.min(0, n ?? 0) / scale) * 50 + "%" } : {}),
+                      }}
+                    />
                   </span>
                 </div>
               );
@@ -47,8 +55,8 @@ export function Versus({ left, right, metrics }: { left: string; right: string; 
       })}
       {comparable.length > 0 && (
         <p className="verdict">
-          {first === second ? "Level" : (first > second ? left : right) + " leads"} · {first}–{second} in
-          categories won
+          {left} {first}–{second} {right} · categories won ·{" "}
+          {first === second ? "Level" : (first > second ? left : right) + " leads"}
         </p>
       )}
     </section>

@@ -1,3 +1,4 @@
+import { Career } from "./Career";
 import PlayerForm from "./PlayerForm";
 import competition from "virtual:nupix-replay-competition";
 import { lookupReplayRow } from "../data/extra-match-stats";
@@ -64,6 +65,7 @@ function Unlock({ id, earned }: { id: string; earned: string }) {
       if (!fresh.length) return;
       localStorage.setItem(key, [...saved, ...fresh].join("|"));
       if (!old) return;
+      localStorage.setItem("nupix:latestAward", fresh.join(" · "));
       const show = setTimeout(() => {
         set("Unlocked · " + fresh.join(" · "));
         document.dispatchEvent(new Event("nupix-unlock"));
@@ -169,6 +171,7 @@ export default function Cabinet({ id, data }: { id: string; data: PlayerReport }
   const earned = ranked.filter((m) => m.earned);
   return (
     <section className="player-report-section">
+      {history && <Career games={matches} id={id} earned={earned.map((m) => m.label)} />}
       {history && <PlayerForm key={id} matches={matches} id={id} />}
       <h2>Trophy cabinet</h2>
       <div className="insights">

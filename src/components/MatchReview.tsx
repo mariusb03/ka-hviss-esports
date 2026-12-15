@@ -1,3 +1,4 @@
+import Story from "./Story";
 import { MvpFilm } from "./MvpFilm";
 import { Momentum } from "./Competition";
 import { Count } from "./Experience";
@@ -191,7 +192,7 @@ export default function MatchReview({
   const nupixPlayers = [...mainPlayers, ...opponentPlayers].filter((row) => rosterIds.has(row.steam64_id));
 
   return (
-    <section className="match-review" aria-labelledby="match-review-title">
+    <section data-outcome={outcome} className="match-review" aria-labelledby="match-review-title">
       <div className="match-review__breadcrumbs">
         <a className="back-link" href="#match-list">
           ← Recent matches
@@ -289,6 +290,7 @@ export default function MatchReview({
                   Explore player stats <span aria-hidden="true">→</span>
                 </a>
               </header>
+              <Story rows={nupixPlayers} rounds={rounds} id={id} />
               <MatchScoreboard
                 players={nupixPlayers}
                 columns={reviewColumns}

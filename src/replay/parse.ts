@@ -110,6 +110,7 @@ export async function parseReplay(
     if (ms < nextSample) return;
     nextSample = ms + 125;
     const frame: Frame = [ms];
+    const directions: (number | null)[] = [];
     for (const player of parser.playerControllers) {
       if (!player.isAlive || !player.isConnected) continue;
       const participant = combatant(player);
@@ -123,7 +124,10 @@ export async function parseReplay(
       }
       lastPositions.set(index, at);
       frame.push([index, ...at]);
+      const yaw = player.eyeAngles?.yaw;
+      directions.push(yaw != null && Number.isFinite(yaw) ? Math.round(yaw) : null);
     }
+    (motion.facing ??= []).push(directions);
     motion.frames.push(frame);
     utility.sample(ms);
   });

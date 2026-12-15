@@ -1,3 +1,4 @@
+import { Draft } from "./Career";
 import { useState } from "react";
 import { matchRounds } from "virtual:nupix-replay-competition";
 import { formatDate, mapLabel } from "../data/match-format";
@@ -63,6 +64,7 @@ export default function MapPrep({ initialMap }: { initialMap?: string }) {
           </button>
         </div>
       )}
+      {map && history && <Draft games={history} maps={maps} map={map} pick={setSelected} />}
       {maps.length > 0 && (
         <div className="review-filters">
           <label>

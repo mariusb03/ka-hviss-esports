@@ -1,6 +1,7 @@
+import { Chalk } from "./Tactics";
 import { useMemo } from "react";
 import type { Motion, Position } from "../replay/review";
-import { nukeFloor } from "../replay/motion";
+import { facingAt, nukeFloor } from "../replay/motion";
 import {
   utilityStyles,
   gridBounds,
@@ -11,6 +12,9 @@ import {
 } from "../replay/playback";
 
 type Props = {
+  vision?: boolean;
+  shape?: string;
+  erase?: number;
   map: string;
   calibration?: MapBounds;
   motion: Motion;
@@ -22,6 +26,7 @@ type Props = {
   shownFloor: Floor | "both";
 };
 export default function ReplayMap({
+  vision,
   map,
   calibration,
   motion,
@@ -31,6 +36,8 @@ export default function ReplayMap({
   showNames,
   showUtility,
   shownFloor,
+  shape,
+  erase,
 }: Props) {
   const nuke = map === "de_nuke";
   const bounds = useMemo(() => calibration ?? gridBounds(motion), [calibration, motion]);
@@ -80,6 +87,21 @@ export default function ReplayMap({
           data-floor={floor}
         >
           {calibration && <image href={`/replay-maps/${asset}.png`} width="1024" height="1024" />}
+          {vision &&
+            floorPlayers.map(({ id, at }) => {
+              const yaw = facingAt(motion, ms, id);
+              if (yaw == null) return null;
+              const [x, y] = point(at);
+              return (
+                <path
+                  key={"view" + id}
+                  d="M0 0L86 -86A122 122 0 0 1 86 86Z"
+                  fill={motion.players[id].side === "CT" ? "#65dfff" : "#ffb261"}
+                  opacity={follow === id ? 0.45 : 0.2}
+                  transform={"translate(" + x + " " + y + ") rotate(" + -yaw + ")"}
+                />
+              );
+            })}
           {floorPlayers.map(({ id, at }) => {
             const track = trails.get(id)?.filter(onFloor);
             if (!track?.length) return null;
@@ -159,6 +181,17 @@ export default function ReplayMap({
                   {player.name} · {player.side}
                 </title>
                 <circle r={follow === id ? 20 : 15} />
+                {motion.health
+                  ?.filter(([t, p]) => p === id && t <= ms && ms - t < 750)
+                  .slice(-1)
+                  .map(([t, p, hp]) => {
+                    const last = motion.health?.findLast(([a, b]) => a < t && p === b)?.[2];
+                    return last != null && last > hp ? (
+                      <text key={t} style={{ fill: "#ffab78" }} y={-50 - (ms - t) / 20}>
+                        −{last - hp}
+                      </text>
+                    ) : null;
+                  })}
                 {labels.has(id) && <text y={labels.get(id)}>{player.name}</text>}
               </g>
             );
@@ -193,6 +226,7 @@ export default function ReplayMap({
                 </g>
               );
             })()}
+          <Chalk key={erase} shape={shape ?? ""} />
         </svg>
       </figure>
     );

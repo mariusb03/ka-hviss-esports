@@ -9,6 +9,15 @@ function preference(key: string) {
 }
 export function Preferences() {
   const [theme, setTheme] = useState(() => preference("theme") || themes[0]);
+  const [reduce, reduceMotion] = useState(() => preference("reduce") === "on");
+  useEffect(() => {
+    document.documentElement.dataset.reduce = String(reduce);
+    try {
+      localStorage.setItem("nupix:reduce", reduce ? "on" : "off");
+    } catch {
+      /* session only */
+    }
+  }, [reduce]);
   const [sound, setSound] = useState(() => preference("audio") === "on");
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -61,6 +70,9 @@ export function Preferences() {
           ))}
         </select>
       </label>
+      <button aria-pressed={reduce} onClick={() => reduceMotion(!reduce)}>
+        Reduce motion {reduce ? "on" : "off"}
+      </button>
       <button aria-pressed={sound} onClick={() => setSound(!sound)}>
         Sounds {sound ? "on" : "off"}
       </button>
@@ -71,7 +83,12 @@ export function Count({ value }: { value: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const el = ref.current;
-    if (!el || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+    if (
+      !el ||
+      document.documentElement.dataset.reduce === "true" ||
+      matchMedia("(prefers-reduced-motion:reduce)").matches
+    )
+      return;
     const start = performance.now();
     let frame = 0;
     function draw(now: number) {

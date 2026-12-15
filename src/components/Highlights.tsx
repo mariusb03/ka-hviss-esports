@@ -1,3 +1,4 @@
+import { Club, History, Mixes } from "./ClipClub";
 import { Tile } from "./ClipGallery";
 import { useFavorites, favoriteKey } from "./useFavorites";
 import { HeartIcon } from "@phosphor-icons/react";
@@ -52,7 +53,13 @@ const quickTypes: ClipKind[] = [
 
 const lightBuffers = new WeakMap<HTMLVideoElement, HTMLCanvasElement>();
 function lightStage({ currentTarget: video }: React.SyntheticEvent<HTMLVideoElement>) {
-  if (!video.videoWidth || matchMedia("(prefers-reduced-motion: reduce)").matches || video.dataset.noLight) return;
+  if (
+    document.documentElement.dataset.reduce === "true" ||
+    !video.videoWidth ||
+    matchMedia("(prefers-reduced-motion: reduce)").matches ||
+    video.dataset.noLight
+  )
+    return;
   const canvas = lightBuffers.get(video) ?? document.createElement("canvas");
   lightBuffers.set(video, canvas);
   if (canvas.width !== 1) canvas.width = canvas.height = 1;
@@ -99,7 +106,25 @@ function HighlightVideo({
     <>
       <div className="clip-stage" data-ace={clip.kind === "ace"}>
         <video
-          onTimeUpdate={lightStage}
+          onLoadedMetadata={(e) => {
+            try {
+              if (location.hash.includes("resume=1")) {
+                const t = Number(localStorage.getItem("watch:" + clip.src));
+                if (t > 0 && t < e.currentTarget.duration - 1) e.currentTarget.currentTime = t;
+              }
+            } catch {
+              /* blocked */
+            }
+          }}
+          onTimeUpdate={(e) => {
+            lightStage(e);
+            try {
+              if (!e.currentTarget.paused)
+                localStorage.setItem("watch:" + clip.src, String(Math.floor(e.currentTarget.currentTime)));
+            } catch {
+              /* blocked */
+            }
+          }}
           key={attempt}
           src={clip.src}
           poster={clip.posterSrc}
@@ -113,6 +138,16 @@ function HighlightVideo({
           onPlay={() => {
             setCount(0);
             setStarted(true);
+            try {
+              const list = JSON.parse(localStorage.getItem("nupix:watched") ?? "[]");
+              localStorage.setItem(
+                "nupix:watched",
+                JSON.stringify([clip.src, ...list.filter((v: string) => v !== clip.src)].slice(0, 12)),
+              );
+              window.dispatchEvent(new Event("clip-play"));
+            } catch {
+              /* blocked */
+            }
           }}
           playsInline
           preload="metadata"
@@ -127,7 +162,7 @@ function HighlightVideo({
         {!started && !failed && (
           <div className="clip-intro">
             <small>
-              Round {clip.round} · {highlightTitle(clip)}
+              {clip.score && clip.score + " · "}Round {clip.round} · {highlightTitle(clip)}
             </small>
             <b>{clip.player}</b>
           </div>
@@ -171,6 +206,9 @@ export default function Highlights({
   initialRound?: number;
   playlist?: PublishedHighlight[];
 }) {
+  const [mix, setMix] = useState<PublishedHighlight[]>();
+  const [swipe, enable] = useState(false);
+  const touch = useRef(0);
   const [player, setPlayer] = useState("");
   const [map, setMap] = useState("");
   const [match, setMatch] = useState(initialMatch);
@@ -204,9 +242,9 @@ export default function Highlights({
       : mode === "highlights"
         ? highlightKinds
         : { ...highlightKinds, ...reverseKinds };
-  const base = playlist ?? (matchId ? replayVideos(matchId) : highlightLibrary);
+  const base = playlist ?? mix ?? (matchId ? replayVideos(matchId) : highlightLibrary);
   const fullLibrary =
-    sharedClip && !base.some((clip) => clip.src === sharedClip.src) ? [sharedClip, ...base] : base;
+    !mix && sharedClip && !base.some((clip) => clip.src === sharedClip.src) ? [sharedClip, ...base] : base;
   const savedClips = fullLibrary.filter((c) => favorites.has(favoriteKey(c)));
   const library = onlyFavorites ? savedClips : fullLibrary;
   const {
@@ -220,6 +258,13 @@ export default function Highlights({
     active,
     activeIndex,
   } = filterClips(library, { mode, order, match, map, round, kind, player, selected });
+  function step(direction: number) {
+    const next = clips[activeIndex + direction];
+    if (next) {
+      setSelected(next.src);
+      setPlaySrc(next.src);
+    }
+  }
   const weekly =
     !embedded && !playlist && !hasFilters && mode === "highlights"
       ? clips
@@ -352,6 +397,17 @@ export default function Highlights({
           ]
             .filter(Boolean)
             .join(" · ")}
+        </button>
+      )}
+      {mix && (
+        <button
+          className="surface-button"
+          onClick={() => {
+            setMix(undefined);
+            clearFilters();
+          }}
+        >
+          Exit playlist ×
         </button>
       )}
       <div className="clip-filter-group" data-expanded={filtersOpen}>
@@ -505,7 +561,32 @@ export default function Highlights({
 
       {active ? (
         <div className="highlight-layout" data-cinema={cinema}>
-          <article className="highlight-watch" ref={panel} tabIndex={-1} aria-labelledby="active-highlight">
+          <article
+            className="highlight-watch"
+            ref={panel}
+            data-swipe={swipe}
+            onTouchStart={(e) =>
+              (touch.current =
+                e.target instanceof Element && e.target.closest(".clip-stage") ? e.touches[0].clientY : NaN)
+            }
+            onTouchEnd={(e) => {
+              const d = touch.current - e.changedTouches[0].clientY;
+              if (swipe && Math.abs(d) > 65) step(Math.sign(d));
+            }}
+            onKeyDown={(e) => {
+              if (
+                e.target instanceof HTMLVideoElement ||
+                e.target instanceof HTMLInputElement ||
+                e.target instanceof HTMLSelectElement ||
+                e.ctrlKey ||
+                e.metaKey
+              )
+                return;
+              if (e.key === "n" || e.key === "p") step(e.key === "n" ? 1 : -1);
+            }}
+            tabIndex={-1}
+            aria-labelledby="active-highlight"
+          >
             <button
               className="cinema-toggle"
               aria-pressed={cinema}
@@ -516,11 +597,32 @@ export default function Highlights({
             >
               {cinema ? "Exit cinema" : "Cinema mode"}
             </button>
+            <button
+              className="cinema-toggle"
+              onClick={() => {
+                const v = panel.current?.querySelector("video");
+                if (v) {
+                  v.pause();
+                  window.dispatchEvent(
+                    new CustomEvent("mini-player", {
+                      detail: { src: v.currentSrc || v.src, time: v.currentTime },
+                    }),
+                  );
+                }
+              }}
+            >
+              Pop out
+            </button>
+            {clips.length > 1 && (
+              <button className="cinema-toggle" aria-pressed={swipe} onClick={() => enable(!swipe)}>
+                {swipe ? "Exit swipe" : "Swipe ↕"}
+              </button>
+            )}
             <HighlightVideo
               canAdvance={autoplay && activeIndex + 1 < clips.length}
               key={active.src}
               clip={active}
-              play={autoplay && playSrc === active.src}
+              play={playSrc === active.src}
               advance={() => {
                 const next = clips[activeIndex + 1];
                 if (autoplay && next) {
@@ -538,6 +640,8 @@ export default function Highlights({
               {favorites.has(favoriteKey(active)) ? "Favorited" : "Favorite"} · this device
             </button>
             {temporary && <small role="status">Storage unavailable. Saved for this session only.</small>}
+            <Club key={active.src} clip={active} />
+            <small className="shortcut-note">N / P · next or previous with the clip panel focused</small>
             <ClipReactions key={active.src + "reaction"} src={active.src} />
             <div className="highlight-watch__transport" role="group" aria-label="Navigate clips">
               <button
@@ -713,9 +817,28 @@ export default function Highlights({
           ))}
         </div>
       )}
+      {!embedded && !playlist && (
+        <>
+          <History />
+          <Mixes
+            pick={(list) => {
+              clearFilters();
+              setMode("all");
+              setMix(list);
+              setPlaySrc(list[0].src);
+              setSelected(list[0].src);
+              setAutoplay(true);
+              panel.current?.scrollIntoView({ block: "start" });
+            }}
+          />
+        </>
+      )}
       {weekly && (
         <button
           className="weekly"
+          style={{
+            backgroundImage: "linear-gradient(90deg,#031822fa,#03182255),url(" + mapPhoto(weekly.map) + ")",
+          }}
           onClick={() => {
             setSelected(weekly.src);
             panel.current?.scrollIntoView({ block: "center" });

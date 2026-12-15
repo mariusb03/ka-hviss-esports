@@ -1,3 +1,4 @@
+import MiniPlayer from "./components/MiniPlayer";
 import { Loading } from "./components/Experience";
 
 import { Component, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
@@ -9,6 +10,7 @@ import Footer from "./components/Footer";
 import "./Nupix.css";
 import "./polish.css";
 import "./broadcast.css";
+import "./career.css";
 
 function currentView() {
   return location.hash.slice(1) || "home";
@@ -68,6 +70,7 @@ function App() {
       >
         Skip to content
       </a>
+      <MiniPlayer />
       <Navigation active={route.active} />
 
       <main id="content" ref={main} tabIndex={-1}>
