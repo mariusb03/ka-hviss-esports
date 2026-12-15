@@ -1,4 +1,4 @@
-import { forecast } from "../data/forecast";
+import { forecast } from "../features/matches";
 import { loadTeamHistory } from "../data/team-history";
 import { useResource } from "../data/use-resource";
 import competition from "virtual:nupix-replay-competition";

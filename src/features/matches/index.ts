@@ -1,4 +1,4 @@
-import type { ArchivedStatMatch } from "./match-stat-history.ts";
+import type { ArchivedStatMatch } from "../../data/match-stat-history.ts";
 
 // Prior to the result, with a one-day embargo to avoid overlapping matches.
 export function forecast(
