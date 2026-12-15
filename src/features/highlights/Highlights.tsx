@@ -1,0 +1,250 @@
+import { History, Mixes } from "../../components/ClipClub";
+import { Tile } from "../../components/ClipGallery";
+import ClipLineup from "../../components/ClipLineup";
+import { mapPhoto } from "../../data/stage";
+import { useEffect, useRef, useState } from "react";
+import { mapLabel } from "../../data/match-format";
+import { hasHighlightScan, type PublishedHighlight } from "../../replay/videos";
+import { canRecordHighlight } from "../../replay/video-format";
+import { compareHighlightQuality } from "../../replay/highlight-quality";
+import { clipName, matchTime } from "./clip-display";
+import HighlightFilters from "./HighlightFilters";
+import HighlightStage from "./HighlightStage";
+import HighlightQueue from "./HighlightQueue";
+import type { HighlightMode } from "./highlight-browsing";
+import { useHighlightBrowser } from "./useHighlightBrowser";
+import "./Highlights.css";
+import "./ClipStage.css";
+
+export default function Highlights({
+  sharedClip,
+  initialMatch = "",
+  initialMode = "highlights",
+  matchId,
+  initialRound,
+  finishedAt: matchFinishedAt,
+  embedded,
+  playlist,
+}: {
+  sharedClip?: PublishedHighlight | null;
+  initialMatch?: string;
+  initialMode?: HighlightMode;
+  matchId?: string;
+  finishedAt?: string;
+  embedded?: boolean;
+  initialRound?: number;
+  playlist?: PublishedHighlight[];
+}) {
+  const browser = useHighlightBrowser({ sharedClip, initialMatch, initialMode, matchId, initialRound, playlist });
+  const {
+    active,
+    activeIndex,
+    clips,
+    mode,
+    map,
+    match,
+    order,
+    hasFilters,
+    matchOptions,
+    changeScope,
+    base,
+    onlyFavorites,
+    savedClips,
+    previous,
+    next,
+  } = browser;
+  const [now] = useState(Date.now);
+  const [cinema, setCinema] = useState(false);
+  const [swipe, setSwipe] = useState(false);
+  useEffect(() => {
+    if (!cinema) return;
+    const exit = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setCinema(false);
+    };
+    window.addEventListener("keydown", exit);
+    return () => window.removeEventListener("keydown", exit);
+  }, [cinema]);
+  const [autoplay, setAutoplay] = useState(false);
+  const [playSrc, setPlaySrc] = useState("");
+  const panel = useRef<HTMLElement>(null);
+  function play(clip: PublishedHighlight) {
+    setPlaySrc(clip.src);
+    browser.select(clip.src);
+  }
+  const weekly =
+    !embedded && !playlist && !hasFilters && mode === "highlights"
+      ? clips
+          .filter((c) => c.finishedAt && Date.parse(c.finishedAt) >= now - 604800000)
+          .sort(compareHighlightQuality)[0]
+      : undefined;
+  const finishedAt = matchFinishedAt ?? base[0]?.finishedAt;
+  const categoryName =
+    mode === "reverse" ? "Latest reverse highlights" : order === "best" ? "Best plays" : "Up next";
+
+  return (
+    <section
+      data-reverse={mode === "reverse"}
+      className={`highlights-page${embedded ? " highlights-page--embedded" : ""}`}
+      aria-labelledby="highlights-title"
+    >
+      <HighlightFilters browser={browser} embedded={embedded} playlist={!!playlist} matchId={matchId} />
+      {sharedClip === null && (
+        <p className="highlight-empty highlight-unavailable" role="status">
+          That shared highlight is unavailable.
+        </p>
+      )}
+
+      {active ? (
+        <div className="highlight-layout" data-cinema={cinema}>
+          <HighlightStage
+            active={active}
+            activeIndex={activeIndex}
+            clipCount={clips.length}
+            next={next}
+            previous={previous}
+            panel={panel}
+            cinema={cinema}
+            setCinema={setCinema}
+            swipe={swipe}
+            setSwipe={setSwipe}
+            autoplay={autoplay}
+            playSrc={playSrc}
+            play={play}
+            isFavorite={browser.isFavorite}
+            toggle={browser.toggle}
+            temporary={browser.temporary}
+            embedded={embedded}
+            playlist={!!playlist}
+          />
+          <HighlightQueue
+            active={active}
+            clips={clips}
+            title={
+              playlist
+                ? "Collection order"
+                : hasFilters
+                  ? "Matching clips"
+                  : matchId && order === "latest"
+                    ? "Match clips"
+                    : categoryName
+            }
+            autoplay={autoplay}
+            onAutoplayChange={(enabled) => {
+              setAutoplay(enabled);
+              setPlaySrc("");
+            }}
+            select={(clip) => {
+              browser.select(clip.src);
+              if (panel.current && panel.current.getBoundingClientRect().top < 0) {
+                panel.current.scrollIntoView({ block: "start", behavior: "instant" });
+                panel.current.focus({ preventScroll: true });
+              }
+            }}
+          />
+        </div>
+      ) : (
+        <p className="highlight-empty" role="status">
+          {onlyFavorites && !savedClips.length
+            ? "Select Favorite on any clip to save it here."
+            : hasFilters
+              ? "No clips match those filters."
+              : matchId && !base.length && hasHighlightScan(matchId)
+                ? "This match was scanned. No clips qualified."
+                : mode === "reverse"
+                  ? "No reverse highlights have been published yet."
+                  : "Team clips will appear here after the next highlight sync."}
+        </p>
+      )}
+
+      {!playlist && !matchId && matchOptions.length > 1 && (
+        <div className="clip-strip" role="group" aria-label="Browse clips by match">
+          <button type="button" aria-pressed={!match} onClick={() => changeScope(map, "")}>
+            All matches
+          </button>
+          {matchOptions.map((c) => (
+            <button
+              type="button"
+              key={c.matchId}
+              aria-pressed={match === c.matchId}
+              onClick={() => changeScope(map, c.matchId)}
+            >
+              <img src={mapPhoto(c.map)} alt="" loading="lazy" />
+              <span>
+                {c.map && mapLabel(c.map)} {c.score}
+                <small>{c.finishedAt && matchTime.format(new Date(c.finishedAt))}</small>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+      {!embedded && !playlist && (
+        <>
+          <History />
+          <Mixes
+            pick={(list) => {
+              browser.startMix(list);
+              setPlaySrc(list[0].src);
+              setAutoplay(true);
+              panel.current?.scrollIntoView({ block: "start" });
+            }}
+          />
+        </>
+      )}
+      {weekly && (
+        <button
+          className="weekly"
+          style={{
+            backgroundImage: "linear-gradient(90deg,#031822fa,#03182255),url(" + mapPhoto(weekly.map) + ")",
+          }}
+          onClick={() => {
+            browser.select(weekly.src);
+            panel.current?.scrollIntoView({ block: "center" });
+          }}
+        >
+          Clip of the week · {clipName(weekly)} · Round {weekly.round}
+        </button>
+      )}
+      {active && !embedded && !playlist && !cinema && clips.length > 1 && (
+        <section className="reel-row" aria-label="Featured clips">
+          {clips.slice(0, 8).map((c) => (
+            <button
+              key={c.src}
+              className="film-tile"
+              aria-pressed={active.src === c.src}
+              onClick={() => {
+                browser.select(c.src);
+                panel.current?.scrollIntoView({ block: "start" });
+                panel.current?.focus({ preventScroll: true });
+              }}
+            >
+              <Tile clip={c} />
+            </button>
+          ))}
+        </section>
+      )}
+      {active && !embedded && <ClipLineup key={active.matchId} clip={active} />}
+      {!playlist && (!matchId || canRecordHighlight(finishedAt)) && (
+        <section className="highlight-recorder" aria-labelledby="highlight-recorder-title">
+          <div>
+            <h2 id="highlight-recorder-title">Record highlights</h2>
+            <p>
+              Queue clips from your Windows recorder PC anytime. Rendering starts once CS2 is closed and Steam is
+              open.
+            </p>
+          </div>
+          <div className="highlight-watch__actions">
+            <a
+              className="surface-button"
+              href={matchId ? `nupix-record-match://${matchId}` : "nupix-record://start"}
+            >
+              {matchId ? "Record this match" : "Record on this PC"}
+            </a>
+            <a className="surface-button" href="nupix-recorder-status://open">
+              Recorder status
+            </a>
+          </div>
+        </section>
+      )}
+    </section>
+  );
+}

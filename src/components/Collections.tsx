@@ -10,7 +10,7 @@ import {
 import { removeLibraryItem, saveLibraryItem, saveSharedItem, useTeamLibrary } from "../data/use-team-library";
 import { sharedHighlight, type PublishedHighlight } from "../replay/videos";
 import { highlightTitle } from "../replay/video-format";
-import Highlights from "./Highlights";
+import Highlights from "../features/highlights";
 import ShareLink from "./ShareLink";
 import "./TeamReview.css";
 

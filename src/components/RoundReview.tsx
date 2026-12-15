@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { tradeWindowSeconds, type Review } from "../replay/review";
-import RoundPlayback from "./RoundPlayback";
+import RoundPlayback from "../features/replay";
 import RoundScoreboard from "./RoundScoreboard";
 import { findHighlights, type Highlight } from "../replay/highlights";
 import { replayVideos } from "../replay/videos";
