@@ -1,3 +1,4 @@
+import { RoundChart } from "../features/matches";
 import Story from "./Story";
 import { MvpFilm } from "./MvpFilm";
 import { Momentum } from "./Competition";
@@ -307,6 +308,17 @@ export default function MatchReview({
                 {demoStatus === "loading" ? "Loading demo stats…" : "— means the stat is unavailable."}
               </p>
             </section>
+          )}
+          {rounds.length > 0 && (
+            <RoundChart
+              key={"probability-" + id}
+              id={id}
+              summary={summary}
+              rounds={rounds}
+              own={mainScore}
+              other={opponentScore}
+              evidence={matchRounds[id]?.evidence ?? []}
+            />
           )}
           <MvpFilm key={id} rows={nupixPlayers} />
           <Standouts players={nupixPlayers} base={base} />
