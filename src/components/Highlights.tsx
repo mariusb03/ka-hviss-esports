@@ -86,6 +86,9 @@ function HighlightVideo({
 }) {
   const [count, setCount] = useState(0);
   useEffect(() => {
+    window.dispatchEvent(new Event("highlight-selected"));
+  }, [clip.src]);
+  useEffect(() => {
     if (!count) return;
     if (!canAdvance) {
       const cancel = setTimeout(() => setCount(0), 0);
@@ -620,7 +623,7 @@ export default function Highlights({
             )}
             <HighlightVideo
               canAdvance={autoplay && activeIndex + 1 < clips.length}
-              key={active.src}
+              key={"video:" + active.src}
               clip={active}
               play={playSrc === active.src}
               advance={() => {
@@ -640,9 +643,9 @@ export default function Highlights({
               {favorites.has(favoriteKey(active)) ? "Favorited" : "Favorite"} · this device
             </button>
             {temporary && <small role="status">Storage unavailable. Saved for this session only.</small>}
-            <Club key={active.src} clip={active} />
+            <Club key={"club:" + active.src} clip={active} />
             <small className="shortcut-note">N / P · next or previous with the clip panel focused</small>
-            <ClipReactions key={active.src + "reaction"} src={active.src} />
+            <ClipReactions key={"reaction:" + active.src} src={active.src} />
             <div className="highlight-watch__transport" role="group" aria-label="Navigate clips">
               <button
                 className="surface-button"

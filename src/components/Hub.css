@@ -70,6 +70,7 @@
   border-color: var(--accent);
   color: var(--accent);
 }
+.hub .pills button:hover,
 .hub [aria-current="page"],
 .hub button[aria-pressed="true"] {
   background: var(--accent);

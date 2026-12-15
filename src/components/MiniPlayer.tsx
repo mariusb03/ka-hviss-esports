@@ -6,6 +6,8 @@ export default function MiniPlayer() {
     function open(e: Event) {
       set((e as CustomEvent).detail);
     }
+    const close = () => set(undefined);
+    window.addEventListener("highlight-selected", close);
     function stop(e: Event) {
       if (e.target instanceof HTMLVideoElement && e.target.closest(".clip-stage")) set(undefined);
     }
@@ -13,6 +15,7 @@ export default function MiniPlayer() {
     document.addEventListener("play", stop, true);
     return () => {
       window.removeEventListener("mini-player", open);
+      window.removeEventListener("highlight-selected", close);
       document.removeEventListener("play", stop, true);
     };
   }, []);
