@@ -169,79 +169,93 @@ export default function Cabinet({ id, data }: { id: string; data: PlayerReport }
               : true,
   }));
   const earned = ranked.filter((m) => m.earned);
+  const [filter, setFilter] = useState("All");
+  const pending = ranked
+    .filter((m) => m.available && !m.earned)
+    .sort((a, b) => b.value / b.target - a.value / a.target);
+  const next = pending[0];
+  const categories = [
+    ["All", ranked],
+    ["Earned", earned],
+    ["In progress", pending],
+    ["No data", ranked.filter((m) => !m.available && !m.earned)],
+  ] as const;
+  const visible = categories.find(([name]) => name === filter)?.[1] ?? ranked;
   return (
     <section className="player-report-section">
       {history && <Career games={matches} id={id} earned={earned.map((m) => m.label)} />}
       {history && <PlayerForm key={id} matches={matches} id={id} />}
-      <h2>Trophy cabinet</h2>
-      <div className="insights">
-        {rounds > 0 ? (
-          <p>
-            <b>KAST · {((100 * kast.reduce((sum, k) => sum + k.credited, 0)) / rounds).toFixed(1)}%</b>
-            <br />
-            {rounds} rounds · {kast.length} complete demos
-          </p>
-        ) : (
-          <p>KAST needs a complete demo.</p>
-        )}
-        {skills.length === 3 && (
-          <svg viewBox="0 0 240 165" role="img" aria-label={skills.map(([k, v]) => k + " " + v).join(", ")}>
-            {[1, 0.66, 0.33].map((n) => (
-              <polygon
-                key={n}
-                points="120,28 35,125 205,125"
-                transform={"translate(120 93) scale(" + n + ") translate(-120 -93)"}
-                stroke="var(--line)"
-                fill="none"
-              />
-            ))}
-            <polygon
-              fill="#9ae3f155"
-              stroke="var(--accent)"
-              points={skills
-                .map(([, v], i) =>
-                  [120 + ([0, -85, 85][i] * v) / 100, 93 + ([-65, 32, 32][i] * v) / 100].join(","),
-                )
-                .join(" ")}
-            />
-            {skills.map(([k, v], i) => (
-              <text
-                key={k}
-                x={[120, 54, 187][i]}
-                y={i === 0 ? 18 : 148}
-                fontSize="12"
-                textAnchor="middle"
-                fill="currentColor"
-              >
-                {k} {Math.round(v)}
-              </text>
-            ))}
-          </svg>
-        )}
-        <div>
-          {maps.length > 1 && (
+      <details className="insight-fold">
+        <summary>Career stats & partnerships</summary>
+        <div className="insights">
+          {rounds > 0 ? (
             <p>
-              Premier win rate · 3+ games per map
+              <b>KAST · {((100 * kast.reduce((sum, k) => sum + k.credited, 0)) / rounds).toFixed(1)}%</b>
               <br />
-              {[maps[0], maps[maps.length - 1]].map((m) => (
-                <b key={m.name}>
-                  {mapLabel(m.name)} {Math.round((m.wins / m.games) * 100)}%{" "}
-                </b>
+              {rounds} rounds · {kast.length} complete demos
+            </p>
+          ) : (
+            <p>KAST needs a complete demo.</p>
+          )}
+          {skills.length === 3 && (
+            <svg viewBox="0 0 240 165" role="img" aria-label={skills.map(([k, v]) => k + " " + v).join(", ")}>
+              {[1, 0.66, 0.33].map((n) => (
+                <polygon
+                  key={n}
+                  points="120,28 35,125 205,125"
+                  transform={"translate(120 93) scale(" + n + ") translate(-120 -93)"}
+                  stroke="var(--line)"
+                  fill="none"
+                />
               ))}
-            </p>
+              <polygon
+                fill="#9ae3f155"
+                stroke="var(--accent)"
+                points={skills
+                  .map(([, v], i) =>
+                    [120 + ([0, -85, 85][i] * v) / 100, 93 + ([-65, 32, 32][i] * v) / 100].join(","),
+                  )
+                  .join(" ")}
+              />
+              {skills.map(([k, v], i) => (
+                <text
+                  key={k}
+                  x={[120, 54, 187][i]}
+                  y={i === 0 ? 18 : 148}
+                  fontSize="12"
+                  textAnchor="middle"
+                  fill="currentColor"
+                >
+                  {k} {Math.round(v)}
+                </text>
+              ))}
+            </svg>
           )}
-          {history && (
-            <p>
-              {matches.length} archived appearances · {best} straight wins at best
-            </p>
-          )}
-          {mate?.wins > 0 && (
-            <a href={"#compare/" + id + "/" + mate.p.steamId}>
-              Most shared wins · {mate.p.name} ({mate.wins})
-            </a>
-          )}
+          <div>
+            {maps.length > 1 && (
+              <p>
+                Premier win rate · 3+ games per map
+                <br />
+                {[maps[0], maps[maps.length - 1]].map((m) => (
+                  <b key={m.name}>
+                    {mapLabel(m.name)} {Math.round((m.wins / m.games) * 100)}%{" "}
+                  </b>
+                ))}
+              </p>
+            )}
+            {history && (
+              <p>
+                {matches.length} archived appearances · {best} straight wins at best
+              </p>
+            )}
+            {mate?.wins > 0 && (
+              <a href={"#compare/" + id + "/" + mate.p.steamId}>
+                Most shared wins · {mate.p.name} ({mate.wins})
+              </a>
+            )}
+          </div>
         </div>
-      </div>
+      </details>
       {error ? (
         <button className="surface-button" onClick={retry}>
           Retry trophy history
@@ -251,28 +265,46 @@ export default function Cabinet({ id, data }: { id: string; data: PlayerReport }
       ) : (
         <>
           <Unlock id={id} earned={earned.map((m) => m.label).join("|")} />
-          <p className="nupix-muted">
-            {earned.length} of {medals.length} · Archive, published clips and recent rating history. Missing
-            records don’t count.
-          </p>
-          <div className="medals">
-            {ranked.map((m) => (
-              <div key={m.label} data-earned={m.earned} data-tier={m.rarity}>
-                <Crest label={m.label} />
-                <small>
-                  {" "}
-                  {m.rarity} · {m.earned ? "Earned" : m.available ? "In progress" : "No data"}
-                </small>
-                <b>{m.label}</b>
-                {m.available && (
-                  <progress value={Math.min(m.value, m.target)} max={m.target} aria-label={m.goal} />
-                )}
-                <span>
-                  {m.goal} · {m.available ? m.value.toLocaleString() : "—"} / {m.target.toLocaleString()}
-                </span>
-              </div>
-            ))}
-          </div>
+          <details className="trophy-fold" id="trophies">
+            <summary>
+              Trophy cabinet · {earned.length}/{medals.length} earned
+            </summary>
+            <p className="nupix-muted">
+              {earned.length} of {medals.length} · Archive, published clips and recent rating history. Missing
+              records don’t count.
+            </p>
+            <div className="pills">
+              {categories.map(([name, list]) => (
+                <button key={name} aria-pressed={name === filter} onClick={() => setFilter(name)}>
+                  {name} ({list.length})
+                </button>
+              ))}
+            </div>
+            {!visible.length && <p>No achievements in this group.</p>}
+            <div className="medals">
+              {visible.map((m) => (
+                <div key={m.label} data-earned={m.earned} data-tier={m.rarity}>
+                  <Crest label={m.label} />
+                  <small>
+                    {" "}
+                    {m.rarity} · {m.earned ? "Earned" : m.available ? "In progress" : "No data"}
+                  </small>
+                  <b>{m.label}</b>
+                  {m.available && (
+                    <progress value={Math.min(m.value, m.target)} max={m.target} aria-label={m.goal} />
+                  )}
+                  <span>
+                    {m.goal} · {m.available ? m.value.toLocaleString() : "—"} / {m.target.toLocaleString()}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </details>
+          {next && (
+            <p className="next-medal">
+              Closest goal · <b>{next.label}</b> — {next.goal} · {next.value}/{next.target}
+            </p>
+          )}
         </>
       )}
     </section>

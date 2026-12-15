@@ -62,7 +62,7 @@ export default function PlayerProfile({ player }: { player: Player }) {
         <nav aria-label="Player sections" className="profile-jump">
           {[
             ["Coach", "coach"],
-            ["Awards", "showcase"],
+            ["Awards", "trophies"],
             ["Clips", "top-clips"],
             ["Recent form", "recent-form-title"],
             ["Skills", "profile-skills-title"],
@@ -80,7 +80,7 @@ export default function PlayerProfile({ player }: { player: Player }) {
                 }
               }}
             >
-              {label} ↓
+              {label}
             </button>
           ))}
         </nav>

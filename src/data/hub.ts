@@ -94,6 +94,24 @@ export function performance(
     swings: records.flatMap((r) => r.demo?.swings?.map((round) => ({ round, id: r.key!, map: r.g.map })) ?? []),
   };
 }
+export const ranks = [
+  [1, "Rookie"],
+  [2, "Regular"],
+  [5, "Playmaker"],
+  [10, "Veteran"],
+  [12, "Anchor"],
+  [15, "Tactician"],
+  [18, "Closer"],
+  [21, "Vanguard"],
+  [25, "Captain"],
+  [30, "Mastermind"],
+  [35, "All-Star"],
+  [40, "Legend"],
+  [50, "Icon"],
+  [60, "Hall of Fame"],
+  [75, "Immortal"],
+  [100, "Centurion"],
+] as const;
 export function progress(games: Game[], id: string) {
   const played = games.filter((g) => row(g, id)),
     wins = played.filter(won).length;
@@ -105,7 +123,8 @@ export function progress(games: Game[], id: string) {
     level,
     wins,
     stars,
-    title: level >= 10 ? "Veteran" : level >= 5 ? "Playmaker" : level >= 2 ? "Regular" : "Rookie",
+    title: ranks.filter(([n]) => level >= n).at(-1)![1],
+    nextRank: ranks.find(([n]) => level < n),
   };
 }
 export function weekStart(now: Date) {

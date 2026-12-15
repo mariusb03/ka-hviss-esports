@@ -1,3 +1,6 @@
+import { forecast } from "../data/forecast";
+import { loadTeamHistory } from "../data/team-history";
+import { useResource } from "../data/use-resource";
 import competition from "virtual:nupix-replay-competition";
 import { lookupReplayRow } from "../data/extra-match-stats";
 import { MatchSpotlight, MatchStrip } from "./MatchSpotlight";
@@ -20,42 +23,61 @@ const defaultFilters = { map: "", roster: "", outcome: "", replaysOnly: false };
 // Keep the list filters while its review and player routes are mounted.
 let lastFilters = defaultFilters;
 
-function MatchCard({ match }: { match: TeamMatch }) {
-  const { main: side, score, outcome } = matchSummary(match);
+function MatchCard({
+  match,
+  prediction,
+}: {
+  match: TeamMatch;
+  prediction: ReturnType<typeof forecast> | undefined;
+}) {
+  const { main: side, score } = matchSummary(match);
   const teammates = teamPlayers(match, side?.team_number).map((p) => ({
     ...p,
     competition: lookupReplayRow(p, competition[match.id]),
   }));
   const map = formatMapName(match.map_name);
   return (
-    <article className="match-row" aria-labelledby={`match-${match.id}`}>
+    <article className="match-row" aria-label={`${map} ${score} scoreboard`}>
       <div className="match-row__info">
-        <div className="match-row__meta">
-          <span className={`match-result match-result--${outcome.toLowerCase()}`}>{outcome}</span>
-          <span>{formatGameMode(match.data_source)}</span>
+        <div className="forecast">
+          <small>{formatGameMode(match.data_source)} · Estimated odds</small>
+          {prediction ? (
+            <>
+              <strong>
+                {prediction.win}% win <span> / {100 - prediction.win}% loss</span>
+              </strong>
+              <small>
+                {prediction.sample} prior games · {prediction.same} on {map}
+              </small>
+            </>
+          ) : (
+            <small>{prediction === undefined ? "Loading history…" : "Insufficient history"}</small>
+          )}
         </div>
-        <h2 id={`match-${match.id}`}>
-          {map} <strong>{score}</strong>
-        </h2>
-        <time dateTime={match.finished_at}>{formatDate(match.finished_at)}</time>
         <MatchAvailability compact id={match.id} mode={match.data_source} finishedAt={match.finished_at} />
-        <div className="match-row__actions">
-          <a className="nupix-action" href={`#review-${match.id}`}>
-            Review match <span aria-hidden="true">→</span>
-          </a>
-          {canRecordHighlight(match.finished_at) && match.data_source.startsWith("matchmaking") && (
-            <a
-              href={`nupix-record-match://${match.id}`}
-              aria-label={`Record highlights for ${map}, ${score}, ${formatDate(match.finished_at)}`}
-            >
-              Record highlights
+        <details className="game-actions">
+          <summary>Match tools</summary>
+          <div className="match-row__actions">
+            <a className="nupix-action" href={`#review-${match.id}`}>
+              Review match <span aria-hidden="true">→</span>
             </a>
-          )}
-          <a href={`https://leetify.com/app/match-details/${match.id}/overview`}>View on Leetify ↗</a>
-          {match.data_source.startsWith("matchmaking") && (
-            <MatchShareCode matchId={match.id} matchLabel={`${map}, ${score}, ${formatDate(match.finished_at)}`} />
-          )}
-        </div>
+            {canRecordHighlight(match.finished_at) && match.data_source.startsWith("matchmaking") && (
+              <a
+                href={`nupix-record-match://${match.id}`}
+                aria-label={`Record highlights for ${map}, ${score}, ${formatDate(match.finished_at)}`}
+              >
+                Record highlights
+              </a>
+            )}
+            <a href={`https://leetify.com/app/match-details/${match.id}/overview`}>View on Leetify ↗</a>
+            {match.data_source.startsWith("matchmaking") && (
+              <MatchShareCode
+                matchId={match.id}
+                matchLabel={`${map}, ${score}, ${formatDate(match.finished_at)}`}
+              />
+            )}
+          </div>
+        </details>
       </div>
       <MatchScoreboard players={teammates} map={map} rosterIds={rosterIds} />
       <MoreMatchStats players={teammates} matchId={match.id} map={map} />
@@ -70,6 +92,13 @@ function focusMatchList(list: HTMLElement | null) {
 
 function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
   const { data: matches = [], loading, error, retry } = feed;
+  const archive = useResource(loadTeamHistory);
+  const board = (match: TeamMatch) => (
+    <MatchCard
+      match={match}
+      prediction={archive.data ? forecast(archive.data.matches, match) : archive.error ? null : undefined}
+    />
+  );
   const [filtersInitiallyOpen] = useState(() => Object.values(lastFilters).some(Boolean));
   const [filters, setFilters] = useState(lastFilters);
   const { map, roster, outcome, replaysOnly } = filters;
@@ -111,10 +140,7 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
       {!loading && !error && !filtered && visibleMatches[0] && (
         <div className="featured-game">
           <MatchSpotlight key={visibleMatches[0].id} match={visibleMatches[0]} />
-          <details>
-            <summary>Featured match · Scoreboard &amp; match tools</summary>
-            <MatchCard match={visibleMatches[0]} />
-          </details>
+          {board(visibleMatches[0])}
         </div>
       )}
       <div className="matches__header">
@@ -202,17 +228,21 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
         </div>
       )}
       {!loading && !error && visibleMatches.length > 0 && (
-        <div className="matches__list">
-          {visibleMatches.slice(filtered ? 0 : 1).map((match) => (
-            <div key={match.id} className="fixture-block">
-              <MatchStrip match={match} />
-              <details>
-                <summary>Scoreboard &amp; match tools</summary>
-                <MatchCard match={match} />
-              </details>
-            </div>
-          ))}
-        </div>
+        <>
+          <details className="forecast-help">
+            <summary>How are odds estimated?</summary>Based on the last 40 decisive games in this mode ending over
+            24 hours earlier. Same-map games count twice. Four wins and four losses anchor small samples at 50%.
+            Requires five games. Draws and opponent strength are excluded.
+          </details>
+          <div className="matches__list">
+            {visibleMatches.slice(filtered ? 0 : 1).map((match) => (
+              <div key={match.id} className="fixture-block">
+                <MatchStrip match={match} />
+                {board(match)}
+              </div>
+            ))}
+          </div>
+        </>
       )}
       {!loading && !error && visibleMatches.length === 0 && (
         <p className="matches__state" role="status">
