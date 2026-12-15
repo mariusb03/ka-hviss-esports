@@ -179,3 +179,52 @@ test("invalid JSON is a payload failure for every operation, including raw histo
     });
   }
 });
+
+test("body interruptions keep the operation and cause without misclassifying an unrelated abort as timeout", async (t) => {
+  const offline = new TypeError("connection closed");
+  const cancelled = new DOMException("reader cancelled", "AbortError");
+  const unexpected = new Error("unexpected reader defect");
+  let failure;
+  t.mock.method(globalThis, "fetch", async () => ({
+    ok: true,
+    async json() {
+      throw failure;
+    },
+  }));
+  const client = leetifyClient("fixture");
+  for (const cause of [offline, cancelled]) {
+    failure = cause;
+    await assert.rejects(client.profile("player", 0), (error) => {
+      assert.ok(error instanceof PlayerDataProviderError);
+      assert.equal(error.operation, "profile");
+      assert.equal(error.cause, cause);
+      assert.deepEqual(error.failure, { kind: "network" });
+      assert.equal(error.message, "Could not load player profile");
+      return true;
+    });
+  }
+  failure = unexpected;
+  await assert.rejects(client.rawMatches("player"), (error) => error === unexpected);
+});
+
+test("typed history rejects a malformed nested value anywhere while the raw operation preserves the same record", async (t) => {
+  const match = {
+    id: "one",
+    finished_at: "2026-12-14",
+    data_source: "matchmaking",
+    stats: [{ steam64_id: "player", dpr: 0 }],
+  };
+  let history;
+  const request = t.mock.method(globalThis, "fetch", async () => Response.json(history));
+  const client = leetifyClient("fixture");
+  for (const change of [
+    { data_source_match_id: 123 },
+    { team_scores: [{ team_number: "2", score: 0 }] },
+    { stats: [...match.stats, { steam64_id: "teammate", trade_kill_attempts: false }] },
+  ]) {
+    history = [match, { ...match, id: "two", ...change }];
+    await assert.rejects(client.matches("player"), { operation: "matches", failure: { kind: "invalid-payload" } });
+    assert.deepEqual(await client.rawMatches("player"), history);
+  }
+  assert.equal(request.mock.callCount(), 6);
+});

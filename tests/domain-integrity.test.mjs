@@ -12,7 +12,8 @@ import {
   buildRatingMap,
   summarizePremierForm,
 } from "../server/domain/rating/premierRating.ts";
-import { summarizePlayerMaps } from "../shared/player-maps.ts";
+import { pairPlayerMaps, summarizePlayerMaps } from "../shared/player-maps.ts";
+import { finiteRatio } from "../shared/statistics.ts";
 import { players } from "../shared/players.ts";
 
 const ids = new Set(["a", "b"]);
@@ -176,4 +177,86 @@ test("all Premier views use one valid point per ID and resolve repeated copies c
     value: 500,
     available: true,
   });
+});
+
+test("score validation excludes invalid sides and fractional or negative rounds from every scored sample", () => {
+  const valid = { team_number: 3, score: 0 };
+  for (const entry of [
+    { team_number: 0, score: 1 },
+    { team_number: 2.5, score: 1 },
+    { team_number: 2, score: -1 },
+    { team_number: 2, score: 1.5 },
+  ]) {
+    const invalid = match(1, { team_scores: [entry, valid] });
+    assert.deepEqual(getMatchResult(invalid, "a"), { result: "UNKNOWN", playerScore: null, opponentScore: null });
+    assert.equal(leaderboardMapResult(invalid, invalid.stats), undefined);
+    assert.deepEqual(summarizePlayerMaps([invalid], "a"), { size: 0, rows: [] });
+  }
+});
+
+test("map samples ignore incomplete damage pairs, weight by rounds and order equal map counts by name", () => {
+  const game = (day, map_name, total_damage, rounds_count) =>
+    match(day, { map_name, stats: [player("a", { total_damage, rounds_count })] });
+  const { rows } = summarizePlayerMaps(
+    [
+      game(1, "de_nuke", 2600, 26),
+      game(2, "de_nuke", 0, 13),
+      game(3, "de_nuke", 500, 0),
+      game(4, "de_cache", null, 20),
+      game(5, "de_cache", 1000, null),
+      game(6, "de_cache", 0, 20),
+    ],
+    "a",
+  );
+  assert.deepEqual(
+    rows.map((r) => [r.name, r.games, r.adr]),
+    [
+      ["de_cache", 3, 0],
+      ["de_nuke", 3, 2600 / 39],
+    ],
+  );
+  for (const [left, right] of [
+    [rows, []],
+    [[], rows],
+    [[rows[1]], [rows[0]]],
+  ]) {
+    assert.deepEqual(
+      pairPlayerMaps(left, right).map((r) => r.name),
+      ["de_cache", "de_nuke"],
+    );
+  }
+  assert.equal(finiteRatio(Number.MAX_VALUE, 0.5), null);
+});
+
+test("Premier change includes the exact cutoff but excludes newer results by one millisecond", () => {
+  const now = Date.parse("2026-12-15T00:00:00Z");
+  const points = [
+    { id: "at", rank_type: 11, rank: 12000, finished_at: "2026-12-08T01:00:00+01:00" },
+    { id: "after", rank_type: 11, rank: 12100, finished_at: "2026-12-08T00:00:00.001Z" },
+  ];
+  assert.deepEqual(getRatingChange(points, 12000, 7, now), { available: true, value: 0 });
+  assert.deepEqual(getRatingChange(points, 12000, 7, now - 1), { available: false, value: null });
+  assert.deepEqual(getRatingChange(points, 12000, 7, now + 1), { available: true, value: -100 });
+});
+
+test("distinct Premier IDs at the same instant follow the provider order of their retained copies", () => {
+  const point = (id, rank, finished_at = "2026-12-10T00:00:00Z") => ({ id, rank, rank_type: 11, finished_at });
+  const recent_matches = [
+    point("corrected", 9900, "2026-12-09"),
+    point("first", 10100),
+    point("corrected", 10000, "2026-12-10T01:00:00+01:00"),
+  ];
+  const form = summarizePremierForm({ recent_matches });
+  assert.deepEqual(
+    form.history.map((p) => p.id),
+    ["first", "corrected"],
+  );
+  assert.deepEqual(
+    form.recent.map((p) => [p.id, p.change]),
+    [
+      ["corrected", -100],
+      ["first", null],
+    ],
+  );
+  assert.deepEqual(buildRatingMap(recent_matches).get("corrected"), { before: 10100, after: 10000, change: -100 });
 });

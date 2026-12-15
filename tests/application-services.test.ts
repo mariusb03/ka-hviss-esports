@@ -197,3 +197,73 @@ test("roster ratings preserve partial roster order and treat total failure as an
   available = new Set(players.map(({ steamId }) => steamId));
   assert.equal((await getRosterRatings(provider)).complete, true);
 });
+
+test("a teammate alias enriches only the selected source, even when that teammate's profile fails", async () => {
+  const original = match(6, [first]);
+  const alias = { ...match(6, [second]), id: "alternate" };
+  const collision = { ...match(6, [third]), id: "unrelated", data_source: "faceit" };
+  const prior = Array.from({ length: 5 }, (_, i) => match(i + 1, [second]));
+  alias.stats[0].leetify_rating = 0.08;
+  const histories = new Map([
+    [first.steamId, [original]],
+    [second.steamId, [alias, ...prior]],
+    [third.steamId, [collision]],
+  ]);
+  const calls: [string, number | undefined][] = [];
+  const provider: Pick<PlayerDataProvider, "matches" | "profile"> = {
+    async matches(id) {
+      const games = histories.get(id);
+      if (!games) throw new Error("Unavailable history");
+      return games;
+    },
+    async profile(id, timeout) {
+      calls.push([id, timeout]);
+      if (id !== first.steamId) throw new Error("Unavailable profile");
+      return { ...profile(id), recent_matches: [{ ...original, rank_type: 11, rank: 12500, outcome: "win" }] };
+    },
+  };
+  const result = await getTeamMatches(provider, { kind: "single", matchId: alias.id });
+  assert.equal(result.kind, "single");
+  assert.equal(result.match.id, original.id);
+  assert.equal(result.availableHistories, 3);
+  assert.deepEqual(calls, [
+    [first.steamId, 6000],
+    [second.steamId, 6000],
+  ]);
+  assert.deepEqual(
+    result.match.stats.map((p) => [p.steam64_id, p.cs_rating_after, p.form_delta, p.form_matches]),
+    [
+      [first.steamId, 12500, null, undefined],
+      [second.steamId, null, 0.08, 5],
+    ],
+  );
+  const board = await getTeamMatches(provider, { kind: "leaderboards" });
+  assert.equal(board.kind, "leaderboards");
+  assert.deepEqual(
+    board.rows().map((r) => [r.id, r.key, r.teamScore]),
+    [[original.id, "matchmaking:steam-6", [13, 7]]],
+  );
+  assert.equal(calls.length, 2);
+  assert.equal(original.stats.length, 1);
+  assert.equal(alias.stats[0].form_delta, undefined);
+});
+
+test("ratings start every profile before awaiting and retain roster order across out-of-order completions", async () => {
+  const releases = new Map<string, (value: PlayerProfile) => void>();
+  const provider: Pick<PlayerDataProvider, "profile"> = {
+    profile(id) {
+      if (id === second.steamId) return Promise.reject(new Error("Unavailable"));
+      return new Promise<PlayerProfile>((resolve) => releases.set(id, resolve));
+    },
+  };
+  const pending = getRosterRatings(provider);
+  const expected = players.filter((p) => p !== second).map((p) => p.steamId);
+  assert.deepEqual([...releases.keys()], expected);
+  for (const [id, release] of [...releases].reverse()) release(profile(id));
+  const result = await pending;
+  assert.equal(result.complete, false);
+  assert.deepEqual(
+    result.players.map((p) => p.steamId),
+    expected,
+  );
+});
