@@ -106,8 +106,9 @@ function Ballot({ clips, player }: { clips: Clip[]; player: Player }) {
   );
 }
 export default function Studio({ player }: { player: Player }) {
-  const [month, setMonth] = useState(months[0]);
-  const [mine, focus] = useState(false),
+  const film = new URLSearchParams(location.hash.split("?")[1]).has("film");
+  const [month, setMonth] = useState(film ? "" : months[0]);
+  const [mine, focus] = useState(film),
     [reverse, flip] = useState(false),
     [choice, choose] = useState("");
   const [status, show] = useState(""),
@@ -124,22 +125,32 @@ export default function Studio({ player }: { player: Player }) {
     )
     .sort(compareHighlightQuality);
   const selected = picks.find((c) => key(c) === choice) ?? picks[0];
-  const reel = picks.filter((c, i) => picks.findIndex((v) => v.player === c.player) === i).slice(0, 8);
+  const reel = mine
+    ? picks.slice(0, 8)
+    : picks.filter((c, i) => picks.findIndex((v) => v.player === c.player) === i).slice(0, 8);
   const lastWeek = weekStart(new Date(highlightLibrary.find((c) => !isReverseClip(c))?.finishedAt ?? 0));
   const weekly = highlightLibrary
     .filter((c) => !isReverseClip(c) && c.finishedAt >= lastWeek)
     .sort(compareHighlightQuality)
     .slice(0, 5);
-  async function save(vertical: boolean) {
+  const [start, from] = useState(0),
+    [end, to] = useState(0),
+    [slow, speed] = useState(false),
+    [repeat, again] = useState(false);
+  async function save(vertical: boolean, single = vertical) {
     busy(true);
     controller.current = new AbortController();
     video.current?.pause();
     try {
       await renderClips(
-        (vertical ? [selected] : reel).map((c) => c.src),
+        (single ? [selected] : reel).map((c) => c.src),
         vertical,
         controller.current.signal,
         show,
+        {
+          labels: (single ? [selected] : reel).map((c) => c.player + "   /   " + highlightTitle(c)),
+          ...(single ? { start, end, slow, repeat } : {}),
+        },
       );
       show("Download started");
     } catch (e) {
@@ -155,6 +166,7 @@ export default function Studio({ player }: { player: Player }) {
         <label>
           Month{" "}
           <select value={month} onChange={(e) => setMonth(e.target.value)}>
+            <option value="">All months</option>
             {months.map((m) => (
               <option key={m}>{m}</option>
             ))}
@@ -199,13 +211,33 @@ export default function Studio({ player }: { player: Player }) {
             <a href={"#highlights/" + key(selected)}>Open clip ↗</a>
           </div>
           <article className="hub-card">
-            <small>Monthly montage · best per player</small>
+            <small>
+              {month || "All months"} · {mine ? "Personal top plays" : "Best per player"}
+            </small>
             <p>{reel.map((c) => c.player).join(" · ")}</p>
             {working ? (
               <button onClick={() => controller.current?.abort()}>Cancel export</button>
             ) : (
               <nav>
                 <button onClick={() => save(false)}>↓ Montage · {reel.length} clips</button>
+                <details className="lab">
+                  <summary>Edit current clip</summary>
+                  <label>
+                    Start (s)
+                    <input type="number" min="0" step=".1" value={start} onChange={(e) => from(+e.target.value)} />
+                  </label>
+                  <label>
+                    End (0 = full)
+                    <input type="number" min="0" step=".1" value={end} onChange={(e) => to(+e.target.value)} />
+                  </label>
+                  <label>
+                    <input type="checkbox" checked={slow} onChange={() => speed(!slow)} /> Half speed
+                  </label>
+                  <label>
+                    <input type="checkbox" checked={repeat} onChange={() => again(!repeat)} /> Append slow replay
+                  </label>
+                  <button onClick={() => save(false, true)}>↓ Landscape</button>
+                </details>
                 <button onClick={() => save(true)}>↓ Current clip · vertical</button>
               </nav>
             )}

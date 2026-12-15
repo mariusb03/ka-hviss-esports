@@ -1,3 +1,4 @@
+import "./season.css";
 import MiniPlayer from "./components/MiniPlayer";
 import { Loading } from "./components/Experience";
 
@@ -87,3 +88,6 @@ function App() {
 }
 
 export default App;
+
+if (import.meta.env.PROD && "serviceWorker" in navigator)
+  void navigator.serviceWorker.register("/sw.js").catch(() => {});

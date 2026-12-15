@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-const themes = ["Classic", "Winter", "Summer", "Major"];
+const themes = ["Classic", "Winter", "Summer", "Major", "Light"];
 function preference(key: string) {
   try {
     return localStorage.getItem("nupix:" + key);

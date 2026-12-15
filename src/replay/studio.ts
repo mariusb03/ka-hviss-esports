@@ -4,6 +4,14 @@ export async function renderClips(
   vertical: boolean,
   signal: AbortSignal,
   update: (s: string) => void,
+  edit: {
+    start?: number;
+    end?: number;
+    slow?: boolean;
+    repeat?: boolean;
+    labels?: string[];
+    slides?: { value: string; label: string }[];
+  } = {},
 ) {
   if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream)
     throw Error("This browser cannot export video. Try desktop Chrome.");
@@ -26,7 +34,31 @@ export async function renderClips(
     recorder.ondataavailable = (e) => {
       if (e.data.size) chunks.push(e.data);
     };
+    let caption = "";
+    for (const slide of edit.slides ?? []) {
+      signal.throwIfAborted();
+      if (recorder.state === "inactive") recorder.start(1000);
+      for (let f = 0; f < 40; f++) {
+        signal.throwIfAborted();
+        ctx.fillStyle = "#071923";
+        ctx.fillRect(0, 0, 1280, 720);
+        ctx.fillStyle = "#76e6ff";
+        ctx.font = "bold 36px sans-serif";
+        ctx.fillText("NUPIX    /    " + slide.label, 72, 300, 1120);
+        ctx.fillRect(72, 490, (1120 * f) / 39, 5);
+        ctx.fillStyle = "white";
+        ctx.font = "bold 80px sans-serif";
+        ctx.fillText(slide.value, 72, 420, 1120);
+        await new Promise((r) => setTimeout(r, 50));
+      }
+    }
+    if (recorder.state === "recording" && sources.length) recorder.pause();
+    let cut: (() => void) | undefined;
     const draw = () => {
+      if (edit.end && video.currentTime >= edit.end) {
+        cut?.();
+        return;
+      }
       if (vertical) {
         ctx.fillStyle = "#071923";
         ctx.fillRect(0, 0, 720, 1280);
@@ -38,18 +70,31 @@ export async function renderClips(
         ctx.font = "24px sans-serif";
         ctx.fillText("nupix.vercel.app", 30, 1070);
       } else ctx.drawImage(video, 0, 0, 1280, 720);
+      if (caption) {
+        ctx.fillStyle = "#06141ee6";
+        ctx.fillRect(25, 620, canvas.width - 50, 68);
+        ctx.fillStyle = "white";
+        ctx.font = "bold 28px sans-serif";
+        ctx.fillText(caption, 48, 665, canvas.width - 96);
+      }
       raf = requestAnimationFrame(draw);
     };
-    for (const [i, src] of sources.entries()) {
+    const queue = sources.flatMap((src, i) =>
+      (edit.repeat ? [false, true] : [false]).map((replay) => ({ src, i, replay })),
+    );
+    for (const [index, { src, i, replay }] of queue.entries()) {
+      caption = (replay ? "REPLAY   /   " : "") + (edit.labels?.[i] ?? "");
       signal.throwIfAborted();
       update("Rendering " + (i + 1) + " / " + sources.length + " · keep this tab visible");
       video.src = src;
+      video.playbackRate = replay || edit.slow ? 0.5 : 1;
       await new Promise<void>((resolve, reject) => {
         const stop = () => reject(Error("Cancelled"));
         signal.addEventListener("abort", stop, { once: true });
         recorder.onerror = () => reject(Error("Video encoding failed"));
         video.onerror = () => reject(Error("Could not read the clip"));
-        video.onended = () => {
+        const finish = () => {
+          video.pause();
           signal.removeEventListener("abort", stop);
           resolve();
         };
@@ -59,10 +104,22 @@ export async function renderClips(
           cancelAnimationFrame(raf);
           draw();
         };
-        video.play().catch(reject);
+        cut = finish;
+        video.onended = finish;
+        video.ontimeupdate = () => {
+          if (edit.end && video.currentTime >= edit.end) finish();
+        };
+        video.onloadedmetadata = () => {
+          const start = edit.start ?? 0;
+          if (start < 0 || start >= video.duration || (edit.end && edit.end <= start))
+            return reject(Error("Check trim times against the clip duration"));
+          video.currentTime = start;
+          video.play().catch(reject);
+        };
+        video.load();
       });
       cancelAnimationFrame(raf);
-      if (i < sources.length - 1) recorder.pause();
+      if (index < queue.length - 1) recorder.pause();
     }
     await new Promise<void>((resolve, reject) => {
       recorder.onstop = () => resolve();

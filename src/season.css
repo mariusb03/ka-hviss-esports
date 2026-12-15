@@ -1,0 +1,146 @@
+.lab {
+  margin: 1rem auto;
+  padding: clamp(12px, 2vw, 24px);
+  border: 1px solid #61cde047;
+  background: linear-gradient(120deg, #112937, #09141f);
+  border-radius: 18px;
+  color: #ebfaff;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lab summary {
+  cursor: pointer;
+  font-weight: 800;
+  color: #86edff;
+}
+.lab :is(label, a, small) {
+  display: block;
+  margin: 0.65rem 0;
+}
+.lab a {
+  color: #8de9fc;
+}
+.lab :is(button, input, select) {
+  max-width: 100%;
+  margin: 4px;
+  padding: 8px;
+  border: 1px solid #48778c;
+  border-radius: 9px;
+  background: #10222e;
+  color: white;
+}
+.lab button:is(:hover, [aria-pressed="true"]) {
+  background: #88e9ff;
+  color: #062237;
+}
+.lab button:disabled {
+  opacity: 0.55;
+}
+.lab .pills {
+  display: flex;
+  flex-wrap: wrap;
+}
+.board-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 16px;
+}
+.board-layout svg {
+  width: 100%;
+  cursor: crosshair;
+  background: #04101c;
+}
+.lab .pass {
+  background: radial-gradient(circle at 82% 40%, #337796, #071521 64%);
+  border: 1px solid #6ae7fc;
+  border-radius: 16px;
+  overflow: hidden;
+  padding: 1rem;
+  min-height: 195px;
+}
+.lab .pass img {
+  float: right;
+  width: 35%;
+  max-height: 215px;
+  object-fit: contain;
+}
+.lab .pass span {
+  display: inline-block;
+  padding: 7px;
+}
+.lab .tier {
+  margin: 12px 0;
+}
+.lab progress {
+  display: block;
+  width: 100%;
+  accent-color: #71e5ff;
+}
+.lab [data-level="3"] progress {
+  accent-color: #ffca65;
+}
+html[data-theme="Light"] body {
+  background: #dceaf3;
+  color: #142638;
+}
+html[data-theme="Light"] #root {
+  background: #e8f2f9;
+}
+html[data-theme="Light"] main > *,
+html[data-theme="Light"] header {
+  background-color: #122432;
+  color: white;
+  border-radius: 14px;
+}
+@media (max-width: 740px) {
+  .board-layout {
+    grid-template-columns: 100%;
+  }
+}
+.home-tools {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: end;
+  flex-wrap: wrap;
+}
+.home-tools button,
+.home-tools a {
+  background: #122733;
+  color: #a6ecff;
+  padding: 8px 12px;
+  border: 1px solid #467184;
+  border-radius: 10px;
+}
+.board-layout svg text {
+  fill: white;
+  paint-order: stroke;
+  stroke: #091421;
+  stroke-width: 6px;
+  font: bold 24px sans-serif;
+}
+
+.lab .tier[data-level="4"] {
+  color: #a2f3ff;
+}
+.lab .pass:not([data-edition="Standard"]) {
+  border-color: #f5ce76;
+  background: radial-gradient(circle at 80% 25%, #67593a, #102433 68%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lab[open] > .board-layout,
+  .lab details[open] > .tier {
+    animation: enter-lab 0.32s ease-out;
+  }
+  @keyframes enter-lab {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+}
+.lab summary:focus-visible,
+.lab button:focus-visible {
+  outline: 3px solid #ffe4a8;
+  outline-offset: 3px;
+}

@@ -13,6 +13,7 @@ export type CompetitionPlayer = {
   kast?: { credited: number; rounds: number };
   sampledHealth?: boolean;
   flawlessAces?: number;
+  oneVsFive?: number;
   oneHpLosses?: number;
   defuseSurvivals?: number;
   spendKills?: number;
@@ -58,8 +59,11 @@ export function summarizeReplayCompetition(rounds: readonly CompetitionRound[]):
 
     const statsFor = (index: number) => players.get(normalizeDemoName(motion.players[index].name))!;
     const solo = new Set<number>();
+    const five = new Set<number>();
     function markSoloPlayers() {
       if (!alive.CT.size || !alive.T.size) return;
+      if (alive.CT.size === 1 && alive.T.size === 5) five.add([...alive.CT][0]);
+      if (alive.T.size === 1 && alive.CT.size === 5) five.add([...alive.T][0]);
       if (alive.CT.size === 1) solo.add(alive.CT.values().next().value!);
       if (alive.T.size === 1) solo.add(alive.T.values().next().value!);
     }
@@ -184,6 +188,7 @@ export function summarizeReplayCompetition(rounds: readonly CompetitionRound[]):
     if (alive[winner].size === 1 && solo.has(survivor)) {
       const s = statsFor(survivor);
       s.clutchWins++;
+      if (five.has(survivor)) s.oneVsFive = (s.oneVsFive ?? 0) + 1;
       (s.swings ??= []).push(roundIndex + 1);
     }
   }

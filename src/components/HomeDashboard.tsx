@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Digest } from "./Season";
 import { Squad } from "./Squad";
 import { Count } from "./Experience";
@@ -159,6 +160,13 @@ function Feature({ feed }: { feed: MatchFeed }) {
   );
 }
 export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
+  const [compact, toggle] = useState(() => {
+    try {
+      return localStorage.getItem("nupix:compact") === "1";
+    } catch {
+      return false;
+    }
+  });
   let me;
   try {
     me = players.find((p) => p.steamId === localStorage.getItem("nupix:me"));
@@ -188,7 +196,23 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
         </dl>
       </header>
       <Squad matches={feed.data ?? []} />
-      <Digest />
+      <div className="home-tools">
+        <button
+          aria-pressed={compact}
+          onClick={() => {
+            toggle(!compact);
+            try {
+              localStorage.setItem("nupix:compact", compact ? "0" : "1");
+            } catch {
+              /* session */
+            }
+          }}
+        >
+          {compact ? "Show digest" : "Hide digest"}
+        </button>
+        <a href="#hub?tab=room">Make predictions ↗</a>
+      </div>
+      {!compact && <Digest />}
       <Feature feed={feed} />
 
       <a className="hub-door" href="#hub">

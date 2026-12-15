@@ -1,3 +1,4 @@
+import Recap from "./Recap";
 import { useState, useEffect, useRef } from "react";
 import { players, type Player } from "../data/players";
 import type { ArchivedStatMatch as Game } from "../data/match-stat-history";
@@ -318,6 +319,7 @@ export function Wrapped({ games, player }: Props) {
       {pool.length ? (
         <>
           <button onClick={() => dialog.current?.showModal()}>Play full screen ↗</button>
+          <Recap slides={slides} />
           <dialog
             className="wrapped-show"
             ref={dialog}

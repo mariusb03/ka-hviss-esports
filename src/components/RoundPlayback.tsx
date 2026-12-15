@@ -1,3 +1,5 @@
+import { players } from "../data/players";
+import { RoundLab } from "./Academy";
 import { Parallel } from "./Tactics";
 import { estimate } from "../data/career";
 import { roundClock as time } from "../replay/clock";
@@ -155,6 +157,14 @@ function Playback({
     gear?.length === 10 && gear.every((p) => p.loadout != null)
       ? gear.reduce((n, p) => n + (p.side === "CT" ? 1 : -1) * Math.min(6, p.loadout!.length), 0) / 5
       : 0;
+  const snapshot = visible.flatMap(({ id, at }) => {
+    const player = players.find((p) => normalizeDemoName(p.name) === normalizeDemoName(motion.players[id].name));
+    if (!player || !calibration || (nuke && nukeFloor(at) !== (shownFloor === "lower" ? "lower" : "upper")))
+      return [];
+    const x = Math.round((at[0] - calibration.posX) / calibration.scale),
+      y = Math.round((calibration.posY - at[1]) / calibration.scale);
+    return x >= 0 && x <= 1024 && y >= 0 && y <= 1024 ? [[x, y, 0, player.steamId]] : [];
+  });
   const chance = estimate(aliveCT, aliveT, !!bomb, gap);
   const pressure = useMemo(() => {
     const moments = [
@@ -554,6 +564,25 @@ function Playback({
           />
         </div>
       )}
+      {snapshot.length > 0 && (
+        <a
+          className="back-link"
+          href={
+            "#playbook?board=" +
+            encodeURIComponent(
+              JSON.stringify({
+                map,
+                lower: shownFloor === "lower",
+                dots: snapshot,
+                title: "Round " + round + " · " + time(ms),
+              }),
+            )
+          }
+        >
+          Plan from this moment · {snapshot.length} players {nuke && shownFloor !== "lower" ? "(upper)" : ""} ↗
+        </a>
+      )}
+      <RoundLab motion={motion} economy={economy} jump={seek} />
       <aside className="round-playback__kills" aria-label="Round events">
         <div className="round-event-heading">
           <h4>Round events</h4>

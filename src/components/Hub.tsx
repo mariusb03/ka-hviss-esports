@@ -14,7 +14,9 @@ import Chemistry from "./Chemistry";
 
 const Heat = lazy(() => import("./Heat"));
 const Studio = lazy(() => import("./Studio"));
+const Room = lazy(() => import("./Room"));
 const tabs = {
+  room: "Team room",
   overview: "My season",
   chemistry: "Chemistry",
   maps: "Heatmaps",
@@ -142,7 +144,12 @@ function Desk({ games }: { games: Game[] }) {
 }
 export default function Hub({ tab }: { tab: string }) {
   const { data, error, retry } = useResource(loadTeamHistory);
-  const [chosen, choose] = useState(() => identity()?.steamId ?? "");
+  const [chosen, choose] = useState(
+    () =>
+      players.find((p) => p.steamId === new URLSearchParams(location.hash.split("?")[1]).get("film"))?.steamId ??
+      identity()?.steamId ??
+      "",
+  );
   const [temporary, warn] = useState(false);
   const player = players.find((p) => p.steamId === chosen) ?? players[0];
   const games = data?.matches ?? [];
@@ -204,7 +211,9 @@ export default function Hub({ tab }: { tab: string }) {
               Showing saved history. <button onClick={retry}>Retry live feed</button>
             </p>
           )}
-          {tab === "replays" ? (
+          {tab === "room" ? (
+            <Room key={player.steamId} player={player.steamId} games={games} />
+          ) : tab === "replays" ? (
             <Desk games={games} />
           ) : tab === "chemistry" ? (
             <Chemistry games={games} player={player} />

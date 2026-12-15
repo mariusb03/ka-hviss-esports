@@ -1,3 +1,4 @@
+import { Academy } from "./Academy";
 import { useState } from "react";
 import Nemesis from "./Nemesis";
 import competition from "virtual:nupix-replay-competition";
@@ -104,6 +105,7 @@ export function Career({ games, id, earned }: { games: Game[]; id: string; earne
         {title} · {xp} XP
       </small>
       <h3>{role}</h3>
+      <Academy games={played} id={id} />
       <Nemesis games={played} id={id} />
       <p>
         Based on {recent.length} recent games · {demos.length} demos · {opening} opening wins · {clutches} clutch
@@ -206,7 +208,16 @@ export function Draft({
   map: string;
   pick: (m: string) => void;
 }) {
-  const [team, set] = useState<string[]>([]);
+  const [team, set] = useState<string[]>(() =>
+    [
+      ...new Set(
+        new URLSearchParams(location.hash.split("?")[1])
+          .get("five")
+          ?.split(",")
+          .filter((id) => players.some((p) => p.steamId === id)),
+      ),
+    ].slice(0, 5),
+  );
   const order = veto(games, team, maps).filter((v) => v.n);
   const stars = players
     .flatMap((p) => {

@@ -1,3 +1,4 @@
+import { Five } from "./Academy";
 import { useMatchFeed } from "../data/feeds";
 import damage from "virtual:nupix-replay-stats";
 import { lookupReplayRow } from "../data/extra-match-stats";
@@ -125,6 +126,7 @@ export default function Chemistry({ games, player }: { games: Game[]; player: Pl
           </table>
         </div>
       </details>
+      <Five games={games} />
       <h2>Who clicks with {player.name}?</h2>
       <p>Select a teammate · win rate and games.</p>
       <div className="hub-grid">

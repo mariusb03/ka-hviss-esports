@@ -1,3 +1,4 @@
+import Whiteboard from "./Whiteboard";
 import { highlightLibrary } from "../replay/videos";
 import { publishedReview } from "../replay/published";
 import { highlightTitle } from "../replay/video-format";
@@ -57,6 +58,7 @@ export default function Playbook({
           Review notes
         </a>
       </nav>
+      {!notes && <Whiteboard />}
       {shared &&
         (sharedPlay?.kind === "play" ? (
           <section className="review-library__shared" aria-label="Shared play">
