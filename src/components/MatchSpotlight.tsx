@@ -80,30 +80,33 @@ export function MatchSpotlight({ match }: { match: TeamMatch }) {
         )}
       </div>
       {rounds.length > 0 && (
-        <nav className="round-rail" aria-label="Jump to round">
-          {rounds.map((r) => {
-            const clip = clips.find((c) => c.round === r.number);
-            const result = r.winner === "main" ? "W" : r.winner === "opponent" ? "L" : "–";
-            const label =
-              "Round " +
-              r.number +
-              " · " +
-              result +
-              (clip ? " · " + clip.player + " " + highlightTitle(clip) : "");
-            return (
-              <a
-                key={r.number}
-                href={base + "/rounds/" + r.number}
-                title={label}
-                aria-label={label}
-                data-clip={clip ? true : undefined}
-              >
-                R{r.number}
-                <b data-side={r.winner}>{result}</b>
-              </a>
-            );
-          })}
-        </nav>
+        <>
+          <small className="rail-hint">{rounds.length} rounds · scroll for more →</small>
+          <nav className="round-rail" aria-label="Jump to round">
+            {rounds.map((r) => {
+              const clip = clips.find((c) => c.round === r.number);
+              const result = r.winner === "main" ? "W" : r.winner === "opponent" ? "L" : "–";
+              const label =
+                "Round " +
+                r.number +
+                " · " +
+                result +
+                (clip ? " · " + clip.player + " " + highlightTitle(clip) : "");
+              return (
+                <a
+                  key={r.number}
+                  href={base + "/rounds/" + r.number}
+                  title={label}
+                  aria-label={label}
+                  data-clip={clip ? true : undefined}
+                >
+                  R{r.number}
+                  <b data-side={r.winner}>{result}</b>
+                </a>
+              );
+            })}
+          </nav>
+        </>
       )}
     </div>
   );

@@ -22,6 +22,7 @@ export default function RatingHistory({
   const data = useMemo(() => comparison ?? team ?? [], [comparison, team]);
   const loading = comparing ? pending : teamLoading;
   const [period, handlePeriodChange] = useState<Period>("30D");
+  const [second, pair] = useState("");
   const [selectedPlayer, handlePlayerFilter] = useState("ALL");
   useEffect(() => {
     if (!comparing || !chartContainer.current) return;
@@ -32,8 +33,15 @@ export default function RatingHistory({
 
   const width = comparing ? Math.max(245, Math.min(1000, chartWidth - 18)) : 1000;
   const visiblePlayers = useMemo(
-    () => visibleRatings(data, period, selectedPlayer),
-    [data, period, selectedPlayer],
+    () =>
+      !comparing && second && selectedPlayer !== "ALL"
+        ? visibleRatings(
+            data.filter((p) => p.steamId === selectedPlayer || p.steamId === second),
+            period,
+            "ALL",
+          )
+        : visibleRatings(data, period, selectedPlayer),
+    [data, period, selectedPlayer, second, comparing],
   );
   const graph = useMemo(
     () => ratingGraph(data, visiblePlayers, width, comparing),
@@ -69,7 +77,10 @@ export default function RatingHistory({
                 aria-pressed={selectedPlayer === player.steamId}
                 key={player.steamId}
                 className={selectedPlayer === player.steamId ? "active" : ""}
-                onClick={() => handlePlayerFilter(player.steamId)}
+                onClick={() => {
+                  handlePlayerFilter(player.steamId);
+                  pair("");
+                }}
               >
                 {player.name}
               </button>
@@ -107,6 +118,42 @@ export default function RatingHistory({
         </div>
       )}
 
+      {!comparing && (
+        <div className="pills">
+          <label>
+            Player{" "}
+            <select
+              value={selectedPlayer}
+              onChange={(e) => {
+                handlePlayerFilter(e.target.value);
+                pair("");
+              }}
+            >
+              <option value="ALL">Everyone</option>
+              {roster.map((p) => (
+                <option key={p.steamId} value={p.steamId}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {selectedPlayer !== "ALL" && (
+            <label>
+              Compare with{" "}
+              <select value={second} onChange={(e) => pair(e.target.value)}>
+                <option value="">Solo</option>
+                {roster
+                  .filter((p) => p.steamId !== selectedPlayer)
+                  .map((p) => (
+                    <option key={p.steamId} value={p.steamId}>
+                      {p.name}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          )}
+        </div>
+      )}
       {!loading && !error && graph && (
         <>
           <RatingChart graph={graph} key={[period, selectedPlayer, width].join("-")} />

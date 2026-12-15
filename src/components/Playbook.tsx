@@ -24,6 +24,15 @@ export default function Playbook({
     .slice(0, 3);
   const items = useTeamLibrary();
   const [map, setMap] = useState(initialMap);
+  const [last] = useState(() => {
+    try {
+      return localStorage.getItem("nupix:last-round");
+    } catch {
+      return null;
+    }
+  });
+  const [search, query] = useState(""),
+    [round, filter] = useState("");
   const [site, setSite] = useState("");
   const sharedPlay = decodeLibraryItem(shared);
   const available = items
@@ -31,8 +40,17 @@ export default function Playbook({
     .filter((item) => item.kind === (notes ? "note" : "play"));
   const maps = [...new Set(available.map((item) => item.point.map).concat(map ? [map] : []))].sort();
   const filtered = available.filter(
-    (item) => (!map || item.point.map === map) && (!site || (item.kind === "play" && item.site === site)),
+    (item) =>
+      (!notes ||
+        ((!round || item.point.round === +round) && item.text.toLowerCase().includes(search.toLowerCase()))) &&
+      (!map || item.point.map === map) &&
+      (!site || (item.kind === "play" && item.site === site)),
   );
+  if (notes)
+    filtered.sort(
+      (a, b) =>
+        a.point.matchId.localeCompare(b.point.matchId) || a.point.round - b.point.round || a.point.ms - b.point.ms,
+    );
   const groups = new Map<string, typeof filtered>();
   for (const item of filtered) {
     const heading = item.kind === "play" ? `${mapLabel(item.point.map)} · ${item.site}` : mapLabel(item.point.map);
@@ -59,6 +77,27 @@ export default function Playbook({
         </a>
       </nav>
       {!notes && <Whiteboard />}
+      {notes && (
+        <div className="pills">
+          {last && /^[\da-f-]{36}\/rounds\/\d+$/i.test(last) && (
+            <a href={"#review-" + last}>Last replay round ↗</a>
+          )}
+          <input
+            aria-label="Player or note text"
+            placeholder="Name or text in notes"
+            value={search}
+            onChange={(e) => query(e.target.value)}
+          />
+          <input
+            type="number"
+            min={1}
+            placeholder="Round"
+            aria-label="Filter notes by round"
+            value={round}
+            onChange={(e) => filter(e.target.value)}
+          />
+        </div>
+      )}
       {shared &&
         (sharedPlay?.kind === "play" ? (
           <section className="review-library__shared" aria-label="Shared play">

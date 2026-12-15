@@ -114,6 +114,17 @@ export default function RatingChart({ graph }: { graph: RatingGraph }) {
                   className="rating-history__line"
                 />
 
+                {chartSeries.length <= 2 && series.points.length > 0 && (
+                  <text
+                    x={series.points.at(-1)!.x - 3}
+                    y={series.points.at(-1)!.y - 12}
+                    fill={series.color}
+                    textAnchor="end"
+                    fontSize="13"
+                  >
+                    {series.player.name}
+                  </text>
+                )}
                 {series.points.map((point) => {
                   const isActivePoint =
                     activeTooltip?.point.id === point.id && activeTooltip.steamId === series.player.steamId;

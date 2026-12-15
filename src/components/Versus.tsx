@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { StarIcon, ArrowRightIcon, UserIcon } from "@phosphor-icons/react";
+import { StarIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { players } from "../data/players";
 import { mapPhoto, portrait } from "../data/stage";
 import { formatDate, mapLabel } from "../data/match-format";
@@ -18,14 +18,18 @@ export function Versus({ left, right, metrics }: { left: string; right: string; 
           const p = players.find((p) => p.name.toLowerCase() === name.toLowerCase());
           return (
             <div key={i} data-leading={i === 0 ? first > second : second > first}>
-              {p ? <img {...portrait(p)} alt="" /> : <UserIcon weight="fill" />}
+              {p ? (
+                <img {...portrait(p)} alt="" />
+              ) : (
+                <strong className="opponent-initials">{name.slice(0, 2).toUpperCase()}</strong>
+              )}
               <b>{name}</b>
             </div>
           );
         })}
       </div>
       {metrics.map(([label, a, b]) => {
-        const floor = Math.min(0, a ?? 0, b ?? 0);
+        const floor = /change|leetify/i.test(label) ? -1 : Math.min(0, a ?? 0, b ?? 0);
         const scale = Math.max(Math.abs(a ?? 0), Math.abs(b ?? 0)) || 1;
         return (
           <div className="versus-stat" key={label}>

@@ -1,3 +1,6 @@
+import competition from "virtual:nupix-replay-competition";
+import { performance as form } from "../data/hub";
+import { loadTeamHistory } from "../data/team-history";
 import { Count } from "./Experience";
 import { portrait } from "../data/stage";
 import { useState } from "react";
@@ -27,7 +30,7 @@ const leetifyFormat = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 1,
 });
 
-function RosterRow({ player, stats }: { player: Player; stats?: RosterRating }) {
+function RosterRow({ player, stats, kast }: { kast?: string; player: Player; stats?: RosterRating }) {
   const lastGames = stats?.history.slice(-5).reverse() ?? [];
   const [latest, previous] = lastGames;
   const change = latest && previous ? latest.rating - previous.rating : null;
@@ -109,13 +112,27 @@ function RosterRow({ player, stats }: { player: Player; stats?: RosterRating }) 
             )}
           </dd>
         </div>
+        {kast && (
+          <div className="dense-kast">
+            <dt>Demo KAST</dt>
+            <dd>{kast}</dd>
+          </div>
+        )}
       </dl>
     </li>
   );
 }
 
 function RosterList() {
+  const { data: history } = useResource(loadTeamHistory);
+  function kast(id: string) {
+    const samples = form(history?.matches ?? [], id, competition).demos.flatMap((d) => d.kast ?? []);
+    const n = samples.reduce((n, k) => n + k.rounds, 0);
+    return n ? Math.round((samples.reduce((n, k) => n + k.credited, 0) * 100) / n) + "% · " + n + " rounds" : "—";
+  }
   const { data: stats = [], loading, error, retry } = useResource(loadRatings);
+  const [dense, compact] = useState(false),
+    [pair, pick] = useState<string[]>([]);
   const [cards, showCards] = useState(false);
   const byPlayer = new Map(stats.map((item) => [item.steamId, item]));
   return (
@@ -141,15 +158,43 @@ function RosterList() {
           Player cards
         </button>
       </div>
+      <details className="pair-picker">
+        <summary>Choose two players to compare · {pair.length}/2</summary>
+        <div className="pills">
+          {players.map((p) => (
+            <button
+              key={p.steamId}
+              aria-pressed={pair.includes(p.steamId)}
+              disabled={pair.length === 2 && !pair.includes(p.steamId)}
+              onClick={() =>
+                pick(pair.includes(p.steamId) ? pair.filter((id) => id !== p.steamId) : [...pair, p.steamId])
+              }
+            >
+              {p.name}
+            </button>
+          ))}
+          {pair.length === 2 && <a href={"#compare/" + pair.join("/")}>Compare pair →</a>}
+        </div>
+      </details>
+      {!cards && (
+        <button className="surface-button" aria-pressed={dense} onClick={() => compact(!dense)}>
+          Compact roster
+        </button>
+      )}
       {cards ? (
         <>
           <Deck stats={stats} />
           <p>Roles compare profile aim and utility. Lines show up to ten Premier ratings.</p>
         </>
       ) : (
-        <ul className="roster-list" aria-label="Roster player summaries">
+        <ul className={"roster-list" + (dense ? " dense" : "")} aria-label="Roster player summaries">
           {players.map((player) => (
-            <RosterRow key={player.steamId} player={player} stats={byPlayer.get(player.steamId)} />
+            <RosterRow
+              kast={dense ? kast(player.steamId) : undefined}
+              key={player.steamId}
+              player={player}
+              stats={byPlayer.get(player.steamId)}
+            />
           ))}
         </ul>
       )}

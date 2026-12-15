@@ -337,6 +337,7 @@ export default function Highlights({
               <>
                 <h1 id="highlights-title">Highlights</h1>
                 <nav className="clip-links" aria-label="Highlight tools">
+                  <a href="#hub?tab=tv">Nupix TV</a>
                   <a href="#hub?tab=studio">Studio</a>
                   <a href="#favorites">♥ Favorites ({savedClips.length})</a>
                   <a href="#collections">Collections</a>
@@ -643,15 +644,12 @@ export default function Highlights({
               {favorites.has(favoriteKey(active)) ? "Favorited" : "Favorite"} · this device
             </button>
             {temporary && <small role="status">Storage unavailable. Saved for this session only.</small>}
-            <Club key={"club:" + active.src} clip={active} />
-            <small className="shortcut-note">N / P · next or previous with the clip panel focused</small>
-            <ClipReactions key={"reaction:" + active.src} src={active.src} />
             <div className="highlight-watch__transport" role="group" aria-label="Navigate clips">
               <button
                 className="surface-button"
                 type="button"
                 disabled={activeIndex <= 0}
-                onClick={() => setSelected(clips[activeIndex - 1].src)}
+                onClick={() => step(-1)}
               >
                 ← Previous clip
               </button>
@@ -662,11 +660,23 @@ export default function Highlights({
                 className="surface-button"
                 type="button"
                 disabled={activeIndex >= clips.length - 1}
-                onClick={() => setSelected(clips[activeIndex + 1].src)}
+                onClick={() => step(1)}
               >
                 Next clip →
               </button>
             </div>
+            {clips[activeIndex + 1] && (
+              <small className="next-tease">
+                Up next · {clips[activeIndex + 1].player} · {mapLabel(clips[activeIndex + 1].map ?? "")} · R
+                {clips[activeIndex + 1].round}
+              </small>
+            )}
+            <details className="clip-social">
+              <summary>Similar clips, reactions & voting</summary>{" "}
+              <Club key={"club:" + active.src} clip={active} />
+              <small className="shortcut-note">N / P · next or previous with the clip panel focused</small>
+              <ClipReactions key={"reaction:" + active.src} src={active.src} />
+            </details>{" "}
             <div className="highlight-watch__info">
               <div>
                 {isReverseClip(active) && <span className="reverse-clip-label">Reverse highlight</span>}

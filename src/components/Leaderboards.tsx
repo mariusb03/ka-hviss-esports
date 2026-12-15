@@ -69,10 +69,12 @@ function Rankings({ rows, metric, maximum }: { rows: StatLeader[]; metric: Extra
 
 function StatCard({
   myId,
+  compact,
   metric,
   rows,
   previous,
 }: {
+  compact?: boolean;
   myId: string | null;
   metric: ExtraMetric;
   rows: StatLeader[];
@@ -98,7 +100,7 @@ function StatCard({
       </header>
       {rows.length ? (
         <>
-          {rows[0].value > 0 ? (
+          {!compact && rows[0].value > 0 ? (
             <Podium rows={rows} previous={previous} metric={metric} />
           ) : (
             <Rankings maximum={maximum} rows={rows.slice(0, 3)} metric={metric} />
@@ -113,7 +115,7 @@ function StatCard({
                   target.rank}
             </a>
           )}
-          {rows.length > 3 && (
+          {!compact && rows.length > 3 && (
             <details className="leaderboard-more">
               <summary>
                 More players <span>({rows.length})</span>
@@ -155,6 +157,8 @@ export default function Leaderboards() {
   });
   const { data: history, error, retry } = useResource(loadLeaderboard);
   const [group, setGroup] = useState<(typeof groups)[number]["id"] | "all" | "maps">("all");
+  const [minimum, min] = useState(1),
+    [compact, condense] = useState(false);
   const [perMatch, setPerMatch] = useState(false);
   const [year, setYear] = useState("");
   const [season, setSeason] = useState<number>();
@@ -171,13 +175,13 @@ export default function Leaderboards() {
       [key, id, ...(previousIds ?? [])].some((match) => history.archived.has(match)),
     ).length;
     return {
-      ...buildExtraLeaders(matches, history.replays, roster, perMatch),
+      ...buildExtraLeaders(matches, history.replays, roster, perMatch, minimum),
       saved,
       matches,
-      previous: buildExtraLeaders(matches.slice(1), history.replays, roster, perMatch).rankings,
+      previous: buildExtraLeaders(matches.slice(1), history.replays, roster, perMatch, minimum).rankings,
       maps: buildTeamMapRecord(matches),
     };
-  }, [history, year, season, perMatch, from, to]);
+  }, [history, year, season, perMatch, minimum, from, to]);
 
   function clearPeriod() {
     since("");
@@ -319,6 +323,19 @@ export default function Leaderboards() {
                 Arrows show rank changes since the latest team match in this period. Gaps use the same units as
                 each stat.
               </p>
+              <div className="pills">
+                <label>
+                  Minimum recorded matches{" "}
+                  <select value={minimum} onChange={(e) => min(+e.target.value)}>
+                    {[1, 3, 5, 10, 25, 50].map((n) => (
+                      <option key={n}>{n}</option>
+                    ))}
+                  </select>
+                </label>
+                <button aria-pressed={compact} onClick={() => condense(!compact)}>
+                  Compact top 3
+                </button>
+              </div>
               <div className="view-tabs leaderboard-groups" role="group" aria-label="Leaderboard stat groups">
                 <button type="button" aria-pressed={group === "all"} onClick={() => setGroup("all")}>
                   All stats
@@ -347,9 +364,10 @@ export default function Leaderboards() {
                     aria-labelledby={`leaderboard-group-${item.id}`}
                   >
                     <h2 id={`leaderboard-group-${item.id}`}>{item.name}</h2>
-                    <div className="leaderboard-grid">
+                    <div className={"leaderboard-grid" + (compact ? " is-short" : "")}>
                       {item.metrics.map((metric) => (
                         <StatCard
+                          compact={compact}
                           myId={myId}
                           previous={result.previous.get(metric.id) ?? []}
                           key={metric.id}

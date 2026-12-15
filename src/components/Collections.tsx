@@ -40,6 +40,13 @@ function CollectionDetails({ collection, shared }: { collection: ClipCollection;
         <div>
           <h2 id="collection-title">{collection.title}</h2>
           <p>
+            {clips.every((c) => c.sourceSegments?.length) &&
+              clips.length > 0 &&
+              "Approx. " +
+                Math.round(
+                  clips.flatMap((c) => c.sourceSegments ?? []).reduce((n, v) => n + v.endMs - v.startMs, 0) / 1000,
+                ) +
+                "s · "}
             {clips.length} playable {clips.length === 1 ? "clip" : "clips"}
             {shared ? " · Shared collection" : ""}
           </p>
@@ -225,6 +232,10 @@ export default function Collections({ id, share }: { id: string | null; share: s
       ) : (
         <p className="review-library-card">
           Choose Save to collection while watching any highlight to start a playlist.
+          <div className="pills">
+            <a href="#highlights">Browse clips →</a>
+            <a href="#favorites">Favorites →</a>
+          </div>
         </p>
       )}
     </section>

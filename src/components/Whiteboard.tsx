@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import maps from "../replay/maps.json";
 import { actions, marker, validPlan, type Plan } from "../data/board";
 import { players } from "../data/players";
@@ -31,6 +31,10 @@ export default function Whiteboard() {
     [playing, run] = useState(false),
     [notice, say] = useState(""),
     [link, share] = useState("");
+  const [redo, stash] = useState<Plan[]>([]),
+    [undo, history] = useState<Plan[]>([]);
+  const drag = useRef(-1),
+    skip = useRef(false);
   const { dots, map, lower } = plan;
   const ended = time >= 120;
   useEffect(() => {
@@ -40,6 +44,8 @@ export default function Whiteboard() {
   }, [playing, ended]);
   function change(p: Partial<Plan>) {
     run(false);
+    history([...undo.slice(-39), plan]);
+    stash([]);
     set({ ...plan, ...p });
     say("");
     share("");
@@ -77,7 +83,61 @@ export default function Whiteboard() {
       </p>
       <div className="board-layout">
         <div>
+          <strong>
+            {players.find((p) => p.steamId === who)?.name ?? who} · {Math.round(time)} s
+          </strong>
+          <small>Drag a marker to move it. Arrow keys move the active marker, Enter places one.</small>
           <svg
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                add(512, 512);
+                return;
+              }
+              if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
+              e.preventDefault();
+              const i = dots.findLastIndex((d) => d[3] === who && d[2] === Math.round(time));
+              if (i < 0) return;
+              const [x, y, t, k] = dots[i];
+              const next = dots.slice();
+              next[i] = [
+                Math.min(
+                  1024,
+                  Math.max(0, x + 8 * (Number(e.key === "ArrowRight") - Number(e.key === "ArrowLeft"))),
+                ),
+                Math.min(1024, Math.max(0, y + 8 * (Number(e.key === "ArrowDown") - Number(e.key === "ArrowUp")))),
+                t,
+                k,
+              ];
+              change({ dots: next });
+            }}
+            onPointerDown={(e) => {
+              skip.current = false;
+              const xy = new DOMPoint(e.clientX, e.clientY).matrixTransform(
+                e.currentTarget.getScreenCTM()!.inverse(),
+              );
+              drag.current = dots.findLastIndex(
+                ([x, y, t, k]) => k === who && t === Math.round(time) && Math.hypot(xy.x - x, xy.y - y) < 45,
+              );
+              if (drag.current >= 0) e.currentTarget.setPointerCapture(e.pointerId);
+            }}
+            onPointerUp={(e) => {
+              const i = drag.current;
+              if (i < 0) return;
+              drag.current = -1;
+              skip.current = true;
+              const xy = new DOMPoint(e.clientX, e.clientY).matrixTransform(
+                e.currentTarget.getScreenCTM()!.inverse(),
+              );
+              const next = dots.slice();
+              next[i] = [
+                Math.max(0, Math.min(1024, Math.round(xy.x))),
+                Math.max(0, Math.min(1024, Math.round(xy.y))),
+                dots[i][2],
+                who,
+              ];
+              change({ dots: next });
+            }}
             viewBox="0 0 1024 1024"
             role="img"
             aria-label="Tactical plan"
@@ -85,7 +145,8 @@ export default function Whiteboard() {
               const xy = new DOMPoint(e.clientX, e.clientY).matrixTransform(
                 e.currentTarget.getScreenCTM()!.inverse(),
               );
-              add(xy.x, xy.y);
+              if (!skip.current) add(xy.x, xy.y);
+              skip.current = false;
             }}
           >
             <image
@@ -184,8 +245,29 @@ export default function Whiteboard() {
           </div>
           <p>{dots.length}/120 points · clear to change map</p>
           <div className="pills">
-            <button disabled={!dots.length} onClick={() => change({ dots: dots.slice(0, -1) })}>
+            <button
+              disabled={!undo.length}
+              onClick={() => {
+                run(false);
+                set(undo.at(-1)!);
+                history(undo.slice(0, -1));
+                stash([...redo, plan]);
+                share("");
+              }}
+            >
               Undo
+            </button>
+            <button
+              disabled={!redo.length}
+              onClick={() => {
+                run(false);
+                set(redo.at(-1)!);
+                stash(redo.slice(0, -1));
+                history([...undo, plan]);
+                share("");
+              }}
+            >
+              Redo
             </button>
             <button
               onClick={() => {

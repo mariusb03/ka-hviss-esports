@@ -133,6 +133,8 @@ export default function Studio({ player }: { player: Player }) {
     .filter((c) => !isReverseClip(c) && c.finishedAt >= lastWeek)
     .sort(compareHighlightQuality)
     .slice(0, 5);
+  const [duration, length] = useState(0),
+    [loop, repeatPreview] = useState(false);
   const [start, from] = useState(0),
     [end, to] = useState(0),
     [slow, speed] = useState(false),
@@ -186,6 +188,26 @@ export default function Studio({ player }: { player: Player }) {
           </h2>
           <video
             className="studio-player"
+            preload="metadata"
+            onDurationChange={(e) => {
+              if (Number.isFinite(e.currentTarget.duration)) length(e.currentTarget.duration);
+            }}
+            onLoadedMetadata={(e) => {
+              if (Number.isFinite(e.currentTarget.duration)) length(e.currentTarget.duration);
+              from(0);
+              to(0);
+              repeatPreview(false);
+            }}
+            onTimeUpdate={(e) => {
+              const v = e.currentTarget;
+              if (loop && end > start && v.currentTime >= end) v.currentTime = start;
+            }}
+            onEnded={(e) => {
+              if (loop) {
+                e.currentTarget.currentTime = start;
+                void e.currentTarget.play().catch(() => repeatPreview(false));
+              }
+            }}
             controls
             playsInline
             key={selected.src}
@@ -223,6 +245,57 @@ export default function Studio({ player }: { player: Player }) {
                 <details className="lab">
                   <summary>Edit current clip</summary>
                   <label>
+                    In · {start.toFixed(1)} s
+                    <input
+                      type="range"
+                      min="0"
+                      max={Math.max(0, duration - 0.1)}
+                      step=".1"
+                      value={start}
+                      onChange={(e) => {
+                        from(+e.target.value);
+                        if (video.current) video.current.currentTime = +e.target.value;
+                      }}
+                    />
+                  </label>
+                  <label>
+                    Out · {(end || duration).toFixed(1)} s
+                    <input
+                      type="range"
+                      min=".1"
+                      max={duration || 1}
+                      step=".1"
+                      value={end || duration}
+                      onChange={(e) => to(+e.target.value)}
+                    />
+                  </label>
+                  <button
+                    disabled={start >= (end || duration)}
+                    aria-pressed={loop}
+                    onClick={() => {
+                      const v = video.current;
+                      if (!v) return;
+                      if (loop) {
+                        v.pause();
+                        repeatPreview(false);
+                      } else {
+                        v.currentTime = start;
+                        v.playbackRate = slow ? 0.5 : 1;
+                        repeatPreview(true);
+                        void v.play().catch(() => repeatPreview(false));
+                      }
+                    }}
+                  >
+                    {loop ? "Stop preview" : "Loop trim"}
+                  </button>
+                  <p>
+                    {start < (end || duration)
+                      ? "WebM · approximately " +
+                        (((end || duration) - start) * ((slow ? 2 : 1) + (repeat ? 2 : 0))).toFixed(1) +
+                        " seconds"
+                      : "Choose an end after the start"}
+                  </p>
+                  <label>
                     Start (s)
                     <input type="number" min="0" step=".1" value={start} onChange={(e) => from(+e.target.value)} />
                   </label>
@@ -236,9 +309,13 @@ export default function Studio({ player }: { player: Player }) {
                   <label>
                     <input type="checkbox" checked={repeat} onChange={() => again(!repeat)} /> Append slow replay
                   </label>
-                  <button onClick={() => save(false, true)}>↓ Landscape</button>
+                  <button disabled={start >= (end || duration)} onClick={() => save(false, true)}>
+                    ↓ Landscape
+                  </button>
                 </details>
-                <button onClick={() => save(true)}>↓ Current clip · vertical</button>
+                <button disabled={start >= (end || duration)} onClick={() => save(true)}>
+                  ↓ Current clip · vertical
+                </button>
               </nav>
             )}
             <p>

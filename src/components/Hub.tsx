@@ -15,7 +15,12 @@ import Chemistry from "./Chemistry";
 const Heat = lazy(() => import("./Heat"));
 const Studio = lazy(() => import("./Studio"));
 const Room = lazy(() => import("./Room"));
+const TV = lazy(() => import("./Channel"));
+const Edition = lazy(() => import("./Edition"));
 const tabs = {
+  weekly: "Weekly magazine",
+  awards: "Season awards",
+  tv: "Nupix TV",
   room: "Team room",
   overview: "My season",
   chemistry: "Chemistry",
@@ -113,7 +118,20 @@ function Desk({ games }: { games: Game[] }) {
           <a href={"#review-" + (replay ?? g.id)}>
             {mapLabel(g.map)} {g.teamScore?.join("–")} · {g.finishedAt.slice(0, 10)}
           </a>
-          <span>{category({ g, replay, video, count, scanned })}</span>
+          <span>
+            {category({ g, replay, video, count, scanned })}
+            {!replay && (
+              <small>
+                {" "}
+                ·{" "}
+                {video
+                  ? "Clips published without a map replay"
+                  : canRecordHighlight(g.finishedAt)
+                    ? "No published demo yet. Check Steam access on the recorder."
+                    : "Outside automatic recording dates. Import a demo."}
+              </small>
+            )}
+          </span>
           {video ? (
             <a href={"#review-" + video + "/highlights"}>{count} clips</a>
           ) : (
@@ -160,6 +178,16 @@ export default function Hub({ tab }: { tab: string }) {
       <h1>
         {tabs[tab as keyof typeof tabs] && Object.hasOwn(tabs, tab) ? tabs[tab as keyof typeof tabs] : "My season"}
       </h1>
+      <label className="hub-picker">
+        Section{" "}
+        <select value={tab} onChange={(e) => (location.hash = "#hub?tab=" + e.target.value)}>
+          {Object.entries(tabs).map(([k, v]) => (
+            <option key={k} value={k}>
+              {v}
+            </option>
+          ))}
+        </select>
+      </label>
       <nav aria-label="Team hub">
         {Object.entries(tabs).map(([id, title]) => (
           <a key={id} aria-current={id === tab ? "page" : undefined} href={"#hub?tab=" + id}>
@@ -167,7 +195,7 @@ export default function Hub({ tab }: { tab: string }) {
           </a>
         ))}
       </nav>
-      {tab !== "replays" && tab !== "maps" && (
+      {!["tv", "weekly", "awards"].includes(tab) && tab !== "replays" && tab !== "maps" && (
         <div className="hub-line">
           <label>
             My player{" "}
@@ -211,7 +239,11 @@ export default function Hub({ tab }: { tab: string }) {
               Showing saved history. <button onClick={retry}>Retry live feed</button>
             </p>
           )}
-          {tab === "room" ? (
+          {tab === "weekly" || tab === "awards" ? (
+            <Edition key={tab} games={games} season={tab === "awards"} />
+          ) : tab === "tv" ? (
+            <TV />
+          ) : tab === "room" ? (
             <Room key={player.steamId} player={player.steamId} games={games} />
           ) : tab === "replays" ? (
             <Desk games={games} />

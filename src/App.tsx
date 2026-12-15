@@ -12,6 +12,7 @@ import "./Nupix.css";
 import "./polish.css";
 import "./broadcast.css";
 import "./career.css";
+import "./edition.css";
 
 function currentView() {
   return location.hash.slice(1) || "home";

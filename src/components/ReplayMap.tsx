@@ -19,6 +19,7 @@ type Props = {
   calibration?: MapBounds;
   motion: Motion;
   frame: PlaybackFrame;
+  solo?: boolean;
   follow: number | null;
   ms: number;
   showNames: boolean;
@@ -32,6 +33,7 @@ export default function ReplayMap({
   motion,
   frame,
   follow,
+  solo,
   ms,
   showNames,
   showUtility,
@@ -47,7 +49,7 @@ export default function ReplayMap({
   function renderMap(floor: Floor) {
     const onFloor = (at: Position) => !nuke || nukeFloor(at) === floor;
     const asset = nuke && floor === "lower" ? "nuke-lower" : map.slice(3);
-    const floorPlayers = visible.filter(({ at }) => onFloor(at));
+    const floorPlayers = visible.filter(({ at, id }) => onFloor(at) && (!solo || follow == null || id === follow));
     // Reserve space for markers first. In a crowd, give the followed player priority.
     const labels = new Map<number, number>();
     const occupied = floorPlayers.map(({ at }) => {
@@ -59,8 +61,8 @@ export default function ReplayMap({
     for (const { id, at } of [...floorPlayers].sort((a, b) => Number(b.id === follow) - Number(a.id === follow))) {
       if (!showNames && id !== follow) continue;
       const [x, y] = point(at);
-      const w = motion.players[id].name.length * 9 + 10;
-      const offset = [-38, 38].find(
+      const w = motion.players[id].name.length * 10 + 15;
+      const offset = [-43, 43, -85, 85].find(
         (d) =>
           y + d > top + 14 &&
           y + d < top + height - 14 &&
@@ -192,6 +194,15 @@ export default function ReplayMap({
                       </text>
                     ) : null;
                   })}
+                {labels.has(id) && Math.abs(labels.get(id)!) > 55 && (
+                  <line
+                    y1={20 * Math.sign(labels.get(id)!)}
+                    y2={labels.get(id)! - 16 * Math.sign(labels.get(id)!)}
+                    stroke="white"
+                    opacity=".65"
+                    strokeWidth="2"
+                  />
+                )}
                 {labels.has(id) && <text y={labels.get(id)}>{player.name}</text>}
               </g>
             );

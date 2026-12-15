@@ -82,7 +82,8 @@ export default function ReplayReview() {
       <a className="back-link" href="#matches">
         ← Matches
       </a>
-      <h2 id="replay-title">Import a demo</h2>
+      <h1 id="replay-title">Import a demo</h1>
+      <p>Extract .bz2 or .zip archives first. Use the original CS2 .dem file.</p>
       <p>Open a CS2 demo for round-by-round playback. The file stays on your device.</p>
       <div
         className="replay-import"
@@ -105,9 +106,13 @@ export default function ReplayReview() {
             event.target.value = "";
           }}
         />
-        <a className="surface-button" href="nupix-demo-folder://open">
-          Open CS2 demo folder
-        </a>
+        {/Windows/i.test(navigator.userAgent) ? (
+          <a className="surface-button" href="nupix-demo-folder://open">
+            Open CS2 demo folder
+          </a>
+        ) : (
+          <small>Transfer the extracted file from your PC or choose it from local storage.</small>
+        )}
         <span>{fileName || "or drop an extracted replay here"}</span>
         {percent !== null && (
           <button

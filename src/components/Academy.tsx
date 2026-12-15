@@ -55,6 +55,26 @@ export function Academy({ games, id }: { games: Game[]; id: string }) {
     (r) => r.p.trade_kill_opportunities != null && r.p.trade_kills_succeed != null,
   );
   const chances = opportunities.reduce((v, r) => v + r.p.trade_kill_opportunities!, 0);
+  const [pins, pin] = useState<string[]>(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem("nupix:pins:" + id) ?? "[]");
+      if (Array.isArray(v)) return v.slice(0, 3);
+    } catch {
+      /*session*/
+    }
+    return [];
+  });
+  const badges = [
+    ...totals
+      .filter(([, n, steps]) => n >= steps[0])
+      .map(
+        ([title, count, steps]) =>
+          title + " · " + ["", "Bronze", "Silver", "Gold", "Diamond"][steps.filter((t) => count >= t).length],
+      ),
+    ...new Set(specials.map((x) => x.title)),
+  ];
+  const activePins = badges.filter((b) => pins.includes(b.split(" · ")[0]));
+  const ranked = items.filter(([, v]) => v != null).sort((a, b) => b[1]! - a[1]!);
   const ratio = latest.opening + latest.losses;
   return (
     <div className="lab">
@@ -71,6 +91,47 @@ export function Academy({ games, id }: { games: Game[]; id: string }) {
             </span>
           ))}
         </div>
+      </div>
+      {ranked.length > 1 && (
+        <p>
+          Highest attribute · {ranked[0][0]} · Focus · {ranked.at(-1)![0]}
+        </p>
+      )}
+      <div id="showcase">
+        <div className="pills">
+          {activePins.map((b) => (
+            <strong key={b}>✦ {b}</strong>
+          ))}
+        </div>
+        <details>
+          <summary>Achievement showcase · {activePins.length}/3</summary>
+          <p>Pin earned badges to this profile on this device.</p>
+          {badges.length
+            ? badges.map((b) => {
+                const key = b.split(" · ")[0],
+                  on = pins.includes(key);
+                return (
+                  <button
+                    key={b}
+                    aria-pressed={on}
+                    disabled={!on && pins.length === 3}
+                    onClick={() => {
+                      const next = on ? pins.filter((x) => x !== key) : [...pins, key];
+                      pin(next);
+                      try {
+                        localStorage.setItem("nupix:pins:" + id, JSON.stringify(next));
+                      } catch {
+                        /*session*/
+                      }
+                    }}
+                  >
+                    {on ? "★ " : "☆ "}
+                    {b}
+                  </button>
+                );
+              })
+            : "No badges earned yet."}
+        </details>
       </div>
       <details>
         <summary>How the card works</summary>Fan ratings capped at 1–99. Overall averages at least three
@@ -101,7 +162,7 @@ export function Academy({ games, id }: { games: Game[]; id: string }) {
             </a>
           ))}
       </details>
-      <details>
+      <details id="coach">
         <summary>Coach · your last ten appearances</summary>
         <p>
           ADR {fixed(latest.avg)} over {latest.adr.length} recorded games vs {fixed(before.avg)} across the
@@ -204,9 +265,13 @@ export function RoundLab({
 }
 export function Five({ games }: { games: Game[] }) {
   const [team, set] = useState<string[]>([]);
+  const recent = games
+    .map((g) => players.filter((p) => row(g, p.steamId)).map((p) => p.steamId))
+    .find((a) => a.length === 5);
+  const [swap, replace] = useState("");
   const shared = games.filter(
     (g) =>
-      team.length === 5 &&
+      team.length >= 2 &&
       team.every(
         (id) =>
           row(g, id)?.initial_team_number &&
@@ -237,6 +302,56 @@ export function Five({ games }: { games: Game[] }) {
   return (
     <details className="lab">
       <summary>Build your five · {team.length}/5</summary>
+      {recent && (
+        <button
+          onClick={() => {
+            set(recent);
+            replace("");
+          }}
+        >
+          Last five
+        </button>
+      )}
+      {team.length >= 2 && team.length < 5 && <p>{rate(shared)} scored games with these players</p>}
+      {team.length === 5 && (
+        <label>
+          Preview a swap{" "}
+          <select value={swap} onChange={(e) => replace(e.target.value)}>
+            <option value="">Select outgoing player</option>
+            {roles.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {team.includes(swap) &&
+        players
+          .filter((p) => !team.includes(p.steamId))
+          .map((p) => {
+            const next = team.map((k) => (k === swap ? p.steamId : k));
+            return (
+              <button
+                key={p.steamId}
+                onClick={() => {
+                  set(next);
+                  replace("");
+                }}
+              >
+                {p.name} ·{" "}
+                {rate(
+                  games.filter((g) =>
+                    next.every(
+                      (id) =>
+                        row(g, id)?.initial_team_number === row(g, p.steamId)?.initial_team_number && row(g, id),
+                    ),
+                  ),
+                )}{" "}
+                games
+              </button>
+            );
+          })}
       <div className="pills">
         {players.map((p) => (
           <button

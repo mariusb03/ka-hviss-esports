@@ -21,7 +21,8 @@ export default function MatchDebrief({
 }) {
   const [side, setSide] = useState<"all" | "T" | "CT">("all");
   const { moments, bySide } = roundInsights(evidence, results);
-  const highlights = debriefMoments(moments, 3);
+  const [all, expand] = useState(false);
+  const highlights = debriefMoments(moments, all ? moments.length : 3);
 
   return (
     <section className="match-review__panel review-debrief" aria-labelledby="debrief-title">
@@ -36,6 +37,11 @@ export default function MatchDebrief({
           <p className="nupix-muted">
             Ranked by player advantage, clutch difficulty and equipment gaps. Select a round to watch.
           </p>
+          {moments.length > 3 && (
+            <button className="surface-button" aria-pressed={all} onClick={() => expand(!all)}>
+              {all ? "Top three" : "All turning points"}
+            </button>
+          )}
           <ol className="review-debrief__moments">
             {highlights.map((moment) => (
               <li key={moment.round}>

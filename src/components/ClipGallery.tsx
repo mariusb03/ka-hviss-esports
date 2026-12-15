@@ -1,3 +1,4 @@
+import { Channel } from "./Channel";
 import { useState } from "react";
 import { highlightLibrary, type PublishedHighlight } from "../replay/videos";
 import { highlightTitle, highlightClipKey, isReverseClip } from "../replay/video-format";
@@ -21,8 +22,14 @@ export function Tile({ clip }: { clip: PublishedHighlight }) {
 export default function ClipGallery() {
   const { favorites, toggle, temporary } = useFavorites();
   const [filter, set] = useState("All");
+  const [removed, undo] = useState<PublishedHighlight>(),
+    [who, pick] = useState(""),
+    [map, choose] = useState(""),
+    [play, run] = useState(false);
   const saved = highlightLibrary.filter((c) => favorites.has(favoriteKey(c)));
-  const clips = saved.filter((c) => filter === "All" || isReverseClip(c) === (filter === "Reverse"));
+  const clips = saved
+    .filter((c) => (!who || c.player === who) && (!map || c.map === map))
+    .filter((c) => filter === "All" || isReverseClip(c) === (filter === "Reverse"));
   return (
     <section className="vault">
       <a href="#highlights">← Highlights</a>
@@ -37,6 +44,39 @@ export default function ClipGallery() {
           </button>
         ))}
       </div>
+      <div className="pills">
+        <select aria-label="Favorite player" value={who} onChange={(e) => pick(e.target.value)}>
+          <option value="">All players</option>
+          {[...new Set(saved.map((c) => c.player).concat(who))].filter(Boolean).map((n) => (
+            <option key={n}>{n}</option>
+          ))}
+        </select>
+        <select aria-label="Favorite map" value={map} onChange={(e) => choose(e.target.value)}>
+          <option value="">All maps</option>
+          {[...new Set([...saved.map((c) => c.map), map])].map(
+            (n) =>
+              n && (
+                <option value={n} key={n}>
+                  {formatMapName(n)}
+                </option>
+              ),
+          )}
+        </select>
+        <button disabled={!clips.length && !play} onClick={() => run(!play)}>
+          {play ? "Close TV" : "Play all · " + clips.length}
+        </button>
+        {removed && (
+          <button
+            onClick={() => {
+              toggle(removed);
+              undo(undefined);
+            }}
+          >
+            Undo removal · {removed.player}
+          </button>
+        )}
+      </div>
+      {play && !!clips.length && <Channel autoStart key={filter + who + map} clips={clips} />}
       {!clips.length && (
         <p className="quiet">
           {saved.length ? "No favorites in this category." : "Select the heart beneath a clip to keep it here."}{" "}
@@ -51,7 +91,10 @@ export default function ClipGallery() {
             </a>
             <button
               className="surface-button"
-              onClick={() => toggle(c)}
+              onClick={() => {
+                toggle(c);
+                undo(c);
+              }}
               aria-label={"Remove " + c.player + " round " + c.round + " from favorites"}
             >
               ♥ Remove

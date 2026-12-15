@@ -1,3 +1,7 @@
+import competition from "virtual:nupix-replay-competition";
+import { performance as form, ids, mean } from "../data/hub";
+import { loadTeamHistory } from "../data/team-history";
+import { useResource } from "../data/use-resource";
 import { useState } from "react";
 import {
   formatExtraStat,
@@ -41,13 +45,61 @@ function StatGroup({ title, stats }: { title: string; stats: Stat[] }) {
   );
 }
 
+function Baseline({ player, matchId }: { player: ScoreboardPlayer; matchId: string }) {
+  const { data } = useResource(loadTeamHistory);
+  const game = data?.matches.find((g) => ids(g).includes(matchId));
+  if (!data || !game) return null;
+  const { records } = form(
+    data.matches.filter((g) => g.finishedAt < game.finishedAt),
+    player.steam64_id,
+    competition,
+  );
+  const latest = records.slice(0, 20);
+  const kast = (k?: { credited: number; rounds: number }) =>
+    k?.rounds ? (100 * k.credited) / k.rounds : undefined;
+  const diff = (label: string, value: number | undefined | null, values: number[], unit = "") => {
+    if (value == null || values.length < 3) return null;
+    const delta = value - mean(values)!;
+    return (
+      <p>
+        {label} · {value.toFixed(1)}
+        {unit} · {delta > 0 ? "+" : ""}
+        {delta.toFixed(1)}
+        {unit === "%" ? " pp" : ""} vs {values.length} prior games
+      </p>
+    );
+  };
+  return (
+    <div className="player-baseline">
+      <small>Personal baseline · last {latest.length} appearances · minimum 3 samples</small>
+      {diff(
+        "ADR",
+        player.dpr,
+        latest.flatMap((r) => r.p.dpr ?? []),
+      )}
+      {diff(
+        "KAST",
+        kast(player.competition?.kast),
+        latest.flatMap((r) => kast(r.demo?.kast) ?? []),
+        "%",
+      )}
+      {diff(
+        "Opening wins",
+        player.competition?.openingWins,
+        latest.flatMap((r) => r.demo?.openingWins ?? []),
+      )}
+    </div>
+  );
+}
 export default function MatchReviewPlayer({
+  matchId,
   main,
   opponent,
   replayStats,
   recovered,
   initialPlayer,
 }: {
+  matchId: string;
   main: ScoreboardPlayer[];
   opponent: ScoreboardPlayer[];
   replayStats?: ReplayPlayerStats[];
@@ -104,6 +156,7 @@ export default function MatchReviewPlayer({
           </a>
         )}
       </div>
+      {member && <Baseline player={player} matchId={matchId} />}
       <div className="match-review__stat-grid">
         <StatGroup
           title="Performance"

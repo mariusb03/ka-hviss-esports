@@ -52,6 +52,14 @@ function Playback({
   round: number;
 }) {
   const end = useMemo(() => roundDuration(motion), [motion]);
+  useEffect(() => {
+    if (reportId)
+      try {
+        localStorage.setItem("nupix:last-round", reportId + "/rounds/" + round);
+      } catch {
+        /* optional */
+      }
+  }, [reportId, round]);
   const [ms, setMs] = useState(Math.min(end, highlight?.startMs ?? startMs ?? 0));
   const [playing, setPlaying] = useState(Boolean(highlight || tools.autoStart));
   const [countdown, setCountdown] = useState(0);
@@ -65,7 +73,16 @@ function Playback({
   }, [countdown]);
 
   const [clipEnd, setClipEnd] = useState(highlight?.endMs);
-  const [speed, setSpeed] = useState(1);
+  const [solo, isolate] = useState(false);
+  const [speed, setSpeed] = useState(() => {
+    try {
+      const n = Number(sessionStorage.getItem("nu:speed"));
+      if ([0.5, 1, 2].includes(n)) return n;
+    } catch {
+      /*optional*/
+    }
+    return 1;
+  });
   const [vision, cones] = useState(false);
   const [showUtility, setShowUtility] = useState(true);
   const [showNames, setShowNames] = useState(true);
@@ -76,7 +93,24 @@ function Playback({
     );
     return matches.length === 1 ? matches[0] : null;
   });
-  const [floorMode, setFloorMode] = useState<"both" | Floor | "follow">(manual === null ? "both" : "follow");
+  const [floorMode, setFloorMode] = useState<"both" | Floor | "follow">(() => {
+    if (manual !== null) return "follow";
+    try {
+      const f = sessionStorage.getItem("nu:floor");
+      if (f === "lower" || f === "upper") return f;
+    } catch {
+      /*session*/
+    }
+    return "both";
+  });
+  useEffect(() => {
+    try {
+      sessionStorage.setItem("nu:speed", String(speed));
+      if (map === "de_nuke" && floorMode !== "follow") sessionStorage.setItem("nu:floor", floorMode);
+    } catch {
+      /*session*/
+    }
+  }, [map, speed, floorMode]);
   const [feed, setFeed] = useState("all");
   const mapPanel = useRef<HTMLDivElement>(null);
   const nuke = map === "de_nuke";
@@ -347,6 +381,11 @@ function Playback({
           Clutch · {aliveCT} CT vs {aliveT} T
         </div>
       ) : null}
+      {follow != null && (
+        <button className="surface-button" aria-pressed={solo} onClick={() => isolate(!solo)}>
+          {solo ? "Show everyone" : "Isolate " + motion.players[follow].name}
+        </button>
+      )}
       <div className="round-status" aria-label="Round status">
         <span className="round-playback__ct">
           <b>{aliveCT}</b> CT alive
@@ -408,6 +447,7 @@ function Playback({
           <div className="primary-map">
             {other && <b className="parallel-title">Round {round} · Main</b>}
             <ReplayMap
+              solo={solo}
               vision={vision}
               shape={shape}
               erase={erase}
@@ -436,116 +476,118 @@ function Playback({
           onFollow={followPlayer}
         />
       </div>{" "}
-      <div className="round-playback__controls">
-        {!active && ms === 0 && !highlight && (
-          <button className="surface-button" onClick={() => setCountdown(countdown ? 0 : 3)}>
-            {countdown ? "Cancel countdown" : "Count in"}
-          </button>
-        )}
-        <div className="replay-transport" role="group" aria-label="Playback controls">
+      <div className="transport-dock">
+        <div className="round-playback__controls">
+          {!active && ms === 0 && !highlight && (
+            <button className="surface-button" onClick={() => setCountdown(countdown ? 0 : 3)}>
+              {countdown ? "Cancel countdown" : "Count in"}
+            </button>
+          )}
+          <div className="replay-transport" role="group" aria-label="Playback controls">
+            <button
+              type="button"
+              aria-label="Back 15 seconds"
+              disabled={ms <= 0}
+              onClick={() => setMs((value) => Math.max(0, value - 15_000))}
+            >
+              −15s
+            </button>
+            <button
+              type="button"
+              aria-label="Back 5 seconds"
+              disabled={ms <= 0}
+              onClick={() => setMs((value) => Math.max(0, value - 5000))}
+            >
+              −5s
+            </button>
+            <button type="button" className="transport-play" onClick={togglePlayback}>
+              {active ? "Pause" : ms >= end ? "Replay" : "Play"}
+            </button>
+            <button
+              type="button"
+              aria-label="Forward 5 seconds"
+              disabled={ms >= end}
+              onClick={() => {
+                setCountdown(0);
+                setMs((value) => Math.min(end, value + 5000));
+              }}
+            >
+              +5s
+            </button>
+            <button
+              type="button"
+              aria-label="Forward 15 seconds"
+              disabled={ms >= end}
+              onClick={() => {
+                setCountdown(0);
+                setMs((value) => Math.min(end, value + 15_000));
+              }}
+            >
+              +15s
+            </button>
+          </div>
+          <span title="Elapsed time since freeze time ended">
+            {time(ms)} / {time(end)}
+          </span>
+          <label>
+            Speed{" "}
+            <select value={speed} onChange={(event) => setSpeed(Number(event.target.value))}>
+              <option value={0.5}>0.5×</option>
+              <option value={1}>1×</option>
+              <option value={2}>2×</option>
+            </select>
+          </label>
+        </div>
+        <div className="round-seek">
+          <input
+            type="range"
+            aria-label="Replay time"
+            min="0"
+            max={end}
+            step="any"
+            value={ms}
+            aria-valuetext={`${time(ms)} of ${time(end)} elapsed`}
+            onChange={(event) => seek(event.target.valueAsNumber, undefined, false)}
+          />
+          {timeline.length > 0 && (
+            <div className="round-seek__marks" role="group" aria-label="Kills and bomb events on the timeline">
+              {timeline.map((event, index) => (
+                <button
+                  type="button"
+                  key={index}
+                  data-kind={event.kind}
+                  style={{ left: `clamp(11px, ${end ? (event.ms * 100) / end : 0}%, 100% - 11px)` }}
+                  title={`${time(event.ms)} · ${event.label}`}
+                  aria-label={`Jump to ${event.label} at ${time(event.ms)}`}
+                  onClick={() => seek(event.ms, event.at, false)}
+                >
+                  {event.kind === "objective" ? "◆" : "×"}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+      {timeline.length > 0 && (
+        <div className="round-seek__steps">
           <button
+            className="surface-button"
             type="button"
-            aria-label="Back 15 seconds"
-            disabled={ms <= 0}
-            onClick={() => setMs((value) => Math.max(0, value - 15_000))}
+            disabled={!previousEvent}
+            onClick={() => previousEvent && seek(previousEvent.ms, previousEvent.at, false)}
           >
-            −15s
+            ← Previous event
           </button>
           <button
+            className="surface-button"
             type="button"
-            aria-label="Back 5 seconds"
-            disabled={ms <= 0}
-            onClick={() => setMs((value) => Math.max(0, value - 5000))}
+            disabled={!nextEvent}
+            onClick={() => nextEvent && seek(nextEvent.ms, nextEvent.at, false)}
           >
-            −5s
-          </button>
-          <button type="button" className="transport-play" onClick={togglePlayback}>
-            {active ? "Pause" : ms >= end ? "Replay" : "Play"}
-          </button>
-          <button
-            type="button"
-            aria-label="Forward 5 seconds"
-            disabled={ms >= end}
-            onClick={() => {
-              setCountdown(0);
-              setMs((value) => Math.min(end, value + 5000));
-            }}
-          >
-            +5s
-          </button>
-          <button
-            type="button"
-            aria-label="Forward 15 seconds"
-            disabled={ms >= end}
-            onClick={() => {
-              setCountdown(0);
-              setMs((value) => Math.min(end, value + 15_000));
-            }}
-          >
-            +15s
+            Next event →
           </button>
         </div>
-        <span title="Elapsed time since freeze time ended">
-          {time(ms)} / {time(end)}
-        </span>
-        <label>
-          Speed{" "}
-          <select value={speed} onChange={(event) => setSpeed(Number(event.target.value))}>
-            <option value={0.5}>0.5×</option>
-            <option value={1}>1×</option>
-            <option value={2}>2×</option>
-          </select>
-        </label>
-      </div>
-      <div className="round-seek">
-        <input
-          type="range"
-          aria-label="Replay time"
-          min="0"
-          max={end}
-          step="any"
-          value={ms}
-          aria-valuetext={`${time(ms)} of ${time(end)} elapsed`}
-          onChange={(event) => seek(event.target.valueAsNumber, undefined, false)}
-        />
-        {timeline.length > 0 && (
-          <div className="round-seek__marks" role="group" aria-label="Kills and bomb events on the timeline">
-            {timeline.map((event, index) => (
-              <button
-                type="button"
-                key={index}
-                data-kind={event.kind}
-                style={{ left: `clamp(11px, ${end ? (event.ms * 100) / end : 0}%, 100% - 11px)` }}
-                title={`${time(event.ms)} · ${event.label}`}
-                aria-label={`Jump to ${event.label} at ${time(event.ms)}`}
-                onClick={() => seek(event.ms, event.at, false)}
-              >
-                {event.kind === "objective" ? "◆" : "×"}
-              </button>
-            ))}
-          </div>
-        )}
-        {timeline.length > 0 && (
-          <div className="round-seek__steps">
-            <button
-              className="surface-button"
-              type="button"
-              disabled={!previousEvent}
-              onClick={() => previousEvent && seek(previousEvent.ms, previousEvent.at, false)}
-            >
-              ← Previous event
-            </button>
-            <button
-              className="surface-button"
-              type="button"
-              disabled={!nextEvent}
-              onClick={() => nextEvent && seek(nextEvent.ms, nextEvent.at, false)}
-            >
-              Next event →
-            </button>
-          </div>
-        )}
-      </div>
+      )}
       {reportId && (
         <div
           className="review-actions round-save-actions"

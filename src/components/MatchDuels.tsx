@@ -9,10 +9,12 @@ export default function MatchDuels({
   demo,
   base,
   teammates,
+  allies,
 }: {
   demo: Review;
   base: string;
   teammates: string[];
+  allies: string[];
 }) {
   const contestants = useMemo(() => {
     const rows = buildHeadToHead(demo.rounds);
@@ -29,6 +31,7 @@ export default function MatchDuels({
   }, [demo]);
   const [selected, setSelected] = useState("");
   const [opponent, setOpponent] = useState("");
+  const alliesSet = new Set(allies.map(normalizeDemoName));
   const roster = new Set(teammates.map(normalizeDemoName));
   const options = contestants.map(({ id, name }) => ({
     id,
@@ -56,7 +59,14 @@ export default function MatchDuels({
           }}
           groups={[
             { label: "Nupix players", options: options.filter((item) => item.member) },
-            { label: "Other players", options: options.filter((item) => !item.member) },
+            {
+              label: "Other teammates",
+              options: options.filter((i) => !i.member && alliesSet.has(normalizeDemoName(i.name))),
+            },
+            {
+              label: "Other side",
+              options: options.filter((i) => !i.member && !alliesSet.has(normalizeDemoName(i.name))),
+            },
           ]}
         />
       )}
@@ -68,6 +78,12 @@ export default function MatchDuels({
             right={matchup.name}
             metrics={[["Duels won", matchup.wins, matchup.losses]]}
           />
+          <button
+            className="surface-button"
+            onClick={() => document.querySelector(".match-duels__moments")?.scrollIntoView({ block: "center" })}
+          >
+            {matchup.wins}–{matchup.losses} · Watch {matchup.events.length} duels ↓
+          </button>
           <p className="match-review__legend">Kills and deaths between opposing players, from the CS2 demo.</p>
           <div className="match-duels">
             <div className="scoreboard-scroll" role="region" tabIndex={0} aria-label="Head-to-head scoreboard">
@@ -116,7 +132,7 @@ export default function MatchDuels({
               <ol>
                 {matchup.events.map(({ round, ms, won, weapon }, index) => (
                   <li key={`${round}-${ms}-${index}`}>
-                    <a href={`${base}/rounds/${round}?at=${ms}`}>
+                    <a href={`${base}/rounds/${round}?at=${Math.max(0, ms - 2500)}`}>
                       <span>
                         Round {round} · {Math.floor(ms / 60_000)}:
                         {String(Math.floor(ms / 1000) % 60).padStart(2, "0")}

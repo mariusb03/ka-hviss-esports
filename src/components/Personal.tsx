@@ -319,6 +319,18 @@ export function Wrapped({ games, player }: Props) {
       {pool.length ? (
         <>
           <button onClick={() => dialog.current?.showModal()}>Play full screen ↗</button>
+          <div className="slide-dots">
+            {slides.map((s, i) => (
+              <button
+                key={s.label}
+                aria-label={s.label}
+                aria-pressed={slide % slides.length === i}
+                onClick={() => go(i)}
+              >
+                ●
+              </button>
+            ))}
+          </div>
           <Recap slides={slides} />
           <dialog
             className="wrapped-show"

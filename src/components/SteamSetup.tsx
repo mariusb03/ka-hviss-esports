@@ -126,7 +126,18 @@ export default function SteamSetup({ invite }: { invite: string | null }) {
           </>
         ) : (
           <>
-            <h2>Get an invite from the recorder owner</h2>
+            <h2>
+              {invite ? "Invite unavailable · ask for a fresh link" : "Get an invite from the recorder owner"}
+            </h2>
+            <input
+              aria-label="Invite request to copy"
+              readOnly
+              onFocus={(e) => e.target.select()}
+              value="Can you send me a new Nupix Steam match history invite?"
+            />
+            <a className="surface-button" href="#hub?tab=replays">
+              Replay desk →
+            </a>
             <p>The invite lets your browser encrypt your setup file for the recorder’s Windows account.</p>
           </>
         )}

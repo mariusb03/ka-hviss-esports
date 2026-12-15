@@ -67,18 +67,7 @@ export default function MapPrep({ initialMap }: { initialMap?: string }) {
       {map && history && <Draft games={history} maps={maps} map={map} pick={setSelected} />}
       {maps.length > 0 && (
         <div className="review-filters">
-          <label>
-            Map
-            <select value={map} onChange={(event) => setSelected(event.target.value)}>
-              {maps
-                .toSorted((a, b) => mapLabel(a).localeCompare(mapLabel(b)))
-                .map((value) => (
-                  <option key={value} value={value}>
-                    {mapLabel(value)}
-                  </option>
-                ))}
-            </select>
-          </label>
+          <small>Choose a map above. Small samples may overstate performance.</small>
           {map && (
             <a className="surface-button" href={`#playbook?map=${map}`}>
               View saved plays{mapPlays.length > 0 ? ` (${mapPlays.length})` : ""}

@@ -5,13 +5,32 @@ import { formatMapName } from "../data/match-format";
 import { highlightLibrary } from "../replay/videos";
 import { highlightClipKey, highlightTitle } from "../replay/video-format";
 type Item = { label: string; href: string };
+let previous = "";
+const tools = ["tv", "weekly", "awards", "room", "chemistry", "maps", "studio", "wrapped", "replays"].map(
+  (id, i) => ({
+    label:
+      "Tool · " +
+      [
+        "Nupix TV",
+        "Weekly magazine",
+        "Season awards",
+        "Predictions",
+        "Chemistry",
+        "Heatmaps",
+        "Studio",
+        "Wrapped",
+        "Replay desk",
+      ][i],
+    href: "#hub?tab=" + id,
+  }),
+);
 const people = players.map((p) => ({ label: "Player · " + p.name, href: "#player/" + p.steamId }));
 const clips = highlightLibrary.map((c) => ({
   label: "Clip · " + c.player + " · " + highlightTitle(c) + " · " + formatMapName(c.map) + " R" + c.round,
   href: "#highlights/" + c.matchId + "/" + highlightClipKey(c),
 }));
 export default function FinderResults({ close }: { close: () => void }) {
-  const [query, type] = useState(""),
+  const [query, type] = useState(previous),
     [index, move] = useState(0);
   const [games, setGames] = useState<Item[]>([]),
     [status, report] = useState("Loading matches…");
@@ -41,8 +60,11 @@ export default function FinderResults({ close }: { close: () => void }) {
     return () => controller.abort();
   }, []);
   const words = query.trim().toLowerCase().split(/\s+/);
-  const list = [people, games, clips].flatMap((group) =>
-    group.filter((item) => words.every((word) => item.label.toLowerCase().includes(word))).slice(0, 8),
+  const list = [people, tools, games, clips].flatMap((group, g) =>
+    group
+      .filter((item) => words.every((word) => item.label.toLowerCase().includes(word)))
+      .slice(0, 8)
+      .map((item) => ({ ...item, g })),
   );
   useEffect(() => {
     document.getElementById("hit-" + index)?.scrollIntoView({ block: "nearest" });
@@ -56,6 +78,7 @@ export default function FinderResults({ close }: { close: () => void }) {
           placeholder="Player, map, date or clip…"
           value={query}
           onChange={(e) => {
+            previous = e.target.value;
             type(e.target.value);
             move(0);
           }}
@@ -79,6 +102,7 @@ export default function FinderResults({ close }: { close: () => void }) {
           Close
         </button>
       </header>
+      <small>↑ ↓ Choose · Enter Open · Esc Close</small>
       {status && <small>{status}</small>}
       <div id="hits" role="listbox" aria-label="Search results">
         {list.map((item, i) => (
@@ -91,6 +115,12 @@ export default function FinderResults({ close }: { close: () => void }) {
             key={item.href}
             onClick={close}
           >
+            {list[i - 1]?.g !== item.g && (
+              <small className="search-group">
+                {["Players", "Tools", "Matches", "Clips"][item.g]} · {list.filter((v) => v.g === item.g).length}{" "}
+                shown
+              </small>
+            )}
             {item.label}
           </a>
         ))}

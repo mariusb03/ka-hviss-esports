@@ -163,6 +163,7 @@ function Feature({ feed }: { feed: MatchFeed }) {
                 data-form={r.outcome}
                 data-latest={g === game}
                 data-finished={g.finished_at}
+                data-tip={title}
                 title={title}
                 aria-label={title}
                 href={"#review-" + g.id}
@@ -184,6 +185,26 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
       return false;
     }
   });
+  const [widgets, update] = useState<string[]>(() => {
+    try {
+      const v = JSON.parse(localStorage.getItem("nupix:widgets") ?? "null");
+      if (Array.isArray(v)) return v;
+    } catch {
+      /* optional */
+    }
+    return ["tv", "weekly", "lineup"];
+  });
+  const options = {
+    lineup: "Full lineup",
+    first: "Latest result first",
+    tv: "Nupix TV",
+    weekly: "Weekly magazine",
+    awards: "Season awards",
+    maps: "Heatmaps",
+    studio: "Studio",
+    chemistry: "Chemistry",
+    replays: "Replay desk",
+  };
   let me;
   try {
     me = players.find((p) => p.steamId === localStorage.getItem("nupix:me"));
@@ -212,7 +233,38 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
           ))}
         </dl>
       </header>
-      <Squad matches={feed.data ?? []} />
+      {widgets.includes("first") && <Feature feed={feed} />}
+      {widgets.includes("lineup") && <Squad matches={feed.data ?? []} />}
+      <div className="pills home-pins">
+        {Object.entries(options)
+          .filter(([k]) => widgets.includes(k) && !["first", "lineup"].includes(k))
+          .map(([k, v]) => (
+            <a key={k} href={"#hub?tab=" + k}>
+              {v} ↗
+            </a>
+          ))}
+        <details>
+          <summary>Customize Home</summary>
+          {Object.entries(options).map(([k, v]) => (
+            <label key={k}>
+              <input
+                type="checkbox"
+                checked={widgets.includes(k)}
+                onChange={() => {
+                  const a = widgets.includes(k) ? widgets.filter((x) => x !== k) : [...widgets, k];
+                  update(a);
+                  try {
+                    localStorage.setItem("nupix:widgets", JSON.stringify(a));
+                  } catch {
+                    /*session*/
+                  }
+                }}
+              />
+              {v}
+            </label>
+          ))}
+        </details>
+      </div>
       <div className="home-tools">
         <button
           aria-pressed={compact}
@@ -230,7 +282,7 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
         <a href="#hub?tab=room">Make predictions ↗</a>
       </div>
       {!compact && <Digest />}
-      <Feature feed={feed} />
+      {!widgets.includes("first") && <Feature feed={feed} />}
 
       <a className="hub-door" href="#hub">
         <strong>{me ? me.name + "’s season" : "Team hub"} ↗</strong>

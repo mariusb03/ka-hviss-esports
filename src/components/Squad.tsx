@@ -165,7 +165,7 @@ export function Deck({ stats }: { stats: RosterRating[] }) {
           min = Math.min(...ratings),
           range = Math.max(...ratings) - min;
         const back = backs.includes(p.steamId);
-        const recent = points.slice(-5);
+        const recent = points.slice(-5).reverse();
         return (
           <article
             data-hot={recent.length >= 3 && recent.slice(-3).every((g) => g.outcome.toLowerCase() === "win")}
@@ -220,9 +220,7 @@ export function Deck({ stats }: { stats: RosterRating[] }) {
                     Leetify ·{" "}
                     {data?.overview?.recentLeetify == null ? "—" : (data.overview.recentLeetify * 100).toFixed(2)}
                   </span>
-                  <span>
-                    Last {recent.length} · {recent.map((r) => r.outcome[0]?.toUpperCase()).join(" ")}
-                  </span>
+                  <span>Latest first · {recent.map((r) => r.outcome[0]?.toUpperCase()).join(" ")}</span>
                 </span>
               ) : (
                 <>

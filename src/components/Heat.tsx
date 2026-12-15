@@ -39,7 +39,15 @@ async function sample(game: Game, key: string, signal: AbortSignal) {
   }
   return { result, missing };
 }
-function project(samples: Sample[], layer: string, who: string, map: string, lower: boolean, round: number) {
+function project(
+  samples: Sample[],
+  layer: string,
+  who: string,
+  map: string,
+  lower: boolean,
+  round: number,
+  side?: "CT" | "T",
+) {
   const bounds = maps[map as keyof typeof maps];
   const cells = new Map<string, number>();
   const paths: string[] = [];
@@ -72,7 +80,7 @@ function project(samples: Sample[], layer: string, who: string, map: string, low
           return hits.length === 1 ? hits : [];
         });
     const all = indices(""),
-      focus = indices(who);
+      focus = indices(who).filter((i) => !side || m.players[i].side === side);
     const site = m.bomb?.site;
     if (site && sites[site]) {
       const tally = sites[site];
@@ -150,6 +158,7 @@ export default function Heat({ games, player }: { games: Game[]; player: Player 
   const [layer, change] = useState(requested ? "Deaths" : "Kills");
   const [round, setRound] = useState(0);
   const [lower, floor] = useState(false);
+  const [compare, toggle] = useState(false);
   const [who, focus] = useState("");
   const options = available.filter((v) => v.game.map === map);
   const loader = useMemo(() => {
@@ -173,8 +182,19 @@ export default function Heat({ games, player }: { games: Game[]; player: Player 
     () => data && project(data.result, layer, who, map, lower, round),
     [data, layer, who, map, lower, round],
   );
+  const split = compare && layer !== "Utility" && layer !== "Routes";
+  const pair = useMemo(
+    () =>
+      split && data
+        ? (["CT", "T"] as const).map((side) => ({
+            side,
+            ...project(data.result, layer, who, map, lower, round, side),
+          }))
+        : [],
+    [split, data, layer, who, map, lower, round],
+  );
   if (!available.length) return <p>No mapped demos available.</p>;
-  const peak = Math.max(1, ...(plot?.cells.values() ?? []));
+  const peak = Math.max(1, ...(split ? pair.flatMap((p) => [...p.cells.values()]) : (plot?.cells.values() ?? [])));
   return (
     <>
       <details className="display-tools">
@@ -241,50 +261,69 @@ export default function Heat({ games, player }: { games: Game[]; player: Player 
           </button>
         ))}
       </nav>
+      {!["Routes", "Utility"].includes(layer) && (
+        <button aria-pressed={compare} onClick={() => toggle(!compare)}>
+          Compare CT / T
+        </button>
+      )}
       {error ? (
         <button onClick={retry}>Retry demo</button>
       ) : !plot || !data ? (
         <p>Reading round positions…</p>
       ) : (
         <div className="hub-heat">
-          <svg viewBox="0 0 1024 1024" role="img" aria-label={layer + " · " + plot.count + " samples"}>
-            <image
-              width="1024"
-              height="1024"
-              opacity=".72"
-              href={"/replay-maps/" + (lower ? "nuke-lower" : map.slice(3)) + ".png"}
-            />
-            <defs>
-              <radialGradient id="density">
-                <stop stopColor="#fff9b8" />
-                <stop offset=".35" stopColor="#ff8945" />
-                <stop offset="1" stopColor="#ff411a" stopOpacity="0" />
-              </radialGradient>
-            </defs>
-            {Array.from(plot.cells, ([key, value]) => {
-              const [x, y] = key.split(",");
-              return (
-                <circle
-                  key={key}
-                  cx={x}
-                  cy={y}
-                  r={22}
-                  fill="url(#density)"
-                  opacity={0.24 + 0.76 * Math.sqrt(value / peak)}
-                />
-              );
-            })}
-            {plot.paths.map((path, i) => (
-              <path
-                key={i}
-                d={path}
-                fill="none"
-                stroke="#80ffff"
-                strokeWidth={3}
-                opacity={plot.paths.length > 10 ? 0.18 : 0.85}
-              />
+          <div className={split ? "heat-pair" : "heat-single"}>
+            {(split ? pair : [{ ...plot, side: "Combined" }]).map((plot) => (
+              <div key={plot.side}>
+                <b>
+                  {plot.side} · {plot.count} samples · {plot.rounds} rounds
+                </b>
+                {layer !== "Routes" && (
+                  <div className="intensity">
+                    1 sample <i /> {peak} peak
+                  </div>
+                )}
+                <svg viewBox="0 0 1024 1024" role="img" aria-label={layer + " · " + plot.count + " samples"}>
+                  <image
+                    width="1024"
+                    height="1024"
+                    opacity=".72"
+                    href={"/replay-maps/" + (lower ? "nuke-lower" : map.slice(3)) + ".png"}
+                  />
+                  <defs>
+                    <radialGradient id={"density" + plot.side}>
+                      <stop stopColor="#fff9b8" />
+                      <stop offset=".35" stopColor="#ff8945" />
+                      <stop offset="1" stopColor="#ff411a" stopOpacity="0" />
+                    </radialGradient>
+                  </defs>
+                  {Array.from(plot.cells, ([key, value]) => {
+                    const [x, y] = key.split(",");
+                    return (
+                      <circle
+                        key={key}
+                        cx={x}
+                        cy={y}
+                        r={22}
+                        fill={"url(#density" + plot.side + ")"}
+                        opacity={0.24 + 0.76 * Math.sqrt(value / peak)}
+                      />
+                    );
+                  })}
+                  {plot.paths.map((path, i) => (
+                    <path
+                      key={i}
+                      d={path}
+                      fill="none"
+                      stroke="#80ffff"
+                      strokeWidth={3}
+                      opacity={plot.paths.length > 10 ? 0.18 : 0.85}
+                    />
+                  ))}
+                </svg>
+              </div>
             ))}
-          </svg>
+          </div>
           <details className="hub-card display-tools" open>
             <summary>Round & plant breakdown</summary>
             <label>
@@ -298,11 +337,7 @@ export default function Heat({ games, player }: { games: Game[]; player: Player 
                   ))}
               </select>
             </label>
-            {plot.cells.size > 0 && (
-              <div className="intensity">
-                1 sample <i /> {peak} peak
-              </div>
-            )}
+
             <strong>{plot.count.toLocaleString()} samples</strong>
             <p>
               {plot.rounds} rounds ·{" "}

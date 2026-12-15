@@ -105,7 +105,7 @@ export function Career({ games, id, earned }: { games: Game[]; id: string; earne
         {title} · {xp} XP
       </small>
       <h3>{role}</h3>
-      <Academy games={played} id={id} />
+      <Academy key={id} games={played} id={id} />
       <Nemesis games={played} id={id} />
       <p>
         Based on {recent.length} recent games · {demos.length} demos · {opening} opening wins · {clutches} clutch

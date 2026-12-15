@@ -236,6 +236,12 @@ function TogetherMatches({
   return (
     <section className="comparison-section" aria-labelledby="comparison-together-title">
       <h2 id="comparison-together-title">Matches played together</h2>
+      {shared.length > 0 && (
+        <small>
+          {shared.length} shared · {matchDate.format(new Date(shared.at(-1)!.date))} –{" "}
+          {matchDate.format(new Date(shared[0].date))}
+        </small>
+      )}
       <p>Matches where both players were on the same team, newest first.</p>
       {(!first.result || !second.result) && (
         <p className="comparison-state" role="status">

@@ -184,6 +184,7 @@ export function buildExtraLeaders(
   replays: ReadonlyMap<string, ReplayPlayerStats[]>,
   roster: ReadonlyMap<string, string>,
   perMatch = false,
+  minimum = 1,
 ) {
   const uniqueMatches = new Map(matches.map((match) => [match.id, match]));
   const covered = new Set<string>();
@@ -211,7 +212,7 @@ export function buildExtraLeaders(
           (value): value is number =>
             typeof value === "number" && Number.isFinite(value) && (metric.unit !== "ms" || value > 0),
         );
-      if (!available.length) continue;
+      if (available.length < Math.max(1, minimum)) continue;
       const total = available.reduce((sum, value) => sum + value, 0);
       leaders.push({
         id,

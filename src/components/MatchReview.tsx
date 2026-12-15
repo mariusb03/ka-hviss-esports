@@ -367,6 +367,7 @@ export default function MatchReview({
             </div>
           ) : (
             <MatchReviewPlayer
+              matchId={id}
               key={player}
               main={mainPlayers}
               opponent={opponentPlayers}
@@ -380,7 +381,12 @@ export default function MatchReview({
       {tab === "duels" && (
         <div className="match-review__body">
           {demo ? (
-            <MatchDuels demo={demo} base={base} teammates={nupixPlayers.map((row) => row.name)} />
+            <MatchDuels
+              allies={mainPlayers.filter((p) => !rosterIds.has(p.steam64_id)).map((p) => p.name)}
+              demo={demo}
+              base={base}
+              teammates={nupixPlayers.map((row) => row.name)}
+            />
           ) : (
             <div className="match-review__message">
               <h2>Head to head</h2>

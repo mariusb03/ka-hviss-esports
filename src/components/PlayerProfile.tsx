@@ -61,6 +61,9 @@ export default function PlayerProfile({ player }: { player: Player }) {
       {data && (
         <nav aria-label="Player sections" className="profile-jump">
           {[
+            ["Coach", "coach"],
+            ["Awards", "showcase"],
+            ["Clips", "top-clips"],
             ["Recent form", "recent-form-title"],
             ["Skills", "profile-skills-title"],
             ["Maps", "map-performance-title"],
@@ -70,6 +73,7 @@ export default function PlayerProfile({ player }: { player: Player }) {
               onClick={() => {
                 const heading = document.getElementById(id);
                 if (heading) {
+                  if (heading instanceof HTMLDetailsElement) heading.open = true;
                   heading.tabIndex = -1;
                   heading.focus({ preventScroll: true });
                   heading.scrollIntoView({ block: "start" });
@@ -82,7 +86,9 @@ export default function PlayerProfile({ player }: { player: Player }) {
         </nav>
       )}
       {data && <Cabinet data={data} id={player.steamId} />}
-      <PlayerHighlights player={player.name} />
+      <div id="top-clips">
+        <PlayerHighlights player={player.name} />
+      </div>
 
       {loading && (
         <div className="player-profile__state">

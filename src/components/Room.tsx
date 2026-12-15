@@ -35,6 +35,11 @@ export default function RoomView({ games, player }: { games: Game[]; player: str
       return "";
     }
   });
+  const [cutoff, time] = useState(() => Date.now() + 3600000);
+  useEffect(() => {
+    const t = setInterval(() => time(Date.now() + 3600000), 30000);
+    return () => clearInterval(t);
+  }, []);
   const [year, season] = useState(day.slice(0, 4));
   const me = room?.id ?? player,
     items = room?.items ?? local;
@@ -266,6 +271,10 @@ export default function RoomView({ games, player }: { games: Game[]; player: str
               </select>
             </label>
           ))}
+          <p>
+            {room?.id ? "Team entry" : "Practice · this device only"} · If locked now, games finishing from
+            approximately {new Date(cutoff).toLocaleString()} local time qualify.
+          </p>
           <button disabled={busy || !room}>Lock picks</button>
         </form>
       )}

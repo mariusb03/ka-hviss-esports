@@ -109,7 +109,13 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
       tabIndex={-1}
     >
       {!loading && !error && !filtered && visibleMatches[0] && (
-        <MatchSpotlight key={visibleMatches[0].id} match={visibleMatches[0]} />
+        <div className="featured-game">
+          <MatchSpotlight key={visibleMatches[0].id} match={visibleMatches[0]} />
+          <details>
+            <summary>Featured match · Scoreboard &amp; match tools</summary>
+            <MatchCard match={visibleMatches[0]} />
+          </details>
+        </div>
       )}
       <div className="matches__header">
         <div>
@@ -197,11 +203,11 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
       )}
       {!loading && !error && visibleMatches.length > 0 && (
         <div className="matches__list">
-          {visibleMatches.map((match, index) => (
+          {visibleMatches.slice(filtered ? 0 : 1).map((match) => (
             <div key={match.id} className="fixture-block">
-              {(filtered || index > 0) && <MatchStrip match={match} />}
+              <MatchStrip match={match} />
               <details>
-                <summary>{!filtered && !index && "Featured match · "}Scoreboard &amp; match tools</summary>
+                <summary>Scoreboard &amp; match tools</summary>
                 <MatchCard match={match} />
               </details>
             </div>
