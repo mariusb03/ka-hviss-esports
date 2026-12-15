@@ -112,7 +112,7 @@ function Clip({ clip }: { clip?: PublishedHighlight }) {
 
 function Feature({ feed }: { feed: MatchFeed }) {
   const form = recentForm(feed.data ?? []);
-  const game = form.at(-1);
+  const game = form[0];
   if (!game)
     return feed.error ? (
       <div className="quiet">
@@ -144,7 +144,7 @@ function Feature({ feed }: { feed: MatchFeed }) {
         <b>{outcome} · Review match →</b>
       </a>
       <div>
-        <small>Recent form · oldest → latest</small>
+        <small>Recent form · latest → oldest</small>
         <div className="form-run">
           {form.map((g) => {
             const r = matchSummary(g);

@@ -10,6 +10,6 @@ export function clipPreview(library: readonly PublishedHighlight[], reverse: boo
 export function recentForm<T extends { finished_at: string }>(games: readonly T[]) {
   return games
     .filter((g) => Number.isFinite(Date.parse(g.finished_at)))
-    .sort((a, b) => Date.parse(a.finished_at) - Date.parse(b.finished_at))
-    .slice(-10);
+    .sort((a, b) => Date.parse(b.finished_at) - Date.parse(a.finished_at))
+    .slice(0, 10);
 }
