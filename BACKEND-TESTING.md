@@ -100,4 +100,4 @@ Keep the existing source coverage and dependency audit artifacts. Start with rep
 
 Confirm stability on repeated Ubuntu runs with the pinned Node version before seeking approval for any blocking check. Node supports `--test-coverage-lines`, `--test-coverage-branches` and `--test-coverage-functions`. No workflow or gate changed here.
 
-For Task 11.6, propose report-only checks for dependency direction, cycles and runtime coverage inventory, and confirm the report on Ubuntu with the pinned Node version. Review database and provider guarantees before enabling the room.
+Task 11.6 implemented report-only checks for dependency direction, cycles and runtime coverage inventory. See [Quality gates](QUALITY-GATES.md) for the current policy. Review database and provider guarantees before enabling the room.

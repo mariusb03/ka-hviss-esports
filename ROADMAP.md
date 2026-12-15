@@ -2,6 +2,15 @@
 
 Keep open work here. Use Git history for past release checklists. Follow [AGENTS.md](AGENTS.md) for release checks.
 
+## Development sequence
+
+- Task 12A is complete. Application composition and frontend feature boundaries are established.
+- Task 12B is complete. Highlight browsing and replay playback have separate modules and state owners.
+- Task 12C is ready for review. Public HTTP reads, Room commands and practice storage, match data coordination, and player queries have focused boundaries.
+- Task 12D remains. Review frontend styling and performance.
+- Task 12.5 remains. Broaden end-to-end verification. Playback follow-ups include the inherited countdown tick restart on parent rerender, mounted timer and animation cleanup coverage, and verification of a physical mobile swipe.
+- Task 14 remains. Review recorder publishing, archive serialization, and branch protection. Investigate legacy replay-data retention and historical link compatibility before proposing any cleanup. No deletion is approved.
+
 ## Interface and data gaps
 
 - Verify replay label collisions on dense rounds and phone landscape. The sticky dock contains transport and scrub controls. Event stepping stays in the page.

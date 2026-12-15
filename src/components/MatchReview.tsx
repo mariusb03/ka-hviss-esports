@@ -5,21 +5,13 @@ import { Momentum } from "./Competition";
 import { Count } from "./Experience";
 import { mapPhoto } from "../data/stage";
 import { reviewTabs as tabs, type MatchReviewTab } from "../routes";
-import { HttpError, useResource } from "../data/use-resource";
-import competition, { matchRounds } from "virtual:nupix-replay-competition";
-import {
-  aimComparison,
-  buildMatchReview,
-  impactComparison,
-  reviewColumns,
-  type ReviewRound,
-} from "../data/match-review";
+import { useMatchReviewData } from "../features/matches/useMatchReviewData";
+import { matchRounds } from "virtual:nupix-replay-competition";
+import { aimComparison, impactComparison, reviewColumns, type ReviewRound } from "../data/match-review";
 import { formatGameMode, formatLeetifyRating, formatMetric, mapLabel } from "../data/match-format";
 import type { ScoreboardPlayer } from "../data/match-scoreboard";
-import { recentMatch, rosterIds, type TeamMatch } from "../data/team-match";
+import { rosterIds } from "../data/team-match";
 import { players } from "../data/players";
-import { publishedReview } from "../replay/published";
-import { replayVideos } from "../replay/videos";
 import Highlights from "../features/highlights";
 
 import MatchDebrief from "./MatchDebrief";
@@ -154,40 +146,27 @@ export default function MatchReview({
   highlightRound?: number;
   sharedNote?: string;
 }) {
-  const cached = recentMatch(id);
   const {
-    data: summary = cached,
-    error,
-    loading,
-    retry: retrySummary,
-  } = useResource<TeamMatch>(cached ? undefined : "/api/matches?match=" + id);
-  const summaryStatus = loading
-    ? "loading"
-    : error instanceof HttpError && error.status === 404
-      ? "missing"
-      : error
-        ? "error"
-        : "ready";
-  const {
-    data: demo,
-    error: demoError,
-    loading: demoLoading,
-    retry: retryDemo,
-  } = useResource(publishedReview(id));
-  const demoStatus = demoLoading ? "loading" : demoError ? "error" : demo ? "ready" : "missing";
-
-  const clips = replayVideos(id);
-  const map = summary?.map_name || demo?.map || clips[0]?.map || "";
-  const radar = mapPhoto(map);
-  const name = map ? mapLabel(map) : "Match review";
-  const finishedAt = summary?.finished_at || clips[0]?.finishedAt;
-  const mode = summary?.data_source;
-  const { mainPlayers, opponentPlayers, recovered, rounds, mainScore, opponentScore, outcome } = buildMatchReview(
-    id,
     summary,
     demo,
-    demo && competition[id],
-  );
+    clips,
+    summaryStatus,
+    demoStatus,
+    retrySummary,
+    retryDemo,
+    map,
+    finishedAt,
+    mode,
+    mainPlayers,
+    opponentPlayers,
+    recovered,
+    rounds,
+    mainScore,
+    opponentScore,
+    outcome,
+  } = useMatchReviewData(id);
+  const radar = mapPhoto(map);
+  const name = map ? mapLabel(map) : "Match review";
   const base = `#review-${id}`;
   const lineupReady = mainPlayers.length > 0 || opponentPlayers.length > 0;
   const nupixPlayers = [...mainPlayers, ...opponentPlayers].filter((row) => rosterIds.has(row.steam64_id));
