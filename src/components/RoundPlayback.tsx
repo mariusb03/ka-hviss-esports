@@ -1,10 +1,10 @@
 import { players } from "../data/players";
 import { RoundLab } from "./Academy";
-import { Parallel } from "./Tactics";
+import { Parallel } from "../features/replay/Parallel";
 import { estimate } from "../data/career";
 import { roundClock as time } from "../replay/clock";
 import { useResource } from "../data/use-resource";
-import ReplayMap from "./ReplayMap";
+import ReplayMap from "../features/replay/ReplayMap";
 import { utilityStyles, roundEvents, roundDuration, frameAt, type Floor } from "../replay/playback";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { normalizeDemoName, type Motion, type Position, type Round, type RoundEconomy } from "../replay/review";

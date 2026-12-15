@@ -1,22 +1,22 @@
 import { lazy } from "react";
-import type { Route } from "./routes";
-import { sharedHighlight } from "./replay/videos";
-import type { MatchFeed } from "./data/feeds";
-import HomeDashboard from "./components/HomeDashboard";
-const Hub = lazy(() => import("./components/Hub"));
-const Matches = lazy(() => import("./components/Matches"));
-const Team = lazy(() => import("./components/Team"));
-const Gallery = lazy(() => import("./components/ClipGallery"));
-const Highlights = lazy(() => import("./components/Highlights"));
-const Leaderboards = lazy(() => import("./components/Leaderboards"));
-const PlayerProfile = lazy(() => import("./components/PlayerProfile"));
-const PlayerComparison = lazy(() => import("./components/PlayerComparison"));
-const ReplayReview = lazy(() => import("./components/ReplayReview"));
-const MatchReview = lazy(() => import("./components/MatchReview"));
-const SteamSetup = lazy(() => import("./components/SteamSetup"));
-const Collections = lazy(() => import("./components/Collections"));
-const MapPrep = lazy(() => import("./components/MapPrep"));
-const Playbook = lazy(() => import("./components/Playbook"));
+import type { Route } from "../routes";
+import { sharedHighlight } from "../replay/videos";
+import type { MatchFeed } from "../data/feeds";
+import HomeDashboard from "../components/HomeDashboard";
+const Hub = lazy(() => import("../components/Hub"));
+const Matches = lazy(() => import("../components/Matches"));
+const Team = lazy(() => import("../components/Team"));
+const Gallery = lazy(() => import("../components/ClipGallery"));
+const Highlights = lazy(() => import("../components/Highlights"));
+const Leaderboards = lazy(() => import("../components/Leaderboards"));
+const PlayerProfile = lazy(() => import("../components/PlayerProfile"));
+const PlayerComparison = lazy(() => import("../components/PlayerComparison"));
+const ReplayReview = lazy(() => import("../components/ReplayReview"));
+const MatchReview = lazy(() => import("../components/MatchReview"));
+const SteamSetup = lazy(() => import("../components/SteamSetup"));
+const Collections = lazy(() => import("../components/Collections"));
+const MapPrep = lazy(() => import("../components/MapPrep"));
+const Playbook = lazy(() => import("../components/Playbook"));
 export default function Page({ route, view, feed }: { route: Route; view: string; feed: MatchFeed }) {
   switch (route.page) {
     case "hub":

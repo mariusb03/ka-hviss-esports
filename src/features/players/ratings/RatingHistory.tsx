@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { players as roster } from "../data/players";
-import type { RatingPlayer } from "../data/premier";
-import { ratingGraph, visibleRatings, type Period } from "../data/rating-chart";
-import { useResource } from "../data/use-resource";
-import { loadRatings } from "../data/feeds";
-import RatingChart from "./ratings/RatingChart";
-import { RatingDetails } from "./ratings/RatingDetails";
+import { players as roster } from "../../../data/players";
+import type { RatingPlayer } from "../../../data/premier";
+import { ratingGraph, visibleRatings, type Period } from "../../../data/rating-chart";
+import { useResource } from "../../../data/use-resource";
+import { loadRatings } from "../../../data/feeds";
+import RatingChart from "./RatingChart";
+import { RatingDetails } from "./RatingDetails";
 import "./RatingHistory.css";
 export default function RatingHistory({
   comparison,

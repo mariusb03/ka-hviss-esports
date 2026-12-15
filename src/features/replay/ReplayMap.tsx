@@ -1,7 +1,7 @@
-import { Chalk } from "./Tactics";
+import { Chalk } from "./Chalk";
 import { useMemo } from "react";
-import type { Motion, Position } from "../replay/review";
-import { facingAt, nukeFloor } from "../replay/motion";
+import type { Motion, Position } from "../../replay/review";
+import { facingAt, nukeFloor } from "../../replay/motion";
 import {
   utilityStyles,
   gridBounds,
@@ -9,7 +9,7 @@ import {
   type Floor,
   type PlaybackFrame,
   type MapBounds,
-} from "../replay/playback";
+} from "../../replay/playback";
 
 type Props = {
   vision?: boolean;

@@ -1,6 +1,6 @@
 import { useState } from "react";
-import type { ChartSeries, TooltipPoint } from "../../data/rating-chart";
-import { formatCsRating as formatRating, formatRatingChange, formatMapName } from "../../data/match-format";
+import type { ChartSeries, TooltipPoint } from "../../../data/rating-chart";
+import { formatCsRating as formatRating, formatRatingChange, formatMapName } from "../../../data/match-format";
 function formatTooltipDate(date: string) {
   return new Intl.DateTimeFormat("en", {
     day: "2-digit",
