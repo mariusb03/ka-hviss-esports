@@ -1,27 +1,20 @@
 import { forecast } from "../features/matches";
-import { loadTeamHistory } from "../data/team-history";
-import { useResource } from "../data/use-resource";
+import { defaultMatchFilters } from "../features/matches/match-browsing";
+import { useMatchBrowser } from "../features/matches/useMatchBrowser";
 import competition from "virtual:nupix-replay-competition";
 import { lookupReplayRow } from "../data/extra-match-stats";
 import { MatchSpotlight, MatchStrip } from "./MatchSpotlight";
 import type { MatchFeed } from "../data/feeds";
-import { useState } from "react";
 
 import { formatDate, formatGameMode, formatMapName } from "../data/match-format";
-import { matchSummary, matchTeams, rosterIds, teamPlayers, type TeamMatch } from "../data/team-match";
-import { publishedReview } from "../replay/published";
+import { matchSummary, rosterIds, teamPlayers, type TeamMatch } from "../data/team-match";
 import { canRecordHighlight } from "../replay/video-format";
 import { MoreMatchStats } from "./MoreMatchStats";
 import MatchAvailability from "./MatchAvailability";
 import MatchScoreboard from "./MatchScoreboard";
 import MatchShareCode from "./MatchShareCode";
-import { players } from "../data/players";
 
 import "./Matches.css";
-
-const defaultFilters = { map: "", roster: "", outcome: "", replaysOnly: false };
-// Keep the list filters while its review and player routes are mounted.
-let lastFilters = defaultFilters;
 
 function MatchCard({
   match,
@@ -92,43 +85,25 @@ function focusMatchList(list: HTMLElement | null) {
 
 function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
   const { data: matches = [], loading, error, retry } = feed;
-  const archive = useResource(loadTeamHistory);
+  const {
+    archive,
+    filtersInitiallyOpen,
+    updateFilters,
+    map,
+    roster,
+    outcome,
+    replaysOnly,
+    filtered,
+    availableMaps,
+    availablePlayers,
+    visibleMatches,
+  } = useMatchBrowser(matches);
   const board = (match: TeamMatch) => (
     <MatchCard
       match={match}
       prediction={archive.data ? forecast(archive.data.matches, match) : archive.error ? null : undefined}
     />
   );
-  const [filtersInitiallyOpen] = useState(() => Object.values(lastFilters).some(Boolean));
-  const [filters, setFilters] = useState(lastFilters);
-  const { map, roster, outcome, replaysOnly } = filters;
-  const filtered = Boolean(map || roster || outcome || replaysOnly);
-  const availableMaps = [
-    ...new Set(
-      matches
-        .map((match) => match.map_name)
-        .filter(Boolean)
-        .concat(map ? [map] : []),
-    ),
-  ].sort();
-  const availablePlayers = players.filter(
-    (player) =>
-      player.steamId === roster ||
-      matches.some((match) => match.stats.some((stats) => stats.steam64_id === player.steamId)),
-  );
-  const visibleMatches = matches.filter(
-    (match) =>
-      (!map || match.map_name === map) &&
-      (!roster || match.stats.some((player) => player.steam64_id === roster)) &&
-      (!outcome || matchTeams(match).outcome === outcome) &&
-      (!replaysOnly || publishedReview(match.id)),
-  );
-
-  function updateFilters(changes: Partial<typeof defaultFilters>) {
-    lastFilters = { ...filters, ...changes };
-    setFilters(lastFilters);
-  }
-
   return (
     <section
       ref={focusList ? focusMatchList : undefined}
@@ -194,7 +169,11 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
                   Replays only
                 </label>
                 {filtered && (
-                  <button className="surface-button" type="button" onClick={() => updateFilters(defaultFilters)}>
+                  <button
+                    className="surface-button"
+                    type="button"
+                    onClick={() => updateFilters(defaultMatchFilters)}
+                  >
                     Clear filters
                   </button>
                 )}

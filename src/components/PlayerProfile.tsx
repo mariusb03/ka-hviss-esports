@@ -1,7 +1,8 @@
 import Cabinet from "./Cabinet";
 import { portrait, mapPhoto } from "../data/stage";
 import type { PlayerReport } from "../../server/application/playerService";
-import { useResource, HttpError } from "../data/use-resource";
+import { HttpError } from "../data/http";
+import { usePlayerQuery } from "../features/players/player-query";
 import ProfileMatches from "./ProfileMatches";
 import { players, type Player } from "../data/players";
 import {
@@ -18,9 +19,7 @@ import "./PlayerProfile.css";
 type RatingChange = PlayerReport["changes"][number];
 
 export default function PlayerProfile({ player }: { player: Player }) {
-  const { data, loading, error, retry } = useResource<PlayerReport>(
-    "/api/player?steamId=" + player.steamId + "&view=report",
-  );
+  const { data, loading, error, retry } = usePlayerQuery(player.steamId, "report");
   return (
     <div
       className="player-profile"

@@ -1,6 +1,6 @@
 import { Rivalry } from "./Career";
 import { MatchRivals, Versus } from "./Versus";
-import { useResource } from "../data/use-resource";
+import { usePlayerQuery } from "../features/players/player-query";
 import { useState } from "react";
 import { players, type Player } from "../data/players";
 import { pairPlayerMaps, type PlayerMapRow } from "../../shared/player-maps";
@@ -45,9 +45,7 @@ const matchModes: Record<string, string> = {
 const matchPageSize = 10;
 
 function usePlayerData(steamId: string) {
-  const { data, loading, error, retry } = useResource<ComparisonData>(
-    "/api/player?steamId=" + steamId + "&view=comparison",
-  );
+  const { data, loading, error, retry } = usePlayerQuery(steamId, "comparison");
   const result = loading
     ? undefined
     : { id: steamId, data, error: error ? "Player stats are temporarily unavailable." : undefined };

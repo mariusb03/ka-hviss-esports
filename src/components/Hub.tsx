@@ -14,7 +14,7 @@ import Chemistry from "./Chemistry";
 
 const Heat = lazy(() => import("./Heat"));
 const Studio = lazy(() => import("./Studio"));
-const Room = lazy(() => import("./Room"));
+const Room = lazy(() => import("../features/team-room"));
 const TV = lazy(() => import("./Channel"));
 const Edition = lazy(() => import("./Edition"));
 const tabs = {

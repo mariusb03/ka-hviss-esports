@@ -1,4 +1,5 @@
-import { readJson, useResource } from "./use-resource";
+import { readJson } from "./http";
+import { useResource } from "./use-resource";
 import type { RosterRating } from "./premier";
 import { rememberRecentMatches, type TeamMatch } from "./team-match";
 
