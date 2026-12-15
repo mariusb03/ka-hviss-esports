@@ -4,20 +4,12 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches:
-      - main
-      - 'refactor/**'
-      - 'fix/**'
-      - 'test/**'
-      - 'docs/**'
-      - 'ci/**'
-      - 'feature/**'
-      - 'feat/**'
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -29,11 +21,11 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Check out source
-        uses: actions/checkout@v7
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           persist-credentials: false
       - name: Set up Node.js and npm cache
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: '22.24.0'
           cache: npm
@@ -41,42 +33,58 @@ jobs:
       - name: Install locked dependencies
         run: npm ci --ignore-scripts --no-audit
       - name: Check formatting
+        id: formatting
         run: npm run format:check
       - name: Check TypeScript
+        id: types
         run: npm run typecheck
       - name: Run ESLint
+        id: lint
         run: npm run lint
       - name: Run tests and capture source coverage
         id: coverage
-        shell: bash
-        run: |
-          set -o pipefail
-          report="$RUNNER_TEMP/source-coverage.txt"
-          coverage_status=0
-          npm run coverage | tee "$report" || coverage_status=$?
-          {
-            echo '### Source-only coverage'
-            echo 'Totals include source files loaded by the tests and exclude files under `tests/`.'
-            if [[ "$coverage_status" -ne 0 ]]; then
-              echo 'The coverage command failed. See the step log for details.'
-            fi
-            printf '\n| Lines | Branches | Functions |\n| --- | --- | --- |\n'
-            awk -F'|' '/^# all files[[:space:]]*\|/ {
-              for (i = 2; i <= 4; i++) gsub(/[[:space:]]/, "", $i)
-              printf "| %s%% | %s%% | %s%% |\n", $2, $3, $4
-              found = 1
-            }
-            END { if (!found) print "| Unavailable | Unavailable | Unavailable |" }' "$report"
-          } >> "$GITHUB_STEP_SUMMARY"
-          exit "$coverage_status"
+        run: npm run coverage:backend -- "$RUNNER_TEMP"
+      - name: Analyze architecture and runtime cycles
+        id: architecture
+        run: npm run architecture:check -- "$RUNNER_TEMP"
+      - name: Compile and load Vercel functions
+        id: vercel
+        run: npm run vercel:check -- "$RUNNER_TEMP"
       - name: Build for production
+        id: build
         run: npm run build
+      - name: Summarize quality step outcomes
+        if: ${{ !cancelled() }}
+        run: |
+          {
+            echo '### Check outcomes'
+            echo '| Check | Outcome |'
+            echo '| --- | --- |'
+            echo '| Prettier | ${{ steps.formatting.outcome }} |'
+            echo '| Strict TypeScript | ${{ steps.types.outcome }} |'
+            echo '| ESLint | ${{ steps.lint.outcome }} |'
+            echo '| Tests and coverage reporting | ${{ steps.coverage.outcome }} |'
+            echo '| Architecture analysis | ${{ steps.architecture.outcome }} |'
+            echo '| Vercel Functions | ${{ steps.vercel.outcome }} |'
+            echo '| Production build | ${{ steps.build.outcome }} |'
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload source coverage
         if: ${{ !cancelled() && (steps.coverage.outcome == 'success' || steps.coverage.outcome == 'failure') }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         with:
           name: source-coverage
           path: ${{ runner.temp }}/source-coverage.txt
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload quality reports
+        if: ${{ !cancelled() && (steps.coverage.outcome == 'success' || steps.architecture.outcome == 'failure' || steps.vercel.outcome == 'failure') }}
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: quality-reports
+          path: |
+            ${{ runner.temp }}/coverage.json
+            ${{ runner.temp }}/architecture.json
+            ${{ runner.temp }}/vercel-functions.json
           if-no-files-found: error
           retention-days: 14
 
@@ -86,11 +94,11 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Check out source
-        uses: actions/checkout@v7
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           persist-credentials: false
       - name: Set up Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: '22.24.0'
           package-manager-cache: false
@@ -116,7 +124,7 @@ jobs:
           exit "$audit_status"
       - name: Upload npm audit reports
         if: ${{ !cancelled() && (steps.audit.outcome == 'success' || steps.audit.outcome == 'failure') }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
         with:
           name: dependency-audit
           path: ${{ runner.temp }}/npm-audit-*.json
