@@ -51,9 +51,7 @@ export default function LiveOdds({
         <div style={{ width: current.round + "%" }} />
       </div>
       <details>
-        <summary>
-          Odds timeline · {roundClock(ms)} · {current.ct} CT vs {current.t} T
-        </summary>
+        <summary>Odds timeline · {roundClock(ms)}</summary>
         <div className="live-chance__chart">
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             <path d="M0 50H100" stroke="#9cafbf" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />

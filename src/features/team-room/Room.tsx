@@ -65,7 +65,7 @@ export default function RoomView({ games, player }: { games: Game[]; player: str
               <p key={i.id}>
                 {name(i.owner)} · {new Date(i.created).toLocaleDateString()} ·{" "}
                 {i.kind === "plan" ? (
-                  <a href={"#playbook?board=" + encodeURIComponent(i.body)}>Open tactic</a>
+                  <span>Archived tactic</span>
                 ) : i.kind === "save" ? (
                   <a href={"#highlights/" + i.ref}>Saved clip ↗</a>
                 ) : (

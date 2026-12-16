@@ -129,3 +129,18 @@ test("an unmatched review can render summary stats without detailed playback", a
   await expect(page.getByRole("link", { name: "2D replay · Pending" })).toBeVisible();
   expect(mock.requests.some(({ path }) => path.startsWith("/replay-data/"))).toBe(false);
 });
+
+test("match surfaces open reviews without intercepting table controls", async ({ page }) => {
+  await page.goto("/#matches");
+  const board = page.getByRole("article", { name: "NUKE 13–7 scoreboard" });
+  await board.locator("th button").first().click();
+  await board.getByText("Match tools").click();
+  await expect(board.getByText("View on Leetify")).toBeVisible();
+  await expect(page).toHaveURL(/#matches$/);
+  await board
+    .getByRole("row", { name: /Brotato/ })
+    .getByRole("cell", { name: "0", exact: true })
+    .click();
+  await expect(page).toHaveURL(new RegExp("#review-" + replayId));
+  await expect(page.getByRole("heading", { name: "Nupix scoreboard" })).toBeVisible();
+});

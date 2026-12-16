@@ -25,7 +25,7 @@ test("roster comparisons always select two distinct players and invitations pres
   assert.equal(route.left.steamId, first);
   assert.notEqual(route.right.steamId, first);
   assert.equal(parseRoute("steam-setup?key=a%2Bb").invite, "a+b");
-  assert.equal(parseRoute("playbook?view=notes&share=xyz").shared, "xyz");
+  assert.equal(parseRoute("playbook?view=notes&share=xyz").page, "matches");
 });
 test("one visible rating has one centered tick and retains its prior change", () => {
   const data = [

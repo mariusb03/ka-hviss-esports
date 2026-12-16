@@ -16,6 +16,21 @@ import MatchShareCode from "./MatchShareCode";
 
 import "./Matches.css";
 
+function openReview(event: React.MouseEvent<HTMLElement>, id: string) {
+  if (
+    event.defaultPrevented ||
+    event.button !== 0 ||
+    !(event.target instanceof Element) ||
+    event.target.closest(
+      'a,button,summary,input,select,textarea,label,dialog,[role="button"],[contenteditable],.match-row__actions',
+    ) ||
+    window.getSelection()?.toString()
+  )
+    return;
+  const href = "#review-" + id;
+  if (event.metaKey || event.ctrlKey) window.open(href, "_blank", "noopener");
+  else location.hash = href;
+}
 function MatchCard({
   match,
   prediction,
@@ -51,9 +66,6 @@ function MatchCard({
         <details className="game-actions">
           <summary>Match tools</summary>
           <div className="match-row__actions">
-            <a className="nupix-action" href={`#review-${match.id}`}>
-              Review match <span aria-hidden="true">→</span>
-            </a>
             {canRecordHighlight(match.finished_at) && match.data_source.startsWith("matchmaking") && (
               <a
                 href={`nupix-record-match://${match.id}`}
@@ -113,7 +125,7 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
       tabIndex={-1}
     >
       {!loading && !error && !filtered && visibleMatches[0] && (
-        <div className="featured-game">
+        <div className="featured-game" onClick={(event) => openReview(event, visibleMatches[0].id)}>
           <MatchSpotlight key={visibleMatches[0].id} match={visibleMatches[0]} />
           {board(visibleMatches[0])}
         </div>
@@ -215,7 +227,7 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
           </details>
           <div className="matches__list">
             {visibleMatches.slice(filtered ? 0 : 1).map((match) => (
-              <div key={match.id} className="fixture-block">
+              <div key={match.id} className="fixture-block" onClick={(event) => openReview(event, match.id)}>
                 <MatchStrip match={match} />
                 {board(match)}
               </div>

@@ -55,13 +55,7 @@ test("deep links retain clip scope, shared collections, notes, maps and player c
     id: "abc",
     share: "a+b",
   });
-  assert.deepEqual(parseRoute("playbook?view=notes&map=de_nuke&share=a%2Bb"), {
-    page: "playbook",
-    active: "playbook",
-    notes: true,
-    map: "de_nuke",
-    shared: "a+b",
-  });
+  assert.deepEqual(parseRoute("playbook?view=notes&map=de_nuke&share=a%2Bb"), parseRoute("matches"));
   assert.equal(parseRoute("import").page, "import");
   assert.equal(parseRoute("map-prep?map=de_nuke").map, "de_nuke");
   assert.equal(parseRoute("ratings").ratings, true);

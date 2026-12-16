@@ -227,33 +227,26 @@ export default function RoundReview({
           →
         </button>
       </div>
-      <div className="view-tabs round-views" role="group" aria-label="Round views">
-        <button type="button" aria-pressed={view === "map"} onClick={() => setView("map")}>
-          2D map
-        </button>
-        <button
-          type="button"
-          aria-pressed={view === "economy"}
-          onClick={() => {
-            setCue(undefined);
-            setView("economy");
-          }}
-        >
-          Scoreboard & economy
-        </button>
-        <button
-          type="button"
-          aria-pressed={view === "log"}
-          onClick={() => {
-            setCue(undefined);
-            setView("log");
-          }}
-        >
-          Duel log
-        </button>
-        <button type="button" aria-pressed={view === "highlights"} onClick={() => setView("highlights")}>
-          2D highlights
-        </button>
+      <div className="replay-switch">
+        <label>
+          View{" "}
+          <select
+            aria-label="Round view"
+            value={view}
+            onChange={(e) => {
+              const next = e.currentTarget.value;
+              if (next === "map" || next === "economy" || next === "log" || next === "highlights") {
+                if (next === "economy" || next === "log") setCue(undefined);
+                setView(next);
+              }
+            }}
+          >
+            <option value="map">2D map</option>
+            <option value="economy">Scoreboard &amp; economy</option>
+            <option value="log">Duel log</option>
+            <option value="highlights">2D highlights</option>
+          </select>
+        </label>
         {reportId && (
           <a href={`#review-${reportId}/highlights${roundClipCount ? `?round=${round.number}` : ""}`}>
             {roundClipCount

@@ -21,8 +21,8 @@ test("theme, reduced motion and keyboard search work across the shell", async ({
   await page.reload();
   await expect(theme).toHaveValue("Winter");
   await expect(page.locator("html")).toHaveAttribute("data-reduce", "true");
-  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Playbook" }).click();
-  await expect(page.getByRole("heading", { name: "Playbook" })).toBeVisible();
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Matches" }).click();
+  await expect(page.getByRole("heading", { name: "Recent matches" })).toBeVisible();
   await expect(page.getByRole("main")).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

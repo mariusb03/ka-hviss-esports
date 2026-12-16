@@ -6,24 +6,16 @@ import { highlightLibrary } from "../replay/videos";
 import { highlightClipKey, highlightTitle } from "../replay/video-format";
 type Item = { label: string; href: string };
 let previous = "";
-const tools = ["tv", "weekly", "awards", "room", "chemistry", "maps", "studio", "wrapped", "replays"].map(
-  (id, i) => ({
-    label:
-      "Tool · " +
-      [
-        "Nupix TV",
-        "Weekly magazine",
-        "Season awards",
-        "Predictions",
-        "Chemistry",
-        "Heatmaps",
-        "Studio",
-        "Wrapped",
-        "Replay desk",
-      ][i],
-    href: "#hub?tab=" + id,
-  }),
-);
+const tools = Object.entries({
+  tv: "Nupix TV",
+  weekly: "Weekly magazine",
+  awards: "Season awards",
+  chemistry: "Chemistry",
+  maps: "Heatmaps",
+  studio: "Studio",
+  wrapped: "Wrapped",
+  replays: "Replay desk",
+}).map(([id, title]) => ({ label: "Tool · " + title, href: "#hub?tab=" + id }));
 const people = players.map((p) => ({ label: "Player · " + p.name, href: "#player/" + p.steamId }));
 const clips = highlightLibrary.map((c) => ({
   label: "Clip · " + c.player + " · " + highlightTitle(c) + " · " + formatMapName(c.map) + " R" + c.round,
