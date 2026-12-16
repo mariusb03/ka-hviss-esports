@@ -8,6 +8,9 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "test": "node --test",
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:report": "playwright show-report",
     "coverage": "node --test --experimental-test-coverage --test-coverage-exclude=\"tests/**\"",
     "coverage:historical": "node --test --experimental-test-coverage",
     "coverage:backend": "node scripts/ci/backend-coverage.mjs",
@@ -16,8 +19,8 @@
     "typecheck": "tsc -b",
     "check": "npm run format:check && npm run typecheck && npm run lint && npm test && npm run build",
     "preview": "vite preview",
-    "format": "prettier --write \"{api,server,shared,src,scripts,tests}/**/*.{ts,tsx,mjs,css}\" \"*.config.{js,ts}\"",
-    "format:check": "prettier --check \"{api,server,shared,src,scripts,tests}/**/*.{ts,tsx,mjs,css}\" \"*.config.{js,ts}\""
+    "format": "prettier --write \"{api,server,shared,src,scripts,tests,e2e}/**/*.{ts,tsx,mjs,css}\" \"e2e/**/*.html\" \"*.config.{js,ts}\"",
+    "format:check": "prettier --check \"{api,server,shared,src,scripts,tests,e2e}/**/*.{ts,tsx,mjs,css}\" \"e2e/**/*.html\" \"*.config.{js,ts}\""
   },
   "dependencies": {
     "@bufbuild/protobuf": "2.17.0",
@@ -30,6 +33,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "1.66.0",
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",

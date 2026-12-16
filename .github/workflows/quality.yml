@@ -88,6 +88,56 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  frontend-e2e:
+    name: Frontend E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+      - name: Set up Node.js and npm cache
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '22.24.0'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-audit
+      - name: Install Playwright Chromium and Linux libraries
+        run: npm exec --offline -- playwright install --with-deps chromium
+      - name: Build for production
+        run: npm run build
+      - name: Run browser tests
+        id: browser
+        run: npm run test:e2e
+      - name: Summarize browser tests
+        if: ${{ !cancelled() }}
+        run: |
+          node --input-type=module - <<'NODE' >> "$GITHUB_STEP_SUMMARY"
+          import { existsSync, readFileSync } from "node:fs";
+          console.log("### Frontend E2E\n");
+          const file = "test-results/results.json";
+          if (existsSync(file)) {
+            const { stats } = JSON.parse(readFileSync(file, "utf8"));
+            console.log(`${stats.expected} passed · ${stats.unexpected} failed · ${stats.skipped} skipped · ${stats.flaky} flaky`);
+            console.log(`Wall time ${(stats.duration / 1000).toFixed(1)} s`);
+          } else {
+            console.log("No browser report was produced. See the job steps for the outcome.");
+          }
+          NODE
+      - name: Upload browser failure diagnostics
+        if: ${{ !cancelled() && steps.browser.outcome == 'failure' }}
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: frontend-e2e-failure
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: warn
+          retention-days: 14
+
   dependency-audit:
     name: Dependency audit
     runs-on: ubuntu-latest

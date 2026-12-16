@@ -55,7 +55,7 @@ export default function RoomView({ games, player }: { games: Game[]; player: str
           {readDevicePlans()
             .filter(validPlan)
             .map((p, i) => (
-              <button key={i} onClick={() => submit("plan", JSON.stringify(p))}>
+              <button key={i} disabled={busy} onClick={() => submit("plan", JSON.stringify(p))}>
                 Share {p.title || p.map}
               </button>
             ))}
@@ -89,7 +89,7 @@ export default function RoomView({ games, player }: { games: Game[]; player: str
           {favorites
             .filter((v) => !items.some((i) => i.kind === "save" && v === i.ref))
             .map((v) => (
-              <button key={v} onClick={() => submit("save", "★", v)}>
+              <button key={v} disabled={busy} onClick={() => submit("save", "★", v)}>
                 Back up {v}
               </button>
             ))}
