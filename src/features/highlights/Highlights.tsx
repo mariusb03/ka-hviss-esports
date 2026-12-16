@@ -12,6 +12,7 @@ import HighlightFilters from "./HighlightFilters";
 import HighlightStage from "./HighlightStage";
 import HighlightQueue from "./HighlightQueue";
 import type { HighlightMode } from "./highlight-browsing";
+import { useClipReturn } from "./useClipReturn";
 import { useHighlightBrowser } from "./useHighlightBrowser";
 import "./Highlights.css";
 import "./ClipStage.css";
@@ -36,7 +37,11 @@ export default function Highlights({
   playlist?: PublishedHighlight[];
 }) {
   const sharedClip = useMemo(() => (shared ? (sharedHighlight(shared.id, shared.key) ?? null) : shared), [shared]);
-  const browser = useHighlightBrowser({ sharedClip, initialMatch, initialMode, matchId, initialRound, playlist });
+  const { saved, remember } = useClipReturn(!embedded && !playlist && !matchId);
+  const browser = useHighlightBrowser(
+    { sharedClip, initialMatch, initialMode, matchId, initialRound, playlist },
+    saved,
+  );
   const {
     active,
     activeIndex,
@@ -85,6 +90,7 @@ export default function Highlights({
 
   return (
     <section
+      onClickCapture={(event) => remember(event, browser.selection)}
       data-reverse={mode === "reverse"}
       className={`highlights-page${embedded ? " highlights-page--embedded" : ""}`}
       aria-labelledby="highlights-title"

@@ -13,12 +13,14 @@ import {
   type HighlightMode,
 } from "./highlight-browsing";
 
+export type ClipSelection = { filters: HighlightFilters; mix?: PublishedHighlight[] };
+
 type Options = Parameters<typeof initialHighlightFilters>[0] & { matchId?: string };
 
-export function useHighlightBrowser(options: Options) {
+export function useHighlightBrowser(options: Options, saved?: ClipSelection) {
   const { playlist, sharedClip, matchId } = options;
-  const [filters, setFilters] = useState(() => initialHighlightFilters(options));
-  const [mix, setMix] = useState<PublishedHighlight[]>();
+  const [filters, setFilters] = useState(() => saved?.filters ?? initialHighlightFilters(options));
+  const [mix, setMix] = useState<PublishedHighlight[] | undefined>(saved?.mix);
   const { favorites, toggle, temporary } = useFavorites();
   const isFavorite = (clip: PublishedHighlight) => favorites.has(favoriteKey(clip));
   const base = playlist ?? mix ?? (matchId ? replayVideos(matchId) : highlightLibrary);
@@ -47,6 +49,7 @@ export function useHighlightBrowser(options: Options) {
   }
 
   return {
+    selection: { filters, mix },
     ...results,
     ...filters,
     kinds,
