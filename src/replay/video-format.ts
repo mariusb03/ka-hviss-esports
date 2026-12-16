@@ -22,6 +22,7 @@ export const reverseKinds = {
   "dry-fire": "Empty magazine",
   whiff: "Big whiffs",
   "failed-clutch": "Failed clutches",
+  collapse: "Lost advantages",
 } as const;
 export type HighlightKind = keyof typeof highlightKinds;
 export type ReverseKind = keyof typeof reverseKinds;
@@ -30,6 +31,12 @@ export type WhiffStats = { shots: number; hits: number };
 export type HighlightContext = {
   opponents: number;
   teammates: number;
+  swing?: number;
+  underbuy?: boolean;
+  won?: boolean;
+  headshots?: number;
+  late?: boolean;
+  returnDefuse?: boolean;
   paceMs?: number;
   trades?: number;
   opening?: boolean;
@@ -40,6 +47,7 @@ export type ReplayVideo = {
   round: number;
   name: string;
   player?: string;
+  personalBonus?: number;
   poster?: boolean;
   kills: number;
   momentMs: number;
@@ -107,6 +115,7 @@ export function highlightTitle(clip: ReplayVideo) {
     wallbang: "Wallbang",
     knife: "Knife kill",
     grenade: "Utility kill",
+    collapse: "Team collapse · Lost from 90%+ odds",
     teamkill: "Team kill",
     "team-flash": clip.affected ? `Flashed ${clip.affected} teammates` : "Team flash",
     "self-flashed": "Died while self-flashed",
@@ -142,6 +151,20 @@ export function clipMatchesKind(clip: ReplayVideo, kind: ClipKind) {
 
 export function clipContextLabels(clip: ReplayVideo) {
   const labels: string[] = [];
+  const ctx = clip.context;
+  if (clip.personalBonus === 5) labels.push("Personal standout");
+  if (ctx?.returnDefuse) labels.push("Mastermind · Last-second return");
+  if (ctx?.swing != null && ctx.swing >= 35)
+    labels.push(
+      (ctx.won === false ? "Robbery" : ctx.won ? "Round thief" : "Round swing") +
+        " · +" +
+        ctx.swing +
+        " pp (est.)",
+    );
+  if (ctx?.underbuy) labels.push("Economy upset");
+  if (ctx && ctx.opponents - ctx.teammates >= 2) labels.push("Against the odds");
+  if (ctx?.late && ctx.won) labels.push("Ice cold");
+  if (clip.kind === "flash-setup") labels.push("Perfect setup");
   if (clip.context?.opening) labels.push("Opening kill");
   if (clip.context?.afterPlant) labels.push("After the plant");
   if (clip.context?.trades)

@@ -1,3 +1,4 @@
+import { lostAdvantage } from "./highlight-impact.ts";
 import { DemoReader, EntityMode, type Player } from "cs2parser/browser";
 import {
   motionVersion,
@@ -161,7 +162,18 @@ export async function parseReplay(
   for (const round of rounds.values()) {
     round.economy = roundEconomy(round.number);
     const captured = recordingRounds?.get(round.number);
-    if (captured) captured.reverse = matchEvents.reverseMoments(round.number);
+    if (captured) {
+      captured.reverse = matchEvents.reverseMoments(round.number);
+      const collapse = lostAdvantage(round);
+      if (
+        collapse &&
+        !captured.reverse.some(
+          (m) => m.player.id === collapse.player.id && Math.abs(m.seconds - collapse.seconds) < 3,
+        ) &&
+        captured.failedClutch?.player.id !== collapse.player.id
+      )
+        captured.reverse.push(collapse);
+    }
   }
   return {
     map: header.map_name || "Unknown map",

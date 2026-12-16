@@ -1,3 +1,4 @@
+import { ninjaStart, playImpact, standoutPair } from "./highlight-impact.ts";
 import type { Duel, Round } from "./review";
 import type { RecordingRoundEvidence } from "./highlight-evidence.ts";
 import { compareHighlightQuality } from "./highlight-quality.ts";
@@ -36,6 +37,10 @@ function collectHighlights(rounds: Round[]) {
   const openers: Highlight[] = [];
   for (const round of rounds) {
     const duels = round.duels;
+    function consider(group: Duel[]) {
+      if (group.length >= 3 || (group.length === 2 && standoutPair(round, group)))
+        multikills.push(highlight(round.number, group));
+    }
     if (duels[0]) openers.push(highlight(round.number, [duels[0]]));
     const streaks = new Map<string, Duel[]>();
     for (const duel of duels) {
@@ -44,12 +49,12 @@ function collectHighlights(rounds: Round[]) {
       if (last && duel.seconds - last.seconds <= 12 && duel.seconds - previous[0].seconds <= 24) {
         previous.push(duel);
       } else {
-        if (previous.length >= 2) multikills.push(highlight(round.number, previous));
+        consider(previous);
         streaks.set(duel.attacker.id, [duel]);
       }
     }
     for (const streak of streaks.values()) {
-      if (streak.length >= 2) multikills.push(highlight(round.number, streak));
+      consider(streak);
     }
   }
   return { multikills, openers };
@@ -120,6 +125,7 @@ function recordingHighlight(
   const plant = round.motion?.bomb?.ms;
   const context = balance && {
     ...balance,
+    ...playImpact(round, kills),
     paceMs: Math.round((kills.at(-1)!.seconds - first) * 1000),
     trades: kills.filter((duel) => duel.delay !== undefined).length,
     opening: kills.includes(round.duels[0]) || undefined,
@@ -133,38 +139,6 @@ function recordingHighlight(
     context,
     singleShot: kind === "one-tap" || undefined,
   };
-}
-
-function smokeCoversDefuse(round: Round, from: number, end: number) {
-  const at = round.motion?.bomb?.at;
-  return (
-    at &&
-    round.motion?.utility?.some(
-      (effect) =>
-        effect.kind === "smoke" &&
-        effect.ms <= from * 1000 + 250 &&
-        (effect.end ?? effect.ms + 18000) >= end * 1000 - 250 &&
-        Math.hypot(effect.at[0] - at[0], effect.at[1] - at[1]) < 135 &&
-        Math.abs(effect.at[2] - at[2]) < 80,
-    )
-  );
-}
-
-function enemiesNearBomb(round: Round, from: number, end: number) {
-  const motion = round.motion;
-  if (!motion?.bomb) return false;
-  const [bombX, bombY, bombZ] = motion.bomb.at;
-  return motion.frames.some(
-    ([ms, ...positions]) =>
-      ms >= from * 1000 &&
-      ms <= end * 1000 &&
-      positions.some(
-        ([id, x, y, z]) =>
-          motion.players[id]?.side === "T" &&
-          Math.hypot(x - bombX, y - bombY) <= 850 &&
-          Math.abs(z - bombZ) <= 128,
-      ),
-  );
 }
 
 export function findRecordingHighlights(
@@ -185,12 +159,11 @@ export function findRecordingHighlights(
     for (const play of evidence?.tactical ?? []) {
       if (!roster.has(play.player.id)) continue;
       const last = play.moments.at(-1)!;
-      if (
-        play.kind === "ninja-defuse" &&
-        !(smokeCoversDefuse(round, play.from, last) || (play.alone && enemiesNearBomb(round, play.from, last)))
-      )
-        continue;
-      const segments = cutAroundEvents([play.from, ...play.moments], evidence?.endSeconds);
+      const start = play.kind === "ninja-defuse" ? ninjaStart(round, play.player, play.from, last) : play.from;
+      if (start == null) continue;
+      const context = enemiesAndTeammates(play.from, play.player.side, evidence);
+      if (context && start < play.from) Object.assign(context, { returnDefuse: true });
+      const segments = cutAroundEvents([start, play.from, ...play.moments], evidence?.endSeconds);
       clips.push({
         round: round.number,
         name: play.player.name,
@@ -204,7 +177,7 @@ export function findRecordingHighlights(
         segments,
         startMs: segments[0].startMs,
         endMs: segments[segments.length - 1].endMs,
-        context: enemiesAndTeammates(play.from, play.player.side, evidence),
+        context,
       });
     }
     for (const [id, kills] of players) {
@@ -238,7 +211,20 @@ export function findRecordingHighlights(
         } else groups.push([duel]);
       }
       for (const group of groups) {
-        const kind = group.length >= 2 ? "multikill" : group[0].style;
+        if (
+          group.length === 2 &&
+          !standoutPair(round, group, enemiesAndTeammates(group[0].seconds, group[0].attacker.side, evidence))
+        ) {
+          for (const kill of group)
+            if (kill.style) clips.push(recordingHighlight(round, [kill], kill.style, evidence));
+          continue;
+        }
+        const kind =
+          group.length === 2 && group.every((k) => k.style === "grenade")
+            ? "grenade"
+            : group.length >= 2
+              ? "multikill"
+              : group[0].style;
         if (kind) clips.push(recordingHighlight(round, group, kind, evidence));
       }
     }
@@ -282,7 +268,10 @@ export function findReverseHighlights(
       if (!roster.has(moment.player.id)) continue;
       const momentMs = Math.round(moment.seconds * 1000);
       const startMs = Math.max(0, Math.min(momentMs - 4500, (moment.firstShot ?? Infinity) * 1000 - 1400));
-      const endMs = Math.min(momentMs + 2800, (details.endSeconds ?? Infinity) * 1000 + 1800);
+      const endMs = Math.min(
+        Math.max(momentMs + 2800, (moment.deathAt ?? 0) * 1000 + 1400),
+        (details.endSeconds ?? Infinity) * 1000 + 1800,
+      );
       clips.push({
         round,
         name: moment.player.name,

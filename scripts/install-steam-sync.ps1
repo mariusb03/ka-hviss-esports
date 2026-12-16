@@ -38,6 +38,7 @@ foreach ($file in 'package.json','package-lock.json','scripts/steam-sync.mjs','s
   'scripts/steam-teammates.mjs','scripts/manage-steam-teammates.mjs','scripts/steam-protect.ps1','src/replay/steam-setup.ts',
   'scripts/run-steam-sync-hidden.vbs',
   'scripts/unpack-demo.py','scripts/record-highlight.mjs','src/replay/highlights.ts',
+  'src/replay/highlight-impact.ts','src/replay/live-odds.ts','src/replay/playback.ts','src/replay/motion.ts',
   'src/replay/highlight-quality.ts','src/replay/video-format.ts','src/replay/parse.ts',
   'src/replay/review.ts','src/replay/share-code.ts','src/replay/highlight-evidence.ts','src/replay/match-events.ts','src/replay/whiffs.ts',
   'src/replay/economy.ts','src/replay/utility.ts','shared/players.ts','src/data/match-stat-history.ts') {

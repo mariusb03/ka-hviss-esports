@@ -13,6 +13,7 @@ const quickTypes: ClipKind[] = [
   "ninja-defuse",
   "flash-setup",
   "failed-clutch",
+  "collapse",
   "whiff",
   "team-flash",
 ];
