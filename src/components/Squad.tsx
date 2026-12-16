@@ -1,3 +1,4 @@
+import { isFlag, usePreference } from "./usePreference";
 import { useEffect, useState, type PointerEvent } from "react";
 import { players } from "../data/players";
 import { portrait, mapPhoto } from "../data/stage";
@@ -21,7 +22,7 @@ function reset(e: PointerEvent<HTMLElement>) {
 export function Squad({ matches }: { matches: TeamMatch[] }) {
   const [secret, reveal] = useState(0);
   const [index, rotate] = useState(0),
-    [paused, pause] = useState(false);
+    [paused, pause] = usePreference("nupix:pause-results", false, isFlag);
   const latest = matches[0];
   const loss = matches.findIndex((m) => matchSummary(m).outcome !== "Win");
   const wins = loss < 0 ? matches.length : loss;

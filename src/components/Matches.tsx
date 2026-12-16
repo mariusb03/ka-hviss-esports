@@ -1,3 +1,8 @@
+import { Fragment } from "react";
+import { isFlag, usePreference } from "./usePreference";
+import { tags } from "../features/matches/match-tags";
+import { scoreboardStats } from "../data/match-scoreboard";
+import { players } from "../data/players";
 import { forecast } from "../features/matches";
 import { defaultMatchFilters } from "../features/matches/match-browsing";
 import { useMatchBrowser } from "../features/matches/useMatchBrowser";
@@ -34,8 +39,14 @@ function openReview(event: React.MouseEvent<HTMLElement>, id: string) {
 function MatchCard({
   match,
   prediction,
+  columns,
+  pinned,
+  badges,
 }: {
   match: TeamMatch;
+  columns: typeof scoreboardStats;
+  pinned: string;
+  badges: string[];
   prediction: ReturnType<typeof forecast> | undefined;
 }) {
   const { main: side, score } = matchSummary(match);
@@ -47,6 +58,13 @@ function MatchCard({
   return (
     <article className="match-row" aria-label={`${map} ${score} scoreboard`}>
       <div className="match-row__info">
+        {badges.length > 0 && (
+          <div className="match-tags">
+            {badges.map((tag) => (
+              <span key={tag}>{tag}</span>
+            ))}
+          </div>
+        )}
         <div className="forecast">
           <small>{formatGameMode(match.data_source)} · Estimated odds</small>
           {prediction ? (
@@ -84,7 +102,7 @@ function MatchCard({
           </div>
         </details>
       </div>
-      <MatchScoreboard players={teammates} map={map} rosterIds={rosterIds} />
+      <MatchScoreboard pinned={pinned} columns={columns} players={teammates} map={map} rosterIds={rosterIds} />
       <MoreMatchStats players={teammates} matchId={match.id} map={map} />
     </article>
   );
@@ -99,6 +117,10 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
   const { data: matches = [], loading, error, retry } = feed;
   const {
     archive,
+    predictions,
+    badges,
+    badge,
+    query,
     filtersInitiallyOpen,
     updateFilters,
     map,
@@ -110,38 +132,42 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
     availablePlayers,
     visibleMatches,
   } = useMatchBrowser(matches);
+  const [compact, setCompact] = usePreference("nupix:compact-matches", false, isFlag);
+  const [pinned, pin] = usePreference("nupix:pin", "", (v): v is string => typeof v === "string");
+  const [hidden, hide] = usePreference<string[]>(
+    "nupix:columns",
+    [],
+    (v): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string"),
+  );
+  const columns = scoreboardStats.filter((c) => !hidden.includes(c.id));
+  const showHero = !compact && !filtered;
+  const day = (match: TeamMatch) =>
+    new Date(match.finished_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", weekday: "short" });
   const board = (match: TeamMatch) => (
     <MatchCard
       match={match}
-      prediction={archive.data ? forecast(archive.data.matches, match) : archive.error ? null : undefined}
+      columns={columns.length ? columns : scoreboardStats}
+      pinned={pinned}
+      badges={badges.get(match.id) ?? []}
+      prediction={predictions.get(match.id)}
     />
   );
   return (
     <section
       ref={focusList ? focusMatchList : undefined}
       className="matches"
+      data-compact={compact}
       id="match-list"
       aria-labelledby="matches-title"
       tabIndex={-1}
     >
-      {!loading && !error && !filtered && visibleMatches[0] && (
-        <div
-          data-match-id={visibleMatches[0].id}
-          className="featured-game"
-          onClick={(event) => openReview(event, visibleMatches[0].id)}
-        >
-          <MatchSpotlight key={visibleMatches[0].id} match={visibleMatches[0]} />
-          {board(visibleMatches[0])}
-        </div>
-      )}
       <div className="matches__header">
         <div>
           <h1 id="matches-title">Recent matches</h1>
-          <a href="#hub?tab=replays">Replay coverage →</a>
-          <p className="nupix-muted">Team games with at least two Nupix players.</p>
         </div>
         <details className="display-tools" open={Boolean(filtersInitiallyOpen)}>
           <summary>Filters & tools · {visibleMatches.length} matches</summary>
+          <p className="nupix-muted">Team games with at least two Nupix players.</p>
           <div className="matches__filters">
             {!loading && !error && matches.length > 0 && (
               <>
@@ -195,15 +221,92 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
                 )}
               </>
             )}
+            <a href="#hub?tab=replays">Replay coverage →</a>
             <a href="#map-prep" className="back-link">
               Map prep
             </a>
             <a href="#import" className="back-link">
               Import demo
             </a>
+          </div>{" "}
+          <details className="forecast-help">
+            <summary>How are odds estimated?</summary>Based on the last 40 decisive games in this mode ending over
+            24 hours earlier. Same-map games count twice. Four wins and four losses anchor small samples at 50%.
+            Requires five games. Draws and opponent strength are excluded.
+          </details>
+        </details>
+      </div>
+      <div className="match-bar">
+        <input
+          type="search"
+          aria-label="Search matches"
+          placeholder="Map or player"
+          value={query}
+          onChange={(e) => updateFilters({ query: e.target.value })}
+        />
+        <select aria-label="Match story" value={badge} onChange={(e) => updateFilters({ badge: e.target.value })}>
+          <option value="">All stories</option>
+          {tags.map((tag) => (
+            <option key={tag}>{tag}</option>
+          ))}
+        </select>
+        <button className="surface-button" aria-pressed={compact} onClick={() => setCompact(!compact)}>
+          Compact
+        </button>
+        <details>
+          <summary>Scoreboard</summary>
+          <div className="board-options">
+            <label>
+              Pin player{" "}
+              <select value={pinned} onChange={(e) => pin(e.target.value)}>
+                <option value="">No pin</option>
+                {players.map((p) => (
+                  <option key={p.steamId} value={p.steamId}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button className="surface-button" onClick={() => hide([])}>
+              All columns
+            </button>
+            <button
+              className="surface-button"
+              onClick={() =>
+                hide(
+                  scoreboardStats
+                    .filter((c) => !["kills", "deaths", "assists", "adr", "leetify"].includes(c.id))
+                    .map((c) => c.id),
+                )
+              }
+            >
+              Core stats
+            </button>
+            {scoreboardStats.map((c) => (
+              <label key={c.id}>
+                <input
+                  type="checkbox"
+                  disabled={columns.length === 1 && columns[0] === c}
+                  checked={!hidden.includes(c.id)}
+                  onChange={(e) => hide(e.target.checked ? hidden.filter((x) => x !== c.id) : [...hidden, c.id])}
+                />
+                {c.name ?? c.label}
+              </label>
+            ))}
           </div>
         </details>
       </div>
+      {!loading && !error && showHero && visibleMatches[0] && (
+        <div
+          data-match-id={visibleMatches[0].id}
+          className="featured-game"
+          onClick={(event) => openReview(event, visibleMatches[0].id)}
+        >
+          <MatchSpotlight key={visibleMatches[0].id} match={visibleMatches[0]} />
+          {board(visibleMatches[0])}
+        </div>
+      )}
+
       {!loading && !error && filtered && visibleMatches.length > 0 && (
         <p className="matches__count" role="status">
           Showing {visibleMatches.length} of {matches.length} recent matches
@@ -224,29 +327,33 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
       )}
       {!loading && !error && visibleMatches.length > 0 && (
         <>
-          <details className="forecast-help">
-            <summary>How are odds estimated?</summary>Based on the last 40 decisive games in this mode ending over
-            24 hours earlier. Same-map games count twice. Four wins and four losses anchor small samples at 50%.
-            Requires five games. Draws and opponent strength are excluded.
-          </details>
           <div className="matches__list">
-            {visibleMatches.slice(filtered ? 0 : 1).map((match) => (
-              <div
-                key={match.id}
-                data-match-id={match.id}
-                className="fixture-block"
-                onClick={(event) => openReview(event, match.id)}
-              >
-                <MatchStrip match={match} />
-                {board(match)}
-              </div>
+            {visibleMatches.slice(showHero ? 1 : 0).map((match, i, list) => (
+              <Fragment key={match.id}>
+                {(i === 0 || day(list[i - 1]) !== day(match)) && <h2 className="match-day">{day(match)}</h2>}
+                <div
+                  key={match.id}
+                  data-match-id={match.id}
+                  className="fixture-block"
+                  onClick={(event) => openReview(event, match.id)}
+                >
+                  <MatchStrip match={match} />
+                  {board(match)}
+                </div>
+              </Fragment>
             ))}
           </div>
         </>
       )}
       {!loading && !error && visibleMatches.length === 0 && (
         <p className="matches__state" role="status">
-          {matches.length ? "No matches fit those filters." : "No recent team matches found."}
+          {badge === "Upset" && archive.loading
+            ? "Checking prior games…"
+            : badge === "Upset" && archive.error
+              ? "Odds are unavailable. Clear the story filter to see all games."
+              : matches.length
+                ? "No matches fit those filters."
+                : "No recent team matches found."}
         </p>
       )}
       <a className="matches__credit" href="https://leetify.com/">

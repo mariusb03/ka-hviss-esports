@@ -91,16 +91,21 @@ export default function MatchScoreboard({
   label = `${map} team scoreboard`,
   columns = scoreboardStats,
   playerLink,
+  pinned,
 }: {
   players: ScoreboardPlayer[];
   map: string;
   rosterIds: ReadonlySet<string>;
   label?: string;
   columns?: readonly ScoreboardStat[];
+  pinned?: string;
   playerLink?: (player: ScoreboardPlayer) => string;
 }) {
   const [sort, setSort] = useState<ScoreboardSort>();
-  const rows = sortScoreboardPlayers(players, sort);
+  const visibleSort = sort && (sort.column === "player" || columns.includes(sort.column)) ? sort : undefined;
+  const rows = sortScoreboardPlayers(players, visibleSort).toSorted(
+    (a, b) => Number(b.steam64_id === pinned) - Number(a.steam64_id === pinned),
+  );
   const stats = columns.map((column) => ({ column, best: bestScoreboardValue(players, column) }));
   const onSort = (column: ScoreboardColumn) => setSort((current) => nextScoreboardSort(current, column));
 
@@ -118,7 +123,7 @@ export default function MatchScoreboard({
         </thead>
         <tbody>
           {rows.map((player) => (
-            <tr key={player.steam64_id}>
+            <tr key={player.steam64_id} data-pinned={pinned === player.steam64_id || undefined}>
               <th scope="row">
                 {playerLink ? (
                   <a className="match-scoreboard__player" href={playerLink(player)}>

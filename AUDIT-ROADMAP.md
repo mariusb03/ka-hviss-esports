@@ -4,9 +4,14 @@ Goal: move all 23 audited views toward top quality. Keep the eight-player identi
 
 Resume by checking this file, git status, the active PR and CI. Mark only verified items complete. Work in order, with a reviewed release for each coherent increment.
 
+## Delivery log
+
+- PR #28 verified on main and Vercel. Scores come from archive IDs at build time. Six older replay summaries lack matchStats. The desk links each one. Invite copy and owner help are available. Recorder state integration remains open.
+- Browsing increment: search, date grouping, story tags, column presets, pin and compact preferences, home counters and pulse, pause memory and form previews. Remaining: richer digest, record badges, freshness, self/squad insights and further phone tuning.
+
 ## 1. Trust
-- [ ] Orient all clip results using verified Nupix scores, including old clips, without touching video. Test losses, draws, wins, overtime and unknown sides.
-- [ ] Show final values immediately. Explain 6 plays + 3 reverse, coverage counts, podium samples and comparison windows. Trace unmatched demos.
+- [x] Orient all clip results using verified Nupix scores, including old clips, without touching video. Test losses, draws, wins, overtime and unknown sides.
+- [x] Show final values immediately. Explain 6 plays + 3 reverse, coverage counts, podium samples and comparison windows. Trace unmatched demos.
 - [ ] Separate playable, parsed, waiting, download, recording, upload, failed and historical states with actionable next steps and private Steam invite help.
 
 ## 2. Navigation and density

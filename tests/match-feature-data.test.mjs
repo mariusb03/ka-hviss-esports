@@ -88,3 +88,18 @@ test("match browsing keeps feed order, ties and unknowns while intersecting all 
   assert.deepEqual(restored.availablePlayers, [first, second, absent]);
   assert.deepEqual(restored.availableMaps, ["de_mirage", "de_nuke", "de_train"]);
 });
+
+import { matchTags } from "../src/features/matches/match-tags.ts";
+test("story filters need verified results and search works on roster aliases", () => {
+  const g = game("win", "de_mirage", first, [13, 11]);
+  const rounds = Array.from({ length: 24 }, (_, i) => ({ number: i + 1, winner: i < 11 ? "opponent" : "main" }));
+  assert.deepEqual(matchTags(g, rounds, 32), ["Close game", "Upset", "Comeback"]);
+  assert.deepEqual(matchTags(g, rounds.slice(1)), ["Close game"]);
+  assert.deepEqual(matchTags(game("ot", "de_nuke", second, [13, 16])), ["Overtime"]);
+  const tags = new Map([[g.id, matchTags(g, rounds)]]);
+  const selected = (query, badge) =>
+    browseMatches([g], { ...defaultMatchFilters, query, badge }, () => false, tags).visibleMatches;
+  assert.deepEqual(selected(first.name, "Comeback"), [g]);
+  assert.deepEqual(selected("MIRAGE", "Lost lead"), []);
+  assert.deepEqual(selected("mirage", "Close game"), [g]);
+});

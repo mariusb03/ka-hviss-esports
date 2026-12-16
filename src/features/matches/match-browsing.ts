@@ -1,12 +1,18 @@
 import { players } from "../../data/players.ts";
 import { matchTeams, type TeamMatch } from "../../data/team-match.ts";
 
-export const defaultMatchFilters = { map: "", roster: "", outcome: "", replaysOnly: false };
+export const defaultMatchFilters = { query: "", badge: "", map: "", roster: "", outcome: "", replaysOnly: false };
 export type MatchFilters = typeof defaultMatchFilters;
 
-export function browseMatches(matches: TeamMatch[], filters: MatchFilters, hasReplay: (id: string) => boolean) {
+export function browseMatches(
+  matches: TeamMatch[],
+  filters: MatchFilters,
+  hasReplay: (id: string) => boolean,
+  badges: ReadonlyMap<string, string[]> = new Map(),
+) {
   const { map, roster, outcome, replaysOnly } = filters;
-  const filtered = Boolean(map || roster || outcome || replaysOnly);
+  const query = filters.query.trim().toLowerCase();
+  const filtered = Boolean(query || filters.badge || map || roster || outcome || replaysOnly);
   const availableMaps = [
     ...new Set(
       matches
@@ -22,6 +28,15 @@ export function browseMatches(matches: TeamMatch[], filters: MatchFilters, hasRe
   );
   const visibleMatches = matches.filter(
     (match) =>
+      (!filters.badge || badges.get(match.id)?.includes(filters.badge)) &&
+      (!query ||
+        [
+          match.map_name,
+          ...match.stats.map((p) => p.name),
+          ...availablePlayers
+            .filter((p) => match.stats.some((row) => row.steam64_id === p.steamId))
+            .map((p) => p.name),
+        ].some((name) => name?.toLowerCase().includes(query))) &&
       (!map || match.map_name === map) &&
       (!roster || match.stats.some((player) => player.steam64_id === roster)) &&
       (!outcome || matchTeams(match).outcome === outcome) &&
