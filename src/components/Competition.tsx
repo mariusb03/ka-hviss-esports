@@ -76,6 +76,9 @@ export function Podium({
             <small>
               #{row.rank} {move !== 0 && (move > 0 ? "↑" + move : "↓" + Math.abs(move))}
             </small>
+            <small>
+              {row.matches} {row.matches === 1 ? "game" : "games"}
+            </small>
             <small>{gap ? formatExtraStat(gap, metric.unit) + " behind" : "Leader"}</small>
           </a>
         );

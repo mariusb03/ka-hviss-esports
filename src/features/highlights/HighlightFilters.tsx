@@ -1,6 +1,13 @@
+import { scoreLabel } from "../../replay/verified-scores";
 import { useState } from "react";
 import { mapLabel } from "../../data/match-format";
-import { clipMatchesKind, highlightKinds, reverseKinds, type ClipKind } from "../../replay/video-format";
+import {
+  isReverseClip,
+  clipMatchesKind,
+  highlightKinds,
+  reverseKinds,
+  type ClipKind,
+} from "../../replay/video-format";
 import { matchTime } from "./clip-display";
 import type { useHighlightBrowser } from "./useHighlightBrowser";
 import type { HighlightMode } from "./highlight-browsing";
@@ -58,6 +65,12 @@ export default function HighlightFilters({
     toggleFavorites,
     exitMix,
   } = browser;
+  const reverseCount = browser.base.filter(isReverseClip).length;
+  const counts = {
+    highlights: browser.base.length - reverseCount,
+    reverse: reverseCount,
+    all: browser.base.length,
+  };
   return (
     <>
       <header className="highlights-header">
@@ -102,6 +115,7 @@ export default function HighlightFilters({
                 }}
               >
                 {modes[value]}
+                {embedded && <span> · {counts[value]}</span>}
               </button>
             ))}
           </div>
@@ -174,7 +188,7 @@ export default function HighlightFilters({
                   {matchOptions.map((clip) => (
                     <option key={clip.matchId} value={clip.matchId}>
                       {clip.map && mapLabel(clip.map)}
-                      {clip.score && ` ${clip.score}`}
+                      {clip.score && ` ${scoreLabel(clip.score)}`}
                       {clip.finishedAt && ` · ${matchTime.format(new Date(clip.finishedAt))}`}
                     </option>
                   ))}

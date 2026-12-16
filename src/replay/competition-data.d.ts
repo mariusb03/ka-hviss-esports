@@ -17,3 +17,8 @@ declare module "virtual:nupix-replay-stats" {
   const stats: Readonly<Record<string, import("./review").ReplayPlayerStats[] | undefined>>;
   export default stats;
 }
+
+declare module "virtual:nupix-clip-scores" {
+  const scores: Readonly<Record<string, string | undefined>>;
+  export default scores;
+}

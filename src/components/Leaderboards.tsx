@@ -119,7 +119,7 @@ function StatCard({
           {!compact && rows.length > 3 && (
             <details className="leaderboard-more">
               <summary>
-                More players <span>({rows.length})</span>
+                More players <span>({rows.length - 3})</span>
               </summary>
               <Rankings maximum={maximum} rows={rows.slice(3)} metric={metric} />
             </details>
@@ -202,11 +202,13 @@ export default function Leaderboards() {
             <span>
               <strong>{result.matchCount}</strong> {result.matchCount === 1 ? "match" : "matches"}
             </span>
+            {result.saved !== result.matchCount && (
+              <span>
+                <strong>{result.saved}</strong> archived
+              </span>
+            )}
             <span>
-              <strong>{result.saved}</strong> archived
-            </span>
-            <span>
-              <strong>{result.replayCount}</strong> with demos
+              <strong>{result.replayCount}</strong> with demo stats
             </span>
           </div>
         )}

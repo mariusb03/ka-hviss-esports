@@ -1,8 +1,19 @@
+import scores from "virtual:nupix-clip-scores";
 import { highlightClipKey, videoVersion, type ReplayVideo, type VideoManifest } from "./video-format";
 import { allVideosForMatch, orderedHighlights, publishedClip, videosForMatch } from "./video-library";
 export type { PublishedHighlight } from "./video-library";
 
-const videos = import.meta.glob<ReplayVideo | VideoManifest>("./video/*.json", { eager: true, import: "default" });
+const rawVideos = import.meta.glob<ReplayVideo | VideoManifest>("./video/*.json", {
+  eager: true,
+  import: "default",
+});
+
+const videos = Object.fromEntries(
+  Object.entries(rawVideos).map(([path, video]) => {
+    const id = path.slice("./video/".length, -".json".length);
+    return [path, "version" in video ? { ...video, score: scores[id] } : video];
+  }),
+);
 
 export function replayVideos(id: string) {
   return videosForMatch(id, videos[`./video/${id}.json`]);

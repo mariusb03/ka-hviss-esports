@@ -413,9 +413,9 @@ export default function PlayerComparison({ left, right }: { left: Player; right:
             right={right.name}
             metrics={[
               ["Premier", leftData?.premier.currentRating, rightData?.premier.currentRating],
-              ["Change", leftData?.premier.ratingChange, rightData?.premier.ratingChange],
+              ["Last 5 change", leftData?.premier.ratingChange, rightData?.premier.ratingChange],
               [
-                "Leetify",
+                "Last 5 Leetify",
                 leftData?.premier.recentRating == null ? null : leftData.premier.recentRating * 100,
                 rightData?.premier.recentRating == null ? null : rightData.premier.recentRating * 100,
               ],
