@@ -120,3 +120,21 @@ test("browser Back and Recent matches return to the same filtered card", async (
       .toBeLessThan(3);
   }
 });
+
+test("Back from match review restores the selected highlight and scrolled queue", async ({ page }) => {
+  await page.goto("/#highlights");
+  const list = page.locator(".highlight-queue ol");
+  const clip = list.locator(".highlight-queue__clip").nth(14);
+  await clip.click();
+  await expect(clip).toHaveAttribute("aria-pressed", "true");
+  const link = page.locator('.highlight-watch a[href^="#review-"]').last();
+  await link.scrollIntoViewIfNeeded();
+  const offset = await list.evaluate((el) => el.scrollTop);
+  expect(offset).toBeGreaterThan(0);
+  await link.click();
+  await expect(page).toHaveURL(/#review-/);
+  await expect(list).toHaveCount(0);
+  await page.goBack();
+  await expect(clip).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(async () => Math.abs((await list.evaluate((el) => el.scrollTop)) - offset)).toBeLessThan(3);
+});
