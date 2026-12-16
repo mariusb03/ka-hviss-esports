@@ -15,7 +15,10 @@ type TacticalPlay = {
   alone?: boolean;
 };
 type Shot = { weapon: string; tick: number };
-type TapRound = { shots: Map<string, Shot[]>; candidates: { duel: Duel; tick: number; weapon: string }[] };
+type TapRound = {
+  shots: Map<string, Shot[]>;
+  candidates: { duel: Duel; tick: number; weapon: string; style: Duel["style"] }[];
+};
 type FlashSetup = { player: Combatant; from: number; detonated: number; moments: number[] };
 
 export type RecordingRoundEvidence = {
@@ -110,7 +113,7 @@ export function captureHighlightEvidence(
     const player = combatant(event.player);
     const tap = tapRounds.get(sample.number);
     const weapon = normalizeWeapon(event.weapon);
-    if (!player || !tap || !tapWeapons.has(weapon)) return;
+    if (!player || !tap || !weapon) return;
     const shots = tap.shots.get(player.id) ?? [];
     shots.push({ weapon, tick: parser.currentTick });
     tap.shots.set(player.id, shots);
@@ -283,19 +286,27 @@ export function captureHighlightEvidence(
       },
     ) {
       const weapon = normalizeWeapon(event.weapon || "");
+      if (event.headshot) duel.headshot = true;
       if (weapon.startsWith("knife") || weapon === "bayonet") duel.style = "knife";
       else if (grenadeWeapons.has(weapon)) duel.style = "grenade";
-      else if (event.noscope) duel.style = "no-scope";
-      else if (event.thrusmoke) duel.style = "through-smoke";
-      else if (event.penetrated > 0) duel.style = "wallbang";
+      else if (event.thrusmoke || event.penetrated > 0) {
+        // A surface flag alone also fires on glancing hits during a spray.
+        if (event.headshot && event.dmg_health >= 100 && (event.thrusmoke || event.penetrated >= 2))
+          tapRounds.get(round)?.candidates.push({
+            duel,
+            tick: parser.currentTick,
+            weapon,
+            style: event.thrusmoke ? "through-smoke" : "wallbang",
+          });
+      } else if (event.noscope) duel.style = "no-scope";
       else if (event.headshot && event.dmg_health >= 100 && tapWeapons.has(weapon)) {
-        tapRounds.get(round)?.candidates.push({ duel, tick: parser.currentTick, weapon });
+        tapRounds.get(round)?.candidates.push({ duel, tick: parser.currentTick, weapon, style: "one-tap" });
       }
     },
     complete() {
       for (const tap of tapRounds.values()) {
-        for (const { duel, tick, weapon } of tap.candidates) {
-          if (isSingleShot(tap.shots.get(duel.attacker.id) ?? [], tick, weapon)) duel.style = "one-tap";
+        for (const { duel, tick, weapon, style } of tap.candidates) {
+          if (isSingleShot(tap.shots.get(duel.attacker.id) ?? [], tick, weapon)) duel.style = style;
         }
       }
       for (const [number, setups] of flashRounds) {

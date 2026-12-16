@@ -19,7 +19,8 @@ import {
 import { captureMatchEvents } from "../src/replay/match-events.ts";
 import { trackWhiffs } from "../src/replay/whiffs.ts";
 import { captureHighlightEvidence } from "../src/replay/highlight-evidence.ts";
-import { bestPlayerHighlights } from "../src/replay/highlight-quality.ts";
+import { lostAdvantage, ninjaStart } from "../src/replay/highlight-impact.ts";
+import { bestPlayerHighlights, personalize } from "../src/replay/highlight-quality.ts";
 import { recordHighlights } from "../scripts/record-highlight.mjs";
 
 const duel = (seconds, id, weapon = "ak47") => ({
@@ -33,7 +34,14 @@ test("highlights group quick kills by player and split a later streak", () => {
   const [first, second] = findHighlights([
     {
       number: 4,
-      duels: [duel(2, "a"), duel(4, "b"), duel(6, "a", "glock"), duel(10, "a"), duel(38, "a"), duel(42, "a")],
+      duels: [
+        duel(2, "a"),
+        duel(4, "b"),
+        duel(6, "a", "glock"),
+        duel(10, "a"),
+        { ...duel(38, "a"), headshot: true },
+        { ...duel(38.5, "a"), headshot: true },
+      ],
     },
   ]);
   assert.equal(first.round, 4);
@@ -53,12 +61,12 @@ test("an isolated opening kill is still reviewable when there are no multikills"
 });
 
 test("highlight context labels come from recorded opening, bomb, and trade events", () => {
-  const first = duel(10, "a");
-  const second = { ...duel(14, "a"), delay: 1 };
+  const first = { ...duel(10, "a"), headshot: true };
+  const second = { ...duel(11, "a"), headshot: true, delay: 1 };
   const round = { number: 2, duels: [first, second], motion: { bomb: { ms: 7000 } } };
   const evidence = new Map([[2, { openingAlive: { T: 5, CT: 5 } }]]);
   const [clip] = findRecordingHighlights([round], new Set(["a"]), evidence);
-  assert.deepEqual(clipContextLabels(clip), ["Opening kill", "After the plant", "1 trade", "2 kills in 4.0s"]);
+  assert.deepEqual(clipContextLabels(clip), ["Opening kill", "After the plant", "1 trade", "2 kills in 1.0s"]);
   assert.deepEqual(clipContextLabels({ ...clip, context: undefined }), []);
 });
 
@@ -71,8 +79,8 @@ test("a first-person candidate only comes from an eligible player", () => {
           duel(1, "opponent"),
           duel(2, "opponent"),
           duel(3, "opponent"),
-          duel(4, "roster"),
-          duel(6, "roster"),
+          { ...duel(4, "roster"), headshot: true },
+          { ...duel(5, "roster"), headshot: true },
         ],
       },
     ],
@@ -88,7 +96,16 @@ test("all distinct qualifying plays are recorded, including two in one round", (
   const clips = findRecordingHighlights(
     [
       { number: 1, duels: [duel(1, "a")] },
-      { number: 2, duels: [duel(2, "a"), duel(5, "a"), duel(9, "a"), duel(35, "a"), duel(38, "a")] },
+      {
+        number: 2,
+        duels: [
+          duel(2, "a"),
+          duel(5, "a"),
+          duel(9, "a"),
+          { ...duel(35, "a"), headshot: true },
+          { ...duel(36, "a"), headshot: true },
+        ],
+      },
       { number: 3, duels: [duel(1, "a"), duel(4, "a")] },
       { number: 4, duels: [tap] },
       { number: 5, duels: [{ ...duel(7, "b", "awp"), style: "no-scope" }] },
@@ -103,7 +120,7 @@ test("all distinct qualifying plays are recorded, including two in one round", (
     [
       [2, 3, "multikill"],
       [2, 2, "multikill"],
-      [3, 2, "multikill"],
+
       [4, 1, "one-tap"],
       [5, 1, "no-scope"],
     ],
@@ -308,7 +325,7 @@ test("a sole CT defusing with enemies alive and a flash that sets up two kills a
   assert.ok(clip.startMs < 15000 && clip.endMs > 20000);
 });
 
-test("routine defuses with teammates require smoke covering the bomb for the full attempt", () => {
+test("smoke alone never qualifies, nearby living enemies qualify even with teammates", () => {
   const attempt = clutchRound();
   attempt.fireEvent("bomb_begindefuse", 15, undefined, attempt.enemy3);
   attempt.fireEvent("bomb_defused", 20, undefined, attempt.enemy3);
@@ -319,8 +336,11 @@ test("routine defuses with teammates require smoke covering the bomb for the ful
     bomb: { at: [0, 100, 0] },
     utility: [{ kind: "smoke", at: [50, 83, 0], ms: 14000, end: 26000 }],
   };
+  assert.deepEqual(findRecordingHighlights([round], roster, attempt.evidence), []);
+  round.motion.players = [attempt.solo];
+  round.motion.frames = [[16000, [0, 300, 100, 0]]];
   assert.equal(findRecordingHighlights([round], roster, attempt.evidence)[0].kind, "ninja-defuse");
-  round.motion.utility[0].end = 18000;
+  round.motion.deaths = [{ seconds: 14, victim: 0 }];
   assert.deepEqual(findRecordingHighlights([round], roster, attempt.evidence), []);
 });
 
@@ -339,7 +359,7 @@ test("player rankings reward objective play, exclude mishaps and avoid overlappi
   ];
   assert.deepEqual(
     bestPlayerHighlights(plays, "solo").map((clip) => clip.matchId),
-    ["c", "b", "a", "f", "g"],
+    ["b", "c", "a", "f", "h"],
   );
 });
 
@@ -427,6 +447,7 @@ test("demo evidence counts teamplay and selects roster mishaps without mixing he
   flash(12, a, a, 10);
   flash(15, a, b, 10);
   flash(15, a, c, 10);
+  emit(16, "player_death", { attackerPlayer: enemy, player: b, weapon: "ak47" });
   emit(18, "player_hurt", { attackerPlayer: a, player: b, dmg_health: 22 });
   emit(18, "player_death", { attackerPlayer: a, player: b, weapon: "hegrenade" });
   emit(21, "player_falldamage", { player: c });
@@ -454,7 +475,6 @@ test("demo evidence counts teamplay and selects roster mishaps without mixing he
   assert.deepEqual(
     clips.map((clip) => [clip.momentMs, clip.kind, clip.affected]),
     [
-      [12_000, "team-flash", 2],
       [15_000, "team-flash", 2],
       [18_000, "teamkill", undefined],
       [23_000, "knifed", undefined],
@@ -548,4 +568,89 @@ test("big whiffs skip broken sprays, deaths after the fight, off-target spam, an
   spray(1, 20);
   tracker.interrupt(shooter.id);
   assert.deepEqual(tracker.finish(shooter, killer, 3.2, target)?.stats, { shots: 20, hits: 0 });
+});
+
+test("smoke and wall clips require an isolated lethal headshot and strong penetration evidence", () => {
+  for (const [flags, expected] of [
+    [{ thrusmoke: true }, "through-smoke"],
+    [{ penetrated: 1 }, undefined],
+    [{ penetrated: 2 }, "wallbang"],
+    [{ thrusmoke: true, headshot: false }, undefined],
+    [{ thrusmoke: true, dmg_health: 35 }, undefined],
+    [{ thrusmoke: true, burst: true }, undefined],
+  ]) {
+    const { solo, enemy1, tracker, fireEvent } = clutchRound();
+    const frag = { ...duel(12, solo.id), attacker: solo, victim: enemy1 };
+    fireEvent("weapon_fire", 12, undefined, solo, { weapon: "ak47" });
+    tracker.style(3, frag, { weapon: "ak47", headshot: true, dmg_health: 100, ...flags });
+    if (flags.burst) fireEvent("weapon_fire", 12.1, undefined, solo, { weapon: "ak47" });
+    tracker.complete();
+    assert.equal(frag.style, expected);
+  }
+});
+test("a last-second return needs a departure, opponents leaving, and a return", () => {
+  const player = { side: "CT", name: "CT1" };
+  const round = {
+    motion: {
+      bomb: { ms: 0, at: [0, 0, 0] },
+      players: [player, { side: "T" }],
+      frames: [
+        [24000, [0, 150, 0, 0], [1, 340, 0, 0]],
+        [27000, [0, 700, 0, 0]],
+        [33000, [0, 50, 0, 0]],
+      ],
+    },
+  };
+  assert.equal(ninjaStart(round, player, 33, 38), 24);
+  assert.equal(ninjaStart(round, player, 33, 35), undefined);
+  round.motion.frames.splice(1, 1);
+  assert.equal(ninjaStart(round, player, 33, 38), undefined);
+});
+test("personal scoring uses only earlier matches by the same player", () => {
+  const play = { player: "A", kills: 2, kind: "multikill", finishedAt: "1" };
+  const clips = personalize([
+    { ...play, finishedAt: "2", kills: 5, kind: "ace" },
+    ...Array.from({ length: 6 }, () => ({ ...play })),
+  ]);
+  assert.equal(clips[0].personalBonus, 5);
+  assert.equal(clips[1].personalBonus, undefined);
+});
+test("reverse team collapse needs a confirmed loss from a commanding lead", () => {
+  const players = Array.from({ length: 10 }, (_, i) => ({ side: i < 5 ? "CT" : "T", name: String(i) }));
+  const motion = {
+    players,
+    frames: [[0], [30000]],
+    deaths: [5, 6, 7, 0, 1, 2, 3, 4].map((victim, i) => ({ victim, seconds: i + 1 })),
+  };
+  const round = {
+    motion,
+    economy: { players: [], winner: "T" },
+    duels: [{ victim: players[4], attacker: players[9], seconds: 8 }],
+  };
+  assert.equal(lostAdvantage(round)?.kind, "collapse");
+  round.economy.winner = "CT";
+  assert.equal(lostAdvantage(round), undefined);
+});
+
+test("simultaneous grenade double counts once and receives both eliminations", () => {
+  const players = Array.from({ length: 10 }, (_, i) => ({ side: i < 5 ? "CT" : "T", name: String(i) }));
+  const motion = {
+    players,
+    frames: [[0], [5000]],
+    deaths: [
+      { seconds: 1, victim: 0 },
+      { seconds: 1, victim: 1 },
+    ],
+  };
+  const duels = [0, 1].map((i) => ({ ...duel(1, "a", "hegrenade"), style: "grenade", victim: players[i] }));
+  const round = { number: 1, duels, motion };
+  const clips = findRecordingHighlights(
+    [round],
+    new Set(["a"]),
+    new Map([[1, { openingAlive: { CT: 5, T: 5 } }]]),
+  );
+  assert.equal(clips.length, 1);
+  assert.equal(clips[0].kind, "grenade");
+  assert.equal(clips[0].context.swing, 34);
+  assert.equal(findHighlights([round])[0].kills, 2);
 });

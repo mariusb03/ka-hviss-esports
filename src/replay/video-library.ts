@@ -1,3 +1,4 @@
+import { personalize } from "./highlight-quality.ts";
 import {
   highlightPosterPath,
   highlightVideoPath,
@@ -60,10 +61,12 @@ export function videosForMatch(id: string, video?: ReplayVideo | VideoManifest):
 }
 
 export function orderedHighlights(manifests: [string, ReplayVideo | VideoManifest][]) {
-  return manifests
-    .flatMap(([id, video]) => videosForMatch(id, video))
-    .filter((clip): clip is PublishedHighlight & { map: string; finishedAt: string } =>
-      Boolean(clip.map && clip.finishedAt && Number.isFinite(Date.parse(clip.finishedAt))),
-    )
-    .sort((a, b) => Date.parse(b.finishedAt) - Date.parse(a.finishedAt));
+  return personalize(
+    manifests
+      .flatMap(([id, video]) => videosForMatch(id, video))
+      .filter((clip): clip is PublishedHighlight & { map: string; finishedAt: string } =>
+        Boolean(clip.map && clip.finishedAt && Number.isFinite(Date.parse(clip.finishedAt))),
+      )
+      .sort((a, b) => Date.parse(b.finishedAt) - Date.parse(a.finishedAt)),
+  );
 }

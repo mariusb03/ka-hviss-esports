@@ -124,6 +124,10 @@ The sync checks every 30 minutes while the Windows user is signed in. It can arc
 
 Automatic recording selects first-person highlights from matches completed on or after 12 December 2026 in Oslo. The MP4s preserve the native CS2 HUD, kill feed, and game audio, with team voice chat muted. Published clips and their share URLs stay available.
 
+New scans use the replay odds model to estimate the impact of kills. Ordinary doubles need exceptional speed and precision or a decisive turnaround. Confirmed clutches, 3Ks and utility kills remain eligible independently. Smoke and penetration clips require isolated lethal headshots. A wall clip also needs at least two penetrations. A ninja needs nearby opponents or a late return after leaving a contested site. A friendly flash needs two teammates blinded, no meaningful enemy blind and an enemy kill on a blinded teammate.
+
+Best plays scores impact (30), mechanics (20), difficulty (20), tactics (15), rarity (10) and performance relative to earlier clips (5). Missing odds use a fallback. These estimates cannot establish player intent or fault. Lost advantages are team events shown from the final victim's perspective. The installer copies the rules into the separate Windows runtime. Deploying the website alone does not update an installed recorder.
+
 For a Valve match your Steam account missed, open **Use CS2 share code** on that match from the Windows recorder PC. Paste a teammate’s match code or Steam share link and select **Download and record**. The Windows task downloads the demo with CS Demo Manager once Steam is open and CS2 is closed, and matches Valve’s demo details to the selected Nupix game before publishing. A manually supplied share code can be used for older games while Valve’s download is still available.
 
 ### Automatic sync for teammates
