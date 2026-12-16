@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { restoreVolume, rememberVolume } from "../../replay/volume";
 import { highlightTitle } from "../../replay/video-format";
 import type { PublishedHighlight } from "../../replay/videos";
@@ -15,7 +15,7 @@ function lightStage({ currentTarget: video }: React.SyntheticEvent<HTMLVideoElem
   const canvas = lightBuffers.get(video) ?? document.createElement("canvas");
   lightBuffers.set(video, canvas);
   if (canvas.width !== 1) canvas.width = canvas.height = 1;
-  const ctx = canvas.getContext("2d");
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
   if (!ctx) return;
   try {
     ctx.drawImage(video, 0, 0, 1, 1);
@@ -37,6 +37,7 @@ export default function HighlightVideo({
   play: boolean;
 }) {
   const [count, setCount] = useState(0);
+  const advanceClip = useEffectEvent(advance);
   useEffect(() => {
     window.dispatchEvent(new Event("highlight-selected"));
   }, [clip.src]);
@@ -49,11 +50,11 @@ export default function HighlightVideo({
     const timer = setTimeout(() => {
       if (count === 1) {
         setCount(0);
-        advance();
+        advanceClip();
       } else setCount(count - 1);
     }, 1000);
     return () => clearTimeout(timer);
-  }, [count, canAdvance, advance]);
+  }, [count, canAdvance]);
   const [started, setStarted] = useState(false);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -87,7 +88,7 @@ export default function HighlightVideo({
           ref={restoreVolume}
           onVolumeChange={(e) => rememberVolume(e.currentTarget)}
           onEnded={() => {
-            if (canAdvance) setCount(3);
+            if (canAdvance) setCount((current) => current || 3);
           }}
           controls
           onPlay={() => {

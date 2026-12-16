@@ -89,8 +89,9 @@ export default function FinderResults({ close }: { close: () => void }) {
           onKeyDown={(e) => {
             if (!list.length) return;
             if (e.key === "Enter") {
-              location.hash = list[index].href;
+              e.preventDefault();
               close();
+              location.hash = list[index].href;
             }
             if (e.key === "ArrowDown" || e.key === "ArrowUp") {
               e.preventDefault();

@@ -22,6 +22,25 @@ node --test tests/quality-tools.test.mjs
 actionlint .github/workflows/quality.yml
 ```
 
+## Frontend E2E
+
+The **Frontend E2E** job installs the locked Playwright Chromium revision and
+its Linux libraries. It builds for production and runs desktop and mobile
+checks against Vite preview. A separate development project exercises mounted
+components in React Strict Mode and checks development diagnostics.
+
+Run `npm exec --offline -- playwright install chromium`, `npm run build` and
+`npm run test:e2e` locally. Add `--with-deps` to installation on fresh Ubuntu.
+The suite owns ports 4173 and 4174. Each case uses an isolated browser context,
+with synthetic API responses and external requests blocked. The offline case
+enables the service worker independently and verifies its navigation fallback
+and recovery. The service worker does not maintain an offline asset cache.
+
+Failures fail the job with zero automatic retries. The job publishes Playwright
+counts and elapsed time and retains the HTML report, traces and screenshots
+on browser failures for 14 days. Use `npm run test:e2e:report` for the local
+report. Playwright results do not contribute to the Node coverage figures below.
+
 Prettier, strict TypeScript, ESLint, tests, frontend build and Vercel Function
 validation fail the `check` job on tool failure. The separate dependency audit
 fails on high or critical production findings, registry errors or malformed

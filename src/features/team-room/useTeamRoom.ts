@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { loadRoom, type Room, type RoomCommand } from "./room-api";
 import { saveRoomChange } from "./room-actions";
 import {
@@ -13,6 +13,7 @@ export function useTeamRoom(player: string, onRemoteSaved: () => void) {
   const [room, setRoom] = useState<Room>();
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const saving = useRef(false);
   const [local, setLocal] = useState(() => readPracticeEntries());
   const [lastSeen, setLastSeen] = useState(readSeenStamp);
   const me = room?.id ?? player;
@@ -34,6 +35,8 @@ export function useTeamRoom(player: string, onRemoteSaved: () => void) {
   }, []);
 
   async function save(command: RoomCommand) {
+    if (saving.current) return;
+    saving.current = true;
     setBusy(true);
     setMessage("");
     try {
@@ -47,6 +50,7 @@ export function useTeamRoom(player: string, onRemoteSaved: () => void) {
     } catch {
       setMessage("Could not save. Check your connection and duplicate entries.");
     } finally {
+      saving.current = false;
       setBusy(false);
     }
   }

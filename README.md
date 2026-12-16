@@ -18,6 +18,13 @@ includes TypeScript under `server/`.
 reports. Both commands measure only files loaded by the tests. For example,
 React UI components that the tests never import are absent from the report.
 
+Install the pinned Chromium build with `npm exec --offline -- playwright install chromium`.
+On a fresh Linux machine use `npm exec --offline -- playwright install --with-deps chromium`.
+Build with `npm run build`, then run `npm run test:e2e`. Use `npm run test:e2e:headed`
+to watch the run and `npm run test:e2e:report` to open the latest report.
+Stop any server on ports 4173 or 4174 before testing. The suite starts its own
+loopback preview and a Vite development server for mounted React lifecycle tests.
+
 ### GitHub Actions
 
 The **Quality checks** workflow runs for pull requests into `main`, pushes to
@@ -40,6 +47,10 @@ artifact. High or critical production findings fail the audit job. Findings in
 the full scan are informational, and a failed registry request or invalid report
 fails the audit as an execution error. Keep the audit out of the required checks
 until its policy is reviewed.
+
+The separate **Frontend E2E** job runs Chromium against the production build
+and the development lifecycle fixtures. Browser results are reported separately
+from Node tests and coverage.
 
 ### Protecting main and verifying deployment
 

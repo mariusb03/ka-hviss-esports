@@ -6,7 +6,7 @@ import tseslint from "typescript-eslint";
 import { defineConfig, globalIgnores } from "eslint/config";
 
 export default defineConfig([
-  globalIgnores(["dist"]),
+  globalIgnores(["dist", "playwright-report", "test-results"]),
   {
     files: ["**/*.{ts,tsx}"],
     extends: [js.configs.recommended, tseslint.configs.recommended],
@@ -37,6 +37,7 @@ export default defineConfig([
       "server/**/*.ts",
       "scripts/**/*.ts",
       "vite.config.ts",
+      "playwright.config.ts",
       "eslint.config.js",
       "scripts/**/*.mjs",
       "tests/**/*.mjs",
@@ -44,6 +45,10 @@ export default defineConfig([
     languageOptions: {
       globals: globals.nodeBuiltin,
     },
+  },
+  {
+    files: ["e2e/**/*.{ts,tsx}"],
+    languageOptions: { globals: { ...globals.browser, ...globals.nodeBuiltin } },
   },
   {
     files: ["eslint.config.js", "scripts/**/*.mjs", "tests/**/*.mjs"],
