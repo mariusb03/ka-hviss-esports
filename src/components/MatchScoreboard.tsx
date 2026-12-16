@@ -1,3 +1,4 @@
+import ScrollRow from "./ScrollRow";
 import { createPortal } from "react-dom";
 import { useState } from "react";
 import "./MatchScoreboard.css";
@@ -104,7 +105,7 @@ export default function MatchScoreboard({
   const onSort = (column: ScoreboardColumn) => setSort((current) => nextScoreboardSort(current, column));
 
   return (
-    <div className="scoreboard-scroll" tabIndex={0} role="region" aria-label={label}>
+    <ScrollRow subject="scoreboard" className="scoreboard-scroll" tabIndex={0} role="region" aria-label={label}>
       <table className="scoreboard match-scoreboard">
         <caption className="sr-only">{label}. Select a column to sort.</caption>
         <thead>
@@ -159,6 +160,6 @@ export default function MatchScoreboard({
           )}
         </tbody>
       </table>
-    </div>
+    </ScrollRow>
   );
 }

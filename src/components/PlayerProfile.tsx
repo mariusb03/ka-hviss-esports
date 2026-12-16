@@ -1,3 +1,4 @@
+import ScrollRow from "./ScrollRow";
 import Cabinet from "./Cabinet";
 import { portrait, mapPhoto } from "../data/stage";
 import type { PlayerReport } from "../../server/application/playerService";
@@ -58,7 +59,7 @@ export default function PlayerProfile({ player }: { player: Player }) {
       </div>
 
       {data && (
-        <nav aria-label="Player sections" className="profile-jump">
+        <ScrollRow as="nav" subject="player sections" aria-label="Player sections" className="profile-jump">
           {[
             ["Coach", "coach"],
             ["Awards", "trophies"],
@@ -82,7 +83,7 @@ export default function PlayerProfile({ player }: { player: Player }) {
               {label}
             </button>
           ))}
-        </nav>
+        </ScrollRow>
       )}
       {data && <Cabinet data={data} id={player.steamId} />}
       <div id="top-clips">
@@ -215,7 +216,13 @@ function Report({ data, steamId }: { data: PlayerReport; steamId: string }) {
             : "No scored Premier matches available."}
         </p>
         {mapPerformance.size > 0 && (
-          <div className="scoreboard-scroll" tabIndex={0} role="region" aria-label="Premier map stats">
+          <ScrollRow
+            subject="scoreboard"
+            className="scoreboard-scroll"
+            tabIndex={0}
+            role="region"
+            aria-label="Premier map stats"
+          >
             <table className="scoreboard player-map-table">
               <thead>
                 <tr>
@@ -242,7 +249,7 @@ function Report({ data, steamId }: { data: PlayerReport; steamId: string }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollRow>
         )}
       </section>
 

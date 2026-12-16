@@ -1,3 +1,4 @@
+import ScrollRow from "./ScrollRow";
 import { useState } from "react";
 import { highlightLibrary, type PublishedHighlight } from "../replay/videos";
 import { highlightTitle, isReverseClip } from "../replay/video-format";
@@ -56,7 +57,7 @@ export function Channel({ clips, autoStart = false }: { clips: PublishedHighligh
         <a href={"#highlights/" + favoriteKey(c)}>Open clip ↗</a>
       </div>
       <small>Press play to watch continuously. The queue loops.</small>
-      <div className="rail">
+      <ScrollRow subject="channels" className="rail">
         {Array.from({ length: Math.min(6, clips.length) }, (_, j) => {
           const k = (i + j) % clips.length,
             v = clips[k];
@@ -67,7 +68,7 @@ export function Channel({ clips, autoStart = false }: { clips: PublishedHighligh
             </button>
           );
         })}
-      </div>
+      </ScrollRow>
     </section>
   );
 }

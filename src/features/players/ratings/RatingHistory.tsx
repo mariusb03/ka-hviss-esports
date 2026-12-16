@@ -1,3 +1,4 @@
+import ScrollRow from "../../../components/ScrollRow";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { players as roster } from "../../../data/players";
 import type { RatingPlayer } from "../../../data/premier";
@@ -61,7 +62,12 @@ export default function RatingHistory({
 
       <div className="rating-history__controls">
         {!comparing && (
-          <div className="rating-history__filters" role="group" aria-label="Players in rating history">
+          <ScrollRow
+            subject="players"
+            className="rating-history__filters"
+            role="group"
+            aria-label="Players in rating history"
+          >
             <button
               type="button"
               aria-pressed={selectedPlayer === "ALL"}
@@ -85,7 +91,7 @@ export default function RatingHistory({
                 {player.name}
               </button>
             ))}
-          </div>
+          </ScrollRow>
         )}
 
         <div className="rating-history__periods" role="group" aria-label="Rating history period">

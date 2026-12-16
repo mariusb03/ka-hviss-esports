@@ -1,3 +1,4 @@
+import ScrollRow from "./ScrollRow";
 import { Versus } from "./Versus";
 import { useMemo, useState } from "react";
 import { buildHeadToHead } from "../replay/head-to-head";
@@ -86,7 +87,13 @@ export default function MatchDuels({
           </button>
           <p className="match-review__legend">Kills and deaths between opposing players, from the CS2 demo.</p>
           <div className="match-duels">
-            <div className="scoreboard-scroll" role="region" tabIndex={0} aria-label="Head-to-head scoreboard">
+            <ScrollRow
+              subject="scoreboard"
+              className="scoreboard-scroll"
+              role="region"
+              tabIndex={0}
+              aria-label="Head-to-head scoreboard"
+            >
               <table className="scoreboard">
                 <caption className="sr-only">
                   Opponent records for {player.name}. Select an opponent to see each duel.
@@ -124,7 +131,7 @@ export default function MatchDuels({
                   })}
                 </tbody>
               </table>
-            </div>
+            </ScrollRow>
             <div className="match-duels__moments">
               <h3>
                 {player.name} vs. {matchup.name}

@@ -1,3 +1,4 @@
+import ScrollRow from "../../components/ScrollRow";
 import { History, Mixes } from "../../components/ClipClub";
 import { Tile } from "../../components/ClipGallery";
 import ClipLineup from "../../components/ClipLineup";
@@ -165,7 +166,7 @@ export default function Highlights({
       )}
 
       {showDiscovery && matchOptions.length > 1 && (
-        <div className="clip-strip" role="group" aria-label="Browse clips by match">
+        <ScrollRow subject="matches" className="clip-strip" role="group" aria-label="Browse clips by match">
           <button type="button" aria-pressed={!match} onClick={() => changeScope(map, "")}>
             All matches
           </button>
@@ -183,7 +184,7 @@ export default function Highlights({
               </span>
             </button>
           ))}
-        </div>
+        </ScrollRow>
       )}
       {showDiscovery && (
         <>
@@ -213,7 +214,7 @@ export default function Highlights({
         </button>
       )}
       {active && showDiscovery && !cinema && clips.length > 1 && (
-        <section className="reel-row" aria-label="Featured clips">
+        <ScrollRow as="section" subject="featured clips" className="reel-row" aria-label="Featured clips">
           {clips.slice(0, 8).map((c) => (
             <button
               key={c.src}
@@ -228,7 +229,7 @@ export default function Highlights({
               <Tile clip={c} />
             </button>
           ))}
-        </section>
+        </ScrollRow>
       )}
       {active && showDiscovery && <ClipLineup key={active.matchId} clip={active} />}
       {!playlist && (!matchId || canRecordHighlight(finishedAt)) && (

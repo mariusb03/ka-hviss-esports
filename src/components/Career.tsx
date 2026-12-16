@@ -1,3 +1,4 @@
+import ScrollRow from "./ScrollRow";
 import { Academy } from "./Academy";
 import { useState } from "react";
 import Nemesis from "./Nemesis";
@@ -247,7 +248,7 @@ export function Draft({
     .sort((a, b) => b.avg - a.avg);
   return (
     <div className="career">
-      <div className="map-shelf">
+      <ScrollRow subject="maps" className="map-shelf">
         {maps.map((m) => (
           <button
             key={m}
@@ -258,7 +259,7 @@ export function Draft({
             {label(m)}
           </button>
         ))}
-      </div>
+      </ScrollRow>
       {stars[0] && (
         <p>
           Top mean Leetify · {stars[0].p.name} {stars[0].avg.toFixed(2)} across {stars[0].n} games · minimum 3

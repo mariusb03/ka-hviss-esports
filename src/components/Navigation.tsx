@@ -1,3 +1,4 @@
+import ScrollRow from "./ScrollRow";
 import Finder from "./Finder";
 import "./Navigation.css";
 
@@ -25,13 +26,13 @@ export default function Navigation({ active }: { active: string }) {
         <a className="hub-link" href="#hub" aria-current={active === "hub" ? "page" : undefined}>
           Team hub ↗
         </a>
-        <div className="navigation__links">
+        <ScrollRow subject="navigation" className="navigation__links">
           {links.map(([page, label]) => (
             <a href={`#${page}`} key={page} aria-current={active === page ? "page" : undefined}>
               {label}
             </a>
           ))}
-        </div>
+        </ScrollRow>
       </nav>
     </header>
   );

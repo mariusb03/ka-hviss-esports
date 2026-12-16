@@ -1,3 +1,4 @@
+import ScrollRow from "./ScrollRow";
 import { useState } from "react";
 import { mapLabel } from "../data/match-format";
 import type { TeamMapRecord as MapRecord } from "../data/team-map-record";
@@ -35,7 +36,13 @@ export default function TeamMapRecord({ maps, matchCount }: { maps: MapRecord[];
           <p className="match-review__legend leaderboard-map-note">
             {scored} of {matchCount} matches in this period have a verified map and Nupix-side score.
           </p>
-          <div className="scoreboard-scroll" role="region" tabIndex={0} aria-label="Nupix map records">
+          <ScrollRow
+            subject="scoreboard"
+            className="scoreboard-scroll"
+            role="region"
+            tabIndex={0}
+            aria-label="Nupix map records"
+          >
             <table className="scoreboard">
               <caption className="sr-only">Match results by map for the selected period.</caption>
               <thead>
@@ -66,7 +73,7 @@ export default function TeamMapRecord({ maps, matchCount }: { maps: MapRecord[];
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollRow>
         </>
       ) : (
         <p className="leaderboard-status">No matches in this period have a recorded map and Nupix-side score.</p>

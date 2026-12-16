@@ -1,3 +1,4 @@
+import ScrollRow from "../../../components/ScrollRow";
 import { useState, type PointerEvent } from "react";
 import { nearestPoint, HOVER_DISTANCE, type RatingGraph, type TooltipPoint } from "../../../data/rating-chart";
 import { formatCsRating as formatRating } from "../../../data/match-format";
@@ -58,7 +59,7 @@ export default function RatingChart({ graph }: { graph: RatingGraph }) {
   }
   return (
     <>
-      <div className="rating-history__chart">
+      <ScrollRow subject="rating chart" className="rating-history__chart">
         <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="CS Rating history">
           {yTicks.map((tick) => {
             const y = getY(tick);
@@ -174,7 +175,7 @@ export default function RatingChart({ graph }: { graph: RatingGraph }) {
 
           {activeTooltip && <RatingTooltip tooltip={activeTooltip} width={width} />}
         </svg>
-      </div>
+      </ScrollRow>
 
       <div className="rating-history__legend">
         {chartSeries.map(({ player, color }) => {

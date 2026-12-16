@@ -1,3 +1,4 @@
+import ScrollRow from "./ScrollRow";
 import { gearList } from "../replay/gear";
 import type { RoundEconomy } from "../replay/review";
 
@@ -33,7 +34,13 @@ export default function RoundScoreboard({ economy }: { economy?: RoundEconomy })
                 {economy.winner === side && <strong className="round-win">Round winner</strong>}
               </div>
             </header>
-            <div className="scoreboard-scroll" role="region" tabIndex={0} aria-label={`${label} economy`}>
+            <ScrollRow
+              subject="scoreboard"
+              className="scoreboard-scroll"
+              role="region"
+              tabIndex={0}
+              aria-label={`${label} economy`}
+            >
               <table className="scoreboard economy-scoreboard">
                 <caption className="sr-only">{label} round scoreboard</caption>
                 <thead>
@@ -68,7 +75,7 @@ export default function RoundScoreboard({ economy }: { economy?: RoundEconomy })
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ScrollRow>
           </section>
         );
       })}

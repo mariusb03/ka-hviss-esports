@@ -1,3 +1,4 @@
+import ScrollRow from "./ScrollRow";
 import { Count } from "./Experience";
 import { useEffect, useState } from "react";
 import { ArrowRightIcon, StarIcon, PlayIcon } from "@phosphor-icons/react";
@@ -81,8 +82,8 @@ export function MatchSpotlight({ match }: { match: TeamMatch }) {
       </div>
       {rounds.length > 0 && (
         <>
-          <small className="rail-hint">{rounds.length} rounds · scroll for more →</small>
-          <nav className="round-rail" aria-label="Jump to round">
+          <small className="rail-hint">{rounds.length} rounds</small>
+          <ScrollRow as="nav" subject="rounds" className="round-rail" aria-label="Jump to round">
             {rounds.map((r) => {
               const clip = clips.find((c) => c.round === r.number);
               const result = r.winner === "main" ? "W" : r.winner === "opponent" ? "L" : "–";
@@ -105,7 +106,7 @@ export function MatchSpotlight({ match }: { match: TeamMatch }) {
                 </a>
               );
             })}
-          </nav>
+          </ScrollRow>
         </>
       )}
     </div>

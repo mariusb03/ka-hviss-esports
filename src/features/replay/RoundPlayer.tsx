@@ -1,3 +1,4 @@
+import ScrollRow from "../../components/ScrollRow";
 import { RoundLab } from "../../components/Academy";
 import ReplayLiveScoreboard from "../../components/ReplayLiveScoreboard";
 import { ReplayEntryEditor } from "../../components/ReplayEntry";
@@ -165,7 +166,7 @@ export default function RoundPlayer({
           {solo ? "Show everyone" : "Isolate " + motion.players[follow].name}
         </button>
       )}
-      <div className="round-status" aria-label="Round status">
+      <ScrollRow subject="round status" className="round-status" aria-label="Round status">
         <span className="round-playback__ct">
           <b>{aliveCT}</b> CT alive
         </span>
@@ -179,7 +180,7 @@ export default function RoundPlayer({
               : `Bomb planted${bomb.site ? " at " + bomb.site : ""}`
             : "Bomb unplanted"}
         </span>
-      </div>
+      </ScrollRow>
       <LiveOdds motion={motion} economy={economy} context={tools.odds} ms={ms} seek={playback.seek} />
       <div data-clutch={Math.min(aliveCT, aliveT) === 1} className="round-playback__layout">
         <div

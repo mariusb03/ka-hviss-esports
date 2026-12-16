@@ -1,3 +1,4 @@
+import ScrollRow from "./ScrollRow";
 import { Five } from "./Academy";
 import { useMatchFeed } from "../data/feeds";
 import damage from "virtual:nupix-replay-stats";
@@ -81,7 +82,7 @@ export default function Chemistry({ games, player }: { games: Game[]; player: Pl
       </label>
       <details className="hub-card">
         <summary>All pairings · win rate and games</summary>
-        <div className="hub-matrix">
+        <ScrollRow subject="team matrix" className="hub-matrix">
           <table>
             <thead>
               <tr>
@@ -124,7 +125,7 @@ export default function Chemistry({ games, player }: { games: Game[]; player: Pl
               ))}
             </tbody>
           </table>
-        </div>
+        </ScrollRow>
       </details>
       <Five games={games} />
       <h2>Who clicks with {player.name}?</h2>

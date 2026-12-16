@@ -1,3 +1,4 @@
+import ScrollRow from "./ScrollRow";
 import { useState } from "react";
 import { StarIcon, ArrowRightIcon } from "@phosphor-icons/react";
 import { players } from "../data/players";
@@ -85,7 +86,7 @@ export function MatchRivals({ games, left, right }: { games: Games; left: string
     b = game.right;
   return (
     <div className="rivals">
-      <div className="rivals-picker" aria-label="Select shared match" role="group">
+      <ScrollRow subject="shared matches" className="rivals-picker" aria-label="Select shared match" role="group">
         {games.map((g) => (
           <button type="button" key={g.id} aria-pressed={game.id === g.id} onClick={() => choose(g.id)}>
             <img alt="" src={mapPhoto(g.map)} loading="lazy" />
@@ -100,7 +101,7 @@ export function MatchRivals({ games, left, right }: { games: Games; left: string
             )}
           </button>
         ))}
-      </div>
+      </ScrollRow>
       <div>
         <Versus
           key={game.id}
