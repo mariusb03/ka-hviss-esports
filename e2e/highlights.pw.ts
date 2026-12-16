@@ -59,9 +59,10 @@ test("legacy shared media and reverse-highlight filtering keep their clip identi
 });
 
 test("video error recovery and autoplay advance the selected clip once @timing", async ({ page }) => {
-  await page.goto(scopedClip);
+  const autoplayMatch = "a2a53451-d514-46ab-a5f2-074f7a96f714";
+  await page.goto("/#highlights/" + autoplayMatch + "/15-18516?match=" + autoplayMatch);
   const video = page.locator("video").first();
-  await expect(video).toHaveAttribute("src", videoPath);
+  await expect(video).toHaveAttribute("src", "/highlight-videos/" + autoplayMatch + "/v2/round-15.mp4");
   const previous = await video.elementHandle();
   await video.dispatchEvent("error");
   const retry = page.getByRole("button", { name: "Retry video" });
@@ -79,7 +80,7 @@ test("video error recovery and autoplay advance the selected clip once @timing",
     await expect(page.getByRole("button", { name: "Next in " + remaining + " · Cancel" })).toBeVisible();
     await page.clock.runFor(1000);
   }
-  const nextPath = "/highlight-videos/" + replayId + "/v2/round-14.mp4";
+  const nextPath = "/highlight-videos/" + autoplayMatch + "/v2/round-12.mp4";
   await expect(video).toHaveAttribute("src", nextPath);
   await page.clock.runFor(3500);
   await expect(video).toHaveAttribute("src", nextPath);
@@ -104,4 +105,15 @@ test("a shared collection plays clips in its stored order", async ({ page }) => 
   await expect(page.getByRole("button", { name: /Next clip/ })).toBeDisabled();
   await page.getByRole("button", { name: /Previous clip/ }).click();
   await expect(video).toHaveAttribute("src", "/highlight-videos/" + replayId + "/v2/round-14.mp4");
+});
+
+test("archived doubles stay reachable by direct link without appearing in match browsing", async ({ page }) => {
+  await page.goto(scopedClip);
+  await expect(page.locator("video").first()).toHaveAttribute("src", videoPath);
+  await expect(page.getByRole("button", { name: /Next clip/ })).toBeDisabled();
+  await page.goto("/#highlights/" + replayId + "/14-15359");
+  await expect(page.locator("video").first()).toHaveAttribute(
+    "src",
+    "/highlight-videos/" + replayId + "/v2/round-14.mp4",
+  );
 });

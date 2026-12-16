@@ -1,6 +1,6 @@
 import { Channel } from "./Channel";
 import { useState } from "react";
-import { highlightLibrary, type PublishedHighlight } from "../replay/videos";
+import { savedClipSource, type PublishedHighlight } from "../replay/videos";
 import { highlightTitle, highlightClipKey, isReverseClip } from "../replay/video-format";
 import { formatMapName } from "../data/match-format";
 import { favoriteKey, useFavorites } from "./useFavorites";
@@ -26,7 +26,7 @@ export default function ClipGallery() {
     [who, pick] = useState(""),
     [map, choose] = useState(""),
     [play, run] = useState(false);
-  const saved = highlightLibrary.filter((c) => favorites.has(favoriteKey(c)));
+  const saved = savedClipSource.filter((c) => favorites.has(favoriteKey(c)));
   const clips = saved
     .filter((c) => (!who || c.player === who) && (!map || c.map === map))
     .filter((c) => filter === "All" || isReverseClip(c) === (filter === "Reverse"));
