@@ -195,18 +195,17 @@ export default function Leaderboards() {
       <div className="leaderboards-header">
         <div>
           <h1 id="leaderboards-title">Leaderboards</h1>
-          <p>See who leads across Nupix’s match history.</p>
         </div>
         {result && (
           <div className="leaderboard-coverage" aria-live="polite" aria-atomic="true">
             <span>
-              <strong>{result.matchCount}</strong> {result.matchCount === 1 ? "team match" : "team matches"}
+              <strong>{result.matchCount}</strong> {result.matchCount === 1 ? "match" : "matches"}
             </span>
             <span>
-              <strong>{result.saved}</strong> saved in the archive
+              <strong>{result.saved}</strong> archived
             </span>
             <span>
-              <strong>{result.replayCount}</strong> with demo stats
+              <strong>{result.replayCount}</strong> with demos
             </span>
           </div>
         )}
@@ -261,15 +260,20 @@ export default function Leaderboards() {
                   ))}
                 </select>
               </label>
-              <label>
-                From UTC
-                <input type="date" value={from} max={to} onChange={(e) => since(e.target.value)} />
-              </label>
-              <label>
-                Through UTC
-                <input type="date" value={to} min={from} onChange={(e) => until(e.target.value)} />
-              </label>
-              {from && to && from > to && <p role="alert">Start must precede end.</p>}
+              <details className="custom-period">
+                <summary>{from || to ? (from || "Start") + " → " + (to || "Today") : "Custom dates"}</summary>
+                <div>
+                  <label>
+                    From UTC
+                    <input type="date" value={from} max={to} onChange={(e) => since(e.target.value)} />
+                  </label>
+                  <label>
+                    Through UTC
+                    <input type="date" value={to} min={from} onChange={(e) => until(e.target.value)} />
+                  </label>
+                  {from && to && from > to && <p role="alert">Start must precede end.</p>}
+                </div>
+              </details>
               <button className="surface-button" type="button" disabled={!filtering} onClick={clearPeriod}>
                 Clear filters
               </button>
@@ -289,44 +293,15 @@ export default function Leaderboards() {
                   Per match
                 </button>
               </div>
-              <p className="leaderboards-note">
-                Each stat uses only matches with a recorded value. Rates and averages stay unchanged.
-              </p>
-              <Season games={result.matches} board={result.rankings} perMatch={perMatch} />
-              {!perMatch && <AwardShelf matches={result.matches} />}
-              {!filtering && !perMatch && (
-                <details className="hall">
-                  <summary>Hall of Fame · All-time records</summary>
-                  <div>
-                    {groups
-                      .flatMap((g) => g.metrics)
-                      .map((metric) => {
-                        const rows = result.rankings.get(metric.id) ?? [];
-                        if (!(rows[0]?.value > 0)) return null;
-                        return (
-                          <p key={metric.id}>
-                            <small>{metric.label}</small>
-                            <strong>
-                              {rows
-                                .filter((r) => r.rank === 1)
-                                .map((r) => r.name)
-                                .join(" · ")}
-                            </strong>{" "}
-                            {formatExtraStat(rows[0].value, metric.unit)}
-                          </p>
-                        );
-                      })}
-                  </div>
-                </details>
-              )}
-              <p className="leaderboards-note">
-                Arrows show rank changes since the latest team match in this period. Gaps use the same units as
-                each stat.
-              </p>
-              <div className="pills">
+
+              <div className="pills board-options">
                 <label>
-                  Minimum recorded matches{" "}
-                  <select value={minimum} onChange={(e) => min(+e.target.value)}>
+                  Min. games{" "}
+                  <select
+                    aria-label="Minimum recorded matches"
+                    value={minimum}
+                    onChange={(e) => min(+e.target.value)}
+                  >
                     {[1, 3, 5, 10, 25, 50].map((n) => (
                       <option key={n}>{n}</option>
                     ))}
@@ -336,6 +311,46 @@ export default function Leaderboards() {
                   Compact top 3
                 </button>
               </div>
+              <details className="leader-extras">
+                <summary>How rankings work</summary>{" "}
+                <p className="leaderboards-note">
+                  Each stat uses only matches with a recorded value. Rates and averages stay unchanged.
+                </p>
+                <p className="leaderboards-note">
+                  Arrows show rank changes since the latest team match in this period. Gaps use the same units as
+                  each stat.
+                </p>
+              </details>
+              <details className="leader-extras">
+                <summary>Records & awards</summary>
+                <Season games={result.matches} board={result.rankings} perMatch={perMatch} />
+                {!perMatch && <AwardShelf matches={result.matches} />}
+                {!filtering && !perMatch && (
+                  <details className="hall">
+                    <summary>Hall of Fame · All-time records</summary>
+                    <div>
+                      {groups
+                        .flatMap((g) => g.metrics)
+                        .map((metric) => {
+                          const rows = result.rankings.get(metric.id) ?? [];
+                          if (!(rows[0]?.value > 0)) return null;
+                          return (
+                            <p key={metric.id}>
+                              <small>{metric.label}</small>
+                              <strong>
+                                {rows
+                                  .filter((r) => r.rank === 1)
+                                  .map((r) => r.name)
+                                  .join(" · ")}
+                              </strong>{" "}
+                              {formatExtraStat(rows[0].value, metric.unit)}
+                            </p>
+                          );
+                        })}
+                    </div>
+                  </details>
+                )}
+              </details>
               <div className="view-tabs leaderboard-groups" role="group" aria-label="Leaderboard stat groups">
                 <button type="button" aria-pressed={group === "all"} onClick={() => setGroup("all")}>
                   All stats

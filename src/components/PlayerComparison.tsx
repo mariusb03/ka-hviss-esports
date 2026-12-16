@@ -421,7 +421,7 @@ export default function PlayerComparison({ left, right }: { left: Player; right:
               ],
             ]}
           />
-          <Rivalry key={left.steamId + right.steamId} left={left.steamId} right={right.steamId} />
+          <Rivalry key={"rivalry-" + left.steamId + right.steamId} left={left.steamId} right={right.steamId} />
           <section className="comparison-section" aria-labelledby="comparison-form-title">
             <h2 id="comparison-form-title">Recent form</h2>
             <p>Up to five rated Premier matches per player, newest first.</p>

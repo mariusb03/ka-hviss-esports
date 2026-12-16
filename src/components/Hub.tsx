@@ -29,6 +29,11 @@ const tabs = {
   wrapped: "Wrapped",
   replays: "Replay desk",
 };
+const sections = [
+  ["Performance", ["overview", "weekly", "awards", "wrapped"]],
+  ["Team", ["chemistry", "maps", "room"]],
+  ["Video", ["tv", "studio", "replays"]],
+] as const;
 const key = "nupix:me";
 function identity() {
   try {
@@ -181,18 +186,29 @@ export default function Hub({ tab }: { tab: string }) {
       <label className="hub-picker">
         Section{" "}
         <select value={tab} onChange={(e) => (location.hash = "#hub?tab=" + e.target.value)}>
-          {Object.entries(tabs).map(([k, v]) => (
-            <option key={k} value={k}>
-              {v}
-            </option>
+          {sections.map(([label, keys]) => (
+            <optgroup key={label} label={label}>
+              {keys.map((k) => (
+                <option key={k} value={k}>
+                  {tabs[k]}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </select>
       </label>
       <nav aria-label="Team hub">
-        {Object.entries(tabs).map(([id, title]) => (
-          <a key={id} aria-current={id === tab ? "page" : undefined} href={"#hub?tab=" + id}>
-            {title}
-          </a>
+        {sections.map(([label, keys]) => (
+          <div key={label}>
+            <small>{label}</small>
+            <div>
+              {keys.map((id) => (
+                <a key={id} aria-current={id === tab ? "page" : undefined} href={"#hub?tab=" + id}>
+                  {tabs[id]}
+                </a>
+              ))}
+            </div>
+          </div>
         ))}
       </nav>
       {!["tv", "weekly", "awards"].includes(tab) && tab !== "replays" && tab !== "maps" && (
@@ -224,7 +240,7 @@ export default function Hub({ tab }: { tab: string }) {
               ? "Session only"
               : chosen
                 ? "Saved on this device · select Preview to clear"
-                : "Choose your name to personalize Home"}
+                : "Choose your default player"}
           </span>
         </div>
       )}

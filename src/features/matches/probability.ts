@@ -72,3 +72,19 @@ export function roundOdds(rounds: readonly ReviewRound[], initial: number, own?:
   if ((own != null && a !== own) || (other != null && b !== other)) return null;
   return points;
 }
+
+export function roundContext(rounds: ReviewRound[], number: number, opening?: number) {
+  const side = rounds.find((r) => r.number === number)?.side;
+  if (!side) return;
+  const prefix = rounds.slice(0, number - 1);
+  const p = roundOdds([...prefix, { number, side, winner: "main" }], opening ?? 50)?.at(-1);
+  if (!p) return { side };
+  const difference = p.after - p.alternate;
+  return {
+    side,
+    win: p.after,
+    loss: p.alternate,
+    prior: difference > 1 ? (p.before - p.alternate) / difference : 0.5,
+    neutral: opening == null,
+  };
+}
