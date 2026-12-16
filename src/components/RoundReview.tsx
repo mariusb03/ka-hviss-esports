@@ -1,3 +1,7 @@
+import { forecast, roundContext } from "../features/matches";
+import type { TeamMatch } from "../data/team-match";
+import { loadTeamHistory } from "../data/team-history";
+import { useResource } from "../data/use-resource";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { tradeWindowSeconds, type Review } from "../replay/review";
 import RoundPlayback from "../features/replay";
@@ -21,12 +25,14 @@ export default function RoundReview({
   initialRound,
   startMs,
   roundResults,
+  summary,
   sharedNote,
 }: {
   review: Review;
   reportId?: string;
   initialRound?: number;
   startMs?: number;
+  summary?: TeamMatch;
   roundResults?: ReviewRound[];
   sharedNote?: string;
 }) {
@@ -36,6 +42,12 @@ export default function RoundReview({
       review.rounds.findIndex((round) => round.number === initialRound),
     ),
   );
+  const { data: history } = useResource(summary ? loadTeamHistory : undefined);
+  const odds = useMemo(() => {
+    if (!roundResults) return;
+    const opening = summary && history ? forecast(history.matches, summary)?.win : undefined;
+    return roundContext(roundResults, review.rounds[selected]?.number, opening);
+  }, [history, summary, roundResults, review, selected]);
   const [view, setView] = useState<"map" | "economy" | "log" | "highlights">("map");
   const [cue, setCue] = useState<{ highlight: Highlight; sequence: number }>();
   const [seekOnOpen, setSeekOnOpen] = useState(startMs);
@@ -262,6 +274,7 @@ export default function RoundReview({
       {view === "map" ? (
         <RoundPlayback
           tools={{
+            odds,
             chain,
             setChain,
             director,

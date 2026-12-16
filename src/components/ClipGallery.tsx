@@ -37,34 +37,40 @@ export default function ClipGallery() {
       <p>
         {saved.length} saved · {temporary ? "Session only" : "This browser"}
       </p>
-      <div className="view-tabs">
-        {["All", "Highlights", "Reverse"].map((f) => (
-          <button key={f} aria-pressed={filter === f} onClick={() => set(f)}>
-            {f}
-          </button>
-        ))}
-      </div>
+      {saved.length > 0 && (
+        <>
+          <div className="view-tabs">
+            {["All", "Highlights", "Reverse"].map((f) => (
+              <button key={f} aria-pressed={filter === f} onClick={() => set(f)}>
+                {f}
+              </button>
+            ))}
+          </div>
+          <div className="pills">
+            <select aria-label="Favorite player" value={who} onChange={(e) => pick(e.target.value)}>
+              <option value="">All players</option>
+              {[...new Set(saved.map((c) => c.player).concat(who))].filter(Boolean).map((n) => (
+                <option key={n}>{n}</option>
+              ))}
+            </select>
+            <select aria-label="Favorite map" value={map} onChange={(e) => choose(e.target.value)}>
+              <option value="">All maps</option>
+              {[...new Set([...saved.map((c) => c.map), map])].map(
+                (n) =>
+                  n && (
+                    <option value={n} key={n}>
+                      {formatMapName(n)}
+                    </option>
+                  ),
+              )}
+            </select>
+            <button disabled={!clips.length && !play} onClick={() => run(!play)}>
+              {play ? "Close TV" : "Play all · " + clips.length}
+            </button>
+          </div>
+        </>
+      )}
       <div className="pills">
-        <select aria-label="Favorite player" value={who} onChange={(e) => pick(e.target.value)}>
-          <option value="">All players</option>
-          {[...new Set(saved.map((c) => c.player).concat(who))].filter(Boolean).map((n) => (
-            <option key={n}>{n}</option>
-          ))}
-        </select>
-        <select aria-label="Favorite map" value={map} onChange={(e) => choose(e.target.value)}>
-          <option value="">All maps</option>
-          {[...new Set([...saved.map((c) => c.map), map])].map(
-            (n) =>
-              n && (
-                <option value={n} key={n}>
-                  {formatMapName(n)}
-                </option>
-              ),
-          )}
-        </select>
-        <button disabled={!clips.length && !play} onClick={() => run(!play)}>
-          {play ? "Close TV" : "Play all · " + clips.length}
-        </button>
         {removed && (
           <button
             onClick={() => {
@@ -79,7 +85,19 @@ export default function ClipGallery() {
       {play && !!clips.length && <Channel autoStart key={filter + who + map} clips={clips} />}
       {!clips.length && (
         <p className="quiet">
-          {saved.length ? "No favorites in this category." : "Select the heart beneath a clip to keep it here."}{" "}
+          {saved.length ? "No favorites match these filters." : "Select the heart beneath a clip to keep it here."}{" "}
+          {saved.length > 0 && (
+            <button
+              className="surface-button"
+              onClick={() => {
+                set("All");
+                pick("");
+                choose("");
+              }}
+            >
+              Reset filters
+            </button>
+          )}{" "}
           <a href="#highlights">Browse clips →</a>
         </p>
       )}

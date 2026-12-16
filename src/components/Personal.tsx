@@ -101,8 +101,10 @@ export function Personal({ games, player }: Props) {
         </div>
       </article>
       <p>
-        10 XP per appearance, 10 per win and 2 per round MVP. Level up every 100 XP. New titles at levels 2, 5 and
-        10.
+        10 XP per appearance, 10 per win and 2 per round MVP. Level up every 100 XP.{" "}
+        {stats.nextRank
+          ? `Next title · ${stats.nextRank[1]} at level ${stats.nextRank[0]}.`
+          : "All titles unlocked."}
       </p>
       {latest ? (
         <div className="hub-line">

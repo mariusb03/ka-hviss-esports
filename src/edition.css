@@ -359,24 +359,6 @@ main .player-baseline {
 main .player-baseline small {
   color: var(--accent);
 }
-main .quick-player {
-  position: sticky;
-  top: var(--dock-offset);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 6px;
-  background: #08151cf5;
-  z-index: 4;
-}
-main .quick-player select {
-  min-width: 0;
-  border: 1px solid var(--line);
-  background: var(--panel-raised);
-  padding: 8px;
-  color: var(--ink);
-  border-radius: 8px;
-}
 main .transport-dock .round-playback__controls {
   position: static;
 }

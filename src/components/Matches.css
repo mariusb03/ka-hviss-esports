@@ -78,3 +78,23 @@
     font-size: 1.55rem;
   }
 }
+
+main .match-row .match-row__actions a,
+main .match-row .match-scoreboard__player {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+}
+@media (max-width: 760px) {
+  main .featured-game .scoreboard-scroll:before,
+  main .matches:not(:has(.featured-game)) .fixture-block:first-child .scoreboard-scroll:before {
+    content: "Swipe across for more stats →";
+    display: block;
+    position: sticky;
+    left: 0;
+    width: fit-content;
+    padding: 6px 10px;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+}

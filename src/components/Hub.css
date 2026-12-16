@@ -266,3 +266,61 @@
 .hub-matrix a:hover {
   outline: 2px solid var(--accent);
 }
+
+main .hub .slide-dots {
+  gap: 2px;
+}
+main .hub .slide-dots button {
+  min-width: 26px;
+  min-height: 36px;
+  padding: 4px;
+}
+main .hub .slide-dots button[aria-pressed="true"] {
+  box-shadow: inset 0 -3px currentColor;
+}
+main .hub .hub-line a {
+  min-height: 26px;
+  display: inline-flex;
+  align-items: center;
+}
+
+main .hub > nav[aria-label="Team hub"] > div {
+  display: grid;
+  gap: 6px;
+}
+main .hub > nav[aria-label="Team hub"] > div > div {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+main .hub > nav[aria-label="Team hub"] a {
+  font-size: 0.82rem;
+  padding: 8px;
+  white-space: nowrap;
+}
+@media (min-width: 851px) {
+  main .hub > nav[aria-label="Team hub"] {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr 1fr;
+    align-items: start;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+}
+@media (min-width: 851px) and (max-width: 1120px) {
+  main .hub > nav[aria-label="Team hub"] {
+    display: none;
+  }
+  main .hub .hub-picker {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+}
+main .hub > h1 {
+  font-size: clamp(1.9rem, 4vw, 3.2rem);
+}
+main .hub {
+  gap: 14px;
+}

@@ -399,6 +399,7 @@ export default function MatchReview({
               initialRound={round}
               startMs={startMs}
               roundResults={rounds}
+              summary={summary}
               sharedNote={sharedNote}
             />
           ) : (
