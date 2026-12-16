@@ -8,6 +8,7 @@ import { backendRoots, isDeclaration, isSource, slash, treeFiles } from "./sourc
 
 const virtualModules = new Set([
   "virtual:nupix-dashboard-archive",
+  "virtual:nupix-clip-scores",
   "virtual:nupix-replay-stats",
   "virtual:nupix-replay-competition",
 ]);

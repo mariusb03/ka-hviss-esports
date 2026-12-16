@@ -1,0 +1,39 @@
+# Nupix • December 16 audit delivery
+
+Goal: move all 23 audited views toward top quality. Keep the eight-player identity, visible scoreboards, match-only viewer, scroll memory and side arrows. Source evidence lives in the project workspace under Nupix-audit/Report.html. No private screenshots in this repo.
+
+Resume by checking this file, git status, the active PR and CI. Mark only verified items complete. Work in order, with a reviewed release for each coherent increment.
+
+## 1. Trust
+- [ ] Orient all clip results using verified Nupix scores, including old clips, without touching video. Test losses, draws, wins, overtime and unknown sides.
+- [ ] Show final values immediately. Explain 6 plays + 3 reverse, coverage counts, podium samples and comparison windows. Trace unmatched demos.
+- [ ] Separate playable, parsed, waiting, download, recording, upload, failed and historical states with actionable next steps and private Steam invite help.
+
+## 2. Navigation and density
+- [ ] Home 01: preserve lineup and latest-first form, clickable counters, latest result, hover/focus results, pause memory, freshness, personalized digest, team pulse and daily hero.
+- [ ] Matches 02/15: persistent compact/detail, smaller hero, session/date grouping, search and quick filters, selectable columns and pinned self, compact phone groups. Badges for close games, comeback, blown lead, stomp, upset, overtime, stack and records.
+- [ ] Review 03–05: smaller secondary headers, demo actions beside date, side splits, form baseline and sample, sticky player selection, units, tooltips, trends, duel picker and direct duel score.
+- [ ] Roster 09/18: single display menu and comparison mode, sorting, favorites, trends, activity, career high, customizable role, partner, map, level and clips.
+- [ ] Rankings 13/19: compact period controls, advanced filters, favorite and remembered groups, rank movement, sources and minimum samples. Add fair competitive, teamwork and reverse categories with explicit eligibility.
+
+## 3. Replay and insights
+- [ ] Replay 06/16: map-first fit, compact persistent transport and toggles, economy and event drawers, fullscreen, spoiler mode, frame stepping, pan/zoom/reset, trails, follow, labels and interpolation.
+- [ ] Seekable event, damage, economy, probability and purchase timeline, bookmarks, timestamp links, round comparison and share image.
+- [ ] Verified pistol, opening, advantage, anti-eco, force, plant, retake, survival, pre-contact damage, untraded death and lost gear stats. Three pivotal rounds and team/player reports with evidence links, throws and comebacks.
+
+## 4. Video
+- [ ] Highlights 07/08/17/23: streamlined library, modes and active filters by queue, compact share and favorite, duration and type, better posters, progress, recently watched and unseen, keyboard controls, persistent speed and safe playback resume.
+- [ ] Best play per match, qualification explanation, impact ranking, battles and team votes with deduplication.
+
+## 5. Personalization
+- [ ] Profile 10: overview, performance, maps, highlights, career and awards. Distinguish play style/title, next unlock, weekly progress, strengths and coaching backed by replay moments.
+- [ ] Tiered permanent and seasonal achievements with progress, earned dates, links, roster rarity and three showcased badges. Cover all ten audit milestone ideas using verified samples.
+- [ ] Comparison 11/12/20: 5/10/20/50, map and side filters, sample thresholds, radar plus table, labeled Premier lines and keyboard access. Shared record, solo baseline, assists, trades, maps and clips.
+- [ ] Hub 14/21/22: dashboard, default-player onboarding, unified season, new reports and personal records, goals and team achievements.
+
+## 6. Distinctive features and sign-off
+- [ ] Session movie, selectable personal showreels and season video recap using existing clips. Keep recorder automation compatible.
+- [ ] Weekly challenges, rivalries and opponent history, map history, share cards, prediction competitions, custom banners, opt-in Discord summaries and installable app polish.
+- [ ] Accessibility: five themes, motion, keyboard, chart alternatives, touch sizes, contrast, sticky focus and zoom. Test 320/375/430/768/1280 and 200%. Add screenshot and data regression tests, offline/error states, performance measurement and deferred expensive work.
+
+Each release: inspect diff, Node 22.24 checks, architecture and coverage, responsive browser QA, independent review, commit/push PR, verify checks and deployment before marking done. Never fabricate absent data or publish credentials. Record any remaining gaps here.

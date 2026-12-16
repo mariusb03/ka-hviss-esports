@@ -8,6 +8,7 @@ export default function SteamSetup({ invite }: { invite: string | null }) {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const request = "Can you send me a new Nupix Steam match history invite?";
   const ready = Boolean(invite && recorderPublicKey.test(invite));
 
   return (
@@ -133,8 +134,30 @@ export default function SteamSetup({ invite }: { invite: string | null }) {
               aria-label="Invite request to copy"
               readOnly
               onFocus={(e) => e.target.select()}
-              value="Can you send me a new Nupix Steam match history invite?"
+              value={request}
             />
+            <button
+              className="surface-button"
+              type="button"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(request);
+                  setMessage("Request copied. Send it privately to the recorder owner.");
+                } catch {
+                  setMessage("Select and copy the request above.");
+                }
+              }}
+            >
+              Copy invite request
+            </button>
+            <p role="status">{message}</p>
+            <details>
+              <summary>For the recorder owner</summary>
+              <p>
+                On the recorder PC, run <code>node scripts/manage-steam-teammates.mjs invite</code> from the
+                project folder. Send the invite privately. Import the returned encrypted file on that same PC.
+              </p>
+            </details>
             <a className="surface-button" href="#hub?tab=replays">
               Replay desk →
             </a>
@@ -143,8 +166,9 @@ export default function SteamSetup({ invite }: { invite: string | null }) {
         )}
       </article>
       <p className="steam-setup__privacy">
-        The codes stay in your browser until encrypted. Send only the setup file to the recorder owner. You can
-        revoke match-history access in Steam Support.
+        Only the recorder owner needs a Steam Web API key. Never share it. The codes stay in your browser until
+        encrypted. Send only the setup file to the recorder owner. You can revoke match-history access in Steam
+        Support.
       </p>
     </section>
   );

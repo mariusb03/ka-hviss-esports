@@ -1,3 +1,4 @@
+import stats from "virtual:nupix-replay-stats";
 import "./Hub.css";
 import { lazy, Suspense, useState } from "react";
 import { players } from "../data/players";
@@ -53,6 +54,7 @@ function Desk({ games }: { games: Game[] }) {
       hasHighlightScan,
     ),
   );
+  const missingStats = rows.filter((r) => r.replay && !stats[r.replay]?.length);
   const [state, select] = useState("");
   const category = (r: (typeof rows)[number]) =>
     r.replay
@@ -62,7 +64,7 @@ function Desk({ games }: { games: Game[] }) {
         : !Number.isFinite(Date.parse(r.g.finishedAt))
           ? "Unknown"
           : !canRecordHighlight(r.g.finishedAt)
-            ? "Historical"
+            ? "Before auto-recording"
             : "Check on PC";
   const list = rows.filter((r) => (!gaps || !r.replay) && (!state || category(r) === state));
   return (
@@ -76,6 +78,24 @@ function Desk({ games }: { games: Game[] }) {
           Steam coverage starts at each teammate’s first code. Downloads pause during CS2. Missing clips alone
           don’t mean a recording failed.
         </p>
+        {missingStats.length > 0 && (
+          <details>
+            <summary>{missingStats.length} playable replays without player stats</summary>
+            <p>
+              These older reviews have no player stat rows. They do not count toward demo rankings. Import the
+              original demo to review it locally.
+            </p>
+            <ul>
+              {missingStats.map(({ g, replay }) => (
+                <li key={g.id}>
+                  <a href={"#review-" + replay}>
+                    {mapLabel(g.map)} {g.teamScore?.join("–")} · {g.finishedAt.slice(0, 10)}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
         <a href="nupix-recorder-status://open">Queue & failures on recorder PC ↗</a> ·{" "}
         <a href="#import">Import demo</a>
       </div>
@@ -103,10 +123,7 @@ function Desk({ games }: { games: Game[] }) {
           </button>
         ))}
       </div>
-      <p>
-        Historical means before automatic clip recording began. Check download progress, teammate access and
-        failures on the recorder PC.
-      </p>
+      <p>Older matches can still be imported. Check download progress and teammate access on the recorder PC.</p>
       <label>
         <input
           type="checkbox"

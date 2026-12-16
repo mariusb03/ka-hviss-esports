@@ -1,3 +1,4 @@
+import { scoreLabel } from "../../replay/verified-scores";
 import { useEffect, useEffectEvent, useState } from "react";
 import { restoreVolume, rememberVolume } from "../../replay/volume";
 import { highlightTitle } from "../../replay/video-format";
@@ -118,7 +119,7 @@ export default function HighlightVideo({
         {!started && !failed && (
           <div className="clip-intro">
             <small>
-              {clip.score && clip.score + " · "}Round {clip.round} · {highlightTitle(clip)}
+              {clip.score && scoreLabel(clip.score) + " · "}Round {clip.round} · {highlightTitle(clip)}
             </small>
             <b>{clip.player}</b>
           </div>

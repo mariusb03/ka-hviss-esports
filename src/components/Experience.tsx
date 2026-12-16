@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 const themes = ["Classic", "Winter", "Summer", "Major", "Light"];
 function preference(key: string) {
   try {
@@ -80,26 +80,7 @@ export function Preferences() {
   );
 }
 export function Count({ value }: { value: number }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (
-      !el ||
-      document.documentElement.dataset.reduce === "true" ||
-      matchMedia("(prefers-reduced-motion:reduce)").matches
-    )
-      return;
-    const start = performance.now();
-    let frame = 0;
-    function draw(now: number) {
-      const p = Math.max(0, Math.min(1, (now - start) / 620));
-      if (el) el.textContent = Math.round(value * (1 - (1 - p) ** 3)).toLocaleString("en-US");
-      if (p < 1) frame = requestAnimationFrame(draw);
-    }
-    frame = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(frame);
-  }, [value]);
-  return <span ref={ref}>{value.toLocaleString("en-US")}</span>;
+  return <span>{value.toLocaleString("en-US")}</span>;
 }
 export function Loading() {
   return (

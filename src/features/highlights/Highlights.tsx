@@ -1,3 +1,4 @@
+import { scoreLabel } from "../../replay/verified-scores";
 import ScrollRow from "../../components/ScrollRow";
 import { History, Mixes } from "../../components/ClipClub";
 import { Tile } from "../../components/ClipGallery";
@@ -179,7 +180,7 @@ export default function Highlights({
             >
               <img src={mapPhoto(c.map)} alt="" loading="lazy" />
               <span>
-                {c.map && mapLabel(c.map)} {c.score}
+                {c.map && mapLabel(c.map)} {scoreLabel(c.score)}
                 <small>{c.finishedAt && matchTime.format(new Date(c.finishedAt))}</small>
               </span>
             </button>

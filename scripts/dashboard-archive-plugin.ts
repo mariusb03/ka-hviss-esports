@@ -1,3 +1,4 @@
+import { verifiedScores } from "../src/replay/verified-scores.ts";
 import { readdirSync, readFileSync } from "node:fs";
 import { posix } from "node:path";
 import { normalizePath, type Plugin } from "vite";
@@ -66,6 +67,7 @@ export type DashboardPreview = ReturnType<typeof archivePreview> & ReturnType<ty
 // Supply compact Home previews without shipping the original archive or clip manifests through the entry.
 export function dashboardArchivePlugin(): Plugin {
   const moduleId = "virtual:nupix-dashboard-archive";
+  const scoreId = "virtual:nupix-clip-scores";
   const resolvedId = "\0" + moduleId;
   let historyDirectory: string;
   let videoDirectory: string;
@@ -77,7 +79,7 @@ export function dashboardArchivePlugin(): Plugin {
       videoDirectory = posix.join(root, "src/replay/video");
     },
     resolveId(id) {
-      if (id === moduleId) return resolvedId;
+      if (id === moduleId || id === scoreId) return "\0" + id;
     },
     // Vite dev resolves watched paths as imports. Track files only and handle membership changes here.
     hotUpdate({ type, file, modules }) {
@@ -88,11 +90,15 @@ export function dashboardArchivePlugin(): Plugin {
         (directory !== historyDirectory && directory !== videoDirectory)
       )
         return;
-      const preview = this.environment.moduleGraph.getModuleById(resolvedId);
-      if (preview && !modules.includes(preview)) return [...modules, preview];
+      const changed = [...modules];
+      for (const id of [resolvedId, "\0" + scoreId]) {
+        const entry = this.environment.moduleGraph.getModuleById(id);
+        if (entry && !changed.includes(entry)) changed.push(entry);
+      }
+      if (changed.length !== modules.length) return changed;
     },
     load(id) {
-      if (id !== resolvedId) return;
+      if (id !== resolvedId && id !== "\0" + scoreId) return;
       const files = (directory: string) =>
         readdirSync(directory)
           .filter((file) => file.endsWith(".json"))
@@ -103,6 +109,7 @@ export function dashboardArchivePlugin(): Plugin {
             return [posix.basename(file, ".json"), readFileSync(path, "utf8")];
           });
       const archive = files(historyDirectory).flatMap(([, text]) => JSON.parse(text) as ArchivedStatMatch[]);
+      if (id !== resolvedId) return "export default " + JSON.stringify(verifiedScores(archive));
       const manifests = files(videoDirectory).map(([id, text]): [string, ReplayVideo | VideoManifest] => [
         id,
         JSON.parse(text),
