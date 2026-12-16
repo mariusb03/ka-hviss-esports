@@ -31,7 +31,7 @@ const tabs = {
 };
 const sections = [
   ["Performance", ["overview", "weekly", "awards", "wrapped"]],
-  ["Team", ["chemistry", "maps", "room"]],
+  ["Team", ["chemistry", "maps"]],
   ["Video", ["tv", "studio", "replays"]],
 ] as const;
 const key = "nupix:me";
@@ -179,38 +179,42 @@ export default function Hub({ tab }: { tab: string }) {
   const mine = games.filter((g) => row(g, player.steamId));
   return (
     <section className="hub" data-hub={tab}>
-      <small>NUPIX / TEAM HUB</small>
+      {tab === "room" ? <a href="#hub">Back to team hub</a> : <small>NUPIX / TEAM HUB</small>}
       <h1>
         {tabs[tab as keyof typeof tabs] && Object.hasOwn(tabs, tab) ? tabs[tab as keyof typeof tabs] : "My season"}
       </h1>
-      <label className="hub-picker">
-        Section{" "}
-        <select value={tab} onChange={(e) => (location.hash = "#hub?tab=" + e.target.value)}>
-          {sections.map(([label, keys]) => (
-            <optgroup key={label} label={label}>
-              {keys.map((k) => (
-                <option key={k} value={k}>
-                  {tabs[k]}
-                </option>
+      {tab !== "room" && (
+        <>
+          <label className="hub-picker">
+            Section{" "}
+            <select value={tab} onChange={(e) => (location.hash = "#hub?tab=" + e.target.value)}>
+              {sections.map(([label, keys]) => (
+                <optgroup key={label} label={label}>
+                  {keys.map((k) => (
+                    <option key={k} value={k}>
+                      {tabs[k]}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
-            </optgroup>
-          ))}
-        </select>
-      </label>
-      <nav aria-label="Team hub">
-        {sections.map(([label, keys]) => (
-          <div key={label}>
-            <small>{label}</small>
-            <div>
-              {keys.map((id) => (
-                <a key={id} aria-current={id === tab ? "page" : undefined} href={"#hub?tab=" + id}>
-                  {tabs[id]}
-                </a>
-              ))}
-            </div>
-          </div>
-        ))}
-      </nav>
+            </select>
+          </label>
+          <nav aria-label="Team hub">
+            {sections.map(([label, keys]) => (
+              <div key={label}>
+                <small>{label}</small>
+                <div>
+                  {keys.map((id) => (
+                    <a key={id} aria-current={id === tab ? "page" : undefined} href={"#hub?tab=" + id}>
+                      {tabs[id]}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </nav>
+        </>
+      )}
       {!["tv", "weekly", "awards"].includes(tab) && tab !== "replays" && tab !== "maps" && (
         <div className="hub-line">
           <label>

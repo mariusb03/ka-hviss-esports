@@ -1,3 +1,4 @@
+import { portrait } from "../data/stage";
 import competition from "virtual:nupix-replay-competition";
 import { performance as form, ids, mean } from "../data/hub";
 import { loadTeamHistory } from "../data/team-history";
@@ -139,36 +140,48 @@ export default function MatchReviewPlayer({
           { label: "Opponents", options: options(opponent.filter((item) => !roster.has(item.steam64_id))) },
         ]}
       />
-      <div className="match-review__player">
-        {member && <img src={member.image} alt="" width="52" height="52" />}
-        <div>
-          <h3>{player.name}</h3>
-          <p>
-            {fromDemo ? "Stats from the CS2 demo" : "Match data provided by Leetify"}
-            {player.form_matches
-              ? ` · Form compares the previous ${player.form_matches} matches in this mode`
-              : ""}
-          </p>
-        </div>
-        {member && (
-          <a href={`#player/${member.steamId}`}>
-            Full player profile <span aria-hidden="true">↗</span>
-          </a>
+      <div className="match-performer">
+        {member ? (
+          <img {...portrait(member)} alt="" />
+        ) : (
+          <strong aria-hidden="true">{player.name.slice(0, 2).toUpperCase()}</strong>
         )}
+        <div>
+          <small>{fromDemo ? "CS2 demo" : "Leetify"} · Match performance</small>
+          <h3>{player.name}</h3>
+          {member && <a href={`#player/${member.steamId}`}>Full player profile ↗</a>}
+        </div>
+        <dl>
+          <div>
+            <dt>K / D / A</dt>
+            <dd>{[player.total_kills, player.total_deaths, player.total_assists].map(count).join(" / ")}</dd>
+          </div>
+          <div>
+            <dt title="Average damage per round">ADR</dt>
+            <dd>{formatMetric(player.dpr)}</dd>
+          </div>
+          <div>
+            <dt>Leetify rating</dt>
+            <dd>{formatLeetifyRating(player.leetify_rating)}</dd>
+          </div>
+          <div>
+            <dt>MVPs</dt>
+            <dd>{count(player.mvps)}</dd>
+          </div>
+        </dl>
       </div>
+      {player.form_matches ? (
+        <small>Form compares the previous {player.form_matches} matches in this mode.</small>
+      ) : null}
       {member && <Baseline player={player} matchId={matchId} />}
       <div className="match-review__stat-grid">
         <StatGroup
           title="Performance"
           stats={[
-            ["K / D / A", [player.total_kills, player.total_deaths, player.total_assists].map(count).join(" / ")],
             ["K/D ratio", formatMetric(player.kd_ratio, 2)],
-            ["Average damage per round", formatMetric(player.dpr)],
             ["Total damage", count(player.total_damage)],
             ["Rounds survived", percent(player.rounds_survived_percentage)],
             ["3 / 4 / 5-kill rounds", [player.multi3k, player.multi4k, player.multi5k].map(count).join(" / ")],
-            ["Match MVPs", count(player.mvps)],
-            ["Leetify match rating", formatLeetifyRating(player.leetify_rating)],
             ["Personal form", formatLeetifyRating(player.form_delta)],
             ["CT rating", formatLeetifyRating(player.ct_leetify_rating)],
             ["T rating", formatLeetifyRating(player.t_leetify_rating)],

@@ -3,7 +3,6 @@ import ReplayLiveScoreboard from "../../components/ReplayLiveScoreboard";
 import { ReplayEntryEditor } from "../../components/ReplayEntry";
 import LiveOdds from "./LiveOddsPanel";
 import type { OddsContext } from "./live-odds";
-import { roundClock as time } from "../../replay/clock";
 import { roundEvents, roundDuration, frameAt } from "../../replay/playback";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Motion, Position, Round, RoundEconomy } from "../../replay/review";
@@ -17,7 +16,7 @@ import RoundTransport from "./RoundTransport";
 import RoundEventFeed from "./RoundEventFeed";
 import { useRoundPlayback } from "./useRoundPlayback";
 import { useRoundView } from "./useRoundView";
-import { aliveSides, effectiveFloor, mapSnapshot } from "./round-selectors";
+import { aliveSides, effectiveFloor } from "./round-selectors";
 
 export type FollowOptions = {
   tools: {
@@ -119,7 +118,6 @@ export default function RoundPlayer({
   const moments = useMemo(() => roundEvents(motion), [motion]);
   const timeline = useMemo(() => moments.filter((event) => event.kind !== "utility"), [moments]);
   const { ct: aliveCT, t: aliveT } = aliveSides(motion, visible);
-  const snapshot = mapSnapshot(motion, visible, calibration, nuke, shownFloor);
   return (
     <div
       className="round-playback"
@@ -149,21 +147,6 @@ export default function RoundPlayer({
           {highlight.name}
         </p>
       )}
-      <RoundDisplayTools
-        motion={motion}
-        round={round}
-        tools={tools}
-        view={view}
-        nuke={nuke}
-        shownFloor={shownFloor}
-        compare={compare}
-        pair={pair}
-        shape={shape}
-        pen={pen}
-        erase={erase}
-        clear={clear}
-        pauseForDrawing={() => playback.pause(true)}
-      />{" "}
       {ms >= end && economy?.winner ? (
         <div className="round-banner">
           {economy.winner} wins · {economy.winner === "CT" ? aliveCT : aliveT} surviving
@@ -237,6 +220,21 @@ export default function RoundPlayer({
         />
       </div>{" "}
       <RoundTransport playback={playback} end={end} highlight={!!highlight} timeline={timeline} seek={seek} />
+      <RoundDisplayTools
+        motion={motion}
+        round={round}
+        tools={tools}
+        view={view}
+        nuke={nuke}
+        shownFloor={shownFloor}
+        compare={compare}
+        pair={pair}
+        shape={shape}
+        pen={pen}
+        erase={erase}
+        clear={clear}
+        pauseForDrawing={() => playback.pause(true)}
+      />
       {reportId && (
         <div
           className="review-actions round-save-actions"
@@ -248,33 +246,12 @@ export default function RoundPlayer({
             point={{ matchId: reportId, map, round, ms: Math.round(ms) }}
             pause={() => playback.pause()}
           />
-          <ReplayEntryEditor
-            kind="play"
-            point={{ matchId: reportId, map, round, ms: Math.round(ms) }}
-            pause={() => playback.pause()}
-          />
         </div>
       )}
-      {snapshot.length > 0 && (
-        <a
-          className="back-link"
-          href={
-            "#playbook?board=" +
-            encodeURIComponent(
-              JSON.stringify({
-                map,
-                lower: shownFloor === "lower",
-                dots: snapshot,
-                title: "Round " + round + " · " + time(ms),
-              }),
-            )
-          }
-        >
-          Plan from this moment · {snapshot.length} players {nuke && shownFloor !== "lower" ? "(upper)" : ""} ↗
-        </a>
-      )}
-      <RoundLab motion={motion} economy={economy} jump={seek} />
-      <RoundEventFeed moments={moments} bomb={motion.bomb} nuke={nuke} ms={ms} seek={seek} />
+      <details className="replay-insights">
+        <summary>Round analysis &amp; events</summary> <RoundLab motion={motion} economy={economy} jump={seek} />
+        <RoundEventFeed moments={moments} bomb={motion.bomb} nuke={nuke} ms={ms} seek={seek} />
+      </details>{" "}
       {calibration && (
         <small>
           Minimaps by <a href="https://setpos.gg">setpos.gg</a>

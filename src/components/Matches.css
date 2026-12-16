@@ -98,3 +98,12 @@ main .match-row .match-scoreboard__player {
     color: var(--muted);
   }
 }
+
+:is(.featured-game, .fixture-block) {
+  cursor: pointer;
+}
+:is(.featured-game, .fixture-block):is(:hover, :focus-within) {
+  outline: 1px solid #53dbe999;
+  outline-offset: 2px;
+  border-radius: 14px;
+}

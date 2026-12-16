@@ -270,7 +270,6 @@ export default function MatchReview({
                   Explore player stats <span aria-hidden="true">→</span>
                 </a>
               </header>
-              <Story rows={nupixPlayers} rounds={rounds} id={id} />
               <MatchScoreboard
                 players={nupixPlayers}
                 columns={reviewColumns}
@@ -279,6 +278,7 @@ export default function MatchReview({
                 rosterIds={rosterIds}
                 playerLink={(row) => playerUrl(base, row)}
               />
+              <Story rows={nupixPlayers} rounds={rounds} id={id} />
               <p className="match-review__legend">
                 {summary ? "Data provided by Leetify. " : ""}
                 {nupixPlayers.some((row) => recovered.has(row.steam64_id))

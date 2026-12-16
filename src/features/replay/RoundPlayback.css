@@ -404,9 +404,7 @@
   flex-wrap: wrap;
   gap: 5px;
 }
-.round-views {
-  margin-block: 12px;
-}
+
 .replay-result:fullscreen {
   overflow: auto;
   background: var(--color-bg);
@@ -772,5 +770,80 @@
 @keyframes flight {
   to {
     stroke-dashoffset: -18;
+  }
+}
+
+.replay-switch,
+.replay-switch label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.replay-switch {
+  justify-content: space-between;
+  margin: 6px 0;
+  flex-wrap: wrap;
+}
+.replay-switch select {
+  font: inherit;
+  color: inherit;
+  background: var(--panel);
+  border: 1px solid #6796a6;
+  border-radius: 9px;
+  padding: 8px;
+  max-width: 100%;
+  min-width: 0;
+}
+.replay-switch a {
+  font-size: 0.84rem;
+}
+.round-playback .replay-insights {
+  order: 3;
+}
+.replay-insights summary {
+  cursor: pointer;
+  padding: 12px;
+  font-weight: 700;
+}
+main .round-playback .live-chance {
+  padding: 7px 12px;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+main .round-playback .round-status {
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  white-space: normal;
+}
+@media (max-width: 600px) {
+  .replay-switch label {
+    font-size: 0;
+    gap: 0;
+    flex: 1;
+  }
+  .replay-switch select {
+    font-size: 0.88rem;
+    width: 100%;
+  }
+}
+
+main .round-playback .transport-dock,
+main .round-playback .transport-dock .round-playback__controls {
+  position: static;
+}
+@media (min-width: 1080px) {
+  .round-playback .round-maps:not(.round-maps--split) .round-map {
+    max-width: clamp(385px, 58dvh, 650px);
+  }
+  .round-playback .transport-dock {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+  }
+  .round-playback .round-seek__steps {
+    grid-column: 1/-1;
   }
 }

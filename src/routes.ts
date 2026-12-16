@@ -56,14 +56,6 @@ export function parseRoute(view: string) {
       return { page: "setup", active: "teams", invite: params.get("key") } as const;
     case "map-prep":
       return { page: "map-prep", active: "matches", map: map ?? undefined } as const;
-    case "playbook":
-      return {
-        page: "playbook",
-        active: "playbook",
-        notes: params.get("view") === "notes",
-        map: map ?? "",
-        shared: params.get("share"),
-      } as const;
     case "collections":
       return {
         page: "collections",

@@ -15,7 +15,6 @@ const MatchReview = lazy(() => import("../components/MatchReview"));
 const SteamSetup = lazy(() => import("../components/SteamSetup"));
 const Collections = lazy(() => import("../components/Collections"));
 const MapPrep = lazy(() => import("../components/MapPrep"));
-const Playbook = lazy(() => import("../components/Playbook"));
 export default function Page({ route, view, feed }: { route: Route; view: string; feed: MatchFeed }) {
   switch (route.page) {
     case "hub":
@@ -28,8 +27,6 @@ export default function Page({ route, view, feed }: { route: Route; view: string
       return <SteamSetup key={view} invite={route.invite} />;
     case "map-prep":
       return <MapPrep key={view} initialMap={route.map} />;
-    case "playbook":
-      return <Playbook key={view} notes={route.notes} initialMap={route.map} shared={route.shared} />;
     case "collections":
       return <Collections id={route.id} share={route.share} />;
     case "compare":

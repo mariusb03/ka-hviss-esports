@@ -4,7 +4,6 @@ import "./Navigation.css";
 const links = [
   ["matches", "Matches"],
   ["highlights", "Highlights"],
-  ["playbook", "Playbook"],
   ["leaderboards", "Leaderboards"],
   ["teams", "Roster"],
 ];

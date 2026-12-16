@@ -274,7 +274,6 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
         >
           {compact ? "Show digest" : "Hide digest"}
         </button>
-        <a href="#hub?tab=room">Make predictions ↗</a>
       </div>
       {!compact && <Digest />}
       {!widgets.includes("first") && <Feature feed={feed} />}

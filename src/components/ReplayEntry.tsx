@@ -85,7 +85,7 @@ export function ReplayEntryEditor({
               return;
             }
             dialog.current?.close();
-            setMessage(kind === "play" ? "Play saved to your playbook." : "Note saved at this timestamp.");
+            setMessage(kind === "play" ? "Saved." : "Note saved at this timestamp.");
           }}
         >
           {kind === "play" && (
@@ -172,10 +172,7 @@ export function ReplayEntryCard({
   const [message, setMessage] = useState("");
   const { point } = item;
   const replay = roundMomentLink(point.matchId, point.round, point.ms);
-  const share =
-    item.kind === "play"
-      ? `#playbook?share=${encodeLibraryItem(item)}`
-      : `${replay}&note=${encodeLibraryItem(item)}`;
+  const share = item.kind === "play" ? replay : `${replay}&note=${encodeLibraryItem(item)}`;
   return (
     <article className="review-library-card">
       <div>

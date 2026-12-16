@@ -23,11 +23,11 @@ test("a same-origin frame mounts the app without the previous observer error", a
     frame.title = "Embedded application fixture";
     frame.width = "390";
     frame.height = "800";
-    frame.src = "/#playbook";
+    frame.src = "/#matches";
     document.body.append(frame);
   });
   const frame = page.frameLocator("iframe");
-  await expect(frame.getByRole("heading", { name: "Playbook" })).toBeVisible();
+  await expect(frame.getByRole("heading", { name: "Recent matches" })).toBeVisible();
   await frame.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Roster" }).click();
   await expect(frame.getByRole("heading", { name: "Nupix roster" })).toBeVisible();
 });

@@ -129,36 +129,15 @@
   outline: 2px solid var(--accent);
   outline-offset: 4px;
 }
-main .round-playback:has(.live-chance details[open]) .transport-dock,
-main .round-playback:has(.live-chance details[open]) .transport-dock .round-playback__controls {
-  position: static;
-}
-@media (max-width: 720px) {
-  main .match-review:has(.match-review__replay) .round-views,
-  main .round-views {
+
+@media (min-width: 850px) {
+  .live-chance:not(:has(details[open])) {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    white-space: normal;
-    overflow: visible;
+    grid-template-columns: 1.5fr 1fr auto;
+    align-items: center;
+    column-gap: 22px;
   }
-  main .match-review:has(.match-review__replay) .round-views > *,
-  main .round-views > * {
-    grid-column: span 2;
-    font-size: 0.8rem;
-    padding: 6px 2px;
-    min-width: 0;
-    min-height: 37px;
-    text-align: center;
-    white-space: normal;
-  }
-  main .match-review:has(.match-review__replay) .round-views > :nth-child(n + 4),
-  main .round-views > :nth-child(n + 4) {
-    grid-column: span 3;
-  }
-  main .match-review .round-playback .transport-dock {
-    position: static;
-  }
-  main .match-review .round-playback .transport-dock .round-playback__controls {
-    position: static;
+  .live-chance:not(:has(details[open])) .live-chance__meter {
+    margin: 0;
   }
 }

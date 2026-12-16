@@ -6,7 +6,6 @@ import { useResource } from "../data/use-resource";
 
 import { loadTeamHistory } from "../data/team-history";
 import { buildTeamMapRecord } from "../data/team-map-record";
-import { useTeamLibrary } from "../data/use-team-library";
 import { conversionKinds, conversionNames, roundInsights, roundMomentLink } from "../replay/round-insights";
 import "./TeamReview.css";
 
@@ -16,7 +15,6 @@ const asPercent = (wins: number, rounds: number) => (rounds ? `${Math.round((win
 
 export default function MapPrep({ initialMap }: { initialMap?: string }) {
   const [selected, setSelected] = useState(initialMap ?? "");
-  const plays = useTeamLibrary().filter((item) => item.kind === "play");
   const { data, loading, error, retry } = useResource(loadTeamHistory);
   const history = data?.matches.filter(
     (match) => match.map && match.teamScore && match.mode !== "matchmaking_wingman",
@@ -44,7 +42,6 @@ export default function MapPrep({ initialMap }: { initialMap?: string }) {
       moments.find((moment) => moment.id !== first.id) ??
       moments.find((moment) => moment.round !== first.round));
   const examples = [first, second].filter((moment) => moment !== undefined);
-  const mapPlays = plays.filter((play) => play.point.map === map);
 
   return (
     <section className="review-library" aria-labelledby="map-prep-title">
@@ -68,11 +65,6 @@ export default function MapPrep({ initialMap }: { initialMap?: string }) {
       {maps.length > 0 && (
         <div className="review-filters">
           <small>Choose a map above. Small samples may overstate performance.</small>
-          {map && (
-            <a className="surface-button" href={`#playbook?map=${map}`}>
-              View saved plays{mapPlays.length > 0 ? ` (${mapPlays.length})` : ""}
-            </a>
-          )}
         </div>
       )}
       {record && (
