@@ -1,7 +1,8 @@
 import { RoundLab } from "../../components/Academy";
 import ReplayLiveScoreboard from "../../components/ReplayLiveScoreboard";
 import { ReplayEntryEditor } from "../../components/ReplayEntry";
-import { estimate } from "../../data/career";
+import LiveOdds from "./LiveOddsPanel";
+import type { OddsContext } from "./live-odds";
 import { roundClock as time } from "../../replay/clock";
 import { roundEvents, roundDuration, frameAt } from "../../replay/playback";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -16,10 +17,11 @@ import RoundTransport from "./RoundTransport";
 import RoundEventFeed from "./RoundEventFeed";
 import { useRoundPlayback } from "./useRoundPlayback";
 import { useRoundView } from "./useRoundView";
-import { aliveSides, effectiveFloor, loadoutGap, mapSnapshot, roundPressure } from "./round-selectors";
+import { aliveSides, effectiveFloor, mapSnapshot } from "./round-selectors";
 
 export type FollowOptions = {
   tools: {
+    odds?: OddsContext;
     chain: boolean;
     setChain: (v: boolean) => void;
     director: boolean;
@@ -117,12 +119,7 @@ export default function RoundPlayer({
   const moments = useMemo(() => roundEvents(motion), [motion]);
   const timeline = useMemo(() => moments.filter((event) => event.kind !== "utility"), [moments]);
   const { ct: aliveCT, t: aliveT } = aliveSides(motion, visible);
-  const { gap, pressure } = useMemo(() => {
-    const gap = loadoutGap(economy?.players);
-    return { gap, pressure: roundPressure(motion, end, gap) };
-  }, [motion, end, economy?.players]);
   const snapshot = mapSnapshot(motion, visible, calibration, nuke, shownFloor);
-  const chance = estimate(aliveCT, aliveT, !!bomb, gap);
   return (
     <div
       className="round-playback"
@@ -200,43 +197,7 @@ export default function RoundPlayer({
             : "Bomb unplanted"}
         </span>
       </div>
-      {chance != null && !result && ms < end && (
-        <div
-          className="odds"
-          title="Heuristic estimate from players alive, bomb and starting equipment counts. Not a calibrated prediction."
-        >
-          <span style={{ width: chance + "%" }} />
-          <b>
-            CT {chance}% · estimate · T {100 - chance}%
-          </b>
-        </div>
-      )}
-      <details className="pressure">
-        <summary>Round forecast · show full timeline</summary>
-        <p>
-          Estimated CT chance at each elimination or plant. Uses players alive, plant status and starting equipment
-          counts where available. This is a heuristic and reveals later events.
-        </p>
-        <svg viewBox="0 0 500 104" role="img" aria-label="Estimated CT chance from round start to finish">
-          <path stroke="#ffffff55" strokeDasharray="5" d="M0 50H500" />
-          <path
-            fill="none"
-            stroke="#9ceaff"
-            strokeWidth="3"
-            d={pressure
-              .map(({ t, y }, i) => (i ? "H" + (500 * t) / Math.max(1, end) + "V" + y : "M0 " + y))
-              .join(" ")}
-          />
-          <line
-            x1={(500 * ms) / Math.max(1, end)}
-            x2={(500 * ms) / Math.max(1, end)}
-            y1="0"
-            y2="100"
-            stroke="#ffb678"
-            strokeWidth="2"
-          />
-        </svg>
-      </details>
+      <LiveOdds motion={motion} economy={economy} context={tools.odds} ms={ms} seek={playback.seek} />
       <div data-clutch={Math.min(aliveCT, aliveT) === 1} className="round-playback__layout">
         <div
           data-pair={!!other}

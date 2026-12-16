@@ -619,3 +619,26 @@
     gap: 0;
   }
 }
+
+.other-players {
+  min-width: 0;
+  align-self: start;
+  max-width: 100%;
+}
+.other-players summary {
+  font-size: 0.88rem;
+  padding: 8px;
+  color: var(--accent);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.other-players[open] {
+  grid-column: 1/-1;
+}
+.other-players .match-review__player-group {
+  margin-block: 6px;
+}
+main .match-review__player-buttons button span {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
