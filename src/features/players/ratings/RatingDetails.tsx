@@ -1,3 +1,4 @@
+import ScrollRow from "../../../components/ScrollRow";
 import { useState } from "react";
 import type { ChartSeries, TooltipPoint } from "../../../data/rating-chart";
 import { formatCsRating as formatRating, formatRatingChange, formatMapName } from "../../../data/match-format";
@@ -46,7 +47,13 @@ export function RatingDetails({ series }: { series: ChartSeries[] }) {
       <summary>View rating changes as a table</summary>
       {open && (
         <>
-          <div className="scoreboard-scroll" tabIndex={0} role="region" aria-label="Premier rating changes">
+          <ScrollRow
+            subject="scoreboard"
+            className="scoreboard-scroll"
+            tabIndex={0}
+            role="region"
+            aria-label="Premier rating changes"
+          >
             <table className="scoreboard">
               <caption className="sr-only">Recorded ratings in the selected period, newest first.</caption>
               <thead>
@@ -84,7 +91,7 @@ export function RatingDetails({ series }: { series: ChartSeries[] }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollRow>
           {limit < rows.length && (
             <button className="surface-button" type="button" onClick={() => setLimit((value) => value + 20)}>
               Show more rating changes

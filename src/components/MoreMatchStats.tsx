@@ -1,3 +1,4 @@
+import ScrollRow from "./ScrollRow";
 import { useEffect, useState } from "react";
 import {
   formatExtraStat,
@@ -34,7 +35,13 @@ const matchUtility: ExtraMetric[] = [
 
 function ExtraStatsTable({ label, columns, rows }: { label: string; columns: ExtraMetric[]; rows: Row[] }) {
   return (
-    <div className="scoreboard-scroll more-stats__scroll" tabIndex={0} role="region" aria-label={label}>
+    <ScrollRow
+      subject="scoreboard"
+      className="scoreboard-scroll more-stats__scroll"
+      tabIndex={0}
+      role="region"
+      aria-label={label}
+    >
       <table className="scoreboard more-stats__table">
         <caption className="sr-only">{label}</caption>
         <thead>
@@ -60,7 +67,7 @@ function ExtraStatsTable({ label, columns, rows }: { label: string; columns: Ext
           ))}
         </tbody>
       </table>
-    </div>
+    </ScrollRow>
   );
 }
 

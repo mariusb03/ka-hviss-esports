@@ -1,3 +1,4 @@
+import ScrollRow from "./ScrollRow";
 import { Season } from "./Season";
 import { AwardShelf } from "./AwardShelf";
 import { Podium } from "./Competition";
@@ -351,7 +352,12 @@ export default function Leaderboards() {
                   </details>
                 )}
               </details>
-              <div className="view-tabs leaderboard-groups" role="group" aria-label="Leaderboard stat groups">
+              <ScrollRow
+                subject="stat groups"
+                className="view-tabs leaderboard-groups"
+                role="group"
+                aria-label="Leaderboard stat groups"
+              >
                 <button type="button" aria-pressed={group === "all"} onClick={() => setGroup("all")}>
                   All stats
                 </button>
@@ -368,7 +374,7 @@ export default function Leaderboards() {
                 <button type="button" aria-pressed={group === "maps"} onClick={() => setGroup("maps")}>
                   Maps
                 </button>
-              </div>
+              </ScrollRow>
               {group === "maps" && <TeamMapRecord maps={result.maps} matchCount={result.matchCount} />}
               {groups
                 .filter((item) => group === "all" || item.id === group)

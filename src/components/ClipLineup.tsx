@@ -1,3 +1,4 @@
+import ScrollRow from "./ScrollRow";
 import { useEffect, useState } from "react";
 import { buildMatchReview } from "../data/match-review";
 import { recentMatch, rosterIds } from "../data/team-match";
@@ -26,7 +27,7 @@ export default function ClipLineup({ clip }: { clip: PublishedHighlight }) {
   const roster = [...report.mainPlayers, ...report.opponentPlayers].filter((row) => rosterIds.has(row.steam64_id));
   if (!roster.length) return null;
   return (
-    <nav className="clip-lineup" aria-label="Nupix match lineup">
+    <ScrollRow as="nav" subject="lineup" className="clip-lineup" aria-label="Nupix match lineup">
       <a href={"#review-" + id}>
         Match review{" "}
         <strong>
@@ -51,6 +52,6 @@ export default function ClipLineup({ clip }: { clip: PublishedHighlight }) {
           </a>
         );
       })}
-    </nav>
+    </ScrollRow>
   );
 }

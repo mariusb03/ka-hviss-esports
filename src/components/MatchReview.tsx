@@ -1,3 +1,4 @@
+import ScrollRow from "./ScrollRow";
 import { RoundChart } from "../features/matches";
 import Story from "./Story";
 import { MvpFilm } from "./MvpFilm";
@@ -215,7 +216,7 @@ export default function MatchReview({
           </div>
         )}
       </header>
-      <nav className="match-review__tabs" aria-label="Match review sections">
+      <ScrollRow as="nav" subject="review tabs" className="match-review__tabs" aria-label="Match review sections">
         {tabs
           .filter(({ path }) => path !== "duels" || demoStatus !== "missing" || tab === "duels")
           .map(({ path, label }) => (
@@ -228,7 +229,7 @@ export default function MatchReview({
               {path === "highlights" && clips.length > 0 && <span>{clips.length}</span>}
             </a>
           ))}
-      </nav>
+      </ScrollRow>
       {tab === "overview" && (
         <div className="match-review__body">
           {demo && (

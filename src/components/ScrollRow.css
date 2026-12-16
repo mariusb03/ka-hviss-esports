@@ -1,0 +1,67 @@
+.scroll-frame {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  --arrow-width: clamp(28px, 3vw, 36px);
+}
+.scroll-frame[data-overflow="true"] {
+  padding-inline: calc(var(--arrow-width) + 3px);
+}
+.scroll-frame[data-overflow="true"] > :first-child,
+main .replay-round-rail ol {
+  scrollbar-width: none;
+}
+.scroll-frame[data-overflow="true"] > :first-child::-webkit-scrollbar,
+main .replay-round-rail ol::-webkit-scrollbar {
+  display: none;
+}
+#root .scroll-frame > button.scroll-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  margin: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: var(--arrow-width);
+  min-width: 0;
+  height: 42px;
+  min-height: 0;
+  border-radius: 10px;
+  color: var(--accent);
+  border: 1px solid var(--line);
+  background: var(--panel-raised);
+  cursor: pointer;
+}
+#root .scroll-frame > .scroll-arrow[data-side="left"] {
+  left: 0;
+}
+.scroll-arrow[data-side="left"] svg {
+  transform: rotate(180deg);
+}
+#root .scroll-frame > .scroll-arrow[data-side="right"] {
+  right: 0;
+}
+#root .scroll-frame > button.scroll-arrow:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+#root .scroll-frame > button.scroll-arrow:enabled:is(:hover, :focus-visible) {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+@media (min-height: 581px) {
+  main .scroll-frame:has(> :is(.leaderboard-groups, .profile-jump)) {
+    position: sticky;
+    top: var(--dock-offset);
+    z-index: 6;
+  }
+}
+main .scroll-frame > :is(.leaderboard-groups, .profile-jump) {
+  position: static;
+}
+@media (max-width: 760px) {
+  .navigation > .scroll-frame {
+    width: 100%;
+  }
+}
