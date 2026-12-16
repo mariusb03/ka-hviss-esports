@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { favoriteKey, useFavorites } from "../../components/useFavorites";
-import { highlightLibrary, replayVideos, type PublishedHighlight } from "../../replay/videos";
+import { savedClipSource, highlightLibrary, replayVideos, type PublishedHighlight } from "../../replay/videos";
 import { highlightKinds, reverseKinds } from "../../replay/video-format";
 import {
   browseHighlights,
@@ -22,7 +22,9 @@ export function useHighlightBrowser(options: Options) {
   const { favorites, toggle, temporary } = useFavorites();
   const isFavorite = (clip: PublishedHighlight) => favorites.has(favoriteKey(clip));
   const base = playlist ?? mix ?? (matchId ? replayVideos(matchId) : highlightLibrary);
-  const results = browseHighlights(base, filters, mix ? undefined : sharedClip, isFavorite);
+  const savedSource =
+    playlist ?? mix ?? (matchId ? savedClipSource.filter((c) => c.matchId === matchId) : savedClipSource);
+  const results = browseHighlights(base, filters, mix ? undefined : sharedClip, isFavorite, savedSource);
   const { mode, onlyFavorites, player, map, match, kind, round } = filters;
   const hasFilters = Boolean(onlyFavorites || player || map || match || kind || round);
   const kinds =

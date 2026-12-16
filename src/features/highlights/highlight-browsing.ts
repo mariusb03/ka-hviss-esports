@@ -86,10 +86,13 @@ export function browseHighlights(
   filters: HighlightFilters,
   sharedClip: PublishedHighlight | null | undefined,
   isFavorite: (clip: PublishedHighlight) => boolean,
+  savedSource: PublishedHighlight[] = base,
 ) {
   const fullLibrary =
     sharedClip && !base.some((clip) => clip.src === sharedClip.src) ? [sharedClip, ...base] : base;
-  const savedClips = fullLibrary.filter(isFavorite);
+  const savedClips = savedSource.filter(isFavorite);
+  if (sharedClip && isFavorite(sharedClip) && !savedClips.some((c) => c.src === sharedClip.src))
+    savedClips.unshift(sharedClip);
   const library = filters.onlyFavorites ? savedClips : fullLibrary;
   const result = filterClips(library, filters);
   return {

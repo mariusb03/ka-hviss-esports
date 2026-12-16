@@ -1,3 +1,4 @@
+import { isArchived } from "./archive-visibility.ts";
 import { personalize } from "./highlight-quality.ts";
 import {
   highlightPosterPath,
@@ -39,7 +40,7 @@ export function publishedClip(
   };
 }
 
-export function videosForMatch(id: string, video?: ReplayVideo | VideoManifest): PublishedHighlight[] {
+export function allVideosForMatch(id: string, video?: ReplayVideo | VideoManifest): PublishedHighlight[] {
   if (!video) return [];
   if ("version" in video) {
     return video.version === 2 || video.version === videoVersion
@@ -58,6 +59,10 @@ export function videosForMatch(id: string, video?: ReplayVideo | VideoManifest):
       gameAudio: false,
     },
   ];
+}
+
+export function videosForMatch(id: string, video?: ReplayVideo | VideoManifest) {
+  return allVideosForMatch(id, video).filter((clip) => !isArchived(id, clip));
 }
 
 export function orderedHighlights(manifests: [string, ReplayVideo | VideoManifest][]) {
