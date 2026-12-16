@@ -125,7 +125,11 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
       tabIndex={-1}
     >
       {!loading && !error && !filtered && visibleMatches[0] && (
-        <div className="featured-game" onClick={(event) => openReview(event, visibleMatches[0].id)}>
+        <div
+          data-match-id={visibleMatches[0].id}
+          className="featured-game"
+          onClick={(event) => openReview(event, visibleMatches[0].id)}
+        >
           <MatchSpotlight key={visibleMatches[0].id} match={visibleMatches[0]} />
           {board(visibleMatches[0])}
         </div>
@@ -227,7 +231,12 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
           </details>
           <div className="matches__list">
             {visibleMatches.slice(filtered ? 0 : 1).map((match) => (
-              <div key={match.id} className="fixture-block" onClick={(event) => openReview(event, match.id)}>
+              <div
+                key={match.id}
+                data-match-id={match.id}
+                className="fixture-block"
+                onClick={(event) => openReview(event, match.id)}
+              >
                 <MatchStrip match={match} />
                 {board(match)}
               </div>

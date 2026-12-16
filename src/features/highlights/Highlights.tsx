@@ -72,8 +72,9 @@ export default function Highlights({
     setPlaySrc(clip.src);
     browser.select(clip.src);
   }
+  const showDiscovery = !embedded && !playlist && !matchId && !(initialMatch && match);
   const weekly =
-    !embedded && !playlist && !hasFilters && mode === "highlights"
+    showDiscovery && !hasFilters && mode === "highlights"
       ? clips
           .filter((c) => c.finishedAt && Date.parse(c.finishedAt) >= now - 604800000)
           .sort(compareHighlightQuality)[0]
@@ -157,7 +158,7 @@ export default function Highlights({
         </p>
       )}
 
-      {!playlist && !matchId && matchOptions.length > 1 && (
+      {showDiscovery && matchOptions.length > 1 && (
         <div className="clip-strip" role="group" aria-label="Browse clips by match">
           <button type="button" aria-pressed={!match} onClick={() => changeScope(map, "")}>
             All matches
@@ -178,7 +179,7 @@ export default function Highlights({
           ))}
         </div>
       )}
-      {!embedded && !playlist && (
+      {showDiscovery && (
         <>
           <History />
           <Mixes
@@ -205,7 +206,7 @@ export default function Highlights({
           Clip of the week · {clipName(weekly)} · Round {weekly.round}
         </button>
       )}
-      {active && !embedded && !playlist && !cinema && clips.length > 1 && (
+      {active && showDiscovery && !cinema && clips.length > 1 && (
         <section className="reel-row" aria-label="Featured clips">
           {clips.slice(0, 8).map((c) => (
             <button
@@ -223,7 +224,7 @@ export default function Highlights({
           ))}
         </section>
       )}
-      {active && !embedded && <ClipLineup key={active.matchId} clip={active} />}
+      {active && showDiscovery && <ClipLineup key={active.matchId} clip={active} />}
       {!playlist && (!matchId || canRecordHighlight(finishedAt)) && (
         <section className="highlight-recorder" aria-labelledby="highlight-recorder-title">
           <div>
