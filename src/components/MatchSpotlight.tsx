@@ -14,7 +14,7 @@ import { buildMatchReview, type ReviewRound } from "../data/match-review";
 import { matchSummary, teamPlayers, rosterIds, type TeamMatch } from "../data/team-match";
 import { publishedReview } from "../replay/published";
 import { replayVideos } from "../replay/videos";
-import { highlightClipKey, highlightTitle } from "../replay/video-format";
+import { isReverseClip, highlightClipKey, highlightTitle } from "../replay/video-format";
 import "./MatchSpotlight.css";
 
 function lineup(match: TeamMatch) {
@@ -159,7 +159,18 @@ export function MatchStrip({ match }: { match: TeamMatch }) {
         })}
       </div>
       {clip ? (
-        <a className="surface-button" href={"#highlights/" + match.id + "/" + highlightClipKey(clip)}>
+        <a
+          className="surface-button"
+          href={
+            "#highlights/" +
+            match.id +
+            "/" +
+            highlightClipKey(clip) +
+            "?match=" +
+            match.id +
+            (isReverseClip(clip) ? "&view=reverse" : "")
+          }
+        >
           <PlayIcon weight="fill" />
           Play clip
         </a>

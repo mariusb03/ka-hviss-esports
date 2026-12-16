@@ -1,5 +1,5 @@
 import { expect, test } from "./helpers/browser.ts";
-import { replayRoute } from "./fixtures/data.ts";
+import { replayRoute, replayId, recentFeed } from "./fixtures/data.ts";
 
 test("theme, reduced motion and keyboard search work across the shell", async ({ page }) => {
   await page.goto("/");
@@ -48,4 +48,75 @@ test("the embedded replay layout survives route ordering and landscape", async (
   }
   await expect(time).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("clip queue follows the full player on desktop and stays stacked on mobile", async ({ page }, testInfo) => {
+  const queue = page.locator(".highlight-queue");
+  const player = page.locator(".highlight-watch");
+  const extras = page.locator(
+    ".clip-strip,.weekly,.reel-row,.clip-lineup,.highlights-page > .club,.highlights-page > .pills",
+  );
+  const checkLayout = async () => {
+    await expect(queue).toBeVisible();
+    await expect
+      .poll(async () => {
+        const left = await player.boundingBox(),
+          right = await queue.boundingBox();
+        if (!left || !right) return false;
+        return testInfo.project.name === "mobile"
+          ? right.y >= left.y + left.height - 1
+          : Math.abs(left.y - right.y) < 1 && Math.abs(left.height - right.height) < 1;
+      })
+      .toBe(true);
+  };
+  await page.goto("/#highlights");
+  await checkLayout();
+  await expect(page.locator(".clip-strip")).toBeVisible();
+  expect(await queue.locator("ol").evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+  await player.locator(".clip-social summary").first().click();
+  await checkLayout();
+  await page.goto(replayRoute + "/highlights");
+  await expect(page.getByRole("heading", { name: "Match highlights" })).toBeVisible();
+  await checkLayout();
+  await expect(extras).toHaveCount(0);
+  await page.goto("/#highlights?match=" + replayId);
+  await expect(page.getByRole("heading", { name: "Highlights", exact: true })).toBeVisible();
+  await checkLayout();
+  await expect(extras).toHaveCount(0);
+});
+
+test("browser Back and Recent matches return to the same filtered card", async ({ page, mock }) => {
+  const games = Array.from({ length: 12 }, (_, i) => ({
+    ...recentFeed[0],
+    id: i === 7 ? replayId : "12345678-1111-2222-3333-" + String(i).padStart(12, "0"),
+  }));
+  mock.respond("/api/matches?limit=18", (route) => route.fulfill({ json: games }));
+  await page.goto("/#matches");
+  await page.getByText(/Filters & tools/).click();
+  const map = page.getByRole("combobox", { name: "Map" });
+  await map.selectOption("de_nuke");
+  const card = page.locator('[data-match-id="' + replayId + '"]');
+  for (const back of ["browser", "link"]) {
+    await expect(page.getByText(/Showing 12 of 12 recent matches/)).toBeVisible();
+    await card.evaluate(async (el) => {
+      await document.fonts.ready;
+      await Promise.all(el.getAnimations().map((a) => a.finished));
+    });
+    await card.evaluate((el) =>
+      window.scrollBy({ top: el.getBoundingClientRect().top - 155, behavior: "instant" }),
+    );
+    const before = await card.evaluate((el) => el.getBoundingClientRect().top);
+    expect(await page.evaluate(() => scrollY)).toBeGreaterThan(500);
+    await card.locator(".fixture-map").click();
+    await expect(page.getByRole("heading", { name: "Nupix scoreboard" })).toBeVisible();
+    if (back === "browser") await page.goBack();
+    else {
+      await page.getByRole("link", { name: "Player stats", exact: true }).first().click();
+      await page.getByRole("link", { name: /Recent matches/ }).click();
+    }
+    await expect(map).toHaveValue("de_nuke");
+    await expect
+      .poll(async () => Math.abs((await card.evaluate((el) => el.getBoundingClientRect().top)) - before))
+      .toBeLessThan(3);
+  }
 });

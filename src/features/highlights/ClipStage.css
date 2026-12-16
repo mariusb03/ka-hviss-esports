@@ -182,9 +182,6 @@ main .highlight-queue header {
 main .highlight-queue header h2 {
   order: -1;
 }
-main .highlight-queue ol {
-  max-height: 39rem;
-}
 .auto-next {
   display: flex;
   align-items: center;
@@ -383,10 +380,26 @@ main .clip-filter-toggle {
 }
 main .highlight-queue ol {
   display: block;
-  max-height: min(58vh, 580px);
   overflow-y: auto;
   contain: layout paint;
   overscroll-behavior: contain;
+}
+@media (width > 800px) {
+  /* Only the video and its description size the grid row. Scroll the list within it. */
+  .highlight-layout[data-cinema="false"] .highlight-queue {
+    align-self: stretch;
+    contain: size;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  main .highlight-queue ol {
+    margin: 0;
+  }
+}
+@media (max-width: 800px) {
+  main .highlight-queue ol {
+    max-height: min(58vh, 580px);
+  }
 }
 main .highlight-queue li + li {
   margin-top: 6px;

@@ -5,6 +5,7 @@ import { Loading } from "../components/Experience";
 import { Component, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import Navigation from "../components/Navigation";
 import Page from "./Page";
+import { nextPosition, restorePosition, type MatchPosition } from "./match-position";
 import { parseRoute } from "../routes";
 import { useMatchFeed } from "../data/feeds";
 import Footer from "../components/Footer";
@@ -40,25 +41,44 @@ class PageBoundary extends Component<{ children: ReactNode }, { failed: boolean 
 function App() {
   const [view, setView] = useState(currentView);
   const main = useRef<HTMLElement>(null);
+  const position = useRef<MatchPosition | undefined>(undefined);
   const previousComparison = useRef(false);
   const route = parseRoute(view);
   const feed = useMatchFeed(route.page === "home" || route.page === "matches");
   const comparePage = route.page === "compare";
 
   useEffect(() => {
-    const onNavigate = () => setView(currentView());
+    const onNavigate = () => {
+      const next = currentView();
+      position.current = nextPosition(position.current, parseRoute(next));
+      setView(next);
+    };
     window.addEventListener("hashchange", onNavigate);
     return () => window.removeEventListener("hashchange", onNavigate);
   }, []);
 
+  const waitingForMatches = route.page === "matches" && feed.loading;
   useEffect(() => {
     const changingPair = previousComparison.current && comparePage;
     previousComparison.current = comparePage;
     if (changingPair) return;
+    if (route.page === "matches" && position.current) {
+      if (waitingForMatches) return;
+      const saved = position.current;
+      let stop: (() => void) | undefined;
+      const frame = requestAnimationFrame(() => {
+        stop = restorePosition(saved);
+        position.current = undefined;
+      });
+      return () => {
+        cancelAnimationFrame(frame);
+        stop?.();
+      };
+    }
     if (view === "match-list") return;
     window.scrollTo({ top: 0, behavior: "instant" });
     if (view !== "home") main.current?.focus({ preventScroll: true });
-  }, [view, comparePage]);
+  }, [view, comparePage, route.page, waitingForMatches]);
 
   return (
     <>
