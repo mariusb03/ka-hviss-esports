@@ -11,7 +11,7 @@ Product and interface follow-ups are tracked in [AUDIT-ROADMAP.md](AUDIT-ROADMAP
 - Task 12D is complete. Replay and player styles load with their routes, and Home clip previews use build-time summaries.
 - Task 12.5 is complete. Playwright covers the main browser journeys and runs in its own Frontend E2E job.
 - Task 12.6 restores historical favorites and checks Live Odds seeking and history restoration against the integrated frontend.
-- Task 14A adds local recorder publishing safeguards. Tasks 14B.1 and 14B.2 implement the inactive PR publishing path and its recovery. Task 14C remains.
+- Task 14A adds local recorder publishing safeguards. Tasks 14B.1 and 14B.2 implement the inactive PR publishing path and its recovery. Task 14C.1 adds the guarded alias lookup and preflight. Production activation remains Task 14C.2.
 
 ## Task 14 — Recorder publishing
 
@@ -29,18 +29,38 @@ Current round summaries use motion v3. The checkout still contains motion v1 and
 
 - **14B.1 and 14B.2.** The isolated checkout pushes generated-only commits, associates the required CI jobs with the PR's exact test merge, and leaves approval and merge to an authorized operator. Ordinary and squash merges require an exact generated payload match at the verified merge commit. The recorder retains local history and pending deployments. A retained squash branch or ambiguous payload requires operator recovery. Direct publication remains the default until activation is approved.
 
-#### Task 14C activation checklist
+### Task 14C.2 activation and rollback
 
-1. Verify Node 24+, the installed runtime, and the signed-in task account's Steam, Git and GitHub CLI access.
-2. Check both publisher checkouts for pending commits, staged files, and unresolved operations.
-3. With the owner, run a representative batch through the dedicated branch and draft PR.
-4. Verify required hosted checks and independent review for the exact head and base.
-5. Confirm the manual merge, then establish an approved read-only lookup for the commit currently served by the Vercel production alias.
-6. Verify the resulting replay summaries, motion and video assets with pending and later-deployment cases.
-7. Obtain separate owner approval for the proposed branch rules.
-8. Apply and verify the intended branch protection, including behavior when the base advances.
-9. Remove the direct-push exception after the protected PR route and deployment have been verified.
-10. Document rollback. Pause capture and publication, preserve both checkouts and the local publication history, reconcile outstanding data, and resume only through an approved route.
+**A. Prepare with the recorder owner.**
+
+1. Fetch `origin/main`, record its SHA, and verify the exact hosted run and its `check`, `Dependency audit`, and `Frontend E2E` jobs. Review the quality reports. Agree on a maintenance window and a stable base for the pilot.
+2. On the recorder PC, record the task account, executable, runtime version, non-secret settings, and whether the task is enabled. Observe the task with `Get-ScheduledTask -TaskName 'Ka Hviss Steam Replay Sync'`. After it finishes, disable new starts with `Disable-ScheduledTask -TaskName 'Ka Hviss Steam Replay Sync'`. Recheck for a running or queued instance and let it finish before touching the checkout. Keep the existing schedule.
+3. Inspect both checkouts with `git -C <checkout> status --short --branch`, the preflight, and `git ls-remote origin refs/heads/main refs/heads/recorder/publish` from the verified publisher checkout. Preserve restricted backups of both full checkouts, including Git refs, staged files and local media, and the publication history. Keep the existing capture setup and task account credentials in place. Reconcile unfinished work through the approved route before cutover.
+4. From the verified application checkout, use `powershell -ExecutionPolicy RemoteSigned -File scripts/install-steam-sync.ps1 -Update` while the recorder is idle. Run the [documented preflight](README.md#recorder-publishing-modes) on the updated runtime. Confirm Node 24+, Git, Python, Steam and helper configuration, CS Demo Manager, FFmpeg and ffprobe, and GitHub and Vercel access under the actual scheduled-task account. Confirm the Vercel project and single-deployment routing with its owner. The only new calls are authenticated GETs for the alias and the assigned deployment with Git metadata.
+
+**B. Pilot one approved batch.**
+
+5. Set `KA_HVISS_PUBLISH_MODE=pull-request` for the scheduled-task account only. For a Windows user environment setting, run `[Environment]::SetEnvironmentVariable('KA_HVISS_PUBLISH_MODE', 'pull-request', 'User')` as that account and start a fresh sign-in session. Verify inheritance in the task environment without displaying secret variables. Use `Enable-ScheduledTask -TaskName 'Ka Hviss Steam Replay Sync'` and arrange one owner-approved batch using the existing recorder control.
+6. Check the generated-only branch, the draft PR, and the expected head and base. Independently inspect the quality artifacts and record the exact review receipt as documented in the README. Mark ready and recheck CI and base before the authorized, head-guarded squash merge. Confirm the resulting commit on `main` and compare the merged generated payload with the PR.
+7. Verify that Vercel's production alias serves the expected revision, or a later revision that still contains the expected payload. Test the replay summary, motion, manifest, poster, and video as applicable. Check the recorder history and status for verified production. On a second cycle confirm no duplicate assets, a usable publishing branch, and no unresolved work.
+
+**C. Protect and activate after owner sign-off.**
+
+8. Record current settings and obtain owner approval for the final policy. Read-only inspection in 14C.1 showed a public, personal repository, `main.protected=false`, and no listed active rules for `main`. The administrative protection endpoint and automatic branch deletion setting were not available to this inspection. GitHub documents standard protection for public repositories, including on Free. The owner must confirm the account's actual options and reviewer availability. [GitHub protected branches](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
+9. Propose a rule matching `main` only with required PRs, an independent approval, stale review dismissal, approval of the latest reviewable push, and required successful GitHub Actions contexts `check`, `Dependency audit`, and `Frontend E2E`. Keep force pushes and branch deletion blocked. Verify that the approved rule covers administrators. Require a current base if the owner confirms the recorder can get fresh exact-revision checks when main moves. Otherwise pause concurrent changes during the pilot and settle base advancement before considering unattended operation. A personal repository cannot assume a dedicated actor bypass list. Keep the present direct-push exception until the pilot succeeds. Pause the recorder during the protection transition instead of introducing a broad bypass.
+10. Verify the intended rules and a representative publication through the protected PR route. Retire the direct-push exception only after end-to-end verification. Record the final runtime, mode, authorized identities, and rules.
+
+**Recovery and rollback.**
+
+| Symptom | Operator action |
+| --- | --- |
+| GitHub CLI or Vercel access unavailable | Pause the pilot. The task account must pass the read-only preflight in its own session. Let the service owner restore approved access. Keep batches pending while Vercel identity is unavailable. |
+| Failed CI or stale review | Preserve the branch and commits. Review the exact run and artifacts. Obtain fresh checks and independent review for the current head and base before merging. Stop if a moved base cannot be safely rechecked. |
+| Failed push or PR request | Preserve commits and the index. Retry with the same checkout after inspecting the remote head. A landed push should recover the existing PR or create it once. Unexpected refs call for owner review. |
+| Closed unmerged PR, conflict, or ambiguous squash | Pause publication. Preserve both tips, staged files and the history file. Reopen or reconcile only after an owner reviews the expected head, resulting main commit, and exact generated blobs. |
+| Retained publishing branch | Keep cleanup operator-controlled. GitHub automatic post-merge deletion is an owner setting and applies beyond this recorder. The Git compare-expected-ref mechanism can guard deletion against an advanced tip, while an unguarded API or UI deletion alone cannot. For this pilot, stop all writers, verify there is no replacement PR or new remote head, compare the exact reconciled head with the remote and the retained local ref, and have the owner remove only that stale branch. If exclusive access or identity cannot be established, leave the branch in place and pause. On restart verify the new branch starts from current main. [Git ref lease documentation](https://git-scm.com/docs/git-push) |
+| Pending deployment, missing assets, or interruption | Keep the verified merge and pending records. Check Vercel's current alias and reported Git revision. Inspect the expected blobs on main and the affected asset paths. Retry verification after recovery. Later deployments must retain the exact expected generated contents. |
+| Rollback to the previous route | Pause new starts and let active work finish. Preserve both checkouts and local history. Reconcile queued and merged batches before the owner restores a previously approved route. After protection is active, direct publishing requires a separate owner decision and applicable permissions. |
 
 ## Validation and data gaps
 
