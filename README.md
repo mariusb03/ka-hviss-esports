@@ -114,7 +114,7 @@ Run `npm run format` to format source files and `npm run check` before publishin
 
 Match scoreboards use the Leetify feed for headshot percentage, personal form, and time to damage. Each scoreboard can be sorted independently, and stars mark the best values on the displayed team. Synced reports add opening duels, clutch wins, and head-to-head records with links to the exact moment of each duel. Leaderboards preserve performance stats and map results across years and Premier seasons.
 
-See the [roadmap](./ROADMAP.md) for open work, data limits and integration notes.
+See the [technical roadmap](./ROADMAP.md) for maintenance, data limits and integration notes. The [audit roadmap](./AUDIT-ROADMAP.md) tracks product and interface follow-ups.
 
 Match odds are retrospective estimates from up to 40 decisive results in the same mode, ending more than 24 hours before the selected result. The calculation weights the same map twice and adds four wins and four losses to reduce extremes. It needs five results. The estimate does not account for opponent strength or roster substitutions.
 

@@ -155,17 +155,15 @@ with reviewed patterns and redacted output before enabling a hosted check.
 [GitHub secret scanning](https://docs.github.com/en/code-security/how-tos/secure-your-secrets/detect-secret-leaks/enable-secret-scanning) · [Push protection](https://docs.github.com/en/code-security/how-tos/secure-your-secrets/prevent-future-leaks/enable-push-protection)
 
 Checkout, Node setup and artifact upload use the full commit SHA resolved from
-each official upstream v7.0.0 tag. Both jobs use read-only repository access
+each official upstream v7.0.0 tag. All three jobs use read-only repository access
 and checkout leaves credentials unpersisted. There is no deployment step or
 privileged PR trigger.
 
 ## Hosted verification and recorder
 
-On the first authorized PR, verify the `check` identity, updated summaries,
-warning annotations, all three artifacts and isolated builder behavior on
-Ubuntu. After merge, verify main validation including a normal recorder push
+On authorized PRs, verify `check`, **Frontend E2E** and **Dependency audit**
+on Ubuntu. Review the summaries and report artifacts, including browser
+diagnostics when available. After merge, verify main validation including a normal recorder push
 when one occurs. Vercel's Git integration controls deployment separately.
 Repository-wide gate enforcement and branch protections require approval.
 Task 14 should review recorder publishing before introducing PR-only rules.
-Task 12.5 can revisit whether operations and pipeline reporting need changes
-after observing real runs.

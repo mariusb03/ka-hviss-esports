@@ -1,6 +1,7 @@
 import { isArchived } from "./archive-visibility.ts";
 import { personalize } from "./highlight-quality.ts";
 import {
+  highlightClipKey,
   highlightPosterPath,
   highlightVideoPath,
   videoVersion,
@@ -19,7 +20,7 @@ export type PublishedHighlight = ReplayVideo & {
   gameAudio: boolean;
 };
 
-export function publishedClip(
+function publishedClip(
   id: string,
   clip: ReplayVideo,
   manifest: VideoManifest,
@@ -63,6 +64,19 @@ export function allVideosForMatch(id: string, video?: ReplayVideo | VideoManifes
 
 export function videosForMatch(id: string, video?: ReplayVideo | VideoManifest) {
   return allVideosForMatch(id, video).filter((clip) => !isArchived(id, clip));
+}
+
+export function savedVideosForMatch(id: string, video?: ReplayVideo | VideoManifest) {
+  const clips = allVideosForMatch(id, video);
+  if (!video || !("version" in video) || !video.previousClips?.length) return clips;
+  const keys = new Set(clips.map(highlightClipKey));
+  for (const previous of video.previousClips) {
+    const key = highlightClipKey(previous);
+    if (keys.has(key)) continue;
+    keys.add(key);
+    clips.push(publishedClip(id, previous, video, 2));
+  }
+  return clips;
 }
 
 export function orderedHighlights(manifests: [string, ReplayVideo | VideoManifest][]) {
