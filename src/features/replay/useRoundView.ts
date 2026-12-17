@@ -1,3 +1,4 @@
+import { isFlag, usePreference } from "../../components/usePreference";
 import { useState } from "react";
 import { nukeFloor } from "../../replay/motion";
 import type { Motion, Position } from "../../replay/review";
@@ -17,17 +18,17 @@ export function useRoundView(
     if (manual !== null) return "follow";
     try {
       const saved = sessionStorage.getItem("nu:floor");
-      if (saved === "lower" || saved === "upper") return saved;
+      if (saved === "lower" || saved === "upper" || saved === "both") return saved;
     } catch {
       /* session */
     }
-    return "both";
+    return nuke && window.matchMedia("(max-width: 670px)").matches ? "upper" : "both";
   });
   const [solo, isolate] = useState(false);
-  const [vision, cones] = useState(false);
-  const [showUtility, setShowUtility] = useState(true);
-  const [showNames, setShowNames] = useState(true);
-  const [showTrails, setShowTrails] = useState(true);
+  const [vision, cones] = usePreference("nupix:radar:vision", false, isFlag);
+  const [showUtility, setShowUtility] = usePreference("nupix:radar:showUtility", true, isFlag);
+  const [showNames, setShowNames] = usePreference("nupix:radar:showNames", true, isFlag);
+  const [showTrails, setShowTrails] = usePreference("nupix:radar:showTrails", true, isFlag);
 
   function followPlayer(player: number | null) {
     direct(false);
@@ -45,7 +46,10 @@ export function useRoundView(
     follow: effectiveFollow(motion, ms, director, manual),
     followPlayer,
     floorMode,
-    setFloorMode,
+    setFloorMode(mode: FloorMode) {
+      direct(false);
+      setFloorMode(mode);
+    },
     floorForSeek,
     solo,
     isolate,

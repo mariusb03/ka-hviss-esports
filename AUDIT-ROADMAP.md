@@ -10,6 +10,9 @@ See [ROADMAP.md](ROADMAP.md) for technical validation, recorder and infrastructu
 - PR #28 verified on main and Vercel. Scores come from archive IDs at build time. Six older replay summaries lack matchStats. The desk links each one. Invite copy and owner help are available. Recorder state integration remains open.
 - Browsing increment: search, date grouping, story tags, column presets, pin and compact preferences, home counters and pulse, pause memory and form previews. Remaining: richer digest, record badges, freshness, self/squad insights and further phone tuning.
 
+- PR #29 merged after syncing recorder and historical clip changes. All 43 browser cases and 281 Node tests passed on the integrated tree.
+- Replay increment: step captured samples, independent floor zoom and pan, local PNG export, timestamp sharing, saved display settings and hidden results during map playback. At 375px, one floor plus controls uses 561px instead of 934px for stacked floors. Keep both floors selectable. Remaining work includes landscape, dense labels, deeper timeline and evidence metrics.
+
 ## 1. Trust
 - [x] Where the archive establishes the roster side, label clips with the verified Nupix score. Tests cover wins, losses, draws, overtime, aliases and ambiguous results.
 - [x] Show final values immediately. Explain 6 plays + 3 reverse, coverage counts, podium samples and comparison windows. Trace unmatched demos.

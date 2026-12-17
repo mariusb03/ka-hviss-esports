@@ -1,3 +1,4 @@
+import { isFlag, usePreference } from "./usePreference";
 import { forecast, roundContext } from "../features/matches";
 import type { TeamMatch } from "../data/team-match";
 import { loadTeamHistory } from "../data/team-history";
@@ -49,6 +50,8 @@ export default function RoundReview({
     return roundContext(roundResults, review.rounds[selected]?.number, opening);
   }, [history, summary, roundResults, review, selected]);
   const [view, setView] = useState<"map" | "economy" | "log" | "highlights">("map");
+  const [hidden, hide] = usePreference("nupix:hide-round-results", false, isFlag);
+  const blind = hidden && view === "map";
   const [cue, setCue] = useState<{ highlight: Highlight; sequence: number }>();
   const [seekOnOpen, setSeekOnOpen] = useState(startMs);
   const [seekRevision, setSeekRevision] = useState(0);
@@ -127,6 +130,7 @@ export default function RoundReview({
   return (
     <div
       className="replay-result"
+      data-blind={blind}
       ref={workspace}
       tabIndex={0}
       role="region"
@@ -156,8 +160,13 @@ export default function RoundReview({
         <div className="replay-workspace__tools">
           <span>
             Round {round.number}
-            {round.economy?.winner && ` · ${round.economy.winner} won`}
+            {!blind && round.economy?.winner && ` · ${round.economy.winner} won`}
           </span>
+          {view === "map" && (
+            <button type="button" className="surface-button" aria-pressed={hidden} onClick={() => hide(!hidden)}>
+              {hidden ? "Reveal round results" : "Hide round results"}
+            </button>
+          )}
           {document.fullscreenEnabled && (
             <button type="button" onClick={toggleFullscreen} className="surface-button">
               {fullscreen ? "Exit fullscreen" : "Fullscreen"}
@@ -180,7 +189,7 @@ export default function RoundReview({
           {review.rounds.map((item, index) => {
             const result = roundResults?.find((row) => row.number === item.number);
             const won = result?.winner === "main";
-            const status = result?.winner ? (won ? "W" : "L") : item.economy?.winner;
+            const status = blind ? undefined : result?.winner ? (won ? "W" : "L") : item.economy?.winner;
             const label =
               status === "W"
                 ? "Nupix won"
@@ -205,9 +214,9 @@ export default function RoundReview({
                   className="replay-round-rail__round"
                   type="button"
                   aria-current={index === selected ? "step" : undefined}
-                  data-result={result?.winner}
-                  aria-label={`Round ${item.number}, ${label}`}
-                  title={label}
+                  data-result={blind ? undefined : result?.winner}
+                  aria-label={blind ? `Round ${item.number}` : `Round ${item.number}, ${label}`}
+                  title={blind ? undefined : label}
                   onClick={() => selectRound(index)}
                 >
                   <strong>{item.number}</strong>
@@ -247,7 +256,7 @@ export default function RoundReview({
             <option value="highlights">2D highlights</option>
           </select>
         </label>
-        {reportId && (
+        {!blind && reportId && (
           <a href={`#review-${reportId}/highlights${roundClipCount ? `?round=${round.number}` : ""}`}>
             {roundClipCount
               ? `Round clips (${roundClipCount})`
@@ -258,7 +267,7 @@ export default function RoundReview({
         )}
       </div>
       {sharedNote && !incoming && <p role="alert">This shared replay note link is incomplete or invalid.</p>}
-      {shared && (
+      {!blind && shared && (
         <section className="review-library__shared" aria-label="Shared replay note">
           <h3>Shared replay note</h3>
           <ReplayEntryCard item={shared} shared jump={seek} />
@@ -267,6 +276,7 @@ export default function RoundReview({
       {view === "map" ? (
         <RoundPlayback
           tools={{
+            blind,
             odds,
             chain,
             setChain,
@@ -355,25 +365,27 @@ export default function RoundReview({
           )}
         </section>
       )}
-      <dl className="round-summary">
-        <div>
-          <dt>Round winner</dt>
-          <dd>{round.economy?.winner ?? "Unavailable"}</dd>
-        </div>
-        <div>
-          <dt>Opening kill</dt>
-          <dd>{opening ? `${opening.attacker.name} · ${clock(opening.seconds)}` : "None recorded"}</dd>
-        </div>
-        <div>
-          <dt>Enemy kills</dt>
-          <dd>{round.duels.length}</dd>
-        </div>
-        <div>
-          <dt>Trades</dt>
-          <dd>{round.duels.filter((duel) => duel.delay !== undefined).length}</dd>
-        </div>
-      </dl>
-      {notes.length > 0 && (
+      {!blind && (
+        <dl className="round-summary">
+          <div>
+            <dt>Round winner</dt>
+            <dd>{round.economy?.winner ?? "Unavailable"}</dd>
+          </div>
+          <div>
+            <dt>Opening kill</dt>
+            <dd>{opening ? `${opening.attacker.name} · ${clock(opening.seconds)}` : "None recorded"}</dd>
+          </div>
+          <div>
+            <dt>Enemy kills</dt>
+            <dd>{round.duels.length}</dd>
+          </div>
+          <div>
+            <dt>Trades</dt>
+            <dd>{round.duels.filter((duel) => duel.delay !== undefined).length}</dd>
+          </div>
+        </dl>
+      )}
+      {!blind && notes.length > 0 && (
         <section className="review-library__items" aria-label="Notes for this round">
           <h3>Round notes</h3>
           {notes.map((item) => (
