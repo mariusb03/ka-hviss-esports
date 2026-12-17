@@ -1,8 +1,7 @@
-import { coveragePolicy } from "./coverage-policy.mjs";
+import { recorderPolicyJob, requiredJobs } from "./publishing-quality.mjs";
 import { publishingRepository, publishingRepositoryId, recorderBranch } from "./publishing-pull-request.mjs";
 import { commitId } from "./publishing-recovery.mjs";
 
-const policyCheck = "Recorder publication policy";
 const githubActions = 15368;
 const positive = (value) => Number.isSafeInteger(value) && value > 0;
 const empty = (value) => Array.isArray(value) && value.length === 0;
@@ -12,51 +11,21 @@ export function recorderAutoMergeSettings(env) {
   if (env.KA_HVISS_RECORDER_AUTO_MERGE !== "1" || env.KA_HVISS_PUBLISH_MODE !== "pull-request")
     throw new Error("Automatic merging requires pull-request mode and KA_HVISS_RECORDER_AUTO_MERGE=1.");
   const actor = Number(env.KA_HVISS_RECORDER_GITHUB_USER_ID);
-  const app = Number(env.KA_HVISS_RECORDER_POLICY_APP_ID);
   const ruleset = Number(env.KA_HVISS_RECORDER_RULESET_ID);
   const destinations = Number(env.KA_HVISS_RECORDER_DESTINATION_RULESET_ID);
-  if (![actor, app, ruleset, destinations].every(positive) || app === githubActions || ruleset === destinations)
+  const mainUpdatedAt = env.KA_HVISS_RECORDER_RULESET_UPDATED_AT;
+  const destinationUpdatedAt = env.KA_HVISS_RECORDER_DESTINATION_RULESET_UPDATED_AT;
+  if (
+    ![actor, ruleset, destinations].every(positive) ||
+    ruleset === destinations ||
+    ![mainUpdatedAt, destinationUpdatedAt].every(
+      (value) => typeof value === "string" && Number.isFinite(Date.parse(value)),
+    )
+  )
     throw new Error(
-      "Automatic merging requires owner-approved recorder, independent App, main and destination ruleset IDs.",
+      "Automatic merging requires the approved recorder ID and exact main and destination ruleset revisions.",
     );
-  return { actor, app, ruleset, destinations };
-}
-
-function qualityReportsPass(coverage, architecture) {
-  if (
-    !empty(coverage?.warnings) ||
-    !empty(coverage?.inventory?.missing) ||
-    !positive(coverage?.counts?.passed) ||
-    !["failed", "cancelled", "skipped", "todo"].every((count) => coverage.counts[count] === 0) ||
-    coverage.counts.tests !== coverage.counts.passed ||
-    !["violations", "cycles", "unsupported", "unresolved"].every((key) => empty(architecture?.[key])) ||
-    !positive(architecture.modules)
-  )
-    return false;
-  const { runtime, measured } = coverage.inventory;
-  if (
-    !Array.isArray(runtime) ||
-    !Array.isArray(measured) ||
-    !runtime.length ||
-    new Set(runtime).size !== runtime.length ||
-    new Set(measured).size !== measured.length ||
-    runtime.length !== measured.length ||
-    !runtime.every((path) => typeof path === "string" && measured.includes(path))
-  )
-    return false;
-  return Object.entries(coveragePolicy).every(([scope, thresholds]) =>
-    Object.entries(thresholds).every(([metric, threshold]) => {
-      const { covered, total, percent } = coverage[scope]?.[metric] ?? {};
-      return (
-        Number.isSafeInteger(covered) &&
-        covered >= 0 &&
-        positive(total) &&
-        covered <= total &&
-        percent === (100 * covered) / total &&
-        percent >= threshold
-      );
-    }),
-  );
+  return { actor, ruleset, destinations, mainUpdatedAt, destinationUpdatedAt };
 }
 
 function protection(pulls, config) {
@@ -86,7 +55,7 @@ function protection(pulls, config) {
     ruleset.source !== publishingRepository ||
     ruleset.enforcement !== "active" ||
     ruleset.target !== "branch" ||
-    !Number.isFinite(Date.parse(ruleset.updated_at)) ||
+    ruleset.updated_at !== config.mainUpdatedAt ||
     (ruleset.bypass_actors !== undefined && !empty(ruleset.bypass_actors)) ||
     review?.require_code_owner_review !== true ||
     review.required_approving_review_count !== 0 ||
@@ -94,14 +63,12 @@ function protection(pulls, config) {
     required?.strict_required_status_checks_policy !== true ||
     !["deletion", "non_fast_forward"].every((type) => active.some((rule) => rule.type === type)) ||
     !Array.isArray(required.required_status_checks) ||
-    !["check", "Dependency audit", "Frontend E2E", policyCheck].every((name) => {
+    ![...requiredJobs, recorderPolicyJob].every((name) => {
       const matches = required.required_status_checks.filter((check) => check.context === name);
-      return (
-        matches.length === 1 && matches[0].integration_id === (name === policyCheck ? config.app : githubActions)
-      );
+      return matches.length === 1 && matches[0].integration_id === githubActions;
     })
   )
-    throw new Error("The required strict, App-pinned main protection and code-owner review are not verified.");
+    throw new Error("The required strict GitHub Actions checks and approved main review rules are not verified.");
   const destinationRule = pulls.ruleset(config.destinations);
   const refs = destinationRule?.conditions?.ref_name;
   if (
@@ -109,7 +76,10 @@ function protection(pulls, config) {
     destinationRule.source !== publishingRepository ||
     destinationRule.enforcement !== "active" ||
     destinationRule.target !== "branch" ||
-    !Number.isFinite(Date.parse(destinationRule.updated_at)) ||
+    destinationRule.updated_at !== config.destinationUpdatedAt ||
+    destinationRule.bypass_actors?.some(
+      (actor) => actor.actor_type === "User" && actor.actor_id === config.actor,
+    ) ||
     !Array.isArray(refs?.include) ||
     refs.include.length !== 1 ||
     refs.include[0] !== "~ALL" ||
@@ -120,76 +90,6 @@ function protection(pulls, config) {
     !destinationRule.rules.some((rule) => rule.type === "update")
   )
     throw new Error("The server-side restriction on alternate merge destinations is not verified.");
-  return { main: ruleset.updated_at, destinations: destinationRule.updated_at };
-}
-
-function policyEvidence(pulls, config, quality, updatedAt) {
-  const { check_runs: checks, total_count: total } = pulls.checks(quality.synthetic, config.app);
-  if (!Array.isArray(checks) || total !== checks.length)
-    throw new Error("Independent policy results are unavailable or incomplete.");
-  const candidates = checks.filter((check) => check.name === policyCheck && check.app?.id === config.app);
-  const [check] = candidates;
-  if (
-    candidates.length !== 1 ||
-    check.head_sha !== quality.synthetic ||
-    check.status !== "completed" ||
-    check.conclusion !== "success" ||
-    typeof check.output?.summary !== "string" ||
-    check.output.summary.length > 65_000
-  )
-    throw new Error("The independent recorder policy check has not passed for the exact synthetic merge.");
-  let proof;
-  try {
-    proof = JSON.parse(check.output.summary);
-  } catch {
-    throw new Error("Independent recorder proof is not valid JSON.");
-  }
-  const { number, head, base, synthetic, run, attempt, started } = quality;
-  const expected = {
-    version: 1,
-    number,
-    head,
-    base,
-    synthetic,
-    run,
-    attempt,
-    actor: config.actor,
-    ruleset: config.ruleset,
-    rulesUpdatedAt: updatedAt.main,
-    destinationRuleset: config.destinations,
-    destinationRulesUpdatedAt: updatedAt.destinations,
-    recorderCannotBypassDestinations: true,
-    noBypasses: true,
-    generatedOnly: true,
-    singleRecorderWriter: true,
-    developmentReviewProtected: true,
-  };
-  if (
-    !Object.entries(expected).every(([key, value]) => proof?.[key] === value) ||
-    !qualityReportsPass(proof.coverage, proof.architecture)
-  )
-    throw new Error("Independent policy evidence does not match this revision or the report-only quality policy.");
-  const { artifacts, total_count: count } = pulls.artifacts(run);
-  if (!Array.isArray(artifacts) || count !== artifacts.length)
-    throw new Error("Quality report artifact metadata is incomplete.");
-  const reports = artifacts.filter((artifact) => artifact.name === "quality-reports");
-  const [report] = reports;
-  if (
-    reports.length !== 1 ||
-    !positive(report.id) ||
-    report.id !== proof.artifact?.id ||
-    report.expired !== false ||
-    report.workflow_run?.id !== run ||
-    report.workflow_run.repository_id !== publishingRepositoryId ||
-    report.workflow_run.head_repository_id !== publishingRepositoryId ||
-    report.workflow_run.head_branch !== recorderBranch ||
-    ![head, synthetic].includes(report.workflow_run.head_sha) ||
-    !/^sha256:[a-f0-9]{64}$/.test(report.digest ?? "") ||
-    report.digest !== proof.artifact.digest ||
-    !Number.isFinite(Date.parse(started)) ||
-    !(Date.parse(report.created_at) >= Date.parse(started))
-  )
-    throw new Error("The policy evidence is not tied to the current quality report artifact.");
 }
 
 export async function mergeRecorderPublication({
@@ -213,13 +113,12 @@ export async function mergeRecorderPublication({
       !/^[a-zA-Z0-9_+/=-]{8,128}$/.test(pull.nodeId)
     )
       throw new Error("The original recorder-owned PR and its mergeability could not be verified.");
-    const updatedAt = protection(pulls, config);
+    protection(pulls, config);
     const quality = await check();
     if (quality.eligibility !== "awaiting-merge-eligibility") return { quality };
     if (quality.number !== pull.number || quality.head !== pull.head || quality.base !== pull.base)
       throw new Error("CI evidence no longer matches the expected recorder PR.");
     validatePayload(quality);
-    policyEvidence(pulls, config, quality, updatedAt);
     const review = pulls.reviewState(pull.number);
     if (
       review?.id !== pull.nodeId ||

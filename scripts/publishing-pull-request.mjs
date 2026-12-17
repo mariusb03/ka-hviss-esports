@@ -182,7 +182,5 @@ export function publishingPullRequests(run) {
     repository: () => api("GET", repo),
     rules: () => read("rules/branches/main?per_page=100"),
     ruleset: (id) => read(`rulesets/${id}`),
-    checks: (synthetic, app) => read(`commits/${synthetic}/check-runs?app_id=${app}&filter=all&per_page=100`),
-    artifacts: (run) => read(`actions/runs/${run}/artifacts?name=quality-reports&per_page=100`),
   };
 }

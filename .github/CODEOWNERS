@@ -1,0 +1,9 @@
+* @mariusb03 @FredrikBjorgan
+
+# Narrow exceptions also require the Recorder publication policy check.
+/src/data/stat-history/*.json
+/src/replay/published/*.json
+/src/replay/video/*.json
+/public/replay-data/*/v*/*.json
+/public/highlight-videos/*/v*/round-*.mp4
+/public/highlight-videos/*/v*/round-*.jpg

@@ -1,6 +1,8 @@
 import { publishingRepository, recorderBranch } from "./publishing-pull-request.mjs";
 
-const requiredJobs = ["check", "Dependency audit", "Frontend E2E"];
+export const requiredJobs = ["check", "Dependency audit", "Frontend E2E"];
+export const recorderPolicyJob = "Recorder publication policy";
+export const recorderPolicyStep = "Recorder-generated payload and quality verified";
 const positiveInteger = (value) => Number.isSafeInteger(value) && value > 0;
 
 function exactRuns(pulls, pull, synthetic) {
@@ -53,7 +55,7 @@ export async function publishingEligibility({
       );
     const { jobs } = pulls.qualityJobs(run.id, run.run_attempt);
     if (!Array.isArray(jobs)) return result("ci-unavailable", "Required jobs could not be verified.", evidence);
-    for (const name of requiredJobs) {
+    for (const name of machine ? [...requiredJobs, recorderPolicyJob] : requiredJobs) {
       const matched = jobs.filter((job) => job?.name === name);
       if (
         matched.length !== 1 ||
@@ -65,6 +67,11 @@ export async function publishingEligibility({
         return result("ci-pending", `Required job ${name} is still running.`, evidence);
       if (matched[0].conclusion !== "success")
         return result("ci-failed", `Required job ${name} did not pass.`, evidence);
+      if (name === recorderPolicyJob) {
+        const steps = matched[0].steps?.filter((step) => step.name === recorderPolicyStep);
+        if (steps?.length !== 1 || steps[0].status !== "completed" || steps[0].conclusion !== "success")
+          return result("ci-failed", "The recorder-specific content and report checks did not pass.", evidence);
+      }
     }
     const review = machine ? undefined : await readReview();
     const refsMatch = await current();
@@ -81,11 +88,8 @@ export async function publishingEligibility({
     if (machine)
       return result(
         "awaiting-merge-eligibility",
-        "Exact-revision CI passed. Verifying the independent recorder policy.",
-        {
-          ...evidence,
-          started: run.run_started_at,
-        },
+        "Exact-revision CI and recorder policy passed. Verifying the merge conditions.",
+        evidence,
       );
     if (pull.draft === true)
       return result("draft", "Required checks passed. The draft awaits independent review.", evidence);
