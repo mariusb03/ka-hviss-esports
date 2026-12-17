@@ -31,3 +31,21 @@ test("lower radar fits downstairs utility outside the player bounds", () => {
   const [x, y, w, h] = view.split(" ").map(Number);
   assert.ok(x + w > 990 && y + h > 990);
 });
+
+test("sampled damage needs a prior health reading and a playable time", () => {
+  const events = roundEvents({
+    ...motion,
+    health: [
+      [0, 0, 85],
+      [100, 0, 85],
+      [250, 0, 64],
+      [501, 1, 10],
+      [3000, 0, 5],
+    ],
+  });
+  const damage = events.filter((e) => e.kind === "damage");
+  assert.equal(damage.length, 1);
+  assert.equal(damage[0].label, "A −21 HP");
+  assert.equal(damage[0].ms, 250);
+  assert.deepEqual(damage[0].at, [0, 0, -68.75]);
+});

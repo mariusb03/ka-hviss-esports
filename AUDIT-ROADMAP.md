@@ -13,6 +13,9 @@ See [ROADMAP.md](ROADMAP.md) for technical validation, recorder and infrastructu
 - PR #29 merged after syncing recorder and historical clip changes. All 43 browser cases and 281 Node tests passed on the integrated tree.
 - Replay increment: step captured samples, independent floor zoom and pan, local PNG export, timestamp sharing, saved display settings and hidden results during map playback. At 375px, one floor plus controls uses 561px instead of 934px for stacked floors. Keep both floors selectable. Remaining work includes landscape, dense labels, deeper timeline and evidence metrics.
 
+- PR #29 verified on main and production at desktop and phone widths. PR #36 merged after independent review and 44 browser cases. Confirm production separately.
+- Round evidence increment: pistol, anti-eco, estimated force, post-plant, CT after plant including saves and recovery samples link to replay. HP changes are sampled, not a complete hit log. The economy drawer uses the recorded freeze-time snapshot because exact purchase times are unavailable. Remaining: survival, untraded deaths, pre-contact damage, lost gear and individual evidence.
+
 ## 1. Trust
 - [x] Where the archive establishes the roster side, label clips with the verified Nupix score. Tests cover wins, losses, draws, overtime, aliases and ambiguous results.
 - [x] Show final values immediately. Explain 6 plays + 3 reverse, coverage counts, podium samples and comparison windows. Trace unmatched demos.
