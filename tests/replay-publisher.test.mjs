@@ -217,5 +217,7 @@ test("Windows sync installer includes all runtime imports", async () => {
   }
   assert.ok(pending.has("scripts/replay-publisher.mjs"));
   assert.ok(pending.has("scripts/publishing-pull-request.mjs"));
+  assert.ok(pending.has("scripts/publishing-quality.mjs"));
+  assert.ok(pending.has("scripts/publishing-recovery.mjs"));
   assert.ok(pending.has("src/replay/parse.ts"));
 });

@@ -145,15 +145,11 @@ async function loadTeamFeed(requested) {
   throw new Error("Team feed returned no matches to check. The next run will retry.");
 }
 
-async function sync(temp, request, paused, mode) {
+async function sync(temp, request, paused, mode, prepared) {
   const requested = request?.matchId;
   const shareCode = request?.shareCode;
   const pullRequest = mode === "pull-request";
-  const publisher = await preparePublisher(home, run, exists, {
-    mode,
-    onPublication: (publication) =>
-      progress(publication.state, { publication, message: publication.message, pending: null }),
-  });
+  const publisher = prepared ?? (await preparePublisher(home, run, exists));
   const { work } = publisher;
   if (paused) throw new WaitForSteam();
   const isPending = !pullRequest && status.pending && !(await confirmClips(status.pending));
@@ -463,15 +459,37 @@ try {
     /* First run. */
   }
   const mode = recorderPublishingMode(process.env.KA_HVISS_PUBLISH_MODE);
-  const paused = (await exists(requestFile)) && !steamIdle();
-  if (!paused) request = await takeRequestedMatch();
-  await progress("checking", {
-    match: null,
-    requested: request?.matchId ?? null,
-    message: "Checking Nupix and Steam for demos.",
-    ...(mode === "pull-request" ? { publication: null, pending: null } : {}),
-  });
-  const result = await sync(temp, request, paused, mode);
+  let prepared;
+  if (mode === "pull-request") {
+    await progress("checking", {
+      match: null,
+      requested: null,
+      publication: null,
+      pending: null,
+      message: "Checking recorder publication before claiming queued work.",
+    });
+    prepared = await preparePublisher(home, run, exists, {
+      mode,
+      onPublication: (publication) =>
+        progress(publication.state, {
+          publication,
+          message: publication.message,
+          pending: null,
+          deployments: publication.deployments ?? status.deployments,
+        }),
+    });
+  }
+  let result = "Recorder publishing is paused for review.";
+  if (!prepared?.paused) {
+    const paused = (await exists(requestFile)) && !steamIdle();
+    if (!paused) request = await takeRequestedMatch();
+    await progress("checking", {
+      match: null,
+      requested: request?.matchId ?? null,
+      message: "Checking Nupix and Steam for demos.",
+    });
+    result = await sync(temp, request, paused, mode, prepared);
+  }
   const publication = mode === "pull-request" ? status.publication : undefined;
   const message = publication?.message ?? result;
   if (publication) await progress(publication.state, { message });
@@ -492,7 +510,8 @@ try {
   } else {
     const message = error.message.split("\n")[0];
     console.error(message);
-    if (!["done", "deploying"].includes(status.phase)) await progress("error", { message });
+    if (process.env.KA_HVISS_PUBLISH_MODE === "pull-request") await progress("recovery-required", { message });
+    else if (!["done", "deploying"].includes(status.phase)) await progress("error", { message });
     await writeFile(statusFile, JSON.stringify({ at: new Date(), ok: false, message }));
     process.exitCode = 1;
   }
