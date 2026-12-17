@@ -13,7 +13,13 @@ import { archiveMatchStats } from "./archive-match-stats.mjs";
 import { publishingPullRequests, publishingRepository, recorderBranch } from "./publishing-pull-request.mjs";
 import { publishingEligibility } from "./publishing-quality.mjs";
 import { mergeRecorderPublication } from "./publishing-auto-merge.mjs";
-import { validateGeneratedPayload } from "./publishing-generated.mjs";
+import {
+  assertGeneratedChanges,
+  isGeneratedFile,
+  netChanges,
+  pendingCommits,
+  validateRecorderTree,
+} from "./publishing-generated.mjs";
 import {
   commitId,
   containsPayload,
@@ -26,14 +32,7 @@ const repository = `https://github.com/${publishingRepository}.git`;
 const target = join("src", "replay", "published");
 const motionTarget = join("public", "replay-data");
 export const videoManifests = join("src", "replay", "video");
-const matchPath = "[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}";
-const generatedFiles = [
-  /^src\/data\/stat-history\/\d{4}-\d{2}\.json$/,
-  new RegExp(`^src/replay/(published|video)/${matchPath}\\.json$`),
-  new RegExp(`^public/replay-data/${matchPath}/v\\d+/\\d+\\.json$`),
-  new RegExp(`^public/highlight-videos/${matchPath}/v\\d+/round-\\d+(?:-\\d+){0,2}\\.(mp4|jpg)$`),
-];
-export const isGeneratedFile = (path) => generatedFiles.some((rule) => rule.test(path));
+export { isGeneratedFile } from "./publishing-generated.mjs";
 export function identifyMatch(game) {
   return {
     id: game.id,
@@ -46,55 +45,6 @@ export function identifyMatch(game) {
 async function writeJson(path, data) {
   await writeFile(path + ".tmp", JSON.stringify(data) + "\n");
   await rename(path + ".tmp", path);
-}
-
-function assertGeneratedChanges(raw) {
-  const entries = raw.split("\0");
-  for (let i = 0; i < entries.length - 1; i += 2) {
-    const [, mode, , , status] = entries[i].split(" ");
-    const path = entries[i + 1];
-    if (mode !== "100644" || !["A", "M"].includes(status) || !isGeneratedFile(path)) {
-      throw new Error(
-        "Publisher found changes outside the generated assets. Review the checkout before retrying.",
-      );
-    }
-  }
-}
-
-function netChanges(git, base, head) {
-  const raw = git("diff", "--raw", "--no-abbrev", "--no-renames", "--ignore-submodules=none", "-z", base, head);
-  assertGeneratedChanges(raw);
-  const entries = raw.split("\0");
-  const changes = [];
-  for (let i = 0; i < entries.length - 1; i += 2) {
-    const [, , , blob, status] = entries[i].split(" ");
-    changes.push({ path: entries[i + 1], blob, status });
-  }
-  return changes;
-}
-
-function pendingCommits(git, base, tip) {
-  const commits = git("rev-list", "--parents", `${base}..${tip}`).trim();
-  if (!commits) return [];
-  const pending = [];
-  for (const line of commits.split(/\r?\n/)) {
-    const [commit, ...parents] = line.split(" ");
-    if (parents.length !== 1) throw new Error("Publisher cannot retry a merge or root commit.");
-    const changes = git(
-      "diff-tree",
-      "--no-commit-id",
-      "-r",
-      "--raw",
-      "--no-renames",
-      "--ignore-submodules=none",
-      "-z",
-      commit,
-    );
-    if (!changes) throw new Error("Publisher cannot retry an empty commit.");
-    assertGeneratedChanges(changes);
-    pending.push(commit);
-  }
-  return pending;
 }
 
 export function assertCheckout(git, branch = "main") {
@@ -406,16 +356,7 @@ async function synchronizePullRequest(
             );
           },
           validatePayload(evidence) {
-            if (
-              !isAncestor(git, evidence.base, tip) ||
-              git("rev-parse", `${evidence.synthetic}^{tree}`).trim() !==
-                git("rev-parse", `${tip}^{tree}`).trim() ||
-              !pendingCommits(git, evidence.base, tip).length
-            )
-              throw new Error("The PR is not an exact generated-only update of current main.");
-            const changes = netChanges(git, evidence.base, tip);
-            if (!changes.length) throw new Error("The recorder PR has no generated payload.");
-            validateGeneratedPayload(git, tip, changes);
+            validateRecorderTree(git, evidence.base, tip, evidence.synthetic);
           },
         });
         await onPublication({

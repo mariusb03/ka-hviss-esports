@@ -18,6 +18,8 @@ permissions:
 jobs:
   check:
     name: check
+    outputs:
+      publication: ${{ steps.publication.outputs.publication }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -25,6 +27,7 @@ jobs:
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           persist-credentials: false
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 1 }}
       - name: Set up Node.js and npm cache
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
@@ -48,6 +51,12 @@ jobs:
       - name: Analyze architecture and runtime cycles
         id: architecture
         run: npm run architecture:check -- "$RUNNER_TEMP"
+      - name: Classify and validate recorder publications
+        id: publication
+        if: github.event_name == 'pull_request'
+        env:
+          RECORDER_GITHUB_USER_ID: ${{ vars.KA_HVISS_RECORDER_GITHUB_USER_ID }}
+        run: node scripts/ci/recorder-publication.mjs "$RUNNER_TEMP"
       - name: Compile and load Vercel functions
         id: vercel
         run: npm run vercel:check -- "$RUNNER_TEMP"
@@ -88,6 +97,21 @@ jobs:
             ${{ runner.temp }}/vercel-functions.json
           if-no-files-found: error
           retention-days: 14
+
+  recorder-publication:
+    name: Recorder publication policy
+    if: github.event_name == 'pull_request'
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require a validated publication classification
+        env:
+          PUBLICATION: ${{ needs.check.outputs.publication }}
+        run: test "$PUBLICATION" = ordinary || test "$PUBLICATION" = recorder
+      - name: Recorder-generated payload and quality verified
+        if: needs.check.outputs.publication == 'recorder'
+        run: echo 'The generated tree and coverage and architecture reports passed in this workflow run.'
 
   frontend-e2e:
     name: Frontend E2E

@@ -102,15 +102,15 @@ Run `npm run format` to format source files and `npm run check` before publishin
 
 ## Data endpoints
 
-| Request | Response |
-| --- | --- |
-| `/api/matches` | Nine recent team games, or up to eighteen with `?limit=18` |
-| `/api/matches?match=<uuid>` | One team match, including older games available in the upstream history |
-| `/api/matches?scope=leaderboards` | Full available team history for archive and leaderboard updates |
-| `/api/ratings` | Roster ratings, recent form and Premier chart histories |
-| `/api/player?steamId=<id>&view=report` | Profile summary, map performance and ten recent match details |
-| `/api/player?steamId=<id>&view=comparison` | Form, maps and player-specific match rows for pairing |
-| `/api/player?steamId=<id>` | Original profile and history for older clients |
+| Request                                    | Response                                                                |
+| ------------------------------------------ | ----------------------------------------------------------------------- |
+| `/api/matches`                             | Nine recent team games, or up to eighteen with `?limit=18`              |
+| `/api/matches?match=<uuid>`                | One team match, including older games available in the upstream history |
+| `/api/matches?scope=leaderboards`          | Full available team history for archive and leaderboard updates         |
+| `/api/ratings`                             | Roster ratings, recent form and Premier chart histories                 |
+| `/api/player?steamId=<id>&view=report`     | Profile summary, map performance and ten recent match details           |
+| `/api/player?steamId=<id>&view=comparison` | Form, maps and player-specific match rows for pairing                   |
+| `/api/player?steamId=<id>`                 | Original profile and history for older clients                          |
 
 Match scoreboards use the Leetify feed for headshot percentage, personal form, and time to damage. Each scoreboard can be sorted independently, and stars mark the best values on the displayed team. Synced reports add opening duels, clutch wins, and head-to-head records with links to the exact moment of each duel. Leaderboards preserve performance stats and map results across years and Premier seasons.
 
@@ -157,9 +157,15 @@ A failed push retains the local commit. If a push landed but PR creation failed,
 
 For manual merge, independently review the PR and the quality artifacts for its current head, base, and run attempt. An authorized operator may then record that review in `publisher-review.json` in the recorder home directory. Use the values from `recorder-status.json` for `number`, `head`, `base`, `synthetic`, `run`, and `attempt`, plus `"approved": true`. Mark the PR ready through GitHub after review. Recheck the recorder's `ready-for-merge` state and the current base immediately before merging, and use the expected head guard, for example `gh pr merge <number> --repo mariusb03/ka-hviss-esports --squash --match-head-commit <head>`. The operator performs the merge and verifies the final base and review checks.
 
-For **automatic merge after approved cutover**, keep PR mode and set `KA_HVISS_RECORDER_AUTO_MERGE=1` with the owner-approved numeric `KA_HVISS_RECORDER_GITHUB_USER_ID`, `KA_HVISS_RECORDER_POLICY_APP_ID`, `KA_HVISS_RECORDER_RULESET_ID`, and `KA_HVISS_RECORDER_DESTINATION_RULESET_ID`. Unset the automatic setting or use `0` for manual PR mode. The recorder uses the existing GitHub CLI account with ordinary repository write access, Contents write for the guarded merge, Pull requests write for the draft transition, and Actions and Checks read access. The independent App uses a separate identity. Keep the recorder account outside rule bypass lists and the approved Vercel lookup configured.
+Before using **either PR mode**, set the numeric recorder ID as the Actions variable documented below. For **automatic merge after approved cutover**, keep PR mode and set `KA_HVISS_RECORDER_AUTO_MERGE=1`. Unset it or use `0` for manual PR mode. Use the existing GitHub CLI recorder account with ordinary repository write access, Contents write for the guarded merge, Pull requests write for the draft transition and Actions read. Verify that neither the CLI nor the Git push credential grants Workflows or Administration write. Keep the Vercel lookup configured. No custom App, additional service, or App credential is required.
 
-Automatic mode waits for strict server protection, exact-revision CI and the independent App proof before making a recorder draft ready. It rechecks eligibility before asking GitHub to squash with the expected head. No human approval or review receipt is synthesized. GitHub's post-merge branch cleanup must be enabled and verified for unattended cycles under a single writer. The recorder issues no ref deletion. If GitHub retains or advances the branch, preserve the batch and use the runbook. The independent App and native rules are activation prerequisites. [Proposed policy and Task 14C.2 pilot](ROADMAP.md#task-14c2-activation-and-rollback)
+| Setting                                                                                    | Approved value                                                                                                                                             |
+| ------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `KA_HVISS_RECORDER_GITHUB_USER_ID`                                                         | Numeric recorder account ID. Configure the same nonsecret value as a repository Actions variable for both PR modes.                                        |
+| `KA_HVISS_RECORDER_RULESET_ID`, `KA_HVISS_RECORDER_DESTINATION_RULESET_ID`                 | Numeric IDs of the two active rulesets.                                                                                                                    |
+| `KA_HVISS_RECORDER_RULESET_UPDATED_AT`, `KA_HVISS_RECORDER_DESTINATION_RULESET_UPDATED_AT` | Exact GitHub API `updated_at` strings after the owner checks the rules and bypass lists. If either changes, pause and reverify before updating the values. |
+
+Auto mode requires the three existing CI jobs and `Recorder publication policy` for the current GitHub test merge. It checks the generated Git tree again and rechecks the PR before asking GitHub to squash with the expected head. The owner verifies that recorder access cannot bypass protection or update an alternate target. Native post-merge branch deletion and a single writer are pilot requirements. If GitHub retains or advances the branch, the recorder preserves it and pauses. The workflow trusts the repository maintainers and reviewed CI. It cannot independently attest against a malicious or compromised maintainer. [Task 14C.2 pilot and recovery](ROADMAP.md#task-14c2-activation-and-rollback)
 
 After a verified squash merge, the recorder preserves the old head under `refs/recorder/reconciled/` and uses current `main`. Keep `publisher-publications.json` with both publisher checkouts. It tracks verified merge payloads and outstanding deployments across restarts. Follow the runbook for a retained branch or unexpected commits. [Cutover and rollback runbook](ROADMAP.md#task-14c2-activation-and-rollback)
 

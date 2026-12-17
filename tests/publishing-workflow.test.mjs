@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { recorderAutoMergeSettings } from "../scripts/publishing-auto-merge.mjs";
+import { recorderPolicyJob, recorderPolicyStep, requiredJobs } from "../scripts/publishing-quality.mjs";
 import {
   preparePublisher,
   publishStaged,
@@ -27,11 +28,15 @@ const exists = (path) =>
     () => false,
   );
 
-const machine = { actor: 22, app: 321, ruleset: 65, destinations: 66 };
-const artifactDigest = "sha256:" + "f".repeat(64);
-const policyName = "Recorder publication policy";
 const observedAt = "2026-12-18T12:01:00Z";
-const jobs = ["check", "Dependency audit", "Frontend E2E"];
+const machine = {
+  actor: 22,
+  ruleset: 65,
+  destinations: 66,
+  mainUpdatedAt: observedAt,
+  destinationUpdatedAt: observedAt,
+};
+const jobs = [...requiredJobs, recorderPolicyJob];
 
 function policyMock({ endpoint, args, method, remote, requests, changes }) {
   const active = requests.find((pull) => pull.state === "open");
@@ -41,7 +46,7 @@ function policyMock({ endpoint, args, method, remote, requests, changes }) {
     source: repository,
     target: "branch",
     enforcement: "active",
-    updated_at: observedAt,
+    updated_at: changes.ruleChanged ? "2026-12-18T13:00:00Z" : observedAt,
   };
   const scoped = (type, parameters) => ({
     type,
@@ -68,10 +73,10 @@ function policyMock({ endpoint, args, method, remote, requests, changes }) {
       }),
       scoped("required_status_checks", {
         strict_required_status_checks_policy: !changes.loose,
-        required_status_checks: [
-          ...jobs.map((context) => ({ context, integration_id: 15368 })),
-          { context: policyName, integration_id: machine.app },
-        ],
+        required_status_checks: jobs.map((context) => ({
+          context,
+          integration_id: context === recorderPolicyJob && changes.unpinned ? null : 15368,
+        })),
       }),
       scoped("deletion"),
       scoped("non_fast_forward"),
@@ -124,7 +129,7 @@ function policyMock({ endpoint, args, method, remote, requests, changes }) {
       },
     };
   }
-  if (!endpoint.includes("/actions/") && !endpoint.includes("/check-runs?")) return undefined;
+  if (!endpoint.includes("/actions/")) return undefined;
   const synthetic = remote("rev-parse", `refs/pull/${active.number}/merge`);
   if (endpoint.endsWith("/actions/workflows/quality.yml/runs"))
     return {
@@ -148,85 +153,20 @@ function policyMock({ endpoint, args, method, remote, requests, changes }) {
     };
   if (endpoint.includes("/attempts/1/jobs?"))
     return {
-      jobs: jobs.map((name) => ({
-        name,
-        run_id: 99,
-        head_sha: synthetic,
-        status: "completed",
-        conclusion: "success",
-      })),
+      jobs: jobs
+        .filter((name) => !(name === recorderPolicyJob && changes.missingPolicy))
+        .map((name) => ({
+          name,
+          run_id: 99,
+          head_sha: name === recorderPolicyJob && changes.stalePolicy ? "a".repeat(40) : synthetic,
+          status: "completed",
+          conclusion: name === recorderPolicyJob && changes.policyFailure ? "failure" : "success",
+          steps:
+            name === recorderPolicyJob && !changes.ordinaryPolicy
+              ? [{ name: recorderPolicyStep, status: "completed", conclusion: "success" }]
+              : [],
+        })),
     };
-  if (endpoint.includes("/artifacts?"))
-    return {
-      total_count: 1,
-      artifacts: [
-        {
-          id: 9,
-          digest: artifactDigest,
-          name: "quality-reports",
-          workflow_run: {
-            id: 99,
-            head_sha: head,
-            repository_id: 1366718211,
-            head_repository_id: 1366718211,
-            head_branch: branch,
-          },
-          expired: false,
-          created_at: observedAt,
-        },
-      ],
-    };
-  assert.ok(endpoint.includes(`commits/${synthetic}/check-runs?app_id=${machine.app}`));
-  const metrics = Object.fromEntries(
-    ["lines", "branches", "functions"].map((key) => [key, { covered: 100, total: 100, percent: 100 }]),
-  );
-  const proof = {
-    version: 1,
-    number: active.number,
-    head,
-    base,
-    synthetic,
-    run: 99,
-    attempt: changes.staleProof ? 2 : 1,
-    actor: machine.actor,
-    ruleset: machine.ruleset,
-    rulesUpdatedAt: observedAt,
-    destinationRuleset: machine.destinations,
-    destinationRulesUpdatedAt: observedAt,
-    recorderCannotBypassDestinations: true,
-    noBypasses: true,
-    generatedOnly: true,
-    singleRecorderWriter: true,
-    developmentReviewProtected: true,
-    artifact: { id: 9, digest: artifactDigest },
-    coverage: {
-      counts: { passed: 278, tests: 278, failed: 0, cancelled: 0, skipped: 0, todo: 0 },
-      warnings: [],
-      source: metrics,
-      backend: metrics,
-      inventory: { runtime: ["api/team.ts"], measured: ["api/team.ts"], missing: [] },
-    },
-    architecture: {
-      modules: 212,
-      violations: changes.reportFinding ? ["fixture"] : [],
-      cycles: [],
-      unsupported: [],
-      unresolved: [],
-    },
-  };
-  return {
-    total_count: 1,
-    check_runs: [
-      {
-        name: policyName,
-        head_sha: synthetic,
-        app: { id: changes.untrustedApp ? 15368 : machine.app },
-        status: "completed",
-        conclusion: "success",
-        output: { summary: JSON.stringify(proof) },
-      },
-    ],
-  };
 }
 
 async function fixture(t) {
@@ -403,9 +343,10 @@ test("pull-request mode is explicit and preserves a legacy checkout with pending
       KA_HVISS_PUBLISH_MODE: "pull-request",
       KA_HVISS_RECORDER_AUTO_MERGE: "1",
       KA_HVISS_RECORDER_GITHUB_USER_ID: String(machine.actor),
-      KA_HVISS_RECORDER_POLICY_APP_ID: String(machine.app),
       KA_HVISS_RECORDER_RULESET_ID: String(machine.ruleset),
       KA_HVISS_RECORDER_DESTINATION_RULESET_ID: String(machine.destinations),
+      KA_HVISS_RECORDER_RULESET_UPDATED_AT: observedAt,
+      KA_HVISS_RECORDER_DESTINATION_RULESET_UPDATED_AT: observedAt,
     }),
     machine,
   );
@@ -424,7 +365,7 @@ test("pull-request mode is explicit and preserves a legacy checkout with pending
   assert.equal(await exists(pub.work), false);
 });
 
-test("automatic merge requires current trusted reports and protection, then safely recovers a lost merge response", async (t) => {
+test("automatic merge requires the current native policy job and approved protection, then recovers a lost merge response", async (t) => {
   const pub = await fixture(t);
   pub.changes.auto = true;
   pub.changes.loose = true;
@@ -433,7 +374,13 @@ test("automatic merge requires current trusted reports and protection, then safe
   await stageReview(publisher, generatedId, {
     map: "de_nuke",
     motionVersion: 3,
-    rounds: [{ number: 1, duels: [], motion: { players: [], frames: [[1, [2, 3]]] } }],
+    rounds: [
+      {
+        number: 1,
+        duels: [],
+        motion: { players: [{ name: "Fixture", side: "CT" }], frames: [[1, [0, 2, 3, 4]]] },
+      },
+    ],
   });
   await publishStaged(publisher);
   const first = pub.local("rev-parse", "HEAD");
@@ -441,9 +388,12 @@ test("automatic merge requires current trusted reports and protection, then safe
   pub.changes.loose = false;
   const blocked = [
     ["noDestinationGuard", true, /restriction on alternate merge destinations/],
-    ["untrustedApp", true, /independent recorder policy check/],
-    ["reportFinding", true, /report-only quality policy/],
-    ["staleProof", true, /report-only quality policy/],
+    ["unpinned", true, /approved main review rules/],
+    ["ruleChanged", true, /approved main review rules/],
+    ["missingPolicy", true, /job Recorder publication policy is missing/],
+    ["policyFailure", true, /job Recorder publication policy did not pass/],
+    ["ordinaryPolicy", true, /recorder-specific content and report checks did not pass/],
+    ["stalePolicy", true, /job Recorder publication policy is missing/],
     ["reviewDecision", "CHANGES_REQUESTED", /blocking review/],
     ["ciConclusion", "cancelled", /failed or was cancelled/],
   ];
