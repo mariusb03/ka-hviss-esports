@@ -28,6 +28,7 @@ import {
   videoManifests,
   identifyMatch,
 } from "./replay-publisher.mjs";
+import { vercelProductionLookup } from "./publishing-vercel.mjs";
 import { discoverTeammateMatches } from "./steam-teammates.mjs";
 
 const home = join(process.env.LOCALAPPDATA, "KaHvissReplaySync");
@@ -35,12 +36,17 @@ const site = "https://nupix.vercel.app";
 const idPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const recorderFile = join(home, "recorder-status.json");
 const requestFile = join(home, "recorder-request.json");
+const productionRevision =
+  process.env.KA_HVISS_PUBLISH_MODE === "pull-request" ? vercelProductionLookup(process.env) : undefined;
+// Capture and Steam helpers also inherit process.env through their own subprocess runners.
+delete process.env.KA_HVISS_VERCEL_TOKEN;
+const commandEnv = { ...process.env, GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never", GH_PROMPT_DISABLED: "1" };
 const run = (command, args, options = {}) =>
   execFileSync(command, args, {
     windowsHide: true,
     timeout: 120_000,
     encoding: "utf8",
-    env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never", GH_PROMPT_DISABLED: "1" },
+    env: commandEnv,
     ...options,
   });
 const exists = (path) =>
@@ -470,6 +476,7 @@ try {
     });
     prepared = await preparePublisher(home, run, exists, {
       mode,
+      productionRevision,
       onPublication: (publication) =>
         progress(publication.state, {
           publication,

@@ -31,7 +31,7 @@ const generatedFiles = [
   new RegExp(`^public/replay-data/${matchPath}/v\\d+/\\d+\\.json$`),
   new RegExp(`^public/highlight-videos/${matchPath}/v\\d+/round-\\d+(?:-\\d+){0,2}\\.(mp4|jpg)$`),
 ];
-const isGeneratedFile = (path) => generatedFiles.some((rule) => rule.test(path));
+export const isGeneratedFile = (path) => generatedFiles.some((rule) => rule.test(path));
 export function identifyMatch(game) {
   return {
     id: game.id,
@@ -83,7 +83,7 @@ function pendingCommits(git, base, tip) {
   return pending;
 }
 
-function assertCheckout(git, branch = "main") {
+export function assertCheckout(git, branch = "main") {
   if (
     git("remote", "get-url", "--all", "origin").trim() !== repository ||
     git("remote", "get-url", "--push", "--all", "origin").trim() !== repository ||
@@ -409,7 +409,7 @@ function commitStaged(git, message, branch) {
   return true;
 }
 
-async function assertIdleGit(work, exists) {
+export async function assertIdleGit(work, exists) {
   const operations = [
     "MERGE_HEAD",
     "CHERRY_PICK_HEAD",

@@ -144,7 +144,8 @@ async function fixture(t) {
     preparePublisher(home, run, exists, {
       mode: "pull-request",
       onPublication: (state) => events.push(state),
-      productionRevision: async () => changes.deployed,
+      productionRevision: async () =>
+        changes.deployed && { id: changes.deploymentId ?? "dpl_fixture", revision: changes.deployed },
       deploymentFetch: async (url) => {
         assert.equal(url.origin, "https://nupix.vercel.app");
         changes.checked = (changes.checked ?? 0) + 1;
@@ -361,7 +362,7 @@ test("restarts keep merged batches separate and await the expected deployment an
   pub.changes.assetsReady = true;
   pub.changes.deployed = second;
   pub.changes.duringAssetCheck = () => {
-    pub.changes.deployed = previous;
+    pub.changes.deploymentId = `dpl_swap${pub.changes.checked}`;
   };
   await pub.prepare();
   assert.deepEqual(

@@ -207,7 +207,11 @@ test("publisher skips an empty index", async () => {
 test("Windows sync installer includes all runtime imports", async () => {
   const script = await readFile("scripts/install-steam-sync.ps1", "utf8");
   const files = new Set([...script.matchAll(/'((?:scripts|src|shared)\/[^']+)'/g)].map((match) => match[1]));
-  const pending = new Set(["scripts/steam-sync.mjs", "scripts/manage-steam-teammates.mjs"]);
+  const pending = new Set([
+    "scripts/steam-sync.mjs",
+    "scripts/manage-steam-teammates.mjs",
+    "scripts/recorder-preflight.mjs",
+  ]);
   for (const path of pending) {
     assert.ok(files.has(path), "Missing from Windows runtime: " + path);
     const code = await readFile(path, "utf8");
@@ -219,5 +223,6 @@ test("Windows sync installer includes all runtime imports", async () => {
   assert.ok(pending.has("scripts/publishing-pull-request.mjs"));
   assert.ok(pending.has("scripts/publishing-quality.mjs"));
   assert.ok(pending.has("scripts/publishing-recovery.mjs"));
+  assert.ok(pending.has("scripts/publishing-vercel.mjs"));
   assert.ok(pending.has("src/replay/parse.ts"));
 });

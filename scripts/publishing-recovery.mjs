@@ -2,7 +2,7 @@ import { readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 export const commitId = (value) => typeof value === "string" && /^[a-f0-9]{40}$/.test(value);
-const production = "https://nupix.vercel.app";
+export const productionSite = "https://nupix.vercel.app";
 
 export async function localPublicationJson(home, name) {
   try {
@@ -76,8 +76,9 @@ export async function verifyPublication({
   signal = AbortSignal.timeout(15_000),
 }) {
   try {
-    const revision = await productionRevision();
-    if (!commitId(revision)) return undefined;
+    const active = await productionRevision(signal);
+    if (!active?.id || !commitId(active.revision)) return undefined;
+    const { revision } = active;
     if (
       !isAncestor(git, batch.merge, revision) ||
       !isAncestor(git, revision, base) ||
@@ -94,7 +95,7 @@ export async function verifyPublication({
             : path.endsWith(".jpg")
               ? "image/jpeg"
               : "application/json";
-          const response = await fetcher(new URL(path.slice("public".length), production), {
+          const response = await fetcher(new URL(path.slice("public".length), productionSite), {
             method: "HEAD",
             redirect: "error",
             cache: "no-store",
@@ -105,7 +106,8 @@ export async function verifyPublication({
       );
       if (!present.every(Boolean)) return undefined;
     }
-    if (revision === (await productionRevision())) return revision;
+    const confirmed = await productionRevision(signal);
+    if (confirmed?.id === active.id && confirmed.revision === revision) return revision;
   } catch {
     // Missing Git objects, unavailable deployment evidence and transient HTTP errors stay pending.
   }
