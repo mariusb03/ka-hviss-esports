@@ -10,7 +10,8 @@ import {
   videoVersion,
 } from "../src/replay/video-format.ts";
 import { archiveMatchStats } from "./archive-match-stats.mjs";
-const repository = "https://github.com/mariusb03/ka-hviss-esports.git";
+import { publishingPullRequests, publishingRepository, recorderBranch } from "./publishing-pull-request.mjs";
+const repository = `https://github.com/${publishingRepository}.git`;
 const target = join("src", "replay", "published");
 const motionTarget = join("public", "replay-data");
 export const videoManifests = join("src", "replay", "video");
@@ -50,7 +51,8 @@ function assertGeneratedChanges(raw) {
 
 function pendingCommits(git, base, tip) {
   const commits = git("rev-list", "--parents", `${base}..${tip}`).trim();
-  if (!commits) return false;
+  if (!commits) return [];
+  const pending = [];
   for (const line of commits.split(/\r?\n/)) {
     const [commit, ...parents] = line.split(" ");
     if (parents.length !== 1) throw new Error("Publisher cannot retry a merge or root commit.");
@@ -66,55 +68,143 @@ function pendingCommits(git, base, tip) {
     );
     if (!changes) throw new Error("Publisher cannot retry an empty commit.");
     assertGeneratedChanges(changes);
+    pending.push(commit);
   }
-  return true;
+  return pending;
 }
 
-function assertCheckout(git) {
+function assertCheckout(git, branch = "main") {
   if (
     git("remote", "get-url", "--all", "origin").trim() !== repository ||
     git("remote", "get-url", "--push", "--all", "origin").trim() !== repository ||
-    git("branch", "--show-current").trim() !== "main"
+    git("branch", "--show-current").trim() !== branch
   )
-    throw new Error("Unexpected publisher checkout.");
+    throw new Error(`Unexpected publisher checkout. Verify origin and the ${branch} branch before retrying.`);
+}
+
+function fetchBranch(git, branch) {
+  git("fetch", "--no-recurse-submodules", "origin", branch);
+  return git("rev-parse", "FETCH_HEAD").trim();
+}
+
+function pushBranch(git, tip, branch) {
+  git("push", "--no-follow-tags", "--recurse-submodules=no", "origin", `${tip}:refs/heads/${branch}`);
 }
 
 function synchronize(git) {
   assertCheckout(git);
-  git("fetch", "--no-recurse-submodules", "origin", "main");
-  const base = git("rev-parse", "FETCH_HEAD").trim();
+  const base = fetchBranch(git, "main");
   let tip = git("rev-parse", "HEAD").trim();
-  if (!pendingCommits(git, base, tip)) {
+  if (!pendingCommits(git, base, tip).length) {
     if (tip !== base) git("merge", "--ff-only", base);
     return;
   }
   if (git("merge-base", base, tip).trim() !== base) {
     git("rebase", "--no-autostash", base);
     tip = git("rev-parse", "HEAD").trim();
-    if (!pendingCommits(git, base, tip)) return;
+    if (!pendingCommits(git, base, tip).length) return;
   }
-  git("push", "--no-follow-tags", "--recurse-submodules=no", "origin", `${tip}:refs/heads/main`);
+  pushBranch(git, tip, "main");
+}
+
+function advertisedRecorderHead(git) {
+  const ref = `refs/heads/${recorderBranch}`;
+  const refs = git("ls-remote", "--refs", "origin", ref).trim();
+  if (!refs) return undefined;
+  const [head, branch] = refs.split("\t");
+  if (branch !== ref || !/^[a-f0-9]{40}$/.test(head))
+    throw new Error("The remote recorder branch returned an unexpected reference.");
+  return head;
+}
+
+function assertNoClosedBatch(requests, pending) {
+  const merged = requests.closed.find((pull) => pull.merged && pending.includes(pull.head));
+  if (merged)
+    throw new Error(
+      `Merged recorder pull request #${merged.number} needs reconciliation with main. Its commits are preserved.`,
+    );
+  const closed = requests.closed.find((pull) => pending.includes(pull.head));
+  if (closed && !requests.open)
+    throw new Error(
+      `Recorder pull request #${closed.number} was closed without merging. Review or reopen it before retrying.`,
+    );
+}
+
+async function synchronizePullRequest(git, pulls, onPublication) {
+  assertCheckout(git, recorderBranch);
+  const base = fetchBranch(git, "main");
+  const remote = advertisedRecorderHead(git);
+  if (remote && remote !== fetchBranch(git, `refs/heads/${recorderBranch}`))
+    throw new Error("The remote recorder branch changed while fetching. Review and retry.");
+  let tip = git("rev-parse", "HEAD").trim();
+  let pending = pendingCommits(git, base, tip);
+  const remotePending = remote && pendingCommits(git, base, remote).length;
+  let requests = pulls.list();
+  if (requests.open && requests.open.head !== remote)
+    throw new Error("The open recorder pull request and remote branch differ. Review and retry.");
+  if (remotePending && !pending.includes(remote))
+    throw new Error("The remote recorder branch has unexpected commits. Inspect both tips before retrying.");
+  assertNoClosedBatch(requests, pending);
+
+  if (!pending.length) {
+    if (tip !== base) git("merge", "--ff-only", base);
+    return;
+  }
+  // Published PR commits stay intact. Rebase only a batch that has never been pushed.
+  if (!remotePending && git("merge-base", base, tip).trim() !== base) {
+    try {
+      git("rebase", "--no-autostash", base);
+    } catch (error) {
+      throw new Error(
+        "Recorder rebase stopped. The original batch is preserved. Inspect the pull-request checkout before retrying.",
+        { cause: error },
+      );
+    }
+    tip = git("rev-parse", "HEAD").trim();
+    pending = pendingCommits(git, base, tip);
+    if (!pending.length) return;
+  }
+  if (tip !== remote) {
+    try {
+      pushBranch(git, tip, recorderBranch);
+    } catch (error) {
+      throw new Error(
+        "Recorder branch push failed. Local commits are preserved. Check the remote branch before retrying.",
+        { cause: error },
+      );
+    }
+  }
+  if (tip !== remote || !requests.open) {
+    await onPublication({
+      state: "branch-pushed",
+      head: tip,
+      message: "Generated commits are on the recorder branch. Checking its publishing pull request.",
+    });
+    const priorOpen = requests.open;
+    requests = pulls.list();
+    if (priorOpen && requests.open?.number !== priorOpen.number)
+      throw new Error("The recorder pull request changed during publication. Review it before retrying.");
+    assertNoClosedBatch(requests, pending);
+  }
+  if (!requests.open && advertisedRecorderHead(git) !== tip)
+    throw new Error("The recorder branch changed before pull request creation. Review and retry.");
+  await onPublication(pulls.ensure(tip, requests.open));
 }
 
 function stagedChanges(git) {
   return git("diff", "--cached", "--raw", "--no-renames", "--ignore-submodules=none", "-z");
 }
 
-function commitStaged(git, message) {
+function commitStaged(git, message, branch) {
   const changes = stagedChanges(git);
   if (!changes) return false;
-  assertCheckout(git);
+  assertCheckout(git, branch);
   assertGeneratedChanges(changes);
   git("commit", "-m", message);
   return true;
 }
 
-export async function preparePublisher(home, run, exists) {
-  const work = join(home, "publisher");
-  if (!(await exists(join(work, ".git")))) {
-    run("git", ["clone", "--single-branch", "--branch", "main", "--depth", "1", repository, work]);
-  }
-  const git = (...args) => run("git", args, { cwd: work });
+async function assertIdleGit(work, exists) {
   const operations = [
     "MERGE_HEAD",
     "CHERRY_PICK_HEAD",
@@ -126,9 +216,57 @@ export async function preparePublisher(home, run, exists) {
   const active = await Promise.all(operations.map((name) => exists(join(work, ".git", name))));
   if (active.some(Boolean))
     throw new Error("Finish the in-progress Git operation in the publisher before retrying.");
+}
+
+export function recorderPublishingMode(value = "direct") {
+  if (value !== "direct" && value !== "pull-request")
+    throw new Error("KA_HVISS_PUBLISH_MODE must be direct or pull-request.");
+  return value;
+}
+
+export async function preparePublisher(home, run, exists, { mode, onPublication = () => {} } = {}) {
+  const pullRequest = recorderPublishingMode(mode) === "pull-request";
+  const legacy = join(home, "publisher");
+  const work = pullRequest ? join(home, "publisher-pr") : legacy;
+  const branch = pullRequest ? recorderBranch : "main";
+  const git = (...args) => run("git", args, { cwd: work });
+  if (pullRequest && (await exists(legacy))) {
+    const oldGit = (...args) => run("git", args, { cwd: legacy });
+    try {
+      await assertIdleGit(legacy, exists);
+      assertCheckout(oldGit);
+      if (
+        oldGit("status", "--porcelain", "--untracked-files=all", "-z") ||
+        oldGit("rev-list", "refs/remotes/origin/main..HEAD").trim()
+      )
+        throw new Error("The legacy checkout has pending work.");
+    } catch (error) {
+      throw new Error(
+        "Resolve pending data or Git state in the direct publisher checkout before enabling pull-request mode.",
+        { cause: error },
+      );
+    }
+  }
+  if (!(await exists(join(work, ".git")))) {
+    const depth = pullRequest ? [] : ["--depth", "1"];
+    run("git", ["clone", "--single-branch", "--branch", "main", ...depth, repository, work]);
+    if (pullRequest) {
+      assertCheckout(git);
+      git("switch", "--create", branch);
+    }
+  }
+  await assertIdleGit(work, exists);
+  const pulls = pullRequest ? publishingPullRequests((cmd, args) => run(cmd, args, { cwd: work })) : undefined;
+  const sync = pulls ? () => synchronizePullRequest(git, pulls, onPublication) : () => synchronize(git);
   assertGeneratedChanges(stagedChanges(git));
-  synchronize(git);
-  if (commitStaged(git, "Resume interrupted Nupix asset publication")) synchronize(git);
+  if (
+    pullRequest &&
+    (git("diff", "--name-only", "--ignore-submodules=none", "-z") ||
+      git("ls-files", "--others", "--exclude-standard", "-z"))
+  )
+    throw new Error("The recorder pull-request checkout has unstaged files. Review them before retrying.");
+  await sync();
+  if (commitStaged(git, "Resume interrupted Nupix asset publication", branch)) await sync();
   let snapshot;
   try {
     snapshot = await archiveMatchStats(work);
@@ -137,10 +275,10 @@ export async function preparePublisher(home, run, exists) {
   }
   if (snapshot?.files.length) {
     git("add", "--", ...snapshot.files);
-    if (commitStaged(git, "Save Nupix match stats")) synchronize(git);
+    if (commitStaged(git, "Save Nupix match stats", branch)) await sync();
   }
 
-  return { work, git };
+  return { work, git, branch, sync };
 }
 
 export async function publishedReviews({ work, git }) {
@@ -239,14 +377,17 @@ export async function stageReview({ work, git }, id, review) {
   git("add", "--", path, ...motionFiles);
 }
 
-export async function publishStaged({ git }, publication, progress) {
+export async function publishStaged({ git, branch, sync = () => synchronize(git) }, publication, progress) {
+  const pullRequest = branch === recorderBranch;
   if (publication && stagedChanges(git))
     await progress("uploading", {
       match: publication,
-      message: `Uploading ${publication.count} clips to Nupix.`,
+      message: pullRequest
+        ? `Preparing ${publication.count} clips for the recorder pull request.`
+        : `Uploading ${publication.count} clips to Nupix.`,
     });
-  if (!commitStaged(git, "Publish synced Nupix replays and highlights")) return false;
-  if (publication) await progress("uploading", { pending: publication });
-  synchronize(git);
+  if (!commitStaged(git, "Publish synced Nupix replays and highlights", branch)) return false;
+  if (publication && !pullRequest) await progress("uploading", { pending: publication });
+  await sync();
   return true;
 }
