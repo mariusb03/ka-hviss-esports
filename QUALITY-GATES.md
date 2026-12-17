@@ -48,6 +48,16 @@ reports. Full dependency-tree findings are informational.
 
 ## Coverage and architecture policy
 
+The experimental recorder checks the `quality.yml` PR run for the current
+head and base. Its recorder-branch PR run name records the PR number and synthetic test-merge
+SHA so the recorder can match the run even when the Actions API reports the
+branch head SHA. The recorder checks the exact run attempt for `check`,
+`Dependency audit`, and `Frontend E2E`. Older runs without the test-merge SHA
+in their names require a current run. Job success does not approve report-only
+findings. The independent reviewer inspects `quality-reports`, and an
+authorized operator records the exact revision and attempt before manual
+merge. [Recorder review procedure](README.md#recorder-publishing-modes)
+
 | Report-only target | Lines | Branches | Functions |
 | --- | ---: | ---: | ---: |
 | Loaded source | 92% | 89% | 90% |

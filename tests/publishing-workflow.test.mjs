@@ -8,6 +8,8 @@ import {
   preparePublisher,
   publishStaged,
   recorderPublishingMode,
+  stageReview,
+  publishedReviews,
   stageStats,
 } from "../scripts/replay-publisher.mjs";
 
@@ -72,6 +74,12 @@ async function fixture(t) {
       if (changes.missingGh) throw Object.assign(new Error("missing"), { code: "ENOENT" });
       assert.equal(cwd, work);
       const method = args[4];
+      const endpoint = args[5];
+      if (endpoint.endsWith("/actions/workflows/quality.yml/runs")) return '{"workflow_runs":[]}';
+      if (endpoint.startsWith(`repos/${repository}/pulls/`)) {
+        const pull = requests.find((pull) => pull.number === Number(endpoint.split("/").at(-1)));
+        return JSON.stringify({ ...pull, base: { ...pull.base, sha: remote("rev-parse", main) } });
+      }
       assert.deepEqual(args.slice(0, 6), [
         "api",
         "--hostname",
@@ -97,6 +105,7 @@ async function fixture(t) {
       const pull = {
         number: requests.length + 1,
         state: "open",
+        draft: true,
         head: { ref: branch, sha: remote("rev-parse", ref), repo: { full_name: repository } },
         base: { ref: "main", repo: { full_name: repository } },
       };
@@ -106,6 +115,11 @@ async function fixture(t) {
     }
     assert.equal(command, "git");
     if (args[0] === "remote") return args.includes("--push") ? changes.pushUrl : origin;
+    if (args[0] === "fetch" && args.at(-1).startsWith("refs/pull/")) {
+      const pr = args.at(-1);
+      const merge = remote("commit-tree", `${ref}^{tree}`, "-p", main, "-p", ref, "-m", "Synthetic PR merge");
+      remote("update-ref", pr, merge);
+    }
     if (args[0] === "clone") {
       assert.equal(args.at(-2), origin);
       assert.equal(args.at(-1), work);
@@ -127,9 +141,23 @@ async function fixture(t) {
   }
 
   const prepare = () =>
-    preparePublisher(home, run, exists, { mode: "pull-request", onPublication: (state) => events.push(state) });
+    preparePublisher(home, run, exists, {
+      mode: "pull-request",
+      onPublication: (state) => events.push(state),
+      productionRevision: async () => changes.deployed,
+      deploymentFetch: async (url) => {
+        assert.equal(url.origin, "https://nupix.vercel.app");
+        changes.checked = (changes.checked ?? 0) + 1;
+        changes.duringAssetCheck?.();
+        return new Response(null, {
+          status: changes.assetsReady ? 200 : 404,
+          headers: { "content-type": "application/json" },
+        });
+      },
+    });
   return {
     prepare,
+    home,
     work,
     legacy,
     git,
@@ -186,11 +214,11 @@ test("first branch push recovers a failed PR creation, then appends and starts f
   assert.equal(pub.pushes.length, 1);
   assert.deepEqual(
     pub.events.map((event) => event.state),
-    ["branch-pushed", "branch-pushed", "pull-request"],
+    ["committed", "branch-pushed", "branch-pushed", "ci-pending"],
   );
   assert.equal(pub.events.at(-1).head, first);
   assert.equal(pub.events.at(-1).number, 1);
-  assert.match(pub.events.at(-1).message, /awaiting review and deployment/);
+  assert.match(pub.events.at(-1).message, /no run for the current revision/);
   await pub.prepare();
   assert.equal(pub.pushes.length, 1);
   assert.equal(pub.createAttempts(), 2);
@@ -207,7 +235,12 @@ test("first branch push recovers a failed PR creation, then appends and starts f
 
   const merged = pub.remote("commit-tree", `${ref}^{tree}`, "-p", main, "-p", ref, "-m", "Merge recorder data");
   pub.remote("update-ref", main, merged);
-  Object.assign(pub.requests[0], { state: "closed", merged_at: "2026-12-17T12:00:00Z" });
+  Object.assign(pub.requests[0], {
+    state: "closed",
+    merged: true,
+    merged_at: "2026-12-17T12:00:00Z",
+    merge_commit_sha: merged,
+  });
   await pub.prepare();
   assert.equal(pub.local("rev-parse", "HEAD"), merged);
   await stageStats(publisher, generatedId, [{ name: "After merge" }]);
@@ -247,7 +280,7 @@ test("a concurrent remote commit rejects a push without losing the locally commi
   assert.equal(pub.createAttempts(), 1);
 });
 
-test("closed and squash-merged pull requests pause reconciliation and retain the batch", async (t) => {
+test("closed PRs, bad squash payloads, and replacement PRs preserve the batch before safe reconciliation", async (t) => {
   const pub = await fixture(t);
   const publisher = await pub.prepare();
   await stageStats(publisher, generatedId, [{ name: "Preserved batch" }]);
@@ -255,17 +288,95 @@ test("closed and squash-merged pull requests pause reconciliation and retain the
   const tip = pub.local("rev-parse", "HEAD");
   pub.requests[0].state = "closed";
   await assert.rejects(pub.prepare(), /closed without merging/);
-  const squash = pub.remote("commit-tree", `${ref}^{tree}`, "-p", main, "-m", "Squash recorder data");
-  pub.remote("update-ref", main, squash);
-  pub.requests[0].merged_at = "2026-12-17T12:00:00Z";
-  pub.requests.push({ ...pub.requests[0], number: 2, state: "open", merged_at: null });
-  await assert.rejects(pub.prepare(), /needs reconciliation/);
-  pub.requests.pop();
-  pub.remote("update-ref", "-d", ref);
-  await assert.rejects(pub.prepare(), /needs reconciliation/);
+  const previous = pub.remote("rev-parse", main);
+  const wrong = pub.remote("commit-tree", `${main}^{tree}`, "-p", main, "-m", "Missing payload");
+  pub.remote("update-ref", main, wrong);
+  Object.assign(pub.requests[0], { merged: true, merged_at: "2026-12-17T12:00:00Z", merge_commit_sha: wrong });
+  await assert.rejects(pub.prepare(), /missing expected generated content/);
   assert.equal(pub.local("rev-parse", "HEAD"), tip);
+  const squash = pub.remote("commit-tree", `${ref}^{tree}`, "-p", previous, "-m", "Squash recorder data");
+  pub.remote("update-ref", main, squash);
+  pub.requests[0].merge_commit_sha = squash;
+  pub.requests.push({ ...pub.requests[0], number: 2, state: "open", merged_at: null });
+  await assert.rejects(pub.prepare(), /replacement recorder PR/);
+  pub.requests.pop();
+  const later = pub.remote("commit-tree", `${main}^{tree}`, "-p", main, "-m", "Main advances after squash");
+  pub.remote("update-ref", main, later);
+  assert.equal((await pub.prepare()).paused, true);
+  assert.equal(pub.local("rev-parse", "HEAD"), later);
+  assert.equal(pub.local("rev-parse", `refs/recorder/reconciled/1/${tip}`), tip);
+  assert.equal(pub.events.at(-1).state, "recovery-required");
+  pub.remote("update-ref", "-d", ref);
+  const next = await pub.prepare();
   assert.equal(pub.pushes.length, 1);
   assert.equal(pub.createAttempts(), 1);
+  await stageStats(next, generatedId, [{ name: "After squash" }]);
+  assert.equal(await publishStaged(next), true);
+  assert.equal(pub.events.at(-1).number, 2);
+});
+
+test("restarts keep merged batches separate and await the expected deployment and complete assets", async (t) => {
+  const pub = await fixture(t);
+  let publisher = await pub.prepare();
+  const previous = pub.remote("rev-parse", main);
+  await publishedReviews(publisher);
+  await stageReview(publisher, generatedId, {
+    motionVersion: 3,
+    matchStats: [],
+    rounds: [{ number: 1, duels: [], motion: { frames: [[1, [2, 3]]] } }],
+  });
+  await publishStaged(publisher);
+  function squash(number) {
+    const merge = pub.remote("commit-tree", `${ref}^{tree}`, "-p", main, "-m", `Squash #${number}`);
+    pub.remote("update-ref", main, merge);
+    pub.remote("update-ref", "-d", ref);
+    Object.assign(pub.requests[number - 1], {
+      state: "closed",
+      merged: true,
+      merged_at: "2026-12-17T12:00:00Z",
+      merge_commit_sha: merge,
+    });
+    return merge;
+  }
+  const first = squash(1);
+  pub.changes.deployed = previous;
+  publisher = await pub.prepare();
+  assert.equal(pub.events.at(-1).state, "awaiting-deployment");
+  assert.equal(pub.changes.checked, undefined);
+  assert.ok((await publishedReviews(publisher)).published.has(generatedId));
+  const match = "4980dd05-9489-4b53-9f0d-a64dab51a904";
+  await stageReview(publisher, match, {
+    motionVersion: 3,
+    rounds: [{ number: 1, duels: [], motion: { frames: [[1, [2, 3]]] } }],
+  });
+  await publishStaged(publisher);
+  const second = squash(2);
+  pub.changes.deployed = first;
+  await pub.prepare();
+  assert.deepEqual(
+    pub.events.at(-1).deployments.map((b) => b.state),
+    ["awaiting-deployment", "awaiting-deployment"],
+  );
+  assert.equal(pub.changes.checked, 1);
+  pub.changes.assetsReady = true;
+  pub.changes.deployed = second;
+  pub.changes.duringAssetCheck = () => {
+    pub.changes.deployed = previous;
+  };
+  await pub.prepare();
+  assert.deepEqual(
+    pub.events.at(-1).deployments.map((b) => b.state),
+    ["awaiting-deployment", "awaiting-deployment"],
+  );
+  pub.changes.duringAssetCheck = undefined;
+  pub.changes.deployed = second;
+  await pub.prepare();
+  assert.deepEqual(
+    pub.events.at(-1).deployments.map((b) => b.deployed),
+    [second, second],
+  );
+  assert.equal(pub.events.at(-1).state, "publication-verified");
+  assert.equal(pub.pushes.length, 2);
 });
 
 test("a failed first push preserves the batch when advancing main creates a rebase conflict", async (t) => {

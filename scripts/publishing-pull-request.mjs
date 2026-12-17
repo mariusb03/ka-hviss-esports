@@ -14,14 +14,23 @@ function checkedPullRequest(pull) {
     pull.base.ref !== "main"
   )
     throw new Error("GitHub returned an unexpected recorder pull request. Review the publishing branch.");
-  return { number: pull.number, head: pull.head.sha, state: pull.state, merged: Boolean(pull.merged_at) };
+  return {
+    number: pull.number,
+    head: pull.head.sha,
+    base: pull.base.sha,
+    state: pull.state,
+    draft: pull.draft,
+    merged: typeof pull.merged_at === "string" && Number.isFinite(Date.parse(pull.merged_at)),
+    confirmedMerge: pull.merged === true,
+    merge: pull.merge_commit_sha,
+  };
 }
 
 export function publishingPullRequests(run) {
-  function api(method, ...args) {
+  function api(method, endpoint, ...args) {
     let response;
     try {
-      response = run("gh", ["api", "--hostname", "github.com", "--method", method, path, ...args]);
+      response = run("gh", ["api", "--hostname", "github.com", "--method", method, endpoint, ...args]);
     } catch (error) {
       if (error.code === "ENOENT")
         throw new Error(
@@ -44,6 +53,7 @@ export function publishingPullRequests(run) {
   function list() {
     const pages = api(
       "GET",
+      path,
       "--paginate",
       "--slurp",
       "-f",
@@ -61,6 +71,29 @@ export function publishingPullRequests(run) {
     return { open: open[0], closed: requests.filter((pull) => pull.state === "closed") };
   }
 
+  function detail(number) {
+    const pull = checkedPullRequest(api("GET", `${path}/${number}`));
+    if (pull.number !== number) throw new Error("GitHub returned another pull request.");
+    return pull;
+  }
+
+  function qualityRuns() {
+    return api(
+      "GET",
+      `repos/${publishingRepository}/actions/workflows/quality.yml/runs`,
+      "-f",
+      "event=pull_request",
+      "-f",
+      `branch=${recorderBranch}`,
+      "-f",
+      "per_page=50",
+    );
+  }
+
+  function qualityJobs(run, attempt) {
+    return api("GET", `repos/${publishingRepository}/actions/runs/${run}/attempts/${attempt}/jobs?per_page=100`);
+  }
+
   function ensure(head, existing) {
     let pull = existing;
     if (!pull) {
@@ -68,6 +101,7 @@ export function publishingPullRequests(run) {
         pull = checkedPullRequest(
           api(
             "POST",
+            path,
             "-f",
             `head=${recorderBranch}`,
             "-f",
@@ -99,5 +133,5 @@ export function publishingPullRequests(run) {
     };
   }
 
-  return { list, ensure };
+  return { list, ensure, detail, qualityRuns, qualityJobs };
 }

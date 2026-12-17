@@ -11,7 +11,7 @@ Product and interface follow-ups are tracked in [AUDIT-ROADMAP.md](AUDIT-ROADMAP
 - Task 12D is complete. Replay and player styles load with their routes, and Home clip previews use build-time summaries.
 - Task 12.5 is complete. Playwright covers the main browser journeys and runs in its own Frontend E2E job.
 - Task 12.6 restores historical favorites and checks Live Odds seeking and history restoration against the integrated frontend.
-- Task 14A adds local recorder publishing safeguards. Task 14B.1 implements the inactive PR publishing foundation. Tasks 14B.2 and 14C remain.
+- Task 14A adds local recorder publishing safeguards. Tasks 14B.1 and 14B.2 implement the inactive PR publishing path and its recovery. Task 14C remains.
 
 ## Task 14 — Recorder publishing
 
@@ -27,9 +27,20 @@ Current round summaries use motion v3. The checkout still contains motion v1 and
 
 ### PR publishing and cutover
 
-1. **14B.1.** The opt-in mode uses a separate checkout and the recorder-owned `recorder/publish` branch. It validates each outgoing commit with the 14A rules, reuses the open draft PR, and appends batches without rewriting its published commits. It can fast-forward after an ancestry-preserving merge. Unexpected remote changes, an unmerged closed PR, or a squash merge with pending original commits require review. Existing direct-to-main publishing remains the default. Keep PR mode disabled in production until the cutover is approved.
-2. **14B.2.** Coordinate review and required CI checks for the current PR head. Validate commit and asset identity across squash merges and branch recovery before automating reconciliation. Decide how the operator handles main conflicts and failed checks while keeping pending batches intact. Verify the expected merge and Vercel deployment commit before marking clips available.
-3. **14C.** With owner approval, verify the installed recorder, Steam and Git authentication, GitHub CLI access, scoped publishing permissions, required checks, main protection and deployment on a representative run. Verify the protected PR route before removing the recorder's direct-push exception. For rollback, pause publication, preserve pending commits and reconcile the generated data before resuming under the approved route.
+- **14B.1 and 14B.2.** The isolated checkout pushes generated-only commits, associates the required CI jobs with the PR's exact test merge, and leaves approval and merge to an authorized operator. Ordinary and squash merges require an exact generated payload match at the verified merge commit. The recorder retains local history and pending deployments. A retained squash branch or ambiguous payload requires operator recovery. Direct publication remains the default until activation is approved.
+
+#### Task 14C activation checklist
+
+1. Verify Node 24+, the installed runtime, and the signed-in task account's Steam, Git and GitHub CLI access.
+2. Check both publisher checkouts for pending commits, staged files, and unresolved operations.
+3. With the owner, run a representative batch through the dedicated branch and draft PR.
+4. Verify required hosted checks and independent review for the exact head and base.
+5. Confirm the manual merge, then establish an approved read-only lookup for the commit currently served by the Vercel production alias.
+6. Verify the resulting replay summaries, motion and video assets with pending and later-deployment cases.
+7. Obtain separate owner approval for the proposed branch rules.
+8. Apply and verify the intended branch protection, including behavior when the base advances.
+9. Remove the direct-push exception after the protected PR route and deployment have been verified.
+10. Document rollback. Pause capture and publication, preserve both checkouts and the local publication history, reconcile outstanding data, and resume only through an approved route.
 
 ## Validation and data gaps
 
