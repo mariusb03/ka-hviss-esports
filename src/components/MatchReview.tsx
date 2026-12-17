@@ -359,6 +359,7 @@ export default function MatchReview({
             </div>
           ) : (
             <MatchReviewPlayer
+              rounds={demo?.rounds}
               matchId={id}
               key={player}
               main={mainPlayers}

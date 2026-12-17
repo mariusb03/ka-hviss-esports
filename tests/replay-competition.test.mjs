@@ -165,3 +165,46 @@ test("chemistry counts only living players' trade chances and follows side switc
   assert.deepEqual(echo.swings, [1]);
   assert.equal(stats.find((p) => p.name === "Luna").exchanges, undefined);
 });
+test("player review keeps sides and excludes blind trades, world deaths and missing HP evidence", () => {
+  const a = round(
+    ["CT", "CT", "T", "T"],
+    [
+      [2, 0],
+      [1, 2],
+    ],
+    "CT",
+  );
+  a.number = 4;
+  a.motion.frames.push([2000, [1, 0, 0, 0], [3, 0, 0, 0]]);
+  a.motion.health = [
+    [0, 0, 100],
+    [0, 1, 100],
+    [500, 0, 74],
+    [1000, 0, 5],
+  ];
+  const b = round(
+    ["T", "T", "CT", "CT"],
+    [
+      [2, 0],
+      [undefined, 1],
+    ],
+    "CT",
+  );
+  b.number = 13;
+  const stats = summarizeReplayCompetition([a, b]);
+  assert.deepEqual(stats[0].review, {
+    roundCount: 2,
+    survived: 0,
+    enemyDeaths: 2,
+    untraded: [[13, 1000]],
+    early: { rounds: 1, total: 26, worst: { round: 4, ms: 500, hp: 26 } },
+  });
+  assert.deepEqual(stats[1].review, {
+    roundCount: 2,
+    survived: 1,
+    enemyDeaths: 0,
+    untraded: [],
+    early: { rounds: 1, total: 0 },
+  });
+  assert.equal(stats[2].review.early, undefined);
+});
