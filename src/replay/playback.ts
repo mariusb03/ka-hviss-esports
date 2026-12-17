@@ -94,7 +94,32 @@ export function roundEvents(motion: Motion) {
           : []),
       ]
     : [];
-  return [...kills, ...utility, ...objective].sort((a, b) => a.ms - b.ms);
+  const previous = new Map<number, number>();
+  const damage = (motion.health ?? []).flatMap(([ms, id, hp]) => {
+    if (
+      !motion.players[id] ||
+      !Number.isInteger(hp) ||
+      hp < 1 ||
+      hp > 100 ||
+      ms < 0 ||
+      ms > (motion.frames.at(-1)?.[0] ?? -1)
+    )
+      return [];
+    const last = previous.get(id);
+    previous.set(id, hp);
+    if (last === undefined || last <= hp) return [];
+    const at = positionsAt(motion, ms).find((player) => player.id === id)?.at;
+    return [
+      {
+        ms,
+        at,
+        label: motion.players[id].name + " −" + (last - hp) + " HP",
+        kind: "damage",
+        detail: "Sampled HP · " + last + " → " + hp,
+      },
+    ];
+  });
+  return [...kills, ...utility, ...objective, ...damage].sort((a, b) => a.ms - b.ms);
 }
 
 export function roundDuration(motion: Motion) {

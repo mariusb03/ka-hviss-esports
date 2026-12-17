@@ -9,6 +9,9 @@ export type RoundEvidence = {
   opening?: { side: Side; ms: number };
   advantage?: Partial<Record<Side, Advantage>>;
   clutch?: Clutch;
+  pistol?: boolean;
+  force?: Side[];
+  plant?: number;
   equipment?: Record<Side, number>;
 };
 
@@ -53,6 +56,41 @@ function startingEquipment(round: Round): RoundEvidence["equipment"] {
   if (counts.T === 5 && counts.CT === 5) return equipped;
 }
 
+function purchases(round: Round, equipment: RoundEvidence["equipment"]): Pick<RoundEvidence, "pistol" | "force"> {
+  const players = round.economy?.players;
+  if (
+    players?.length !== 10 ||
+    players.filter((p) => p.side === "CT").length !== 5 ||
+    players.filter((p) => p.side === "T").length !== 5
+  )
+    return {};
+  if (players.every((p) => p.openingCash === 800)) return { pistol: true };
+  if (!equipment) return {};
+  const force = sides.filter((side) => {
+    const team = players.filter((p) => p.side === side);
+    if (
+      equipment[side] >= 4 ||
+      !team.every(
+        (p) =>
+          Number.isFinite(p.openingCash) &&
+          p.openingCash! >= 0 &&
+          Number.isFinite(p.cashAtLive) &&
+          p.cashAtLive! >= 0 &&
+          p.cashAtLive! <= p.openingCash!,
+      )
+    )
+      return false;
+    const budget = team.reduce((n, p) => n + p.openingCash!, 0);
+    return (
+      budget >= 6000 &&
+      budget <= 16000 &&
+      team.reduce((n, p) => n + p.openingCash! - p.cashAtLive!, 0) >= budget * 0.75 &&
+      team.filter((p) => p.cashAtLive! <= 500).length >= 3
+    );
+  });
+  return force.length ? { force } : {};
+}
+
 export function roundEvidence(round: Round): RoundEvidence {
   const firstDuel = round.duels.find(
     (duel) =>
@@ -62,9 +100,13 @@ export function roundEvidence(round: Round): RoundEvidence {
       duel.weapon !== "world" &&
       duel.weapon !== "planted_c4",
   );
+  const equipment = startingEquipment(round);
+  const planted = round.motion?.bomb?.ms;
   const result: RoundEvidence = {
     number: round.number,
-    equipment: startingEquipment(round),
+    equipment,
+    ...purchases(round, equipment),
+    plant: planted !== undefined && Number.isFinite(planted) && planted >= 0 ? planted : undefined,
     opening: firstDuel ? { side: firstDuel.attacker.side, ms: Math.round(firstDuel.seconds * 1000) } : undefined,
   };
   const { motion } = round;
@@ -149,6 +191,25 @@ export function roundEvidence(round: Round): RoundEvidence {
   };
 }
 
+export const situationLabels = {
+  pistol: "Pistol rounds",
+  antiEco: "Against a low buy",
+  force: "Likely force buys",
+  plant: "After planting",
+  retake: "CT after plant",
+  recovery: "After losing the opener",
+} as const;
+export type Situation = keyof typeof situationLabels;
+export function situations(item: RoundEvidence, side: Side): Situation[] {
+  const found: Situation[] = [];
+  if (item.pistol) found.push("pistol");
+  if (item.force?.includes(side)) found.push("force");
+  if (item.equipment && item.equipment[side] >= 4 && item.equipment[otherSide(side)] <= 1) found.push("antiEco");
+  if (item.plant !== undefined) found.push(side === "T" ? "plant" : "retake");
+  if (item.opening?.side === otherSide(side)) found.push("recovery");
+  return found;
+}
+
 export const conversionNames = {
   opener: "After getting the opener",
   advantage: "After a 2-player lead",
@@ -214,7 +275,7 @@ export function roundInsights(evidence: readonly RoundEvidence[], results: reado
           ms: advantage.ms,
           priority: 7 + advantage.own - advantage.other,
           title: `Lost a ${advantage.own}v${advantage.other}`,
-          detail: "Jump to the point with the biggest player advantage.",
+          detail: "Watch how the biggest player advantage developed.",
         });
     }
     const equipment = item?.equipment;
