@@ -118,6 +118,7 @@ test("preflight uses read-only commands and retains interrupted and pending publ
     },
   };
   const report = await recorderPreflight(input);
+  assert.equal(report.automaticMerge, "disabled");
   assert.deepEqual(report.publisher, { commitsAheadOfLocalMain: 2, workingChanges: false });
   assert.equal(report["publisher-pr"], "git-operation-in-progress");
   assert.equal(report.node24, "requires-node-24");

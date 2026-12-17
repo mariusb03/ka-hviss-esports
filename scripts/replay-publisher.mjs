@@ -12,6 +12,8 @@ import {
 import { archiveMatchStats } from "./archive-match-stats.mjs";
 import { publishingPullRequests, publishingRepository, recorderBranch } from "./publishing-pull-request.mjs";
 import { publishingEligibility } from "./publishing-quality.mjs";
+import { mergeRecorderPublication } from "./publishing-auto-merge.mjs";
+import { validateGeneratedPayload } from "./publishing-generated.mjs";
 import {
   commitId,
   containsPayload,
@@ -57,6 +59,18 @@ function assertGeneratedChanges(raw) {
       );
     }
   }
+}
+
+function netChanges(git, base, head) {
+  const raw = git("diff", "--raw", "--no-abbrev", "--no-renames", "--ignore-submodules=none", "-z", base, head);
+  assertGeneratedChanges(raw);
+  const entries = raw.split("\0");
+  const changes = [];
+  for (let i = 0; i < entries.length - 1; i += 2) {
+    const [, , , blob, status] = entries[i].split(" ");
+    changes.push({ path: entries[i + 1], blob, status });
+  }
+  return changes;
 }
 
 function pendingCommits(git, base, tip) {
@@ -158,22 +172,7 @@ async function reconcileMerge(git, pulls, listed, tip, base, history, onPublicat
     throw new Error("The recorder merge is outside the first-parent history of main. Preserve the checkout.");
   pendingCommits(git, previous, pull.head);
   const fork = git("merge-base", previous, pull.head).trim();
-  const raw = git(
-    "diff",
-    "--raw",
-    "--no-abbrev",
-    "--no-renames",
-    "--ignore-submodules=none",
-    "-z",
-    fork,
-    pull.head,
-  );
-  assertGeneratedChanges(raw);
-  const entries = raw.split("\0");
-  const files = [];
-  for (let i = 0; i < entries.length - 1; i += 2) {
-    files.push({ path: entries[i + 1], blob: entries[i].split(" ")[3] });
-  }
+  const files = netChanges(git, fork, pull.head).map(({ path, blob }) => ({ path, blob }));
   if (!files.length || !containsPayload(git, pull.merge, files))
     throw new Error(
       "The merged recorder PR is missing expected generated content. The original batch is preserved.",
@@ -203,7 +202,7 @@ async function reconcileMerge(git, pulls, listed, tip, base, history, onPublicat
   }
 }
 
-async function checkPublication(git, pulls, pull, base, readReview) {
+async function checkPublication(git, pulls, pull, base, readReview, machine = false) {
   const unavailable = (reason) => ({
     number: pull.number,
     head: pull.head,
@@ -225,6 +224,7 @@ async function checkPublication(git, pulls, pull, base, readReview) {
       synthetic,
       pulls,
       readReview,
+      machine,
       current() {
         const latest = pulls.detail(pull.number);
         return (
@@ -249,7 +249,7 @@ async function checkPublication(git, pulls, pull, base, readReview) {
 async function synchronizePullRequest(
   git,
   pulls,
-  { onPublication, history, readReview, productionRevision, deploymentFetch },
+  { onPublication, history, readReview, productionRevision, deploymentFetch, autoMerge },
 ) {
   assertCheckout(git, recorderBranch);
   const base = fetchBranch(git, "main");
@@ -386,7 +386,54 @@ async function synchronizePullRequest(
     history.observed = { number: open.number, head: tip };
     await history.save();
   }
-  const quality = await checkPublication(git, pulls, open, base, readReview);
+  const check = () => checkPublication(git, pulls, open, base, readReview, Boolean(autoMerge));
+  if (autoMerge && !stagedChanges(git)) {
+    const quality = await check();
+    if (quality.eligibility === "awaiting-merge-eligibility") {
+      await onPublication({ ...open, ...quality, state: quality.eligibility, message: quality.reason });
+      try {
+        const result = await mergeRecorderPublication({
+          pulls,
+          open,
+          config: autoMerge,
+          check,
+          onPublication,
+          current(evidence) {
+            return (
+              advertisedRecorderHead(git) === tip &&
+              fetchBranch(git, "main") === evidence.base &&
+              fetchBranch(git, `refs/pull/${open.number}/merge`) === evidence.synthetic
+            );
+          },
+          validatePayload(evidence) {
+            if (
+              !isAncestor(git, evidence.base, tip) ||
+              git("rev-parse", `${evidence.synthetic}^{tree}`).trim() !==
+                git("rev-parse", `${tip}^{tree}`).trim() ||
+              !pendingCommits(git, evidence.base, tip).length
+            )
+              throw new Error("The PR is not an exact generated-only update of current main.");
+            const changes = netChanges(git, evidence.base, tip);
+            if (!changes.length) throw new Error("The recorder PR has no generated payload.");
+            validateGeneratedPayload(git, tip, changes);
+          },
+        });
+        await onPublication({
+          ...open,
+          ...result,
+          state: result.state ?? result.eligibility,
+          message: result.message ?? result.reason,
+        });
+        return true;
+      } catch (error) {
+        await onPublication({ ...open, state: "recovery-required", message: error.message.split("\n")[0] });
+        return true;
+      }
+    }
+    await onPublication({ ...open, ...quality, state: quality.eligibility, message: quality.reason });
+    return true;
+  }
+  const quality = await check();
   await onPublication({
     ...open,
     ...quality,
@@ -433,9 +480,11 @@ export async function preparePublisher(
   home,
   run,
   exists,
-  { mode, onPublication = () => {}, productionRevision, deploymentFetch } = {},
+  { mode, onPublication = () => {}, productionRevision, deploymentFetch, autoMerge } = {},
 ) {
   const pullRequest = recorderPublishingMode(mode) === "pull-request";
+  if (autoMerge && (!pullRequest || !productionRevision))
+    throw new Error("Automatic recorder merging requires PR mode and an approved production deployment lookup.");
   const legacy = join(home, "publisher");
   const work = pullRequest ? join(home, "publisher-pr") : legacy;
   const branch = pullRequest ? recorderBranch : "main";
@@ -474,6 +523,7 @@ export async function preparePublisher(
           history,
           onPublication,
           deploymentFetch,
+          autoMerge,
           readReview: () => localPublicationJson(home, "publisher-review.json"),
           productionRevision: productionRevision ?? (() => undefined),
         })

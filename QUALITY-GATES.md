@@ -58,6 +58,29 @@ findings. The independent reviewer inspects `quality-reports`, and an
 authorized operator records the exact revision and attempt before manual
 merge. [Recorder review procedure](README.md#recorder-publishing-modes)
 
+Automatic recorder merge adds an independent GitHub App check named
+`Recorder publication policy`, required from that App by the active main
+ruleset. Its JSON check summary (version 1) binds the PR `number`, `head`,
+`base`, `synthetic`, Actions `run` and `attempt`, recorder `actor`, main
+`ruleset` and `rulesUpdatedAt`, and `destinationRuleset` and
+`destinationRulesUpdatedAt`. It independently verifies `noBypasses`,
+`recorderCannotBypassDestinations`, `singleRecorderWriter`, `generatedOnly`,
+and `developmentReviewProtected`. It must read the exact current
+`quality-reports` artifact, verify its digest and attempt, and include its
+`artifact` ID and digest alongside the parsed `coverage` and `architecture`
+reports. The recorder matches that artifact against GitHub's metadata and
+checks all current coverage targets, backend inventory and architecture
+findings again. A green Actions conclusion or a candidate-controlled check
+cannot supply this evidence. The App must run independently of PR source and
+validate historical data preservation, media signatures and asset references
+as well as generated paths and modes. Its credential and implementation
+require separate owner approval. Give the App read access to repository and
+PR data and Actions artifacts, plus the permission to publish its own check.
+It should update one check run per synthetic merge when a workflow attempt
+changes. A rule record that hides bypass actors needs an owner-verified
+snapshot tied to the reported ruleset revision. The recorder requires no
+ruleset write access. [GitHub check-run API](https://docs.github.com/en/rest/checks/runs) · [Artifact identity](https://docs.github.com/en/rest/actions/artifacts)
+
 | Report-only target | Lines | Branches | Functions |
 | --- | ---: | ---: | ---: |
 | Loaded source | 92% | 89% | 90% |

@@ -25,7 +25,15 @@ function exactRuns(pulls, pull, synthetic) {
   );
 }
 
-export async function publishingEligibility({ pull, base, synthetic, pulls, readReview, current }) {
+export async function publishingEligibility({
+  pull,
+  base,
+  synthetic,
+  pulls,
+  readReview,
+  current,
+  machine = false,
+}) {
   const revision = { number: pull.number, head: pull.head, base };
   const result = (eligibility, reason, evidence = {}) => ({ ...revision, eligibility, reason, ...evidence });
   if (!synthetic) return result("ci-pending", "GitHub has no test merge for the current head and base.");
@@ -58,7 +66,7 @@ export async function publishingEligibility({ pull, base, synthetic, pulls, read
       if (matched[0].conclusion !== "success")
         return result("ci-failed", `Required job ${name} did not pass.`, evidence);
     }
-    const review = await readReview();
+    const review = machine ? undefined : await readReview();
     const refsMatch = await current();
     const latest = exactRuns(pulls, pull, synthetic);
     if (
@@ -70,6 +78,15 @@ export async function publishingEligibility({ pull, base, synthetic, pulls, read
       latest[0].conclusion !== "success"
     )
       return result("ci-pending", "The PR revision or workflow attempt changed. Recheck before merging.");
+    if (machine)
+      return result(
+        "awaiting-merge-eligibility",
+        "Exact-revision CI passed. Verifying the independent recorder policy.",
+        {
+          ...evidence,
+          started: run.run_started_at,
+        },
+      );
     if (pull.draft === true)
       return result("draft", "Required checks passed. The draft awaits independent review.", evidence);
     if (

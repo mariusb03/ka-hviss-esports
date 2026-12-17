@@ -1,4 +1,5 @@
 export const publishingRepository = "mariusb03/ka-hviss-esports";
+export const publishingRepositoryId = 1366718211;
 export const recorderBranch = "recorder/publish";
 const path = `repos/${publishingRepository}/pulls`;
 
@@ -20,6 +21,9 @@ function checkedPullRequest(pull) {
     base: pull.base.sha,
     state: pull.state,
     draft: pull.draft,
+    author: pull.user?.id,
+    nodeId: pull.node_id,
+    mergeable: pull.mergeable,
     merged: typeof pull.merged_at === "string" && Number.isFinite(Date.parse(pull.merged_at)),
     confirmedMerge: pull.merged === true,
     merge: pull.merge_commit_sha,
@@ -94,6 +98,38 @@ export function publishingPullRequests(run) {
     return api("GET", `repos/${publishingRepository}/actions/runs/${run}/attempts/${attempt}/jobs?per_page=100`);
   }
 
+  const repo = `repos/${publishingRepository}`;
+  const read = (suffix) => api("GET", `${repo}/${suffix}`);
+  function reviewState(number) {
+    const { data, errors } = api(
+      "POST",
+      "graphql",
+      "-f",
+      'query=query($number:Int!){repository(owner:"mariusb03",name:"ka-hviss-esports"){pullRequest(number:$number){id headRefOid baseRefOid isDraft reviewDecision mergeStateStatus}}}',
+      "-F",
+      `number=${number}`,
+    );
+    return errors === undefined ? data?.repository?.pullRequest : undefined;
+  }
+
+  function markReady(nodeId) {
+    const { data, errors } = api(
+      "POST",
+      "graphql",
+      "-f",
+      "query=mutation($id:ID!){markPullRequestReadyForReview(input:{pullRequestId:$id}){pullRequest{id isDraft}}}",
+      "-f",
+      `id=${nodeId}`,
+    );
+    const ready = data?.markPullRequestReadyForReview?.pullRequest;
+    if (errors !== undefined || ready?.id !== nodeId || ready.isDraft !== false)
+      throw new Error("GitHub did not confirm the recorder draft transition. Review the PR before retrying.");
+  }
+
+  function squash(number, head) {
+    return api("PUT", `${path}/${number}/merge`, "-f", `sha=${head}`, "-f", "merge_method=squash");
+  }
+
   function ensure(head, existing) {
     let pull = existing;
     if (!pull) {
@@ -133,5 +169,20 @@ export function publishingPullRequests(run) {
     };
   }
 
-  return { list, ensure, detail, qualityRuns, qualityJobs };
+  return {
+    list,
+    ensure,
+    detail,
+    qualityRuns,
+    qualityJobs,
+    reviewState,
+    markReady,
+    squash,
+    account: () => api("GET", "user"),
+    repository: () => api("GET", repo),
+    rules: () => read("rules/branches/main?per_page=100"),
+    ruleset: (id) => read(`rulesets/${id}`),
+    checks: (synthetic, app) => read(`commits/${synthetic}/check-runs?app_id=${app}&filter=all&per_page=100`),
+    artifacts: (run) => read(`actions/runs/${run}/artifacts?name=quality-reports&per_page=100`),
+  };
 }
