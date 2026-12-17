@@ -1,6 +1,6 @@
 import scores from "virtual:nupix-clip-scores";
 import { highlightClipKey, videoVersion, type ReplayVideo, type VideoManifest } from "./video-format";
-import { allVideosForMatch, orderedHighlights, publishedClip, videosForMatch } from "./video-library";
+import { orderedHighlights, savedVideosForMatch, videosForMatch } from "./video-library";
 export type { PublishedHighlight } from "./video-library";
 
 const rawVideos = import.meta.glob<ReplayVideo | VideoManifest>("./video/*.json", {
@@ -20,15 +20,7 @@ export function replayVideos(id: string) {
 }
 
 export function sharedHighlight(id: string, clipKey: string) {
-  const current = allVideosForMatch(id, videos[`./video/${id}.json`]).find(
-    (clip) => highlightClipKey(clip) === clipKey,
-  );
-  if (current) return current;
-  const manifest = videos[`./video/${id}.json`];
-  if (manifest && "version" in manifest) {
-    const previous = manifest.previousClips?.find((clip) => highlightClipKey(clip) === clipKey);
-    if (previous) return publishedClip(id, previous, manifest, 2);
-  }
+  return savedVideosForMatch(id, videos[`./video/${id}.json`]).find((clip) => highlightClipKey(clip) === clipKey);
 }
 
 export function hasHighlightScan(id: string) {
@@ -44,5 +36,5 @@ const manifests = Object.entries(videos).map(([path, video]): [string, ReplayVid
 ]);
 export const highlightLibrary = orderedHighlights(manifests);
 export const savedClipSource = manifests
-  .flatMap(([id, video]) => allVideosForMatch(id, video))
+  .flatMap(([id, video]) => savedVideosForMatch(id, video))
   .sort((a, b) => Date.parse(b.finishedAt ?? "") - Date.parse(a.finishedAt ?? ""));

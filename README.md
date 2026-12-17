@@ -114,7 +114,7 @@ Run `npm run format` to format source files and `npm run check` before publishin
 
 Match scoreboards use the Leetify feed for headshot percentage, personal form, and time to damage. Each scoreboard can be sorted independently, and stars mark the best values on the displayed team. Synced reports add opening duels, clutch wins, and head-to-head records with links to the exact moment of each duel. Leaderboards preserve performance stats and map results across years and Premier seasons.
 
-See the [roadmap](./ROADMAP.md) for open work, data limits and integration notes.
+See the [technical roadmap](./ROADMAP.md) for maintenance, data limits and integration notes. The [audit roadmap](./AUDIT-ROADMAP.md) tracks product and interface follow-ups.
 
 Match odds are retrospective estimates from up to 40 decisive results in the same mode, ending more than 24 hours before the selected result. The calculation weights the same map twice and adds four wins and four losses to reduce extremes. It needs five results. The estimate does not account for opponent strength or roster substitutions.
 
@@ -146,3 +146,37 @@ Run `node scripts/manage-steam-teammates.mjs status` to see each account’s con
 For a fresh setup, install [CS Demo Manager](https://cs-demo-manager.com/docs/installation) and FFmpeg with `ffprobe.exe` in the same directory. Run `scripts/install-steam-sync.ps1` and configure absolute `csdm` and `ffmpeg` executable paths in `%LOCALAPPDATA%\KaHvissReplaySync\capture\settings.json`. Run `scripts/install-nupix-highlight-launcher.ps1` to enable the site's **Record on this PC**, **Record this match**, and **Recorder status** links.
 
 Open **Recorder status** to follow the active match, capture and upload progress, and the link to its published clips. The worker writes its latest result to `%LOCALAPPDATA%\KaHvissReplaySync\last-sync.json`.
+
+### Recorder publishing modes
+
+Direct publication from the dedicated `publisher` checkout remains the default when `KA_HVISS_PUBLISH_MODE` is unset or set to `direct`. The experimental `pull-request` value uses a separate `publisher-pr` checkout. It pushes validated generated commits to the recorder-owned `recorder/publish` branch and opens or updates one draft PR to Nupix `main`. Recorder status reports the local commit, branch push, PR and CI state, and pending deployments separately.
+
+Keep PR mode disabled on the production recorder until Task 14C is complete and the owner approves activation. Future activation requires an updated Node 24+ recorder runtime, Git permission to push the recorder branch, and GitHub CLI (`gh`) on the scheduled-task account's PATH and authenticated to `github.com` with Nupix PR access and Actions read access. The direct mode uses its existing Git authentication.
+
+A failed push retains the local commit. If a push landed but PR creation failed, the next run looks up the corresponding PR before creating one. Failed or unverifiable CI pauses new work before the recorder claims a queued manual request. Preserve both checkouts when investigating local edits, rebase conflicts, unexpected remote commits, or closed unmerged PRs.
+
+For manual merge, independently review the PR and the quality artifacts for its current head, base, and run attempt. An authorized operator may then record that review in `publisher-review.json` in the recorder home directory. Use the values from `recorder-status.json` for `number`, `head`, `base`, `synthetic`, `run`, and `attempt`, plus `"approved": true`. Mark the PR ready through GitHub after review. Recheck the recorder's `ready-for-merge` state and the current base immediately before merging, and use the expected head guard, for example `gh pr merge <number> --repo mariusb03/ka-hviss-esports --squash --match-head-commit <head>`. The operator performs the merge and verifies the final base and review checks.
+
+For **automatic merge after approved cutover**, keep PR mode and set `KA_HVISS_RECORDER_AUTO_MERGE=1` with the owner-approved numeric `KA_HVISS_RECORDER_GITHUB_USER_ID`, `KA_HVISS_RECORDER_POLICY_APP_ID`, `KA_HVISS_RECORDER_RULESET_ID`, and `KA_HVISS_RECORDER_DESTINATION_RULESET_ID`. Unset the automatic setting or use `0` for manual PR mode. The recorder uses the existing GitHub CLI account with ordinary repository write access, Contents write for the guarded merge, Pull requests write for the draft transition, and Actions and Checks read access. The independent App uses a separate identity. Keep the recorder account outside rule bypass lists and the approved Vercel lookup configured.
+
+Automatic mode waits for strict server protection, exact-revision CI and the independent App proof before making a recorder draft ready. It rechecks eligibility before asking GitHub to squash with the expected head. No human approval or review receipt is synthesized. GitHub's post-merge branch cleanup must be enabled and verified for unattended cycles under a single writer. The recorder issues no ref deletion. If GitHub retains or advances the branch, preserve the batch and use the runbook. The independent App and native rules are activation prerequisites. [Proposed policy and Task 14C.2 pilot](ROADMAP.md#task-14c2-activation-and-rollback)
+
+After a verified squash merge, the recorder preserves the old head under `refs/recorder/reconciled/` and uses current `main`. Keep `publisher-publications.json` with both publisher checkouts. It tracks verified merge payloads and outstanding deployments across restarts. Follow the runbook for a retained branch or unexpected commits. [Cutover and rollback runbook](ROADMAP.md#task-14c2-activation-and-rollback)
+
+The opt-in deployment check uses two Vercel GET endpoints. It resolves `nupix.vercel.app` and reads the assigned deployment by ID with Git repository metadata. It confirms the project and GitHub repository, a ready production deployment from `main`, and a stable deployment ID across the existing Git payload and public asset checks. The owner must confirm the alias uses a single production deployment with no rolling release, split routing, redirects, or Microfrontends before enabling this lookup. GitHub deployment statuses, Vercel's latest deployment listing, and asset HTTP responses alone cannot establish the active alias. [Vercel alias API](https://vercel.com/docs/rest-api/aliases/get-an-alias) · [Deployment API](https://vercel.com/docs/rest-api/deployments/get-a-deployment-by-id-or-url) · [Rolling Releases](https://vercel.com/docs/rolling-releases)
+
+For the approved Task 14C.2 pilot, configure the expected `KA_HVISS_VERCEL_PROJECT_ID`, the owning `KA_HVISS_VERCEL_TEAM_ID` if applicable, and an owner-approved existing credential supplied to the recorder process as `KA_HVISS_VERCEL_TOKEN`. Confirm access to both GET endpoints in the owner scope and confirm the actual credential permissions. GET-only requests do not make the token itself read-only. Never enter the token on a command line, put it in capture settings, or include it in status, backups of environment variables, or review receipts. Until the owner supplies approved access, the recorder keeps batches awaiting deployment and the owner can verify the alias in the dashboard.
+
+On the actual recorder, run the preflight under the scheduled-task account, using the executable from the task definition. The default preflight reads local state. Add `--online` during the approved maintenance window for read-only GitHub and Vercel checks.
+
+```powershell
+$recorderHome = Join-Path $env:LOCALAPPDATA 'KaHvissReplaySync'
+$preflight = Join-Path $recorderHome 'runtime\scripts\recorder-preflight.mjs'
+$task = Get-ScheduledTask -TaskName 'Ka Hviss Steam Replay Sync'
+$task.Actions | Select-Object Execute, Arguments
+$taskNode = Read-Host 'Absolute node.exe path from the task arguments'
+& $taskNode $preflight
+& $taskNode $preflight --online
+```
+
+The preflight reports Node 24+, Git, Python, GitHub CLI, capture executable file presence, local Git operations and tracked commits, pending publication records, and deployment lookup status. Its GitHub result cannot prove successful writes to the recorder branch or creation of a PR. Confirm Steam, actual capture, and both hosted write operations during the controlled pilot. Application development and CI continue to use Node 22.24.0.

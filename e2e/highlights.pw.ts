@@ -117,3 +117,20 @@ test("archived doubles stay reachable by direct link without appearing in match 
     "/highlight-videos/" + replayId + "/v2/round-14.mp4",
   );
 });
+
+test("favorites keep saved historical and archived clips playable", async ({ page }) => {
+  const legacyId = "bcfd001b-c45a-418c-b3d1-e1660a8b76dd";
+  const historical = legacyId + "/9-40656";
+  await page.addInitScript(
+    (clips) => localStorage.setItem("nupix:favorite-clips", JSON.stringify(clips)),
+    [historical, replayId + "/14-15359", replayId + "/13-11141"],
+  );
+  await page.goto("/#favorites");
+  await expect(page.getByText("3 saved · This browser")).toBeVisible();
+  await page.locator('a[href="#highlights/' + historical + '"]').click();
+  await expect(page.getByRole("button", { name: "Favorited · this device" })).toBeVisible();
+  await expect(page.locator("video").first()).toHaveAttribute(
+    "src",
+    "/highlight-videos/" + legacyId + "/v2/round-9.mp4",
+  );
+});

@@ -48,6 +48,39 @@ reports. Full dependency-tree findings are informational.
 
 ## Coverage and architecture policy
 
+The experimental recorder checks the `quality.yml` PR run for the current
+head and base. Its recorder-branch PR run name records the PR number and synthetic test-merge
+SHA so the recorder can match the run even when the Actions API reports the
+branch head SHA. The recorder checks the exact run attempt for `check`,
+`Dependency audit`, and `Frontend E2E`. Older runs without the test-merge SHA
+in their names require a current run. Job success does not approve report-only
+findings. The independent reviewer inspects `quality-reports`, and an
+authorized operator records the exact revision and attempt before manual
+merge. [Recorder review procedure](README.md#recorder-publishing-modes)
+
+Automatic recorder merge adds an independent GitHub App check named
+`Recorder publication policy`, required from that App by the active main
+ruleset. Its JSON check summary (version 1) binds the PR `number`, `head`,
+`base`, `synthetic`, Actions `run` and `attempt`, recorder `actor`, main
+`ruleset` and `rulesUpdatedAt`, and `destinationRuleset` and
+`destinationRulesUpdatedAt`. It independently verifies `noBypasses`,
+`recorderCannotBypassDestinations`, `singleRecorderWriter`, `generatedOnly`,
+and `developmentReviewProtected`. It must read the exact current
+`quality-reports` artifact, verify its digest and attempt, and include its
+`artifact` ID and digest alongside the parsed `coverage` and `architecture`
+reports. The recorder matches that artifact against GitHub's metadata and
+checks all current coverage targets, backend inventory and architecture
+findings again. A green Actions conclusion or a candidate-controlled check
+cannot supply this evidence. The App must run independently of PR source and
+validate historical data preservation, media signatures and asset references
+as well as generated paths and modes. Its credential and implementation
+require separate owner approval. Give the App read access to repository and
+PR data and Actions artifacts, plus the permission to publish its own check.
+It should update one check run per synthetic merge when a workflow attempt
+changes. A rule record that hides bypass actors needs an owner-verified
+snapshot tied to the reported ruleset revision. The recorder requires no
+ruleset write access. [GitHub check-run API](https://docs.github.com/en/rest/checks/runs) · [Artifact identity](https://docs.github.com/en/rest/actions/artifacts)
+
 | Report-only target | Lines | Branches | Functions |
 | --- | ---: | ---: | ---: |
 | Loaded source | 92% | 89% | 90% |
@@ -155,17 +188,15 @@ with reviewed patterns and redacted output before enabling a hosted check.
 [GitHub secret scanning](https://docs.github.com/en/code-security/how-tos/secure-your-secrets/detect-secret-leaks/enable-secret-scanning) · [Push protection](https://docs.github.com/en/code-security/how-tos/secure-your-secrets/prevent-future-leaks/enable-push-protection)
 
 Checkout, Node setup and artifact upload use the full commit SHA resolved from
-each official upstream v7.0.0 tag. Both jobs use read-only repository access
+each official upstream v7.0.0 tag. All three jobs use read-only repository access
 and checkout leaves credentials unpersisted. There is no deployment step or
 privileged PR trigger.
 
 ## Hosted verification and recorder
 
-On the first authorized PR, verify the `check` identity, updated summaries,
-warning annotations, all three artifacts and isolated builder behavior on
-Ubuntu. After merge, verify main validation including a normal recorder push
+On authorized PRs, verify `check`, **Frontend E2E** and **Dependency audit**
+on Ubuntu. Review the summaries and report artifacts, including browser
+diagnostics when available. After merge, verify main validation including a normal recorder push
 when one occurs. Vercel's Git integration controls deployment separately.
 Repository-wide gate enforcement and branch protections require approval.
 Task 14 should review recorder publishing before introducing PR-only rules.
-Task 12.5 can revisit whether operations and pipeline reporting need changes
-after observing real runs.

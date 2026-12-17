@@ -7,6 +7,16 @@ test("a published replay seeks, follows players, selects floors, plays at speed 
   await page.goto(replayRoute + "/rounds/1?at=12000");
   const seek = page.getByRole("slider", { name: "Replay time" });
   await expect(seek).toHaveValue("12000");
+  const odds = page.getByRole("region", { name: "In-round win probability" });
+  await expect(odds.getByText("Estimate", { exact: true })).toBeVisible();
+  await odds.getByText(/^Odds timeline/).click();
+  const oddsSeek = odds.getByRole("slider", { name: "Seek round odds" });
+  await expect(oddsSeek).toHaveValue("12000");
+  await oddsSeek.press("ArrowRight");
+  await expect(seek).toHaveValue("13000");
+  await oddsSeek.press("ArrowLeft");
+  await expect(seek).toHaveValue("12000");
+  await expect(oddsSeek).toHaveValue("12000");
   await page.clock.install({ time: new Date(testDate) });
   await page.clock.pauseAt(new Date(Date.parse(testDate) + 30_000));
   await page.getByRole("button", { name: "Forward 5 seconds" }).dispatchEvent("click");

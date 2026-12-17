@@ -3,6 +3,7 @@
 Goal: move all 23 audited views toward top quality. Keep the eight-player identity, visible scoreboards, match-only viewer, scroll memory and side arrows. Source evidence lives in the project workspace under Nupix-audit/Report.html. No private screenshots in this repo.
 
 Resume by checking this file, git status, the active PR and CI. Mark only verified items complete. Work in order, with a reviewed release for each coherent increment.
+See [ROADMAP.md](ROADMAP.md) for technical validation, recorder and infrastructure follow-ups.
 
 ## Delivery log
 
@@ -10,7 +11,7 @@ Resume by checking this file, git status, the active PR and CI. Mark only verifi
 - Browsing increment: search, date grouping, story tags, column presets, pin and compact preferences, home counters and pulse, pause memory and form previews. Remaining: richer digest, record badges, freshness, self/squad insights and further phone tuning.
 
 ## 1. Trust
-- [x] Orient all clip results using verified Nupix scores, including old clips, without touching video. Test losses, draws, wins, overtime and unknown sides.
+- [x] Where the archive establishes the roster side, label clips with the verified Nupix score. Tests cover wins, losses, draws, overtime, aliases and ambiguous results.
 - [x] Show final values immediately. Explain 6 plays + 3 reverse, coverage counts, podium samples and comparison windows. Trace unmatched demos.
 - [ ] Separate playable, parsed, waiting, download, recording, upload, failed and historical states with actionable next steps and private Steam invite help.
 
@@ -22,15 +23,19 @@ Resume by checking this file, git status, the active PR and CI. Mark only verifi
 - [ ] Rankings 13/19: compact period controls, advanced filters, favorite and remembered groups, rank movement, sources and minimum samples. Add fair competitive, teamwork and reverse categories with explicit eligibility.
 
 ## 3. Replay and insights
+- [ ] Verify label collisions on dense rounds and phone landscape. The sticky dock already contains transport and scrub controls, with event stepping in the page.
 - [ ] Replay 06/16: map-first fit, compact persistent transport and toggles, economy and event drawers, fullscreen, spoiler mode, frame stepping, pan/zoom/reset, trails, follow, labels and interpolation.
 - [ ] Seekable event, damage, economy, probability and purchase timeline, bookmarks, timestamp links, round comparison and share image.
 - [ ] Verified pistol, opening, advantage, anti-eco, force, plant, retake, survival, pre-contact damage, untraded death and lost gear stats. Three pivotal rounds and team/player reports with evidence links, throws and comebacks.
 
 ## 4. Video
+- [x] Restore the selected clip and queue position when returning from match review. Historical shared clips also remain available in saved favorites.
+- [ ] Display clip runtimes when reliable timing data exists.
 - [ ] Highlights 07/08/17/23: streamlined library, modes and active filters by queue, compact share and favorite, duration and type, better posters, progress, recently watched and unseen, keyboard controls, persistent speed and safe playback resume.
 - [ ] Best play per match, qualification explanation, impact ranking, battles and team votes with deduplication.
 
 ## 5. Personalization
+- [ ] Check Home touch previews, rear portrait alignment, rating picker search and map recommendation confidence. The comparison radar shares a scale for CT/T positions, kills and deaths, with utility and routes combined.
 - [ ] Profile 10: overview, performance, maps, highlights, career and awards. Distinguish play style/title, next unlock, weekly progress, strengths and coaching backed by replay moments.
 - [ ] Tiered permanent and seasonal achievements with progress, earned dates, links, roster rarity and three showcased badges. Cover all ten audit milestone ideas using verified samples.
 - [ ] Comparison 11/12/20: 5/10/20/50, map and side filters, sample thresholds, radar plus table, labeled Premier lines and keyboard access. Shared record, solo baseline, assists, trades, maps and clips.

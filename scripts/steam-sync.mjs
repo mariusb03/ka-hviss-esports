@@ -19,6 +19,7 @@ import { matchTeamGame, readMatchList, replayUrl, verifySharedDemo } from "./ste
 import { recordingPlan, recordHighlights, runCsdm } from "./record-highlight.mjs";
 import {
   preparePublisher,
+  recorderPublishingMode,
   publishedReviews,
   stageClips,
   stageStats,
@@ -27,6 +28,8 @@ import {
   videoManifests,
   identifyMatch,
 } from "./replay-publisher.mjs";
+import { vercelProductionLookup } from "./publishing-vercel.mjs";
+import { recorderAutoMergeSettings } from "./publishing-auto-merge.mjs";
 import { discoverTeammateMatches } from "./steam-teammates.mjs";
 
 const home = join(process.env.LOCALAPPDATA, "KaHvissReplaySync");
@@ -34,12 +37,17 @@ const site = "https://nupix.vercel.app";
 const idPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const recorderFile = join(home, "recorder-status.json");
 const requestFile = join(home, "recorder-request.json");
+const productionRevision =
+  process.env.KA_HVISS_PUBLISH_MODE === "pull-request" ? vercelProductionLookup(process.env) : undefined;
+// Capture and Steam helpers also inherit process.env through their own subprocess runners.
+delete process.env.KA_HVISS_VERCEL_TOKEN;
+const commandEnv = { ...process.env, GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never", GH_PROMPT_DISABLED: "1" };
 const run = (command, args, options = {}) =>
   execFileSync(command, args, {
     windowsHide: true,
     timeout: 120_000,
     encoding: "utf8",
-    env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never" },
+    env: commandEnv,
     ...options,
   });
 const exists = (path) =>
@@ -144,13 +152,14 @@ async function loadTeamFeed(requested) {
   throw new Error("Team feed returned no matches to check. The next run will retry.");
 }
 
-async function sync(temp, request, paused) {
+async function sync(temp, request, paused, mode, prepared) {
   const requested = request?.matchId;
   const shareCode = request?.shareCode;
-  const publisher = await preparePublisher(home, run, exists);
+  const pullRequest = mode === "pull-request";
+  const publisher = prepared ?? (await preparePublisher(home, run, exists));
   const { work } = publisher;
   if (paused) throw new WaitForSteam();
-  const isPending = status.pending && !(await confirmClips(status.pending));
+  const isPending = !pullRequest && status.pending && !(await confirmClips(status.pending));
   await progress("checking", { message: "Checking recent Nupix matches and Steam demos." });
   const recent = await loadTeamFeed(requested);
   const feed = requested ? recent.filter((game) => game.id === requested) : recent;
@@ -201,7 +210,7 @@ async function sync(temp, request, paused) {
       const editorial = manifest?.editorialVersion !== highlightEditorialVersion;
       if (positive || reverse || reverseKinds?.length || editorial) {
         wanted.set(game.id, { manifest, positive, reverse, reverseKinds, editorial });
-      } else if (requested && (manifest.clips.length || manifest.reverseClips.length)) {
+      } else if (!pullRequest && requested && (manifest.clips.length || manifest.reverseClips.length)) {
         const batch = manifest.clips.length
           ? publishedBatch(game, manifest.clips, manifest.version)
           : publishedBatch(game, manifest.reverseClips, videoVersion);
@@ -426,8 +435,8 @@ async function sync(temp, request, paused) {
     );
     await rename(`${cooldownFile}.tmp`, cooldownFile);
   }
-  if (await publishStaged(publisher, run, publication, progress)) {
-    if (publication) {
+  if (await publishStaged(publisher, publication, progress)) {
+    if (publication && !pullRequest) {
       await progress("deploying", { message: "Upload finished. Waiting for Nupix to publish the clips." });
       await confirmClips(publication, 8);
     }
@@ -439,6 +448,7 @@ async function sync(temp, request, paused) {
   if (request && wanted.size && !attempted && !steamIdle()) throw new WaitForSteam();
   if (requested && wanted.size && !attempted)
     throw new Error("Steam did not return a downloadable demo for this match.");
+  if (pullRequest) return "Recorder check finished. No generated changes were submitted.";
   if (noClips)
     return count
       ? "Replay submitted to Nupix. No new qualifying highlights were found."
@@ -455,15 +465,45 @@ try {
   } catch {
     /* First run. */
   }
-  const paused = (await exists(requestFile)) && !steamIdle();
-  if (!paused) request = await takeRequestedMatch();
-  await progress("checking", {
-    match: null,
-    requested: request?.matchId ?? null,
-    message: "Checking Nupix and Steam for demos.",
-  });
-  const message = await sync(temp, request, paused);
-  if (!["done", "deploying"].includes(status.phase)) await progress("done", { message });
+  const mode = recorderPublishingMode(process.env.KA_HVISS_PUBLISH_MODE);
+  const autoMerge = recorderAutoMergeSettings(process.env);
+  let prepared;
+  if (mode === "pull-request") {
+    await progress("checking", {
+      match: null,
+      requested: null,
+      publication: null,
+      pending: null,
+      message: "Checking recorder publication before claiming queued work.",
+    });
+    prepared = await preparePublisher(home, run, exists, {
+      mode,
+      productionRevision,
+      autoMerge,
+      onPublication: (publication) =>
+        progress(publication.state, {
+          publication,
+          message: publication.message,
+          pending: null,
+          deployments: publication.deployments ?? status.deployments,
+        }),
+    });
+  }
+  let result = "Recorder publishing is paused for review.";
+  if (!prepared?.paused) {
+    const paused = (await exists(requestFile)) && !steamIdle();
+    if (!paused) request = await takeRequestedMatch();
+    await progress("checking", {
+      match: null,
+      requested: request?.matchId ?? null,
+      message: "Checking Nupix and Steam for demos.",
+    });
+    result = await sync(temp, request, paused, mode, prepared);
+  }
+  const publication = mode === "pull-request" ? status.publication : undefined;
+  const message = publication?.message ?? result;
+  if (publication) await progress(publication.state, { message });
+  else if (!["done", "deploying"].includes(status.phase)) await progress("done", { message });
   console.log(message);
   await writeFile(statusFile, JSON.stringify({ at: new Date(), ok: true, message }));
 } catch (error) {
@@ -480,7 +520,8 @@ try {
   } else {
     const message = error.message.split("\n")[0];
     console.error(message);
-    if (!["done", "deploying"].includes(status.phase)) await progress("error", { message });
+    if (process.env.KA_HVISS_PUBLISH_MODE === "pull-request") await progress("recovery-required", { message });
+    else if (!["done", "deploying"].includes(status.phase)) await progress("error", { message });
     await writeFile(statusFile, JSON.stringify({ at: new Date(), ok: false, message }));
     process.exitCode = 1;
   }
