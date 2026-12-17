@@ -11,7 +11,24 @@ Product and interface follow-ups are tracked in [AUDIT-ROADMAP.md](AUDIT-ROADMAP
 - Task 12D is complete. Replay and player styles load with their routes, and Home clip previews use build-time summaries.
 - Task 12.5 is complete. Playwright covers the main browser journeys and runs in its own Frontend E2E job.
 - Task 12.6 restores historical favorites and checks Live Odds seeking and history restoration against the integrated frontend.
-- Task 14 remains. Review recorder publishing, archive serialization, and branch protection. Investigate legacy replay-data retention and historical link compatibility before proposing any cleanup. No deletion is approved.
+- Task 14A adds local recorder publishing safeguards and documents the migration. Tasks 14B and 14C remain.
+
+## Task 14 — Recorder publishing
+
+### Current operation and recovery
+
+- The signed-in Windows task runs the copied Node 24+ runtime. The application and CI use Node 22.24.0. The installer includes the Steam, parsing, highlight selection and Live Odds imports. Steam and the helper supply match metadata. The worker verifies players, scores and time before downloading a demo. Capture also requires CS2 to be closed, with CS Demo Manager and FFmpeg/ffprobe configured.
+- The publisher checkout refreshes monthly match stats from the leaderboard feed. The merge preserves known player values on partial snapshots, tracks match aliases, and replaces each changed JSON file by rename. The worker then stages round summaries and match stats, separate versioned motion, and video manifests with their rendered MP4s and posters. It commits the generated index, synchronizes with main, and pushes directly. Vercel deploys through the existing integration and the recorder checks for the public clip.
+- The updater stages exact outputs under `src/data/stat-history/`, `src/replay/published/`, `public/replay-data/`, `src/replay/video/` and `public/highlight-videos/`. It checks every outgoing commit, limits writes to regular generated files and stops on a mixed index. A failed push retains the local commit. A clean divergent checkout can rebase and retry. For a conflict or local edits blocking a rebase, inspect the dedicated checkout before continuing. A crash can leave complete but unstaged files or temporary sidecars. Rename protects each JSON file independently, so inspect incomplete cross-month batches before staging them.
+
+### Retention
+
+Current round summaries use motion v3. The checkout still contains motion v1 and v2 directories. The player uses the summary's version in its request URL. Eight manifests use video v2, which addresses media by round number. The 23 v3 manifests use round, timestamp and optional sequence, with six `previousClips` entries retaining legacy paths. Two unversioned MP4s also remain. Saved clips, collections and shared URLs rely on historical identities, including archived clips excluded from discovery. Before cleanup, verify manifest references, match aliases, saved and shared links, direct asset URLs and old deployed bundles. Retention decisions need owner approval.
+
+### Proposed cutover
+
+1. **14B.** Prefer a dedicated publishing branch and reviewed PR with required checks. Direct-to-main currently gives fast deployment and a straightforward retry, with main CI starting after publication. Transfer only validated generated commits and keep batch IDs, commit SHAs and manifest-to-asset identities so retries can recognize the same payload. Append new batches to the open PR with checks on the latest head. Fetch on non-fast-forward and reconcile against main and the publishing branch. Stop on conflicts or failed CI, preserve staged batches and retry the same content after review. Mark clips ready after merge and the expected Vercel deployment serves the assets.
+2. **14C.** With owner approval, verify the installed recorder, its existing Steam and Git authentication, scoped publishing permissions, required checks, main protection and deployment on a representative run. If migration needs the current direct-push exception, scope it to the recorder and set a removal date. Verify the protected PR route before removing it. For rollback, pause publication, preserve queued commits and manifests, and resume under an owner-approved known-good route without force-pushing or deleting historical assets.
 
 ## Validation and data gaps
 

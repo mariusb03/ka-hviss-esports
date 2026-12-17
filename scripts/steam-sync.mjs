@@ -426,7 +426,7 @@ async function sync(temp, request, paused) {
     );
     await rename(`${cooldownFile}.tmp`, cooldownFile);
   }
-  if (await publishStaged(publisher, run, publication, progress)) {
+  if (await publishStaged(publisher, publication, progress)) {
     if (publication) {
       await progress("deploying", { message: "Upload finished. Waiting for Nupix to publish the clips." });
       await confirmClips(publication, 8);
