@@ -137,6 +137,11 @@ test("Back from match review restores the selected highlight and scrolled queue"
   await page.goBack();
   await expect(clip).toHaveAttribute("aria-pressed", "true");
   await expect.poll(async () => Math.abs((await list.evaluate((el) => el.scrollTop)) - offset)).toBeLessThan(3);
+  await page.goForward();
+  await expect(page).toHaveURL(/#review-/);
+  await page.goBack();
+  await expect(clip).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(async () => Math.abs((await list.evaluate((el) => el.scrollTop)) - offset)).toBeLessThan(3);
 });
 
 test("horizontal arrows page through matches without changing the clip", async ({ page }) => {
@@ -152,6 +157,7 @@ test("horizontal arrows page through matches without changing the clip", async (
   await expect.poll(() => row.evaluate((el) => el.scrollLeft)).toBeGreaterThan(10);
   await row.evaluate((el) => el.scrollTo({ left: el.scrollWidth, behavior: "instant" }));
   await expect(right).toBeDisabled();
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await left.focus();
   await page.keyboard.press("Enter");
   await expect(right).toBeEnabled();

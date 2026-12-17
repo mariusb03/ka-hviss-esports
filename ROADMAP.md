@@ -1,6 +1,7 @@
 # Nupix roadmap
 
 Keep open work here. Use Git history for past release checklists. Follow [AGENTS.md](AGENTS.md) for release checks.
+Product and interface follow-ups are tracked in [AUDIT-ROADMAP.md](AUDIT-ROADMAP.md).
 
 ## Development sequence
 
@@ -8,16 +9,16 @@ Keep open work here. Use Git history for past release checklists. Follow [AGENTS
 - Task 12B is complete. Highlight browsing and replay playback have separate modules and state owners.
 - Task 12C is complete. Public HTTP reads, Room commands and practice storage, match data coordination, and player queries have focused boundaries.
 - Task 12D is complete. Replay and player styles load with their routes, and Home clip previews use build-time summaries.
-- Task 12.5 adds Playwright coverage and a Frontend E2E job. Countdown restarts, duplicate comparison keys, same-tick Room submissions and search dismissal have focused regressions.
+- Task 12.5 is complete. Playwright covers the main browser journeys and runs in its own Frontend E2E job.
+- Task 12.6 restores historical favorites and checks Live Odds seeking and history restoration against the integrated frontend.
 - Task 14 remains. Review recorder publishing, archive serialization, and branch protection. Investigate legacy replay-data retention and historical link compatibility before proposing any cleanup. No deletion is approved.
 
-## Interface and data gaps
+## Validation and data gaps
 
-- Verify replay label collisions on dense rounds and phone landscape. The sticky dock contains transport and scrub controls. Event stepping stays in the page.
 - Verify physical touch gestures and valid demo import when a small, shareable fixture is available. Review the digest’s archive loading and layout shifts with production measurements.
-- Finish queue restoration across replay navigation and back. Display clip runtimes only when reliable timing data exists.
-- Check Home touch previews, rear portrait alignment, rating picker search and map recommendation confidence. Comparison radar shares a scale for CT/T positions, kills and deaths. Utility and routes remain combined.
-- Setup can detect missing or invalid links. The current public key does not expose expiry or redemption. Recorder success timestamps require a status source from the PC. Picks remain local.
+- Browser tests cover filtered match-list position and selected highlight and queue position on return from review. Recheck those paths after navigation changes.
+- The recorder installer import check covers highlight selection and its Live Odds dependencies. Validate the installed Node 24+ runtime and a representative capture during an authorized recorder check.
+- Setup can detect missing or invalid links. The current public key does not expose expiry or redemption. Recorder success timestamps require a status source from the PC. While Team Room sync is disabled, picks stay on the device.
 - Next checks after release include a real teammate connection, PC recorder run and exported video inspection. Do not trigger those from browser smoke tests.
 
 ## Demo verification
