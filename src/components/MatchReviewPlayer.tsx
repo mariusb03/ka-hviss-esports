@@ -1,3 +1,4 @@
+import { PlayerEvidence } from "./PlayerEvidence";
 import { portrait } from "../data/stage";
 import competition from "virtual:nupix-replay-competition";
 import { performance as form, ids, mean } from "../data/hub";
@@ -15,7 +16,7 @@ import {
 import { formatCsRating, formatLeetifyRating, formatMetric, formatRatingChange } from "../data/match-format";
 import type { ScoreboardPlayer } from "../data/match-scoreboard";
 import { players } from "../data/players";
-import type { ReplayPlayerStats } from "../replay/review";
+import type { ReplayPlayerStats, Round } from "../replay/review";
 import MatchPlayerButtons from "./MatchPlayerButtons";
 
 const roster = new Map(players.map((player) => [player.steamId, player]));
@@ -93,6 +94,7 @@ function Baseline({ player, matchId }: { player: ScoreboardPlayer; matchId: stri
   );
 }
 export default function MatchReviewPlayer({
+  rounds,
   matchId,
   main,
   opponent,
@@ -100,6 +102,7 @@ export default function MatchReviewPlayer({
   recovered,
   initialPlayer,
 }: {
+  rounds?: Round[];
   matchId: string;
   main: ScoreboardPlayer[];
   opponent: ScoreboardPlayer[];
@@ -117,6 +120,7 @@ export default function MatchReviewPlayer({
     );
 
   const member = roster.get(player.steam64_id);
+  const reviewed = lookupReplayRow(player, competition[matchId]);
   const row = { feed: player, replay: lookupReplayRow(player, replayStats) };
   const fromDemo = recovered.has(player.steam64_id);
   const rosterOptions = [...main, ...opponent].filter((item) => roster.has(item.steam64_id));
@@ -174,6 +178,7 @@ export default function MatchReviewPlayer({
         <small>Form compares the previous {player.form_matches} matches in this mode.</small>
       ) : null}
       {member && <Baseline player={player} matchId={matchId} />}
+      {reviewed && rounds && <PlayerEvidence player={reviewed} rounds={rounds} matchId={matchId} />}
       <div className="match-review__stat-grid">
         <StatGroup
           title="Performance"
