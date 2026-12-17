@@ -1,3 +1,4 @@
+import { RadarViewport } from "./RadarViewport";
 import { Chalk } from "./Chalk";
 import { useMemo } from "react";
 import type { Motion, Position } from "../../replay/review";
@@ -81,12 +82,12 @@ export default function ReplayMap({
             <span>{floorPlayers.length} alive</span>
           </figcaption>
         )}
-        <svg
-          viewBox={viewBox}
-          className="round-playback__map"
-          role="img"
-          aria-label={`${map.replace(/^de_/, "")} ${nuke ? floor + " floor" : "map"}`}
-          data-floor={floor}
+        <RadarViewport
+          key={viewBox}
+          box={viewBox}
+          label={`${map.replace(/^de_/, "")} ${nuke ? floor + " floor" : "map"}`}
+          floor={floor}
+          drawing={!!shape}
         >
           {calibration && <image href={`/replay-maps/${asset}.png`} width="1024" height="1024" />}
           {vision &&
@@ -238,7 +239,7 @@ export default function ReplayMap({
               );
             })()}
           <Chalk key={erase} shape={shape ?? ""} />
-        </svg>
+        </RadarViewport>
       </figure>
     );
   }

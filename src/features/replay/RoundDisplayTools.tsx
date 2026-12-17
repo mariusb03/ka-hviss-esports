@@ -21,6 +21,7 @@ export default function RoundDisplayTools({
   motion: Motion;
   round: number;
   tools: {
+    blind?: boolean;
     director: boolean;
     direct: (enabled: boolean) => void;
     chain: boolean;
@@ -42,7 +43,6 @@ export default function RoundDisplayTools({
     follow,
     followPlayer,
     floorMode,
-    setFloorMode,
     vision,
     cones,
     showUtility,
@@ -67,8 +67,13 @@ export default function RoundDisplayTools({
       )}
       <div className="pills">
         <label>
-          <input type="checkbox" checked={tools.director} onChange={(e) => tools.direct(e.target.checked)} /> Auto
-          director
+          <input
+            type="checkbox"
+            disabled={tools.blind}
+            checked={!tools.blind && tools.director}
+            onChange={(e) => tools.direct(e.target.checked)}
+          />{" "}
+          Auto director
         </label>
         <label>
           <input type="checkbox" checked={tools.chain} onChange={(e) => tools.setChain(e.target.checked)} /> Next
@@ -109,20 +114,6 @@ export default function RoundDisplayTools({
         eliminations.
       </small>{" "}
       <div className="round-toolbar">
-        {nuke && (
-          <div className="view-tabs" role="group" aria-label="Nuke floor">
-            {(["both", "upper", "lower"] as const).map((floor) => (
-              <button
-                type="button"
-                key={floor}
-                aria-pressed={floorMode === floor}
-                onClick={() => setFloorMode(floor)}
-              >
-                {floor === "both" ? "Both floors" : floor === "upper" ? "Upper" : "Lower"}
-              </button>
-            ))}
-          </div>
-        )}
         <label>
           Follow player{" "}
           <select

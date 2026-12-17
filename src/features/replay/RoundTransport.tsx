@@ -1,16 +1,18 @@
 import { roundClock as time } from "../../replay/clock";
-import type { Position } from "../../replay/review";
+import type { Frame, Position } from "../../replay/review";
 import type { roundEvents } from "../../replay/playback";
 import type { useRoundPlayback } from "./useRoundPlayback";
 import { timelineNeighbors } from "./round-selectors";
 
 export default function RoundTransport({
+  frames,
   playback,
   end,
   highlight,
   timeline,
   seek,
 }: {
+  frames: Frame[];
   playback: ReturnType<typeof useRoundPlayback>;
   end: number;
   highlight: boolean;
@@ -19,6 +21,11 @@ export default function RoundTransport({
 }) {
   const { ms, active, countdown, speed, setSpeed, toggle: togglePlayback, toggleCountdown, jump } = playback;
   const { previousEvent, nextEvent } = timelineNeighbors(timeline, ms);
+  function step(direction: number) {
+    const sample = direction === 1 ? frames.find(([t]) => t > ms) : frames.findLast(([t]) => t < ms);
+
+    seek(sample?.[0] ?? (direction === 1 ? end : 0), undefined, false);
+  }
   return (
     <>
       <div className="transport-dock">
@@ -48,6 +55,15 @@ export default function RoundTransport({
               onClick={() => jump(15_000)}
             >
               +15s
+            </button>
+          </div>
+          <div className="sample-step" role="group" aria-label="Step through captured positions">
+            <button type="button" disabled={ms <= 0} aria-label="Previous frame" onClick={() => step(-1)}>
+              ‹
+            </button>
+            <output aria-live="off">{(ms / 1000).toFixed(2)}s</output>
+            <button type="button" disabled={ms >= end} aria-label="Next frame" onClick={() => step(1)}>
+              ›
             </button>
           </div>
           <span title="Elapsed time since freeze time ended">
