@@ -5,12 +5,10 @@ import { join, posix } from "node:path";
 import { pathToFileURL } from "node:url";
 import { applyPolicy, policyArguments, publishReport } from "./quality-report.mjs";
 import { backendInventory, slash } from "./source-files.mjs";
+import { coveragePolicy as policy } from "../coverage-policy.mjs";
 
 const metrics = { lines: "Line", branches: "Branch", functions: "Function" };
-export const policy = {
-  source: { lines: 92, branches: 89, functions: 90 },
-  backend: { lines: 99, branches: 99, functions: 99 },
-};
+export { policy };
 const isCount = (value) => Number.isSafeInteger(value) && value >= 0;
 const windowsPath = (value) => /^[a-z]:|^\/\//i.test(value);
 

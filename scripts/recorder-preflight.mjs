@@ -5,9 +5,25 @@ import { assertCheckout, assertIdleGit, isGeneratedFile } from "./replay-publish
 import { publishingRepository, recorderBranch } from "./publishing-pull-request.mjs";
 import { localPublicationJson, publicationHistory } from "./publishing-recovery.mjs";
 import { vercelProductionLookup } from "./publishing-vercel.mjs";
+import { recorderAutoMergeSettings } from "./publishing-auto-merge.mjs";
 
-export async function recorderPreflight({ home, run, exists, nodeVersion, online, productionLookup }) {
+export async function recorderPreflight({
+  home,
+  run,
+  exists,
+  nodeVersion,
+  online,
+  productionLookup,
+  publishingEnv = {},
+}) {
   const checks = { node24: Number(nodeVersion.split(".")[0]) >= 24 ? "verified" : "requires-node-24" };
+  try {
+    checks.automaticMerge = recorderAutoMergeSettings(publishingEnv)
+      ? "configured-server-policy-unverified"
+      : "disabled";
+  } catch {
+    checks.automaticMerge = "configuration-invalid";
+  }
   for (const command of ["git", "gh", "python"]) {
     try {
       run(command, ["--version"]);
@@ -129,6 +145,7 @@ if (import.meta.main) {
     nodeVersion: process.versions.node,
     online: process.argv.includes("--online"),
     productionLookup,
+    publishingEnv: env,
     run: (command, args, options) =>
       execFileSync(command, args, {
         windowsHide: true,

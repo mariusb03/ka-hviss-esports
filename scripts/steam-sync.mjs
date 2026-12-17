@@ -29,6 +29,7 @@ import {
   identifyMatch,
 } from "./replay-publisher.mjs";
 import { vercelProductionLookup } from "./publishing-vercel.mjs";
+import { recorderAutoMergeSettings } from "./publishing-auto-merge.mjs";
 import { discoverTeammateMatches } from "./steam-teammates.mjs";
 
 const home = join(process.env.LOCALAPPDATA, "KaHvissReplaySync");
@@ -465,6 +466,7 @@ try {
     /* First run. */
   }
   const mode = recorderPublishingMode(process.env.KA_HVISS_PUBLISH_MODE);
+  const autoMerge = recorderAutoMergeSettings(process.env);
   let prepared;
   if (mode === "pull-request") {
     await progress("checking", {
@@ -477,6 +479,7 @@ try {
     prepared = await preparePublisher(home, run, exists, {
       mode,
       productionRevision,
+      autoMerge,
       onPublication: (publication) =>
         progress(publication.state, {
           publication,

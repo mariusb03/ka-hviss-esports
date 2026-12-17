@@ -4,6 +4,7 @@ import { access, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promise
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { recorderAutoMergeSettings } from "../scripts/publishing-auto-merge.mjs";
 import {
   preparePublisher,
   publishStaged,
@@ -25,6 +26,208 @@ const exists = (path) =>
     () => true,
     () => false,
   );
+
+const machine = { actor: 22, app: 321, ruleset: 65, destinations: 66 };
+const artifactDigest = "sha256:" + "f".repeat(64);
+const policyName = "Recorder publication policy";
+const observedAt = "2026-12-18T12:01:00Z";
+const jobs = ["check", "Dependency audit", "Frontend E2E"];
+
+function policyMock({ endpoint, args, method, remote, requests, changes }) {
+  const active = requests.find((pull) => pull.state === "open");
+  const prefix = `repos/${repository}`;
+  const ruleset = {
+    id: machine.ruleset,
+    source: repository,
+    target: "branch",
+    enforcement: "active",
+    updated_at: observedAt,
+  };
+  const scoped = (type, parameters) => ({
+    type,
+    parameters,
+    ruleset_id: machine.ruleset,
+    ruleset_source: repository,
+  });
+  if (endpoint === "user") return { id: machine.actor };
+  if (endpoint === prefix)
+    return {
+      id: 1366718211,
+      full_name: repository,
+      default_branch: "main",
+      allow_squash_merge: true,
+      delete_branch_on_merge: true,
+      permissions: { admin: false, maintain: false, push: true },
+    };
+  if (endpoint.startsWith(`${prefix}/rules/branches/main`))
+    return [
+      scoped("pull_request", {
+        require_code_owner_review: true,
+        required_approving_review_count: 0,
+        dismiss_stale_reviews_on_push: true,
+      }),
+      scoped("required_status_checks", {
+        strict_required_status_checks_policy: !changes.loose,
+        required_status_checks: [
+          ...jobs.map((context) => ({ context, integration_id: 15368 })),
+          { context: policyName, integration_id: machine.app },
+        ],
+      }),
+      scoped("deletion"),
+      scoped("non_fast_forward"),
+    ];
+  if (endpoint === `${prefix}/rulesets/${machine.ruleset}`) return ruleset;
+  if (endpoint === `${prefix}/rulesets/${machine.destinations}`)
+    return {
+      ...ruleset,
+      id: machine.destinations,
+      conditions: {
+        ref_name: {
+          include: ["~ALL"],
+          exclude: [main, changes.noDestinationGuard ? "refs/heads/unrelated" : ref],
+        },
+      },
+      rules: [{ type: "update" }],
+    };
+  if (!active) return undefined;
+  const head = active.head.sha;
+  const base = remote("rev-parse", main);
+  if (endpoint === `${prefix}/pulls/${active.number}/merge`) {
+    assert.equal(method, "PUT");
+    assert.deepEqual(args.slice(6), ["-f", `sha=${head}`, "-f", "merge_method=squash"]);
+    changes.merges = (changes.merges ?? 0) + 1;
+    const merged = remote("commit-tree", `${ref}^{tree}`, "-p", main, "-m", "Server squash");
+    remote("update-ref", main, merged);
+    remote("update-ref", "-d", ref);
+    Object.assign(active, { state: "closed", merged: true, merged_at: observedAt, merge_commit_sha: merged });
+    if (changes.lostMergeResponse) throw new Error("Fixture lost merge response");
+    return { merged: true, sha: merged };
+  }
+  if (endpoint === "graphql") {
+    if (args[7].startsWith("query=mutation")) {
+      changes.readied = (changes.readied ?? 0) + 1;
+      active.draft = false;
+      return { data: { markPullRequestReadyForReview: { pullRequest: { id: active.node_id, isDraft: false } } } };
+    }
+    return {
+      data: {
+        repository: {
+          pullRequest: {
+            id: active.node_id,
+            headRefOid: head,
+            baseRefOid: base,
+            isDraft: active.draft,
+            reviewDecision: changes.reviewDecision ?? null,
+            mergeStateStatus: active.draft ? "DRAFT" : "CLEAN",
+          },
+        },
+      },
+    };
+  }
+  if (!endpoint.includes("/actions/") && !endpoint.includes("/check-runs?")) return undefined;
+  const synthetic = remote("rev-parse", `refs/pull/${active.number}/merge`);
+  if (endpoint.endsWith("/actions/workflows/quality.yml/runs"))
+    return {
+      workflow_runs: [
+        {
+          id: 99,
+          run_attempt: 1,
+          run_started_at: observedAt,
+          head_sha: head,
+          status: "completed",
+          conclusion: changes.ciConclusion ?? "success",
+          repository: { full_name: repository },
+          head_repository: { full_name: repository },
+          head_branch: branch,
+          event: "pull_request",
+          pull_requests: [],
+          display_title: `Quality checks PR ${active.number} ${synthetic}`,
+          path: ".github/workflows/quality.yml",
+        },
+      ],
+    };
+  if (endpoint.includes("/attempts/1/jobs?"))
+    return {
+      jobs: jobs.map((name) => ({
+        name,
+        run_id: 99,
+        head_sha: synthetic,
+        status: "completed",
+        conclusion: "success",
+      })),
+    };
+  if (endpoint.includes("/artifacts?"))
+    return {
+      total_count: 1,
+      artifacts: [
+        {
+          id: 9,
+          digest: artifactDigest,
+          name: "quality-reports",
+          workflow_run: {
+            id: 99,
+            head_sha: head,
+            repository_id: 1366718211,
+            head_repository_id: 1366718211,
+            head_branch: branch,
+          },
+          expired: false,
+          created_at: observedAt,
+        },
+      ],
+    };
+  assert.ok(endpoint.includes(`commits/${synthetic}/check-runs?app_id=${machine.app}`));
+  const metrics = Object.fromEntries(
+    ["lines", "branches", "functions"].map((key) => [key, { covered: 100, total: 100, percent: 100 }]),
+  );
+  const proof = {
+    version: 1,
+    number: active.number,
+    head,
+    base,
+    synthetic,
+    run: 99,
+    attempt: changes.staleProof ? 2 : 1,
+    actor: machine.actor,
+    ruleset: machine.ruleset,
+    rulesUpdatedAt: observedAt,
+    destinationRuleset: machine.destinations,
+    destinationRulesUpdatedAt: observedAt,
+    recorderCannotBypassDestinations: true,
+    noBypasses: true,
+    generatedOnly: true,
+    singleRecorderWriter: true,
+    developmentReviewProtected: true,
+    artifact: { id: 9, digest: artifactDigest },
+    coverage: {
+      counts: { passed: 278, tests: 278, failed: 0, cancelled: 0, skipped: 0, todo: 0 },
+      warnings: [],
+      source: metrics,
+      backend: metrics,
+      inventory: { runtime: ["api/team.ts"], measured: ["api/team.ts"], missing: [] },
+    },
+    architecture: {
+      modules: 212,
+      violations: changes.reportFinding ? ["fixture"] : [],
+      cycles: [],
+      unsupported: [],
+      unresolved: [],
+    },
+  };
+  return {
+    total_count: 1,
+    check_runs: [
+      {
+        name: policyName,
+        head_sha: synthetic,
+        app: { id: changes.untrustedApp ? 15368 : machine.app },
+        status: "completed",
+        conclusion: "success",
+        output: { summary: JSON.stringify(proof) },
+      },
+    ],
+  };
+}
 
 async function fixture(t) {
   const home = await mkdtemp(join(tmpdir(), "nupix-pull-request-test-"));
@@ -58,6 +261,7 @@ async function fixture(t) {
   const requests = [];
   const events = [];
   const pushes = [];
+  const syntheticRefs = new Map();
   const changes = {
     failedCreations: 0,
     createResponseLost: false,
@@ -75,6 +279,10 @@ async function fixture(t) {
       assert.equal(cwd, work);
       const method = args[4];
       const endpoint = args[5];
+      if (changes.auto) {
+        const mocked = policyMock({ endpoint, args, method, remote, requests, changes });
+        if (mocked !== undefined) return JSON.stringify(mocked);
+      }
       if (endpoint.endsWith("/actions/workflows/quality.yml/runs")) return '{"workflow_runs":[]}';
       if (endpoint.startsWith(`repos/${repository}/pulls/`)) {
         const pull = requests.find((pull) => pull.number === Number(endpoint.split("/").at(-1)));
@@ -106,6 +314,9 @@ async function fixture(t) {
         number: requests.length + 1,
         state: "open",
         draft: true,
+        user: { id: machine.actor },
+        node_id: `PR_fixture${requests.length + 1}`,
+        mergeable: true,
         head: { ref: branch, sha: remote("rev-parse", ref), repo: { full_name: repository } },
         base: { ref: "main", repo: { full_name: repository } },
       };
@@ -117,8 +328,13 @@ async function fixture(t) {
     if (args[0] === "remote") return args.includes("--push") ? changes.pushUrl : origin;
     if (args[0] === "fetch" && args.at(-1).startsWith("refs/pull/")) {
       const pr = args.at(-1);
-      const merge = remote("commit-tree", `${ref}^{tree}`, "-p", main, "-p", ref, "-m", "Synthetic PR merge");
-      remote("update-ref", pr, merge);
+      const pair = `${remote("rev-parse", main)}/${remote("rev-parse", ref)}`;
+      if (!syntheticRefs.has(pair))
+        syntheticRefs.set(
+          pair,
+          remote("commit-tree", `${ref}^{tree}`, "-p", main, "-p", ref, "-m", "Synthetic PR merge"),
+        );
+      remote("update-ref", pr, syntheticRefs.get(pair));
     }
     if (args[0] === "clone") {
       assert.equal(args.at(-2), origin);
@@ -143,7 +359,11 @@ async function fixture(t) {
   const prepare = () =>
     preparePublisher(home, run, exists, {
       mode: "pull-request",
-      onPublication: (state) => events.push(state),
+      autoMerge: changes.auto ? machine : undefined,
+      onPublication: (state) => {
+        events.push(state);
+        changes.onPublication?.(state);
+      },
       productionRevision: async () =>
         changes.deployed && { id: changes.deploymentId ?? "dpl_fixture", revision: changes.deployed },
       deploymentFetch: async (url) => {
@@ -173,6 +393,22 @@ async function fixture(t) {
 }
 
 test("pull-request mode is explicit and preserves a legacy checkout with pending work", async (t) => {
+  assert.equal(recorderAutoMergeSettings({}), undefined);
+  assert.throws(
+    () => recorderAutoMergeSettings({ KA_HVISS_RECORDER_AUTO_MERGE: "1" }),
+    /requires pull-request mode/,
+  );
+  assert.deepEqual(
+    recorderAutoMergeSettings({
+      KA_HVISS_PUBLISH_MODE: "pull-request",
+      KA_HVISS_RECORDER_AUTO_MERGE: "1",
+      KA_HVISS_RECORDER_GITHUB_USER_ID: String(machine.actor),
+      KA_HVISS_RECORDER_POLICY_APP_ID: String(machine.app),
+      KA_HVISS_RECORDER_RULESET_ID: String(machine.ruleset),
+      KA_HVISS_RECORDER_DESTINATION_RULESET_ID: String(machine.destinations),
+    }),
+    machine,
+  );
   assert.equal(recorderPublishingMode(), "direct");
   assert.equal(recorderPublishingMode("direct"), "direct");
   assert.throws(() => recorderPublishingMode("pr"), /KA_HVISS_PUBLISH_MODE/);
@@ -186,6 +422,104 @@ test("pull-request mode is explicit and preserves a legacy checkout with pending
   await assert.rejects(pub.prepare(), message);
   assert.equal(await readFile(index, "utf8"), '{"rounds":[],"matchStats":[]}\n');
   assert.equal(await exists(pub.work), false);
+});
+
+test("automatic merge requires current trusted reports and protection, then safely recovers a lost merge response", async (t) => {
+  const pub = await fixture(t);
+  pub.changes.auto = true;
+  pub.changes.loose = true;
+  const publisher = await pub.prepare();
+  await publishedReviews(publisher);
+  await stageReview(publisher, generatedId, {
+    map: "de_nuke",
+    motionVersion: 3,
+    rounds: [{ number: 1, duels: [], motion: { players: [], frames: [[1, [2, 3]]] } }],
+  });
+  await publishStaged(publisher);
+  const first = pub.local("rev-parse", "HEAD");
+  assert.match(pub.events.at(-1).message, /strict/);
+  pub.changes.loose = false;
+  const blocked = [
+    ["noDestinationGuard", true, /restriction on alternate merge destinations/],
+    ["untrustedApp", true, /independent recorder policy check/],
+    ["reportFinding", true, /report-only quality policy/],
+    ["staleProof", true, /report-only quality policy/],
+    ["reviewDecision", "CHANGES_REQUESTED", /blocking review/],
+    ["ciConclusion", "cancelled", /failed or was cancelled/],
+  ];
+  for (const [key, value, reason] of blocked) {
+    pub.changes[key] = value;
+    await pub.prepare();
+    assert.match(pub.events.at(-1).message, reason);
+    assert.equal(pub.requests[0].draft, true);
+    assert.equal(pub.changes.merges, undefined);
+    pub.changes[key] = undefined;
+  }
+  pub.requests[0].user.id = 23;
+  await pub.prepare();
+  assert.match(pub.events.at(-1).message, /recorder-owned PR/);
+  pub.requests[0].user.id = machine.actor;
+  pub.changes.onPublication = (state) => {
+    if (state.state !== "merging") return;
+    const before = pub.remote("rev-parse", main);
+    pub.changes.originalMain = before;
+    const moved = pub.remote("commit-tree", `${main}^{tree}`, "-p", main, "-m", "Main moves before merge");
+    pub.remote("update-ref", main, moved);
+  };
+  await pub.prepare();
+  assert.match(pub.events.at(-1).message, /refs changed before the guarded merge/);
+  assert.equal(pub.changes.merges, undefined);
+  pub.remote("update-ref", main, pub.changes.originalMain);
+  pub.changes.onPublication = (state) => {
+    if (state.state === "merging") pub.requests[0].base.ref = "unrelated";
+  };
+  await pub.prepare();
+  assert.match(pub.events.at(-1).message, /unexpected recorder pull request/);
+  assert.equal(pub.changes.merges, undefined);
+  pub.requests[0].base.ref = "main";
+  pub.changes.onPublication = undefined;
+  pub.changes.lostMergeResponse = true;
+  await pub.prepare();
+  assert.equal(pub.events.at(-1).state, "recovery-required");
+  assert.equal(pub.changes.merges, 1);
+  assert.equal(pub.changes.readied, 1);
+  const next = await pub.prepare();
+  assert.equal(pub.changes.merges, 1);
+  assert.equal(pub.events.at(-1).state, "awaiting-deployment");
+  assert.equal(pub.local("rev-parse", `refs/recorder/reconciled/1/${first}`), first);
+  assert.ok((await publishedReviews(next)).published.has(generatedId));
+  pub.changes.lostMergeResponse = false;
+  await stageStats(next, generatedId, []);
+  await publishStaged(next);
+  assert.equal(pub.events.at(-1).state, "merge-accepted");
+  assert.equal(pub.changes.merges, 2);
+  assert.equal(pub.pushes.length, 2);
+  pub.changes.deployed = pub.requests[1].merge_commit_sha;
+  pub.changes.assetsReady = true;
+  await pub.prepare();
+  assert.deepEqual(
+    pub.events.at(-1).deployments.map((batch) => batch.state),
+    ["awaiting-deployment", "publication-verified"],
+  );
+});
+
+test("auto mode blocks invalid generated content and mixed application commits", async (t) => {
+  const pub = await fixture(t);
+  pub.changes.auto = true;
+  const publisher = await pub.prepare();
+  await writeFile(join(pub.work, report), "export const notJson = true;\n");
+  pub.local("add", "--", report);
+  await publishStaged(publisher);
+  assert.match(pub.events.at(-1).message, /Invalid or unreadable generated JSON/);
+  for (const path of ["CODEOWNERS", "scripts/unrelated.mjs", ".github/workflows/extra.yml"]) {
+    const output = join(pub.work, path);
+    await mkdir(join(output, ".."), { recursive: true });
+    await writeFile(output, "fixture");
+    pub.local("add", "--", path);
+  }
+  await assert.rejects(publishStaged(publisher), /outside the generated assets/);
+  assert.equal(pub.changes.readied, undefined);
+  assert.equal(pub.changes.merges, undefined);
 });
 
 test("first branch push recovers a failed PR creation, then appends and starts fresh after a merge", async (t) => {
