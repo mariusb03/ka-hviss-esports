@@ -138,3 +138,18 @@ test("replay steps through samples, zooms each floor independently and hides rou
   await page.getByRole("button", { name: "Reveal round results" }).click();
   await expect(page.locator(".round-summary")).toBeVisible();
 });
+
+test("player report links untraded deaths to the replay", async ({ page }) => {
+  await page.goto(replayRoute + "/stats");
+  const panel = page.getByRole("region", { name: "Replay breakdown" });
+  await expect(panel.getByText("Survived", { exact: true })).toBeVisible();
+  await panel.locator("summary").click();
+  const link = panel
+    .getByRole("link")
+    .filter({ hasText: /R\d+ →/ })
+    .first();
+  const hash = await link.getAttribute("href");
+  expect(hash).toMatch(/rounds\/\d+\?at=\d+/);
+  await link.click();
+  await expect(page.getByRole("slider", { name: "Replay time" })).toHaveValue(hash!.split("at=")[1]);
+});

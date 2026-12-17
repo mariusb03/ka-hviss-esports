@@ -11,6 +11,13 @@ export type CompetitionPlayer = {
   exchanges?: { victim: string; avenged: number; chances: number }[];
   swings?: number[];
   kast?: { credited: number; rounds: number };
+  review?: {
+    survived: number;
+    roundCount: number;
+    enemyDeaths: number;
+    untraded: [round: number, ms: number][];
+    early?: { rounds: number; total: number; worst?: { round: number; ms: number; hp: number } };
+  };
   sampledHealth?: boolean;
   flawlessAces?: number;
   oneVsFive?: number;
@@ -20,14 +27,14 @@ export type CompetitionPlayer = {
   spent?: number;
 };
 
-type CompetitionRound = { economy?: Round["economy"]; motion?: Motion };
+type CompetitionRound = { number?: number; economy?: Round["economy"]; motion?: Motion };
 
 export function summarizeReplayCompetition(rounds: readonly CompetitionRound[]): CompetitionPlayer[] | undefined {
   if (!rounds.length) return;
   const players = new Map<string, CompetitionPlayer>();
   const ambiguous = new Set<string>();
 
-  for (const [roundIndex, { motion, economy }] of rounds.entries()) {
+  for (const [roundIndex, { motion, economy, number }] of rounds.entries()) {
     const firstFrame = motion?.frames[0];
     const winner = economy?.winner;
     if (!motion || !firstFrame || !winner) return;
@@ -99,25 +106,64 @@ export function summarizeReplayCompetition(rounds: readonly CompetitionRound[]):
     )
       return;
 
+    const opening = motion.deaths.find(
+      (d) =>
+        d.attacker != null &&
+        motion.players[d.attacker].side !== motion.players[d.victim].side &&
+        d.weapon !== "world" &&
+        d.weapon !== "planted_c4",
+    );
     for (const index of lineup) {
       const p = motion.players[index],
         stats = statsFor(index);
       const kills = motion.deaths.filter((d) => d.attacker === index && motion.players[d.victim].side !== p.side);
       const wallet = economy?.players?.find((r) => r.name === p.name && r.side === p.side);
-      if (wallet && [wallet.assists, wallet.kills, wallet.deaths].every((n) => Number.isInteger(n) && n >= 0)) {
-        const death = motion.deaths.find((d) => d.victim === index);
-        const traded =
-          death?.attacker != null &&
+      const validWallet =
+        wallet && [wallet.assists, wallet.kills, wallet.deaths].every((n) => Number.isInteger(n) && n >= 0);
+      const death = motion.deaths.find((d) => d.victim === index);
+      const traded =
+        death?.attacker != null &&
+        motion.players[death.attacker].side !== p.side &&
+        motion.deaths.some(
+          (d) =>
+            d.victim === death.attacker &&
+            d.attacker !== undefined &&
+            d.attacker !== index &&
+            motion.players[d.attacker].side === p.side &&
+            d.seconds >= death.seconds &&
+            d.seconds - death.seconds <= tradeWindowSeconds,
+        );
+      if (number != null && Number.isInteger(number) && number > 0) {
+        const report: NonNullable<CompetitionPlayer["review"]> = (stats.review ??= {
+          roundCount: 0,
+          survived: 0,
+          enemyDeaths: 0,
+          untraded: [],
+        });
+        report.roundCount++;
+        if (!death) report.survived++;
+        else if (
+          death.attacker != null &&
           motion.players[death.attacker].side !== p.side &&
-          motion.deaths.some(
-            (d) =>
-              d.victim === death.attacker &&
-              d.attacker !== undefined &&
-              d.attacker !== index &&
-              motion.players[d.attacker].side === p.side &&
-              d.seconds >= death.seconds &&
-              d.seconds - death.seconds <= tradeWindowSeconds,
-          );
+          death.weapon !== "world" &&
+          death.weapon !== "planted_c4"
+        ) {
+          report.enemyDeaths++;
+          if (!traded) report.untraded.push([number, Math.ceil(death.seconds * 1000)]);
+        }
+        if (opening && latestMs >= opening.seconds * 1000) {
+          const samples = motion.health?.filter(([ms, id]) => id === index && ms < opening.seconds * 1000);
+          if (samples?.length && samples[0][0] <= 250 && samples[0][2] === 100) {
+            const early: NonNullable<typeof report.early> = (report.early ??= { rounds: 0, total: 0 });
+            const [, , hp] = samples.at(-1)!;
+            early.rounds++;
+            early.total += 100 - hp;
+            if (100 - hp > (early.worst?.hp ?? 0))
+              early.worst = { round: number, ms: samples[1][0], hp: 100 - hp };
+          }
+        }
+      }
+      if (validWallet && wallet) {
         const kast = (stats.kast ??= { credited: 0, rounds: 0 });
         kast.rounds++;
         if (kills.length > 0 || wallet.assists > 0 || !death || traded) kast.credited++;

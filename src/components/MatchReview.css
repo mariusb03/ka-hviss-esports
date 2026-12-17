@@ -703,3 +703,63 @@ main .match-review__player-buttons button span {
     border: 0;
   }
 }
+.player-evidence {
+  margin: 14px 0;
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.player-evidence .review-metrics {
+  margin: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+}
+.player-evidence details {
+  background: var(--panel);
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.player-evidence summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.player-evidence p {
+  color: var(--muted);
+  max-width: 72ch;
+  margin: 10px 0;
+}
+.player-evidence__links {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr));
+}
+.player-evidence__links a b {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.player-evidence__links a {
+  text-decoration: none;
+  display: grid;
+  align-items: center;
+  grid-template-columns: 56px 1fr;
+  min-height: 46px;
+  padding: 8px;
+  border-radius: 8px;
+  background: var(--panel-raised);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.player-evidence__links a:hover {
+  outline: 1px solid var(--accent);
+}
+@media (min-width: 950px) and (min-height: 720px) {
+  .match-review__panel[aria-labelledby="player-stats-title"]
+    .match-review__player-buttons:not(:has(details[open])) {
+    position: sticky;
+    top: 68px;
+    z-index: 3;
+    background: var(--panel);
+    padding: 8px;
+    border-bottom: 1px solid var(--line);
+  }
+}

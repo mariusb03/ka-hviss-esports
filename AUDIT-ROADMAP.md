@@ -16,6 +16,8 @@ See [ROADMAP.md](ROADMAP.md) for technical validation, recorder and infrastructu
 - PR #29 verified on main and production at desktop and phone widths. PR #36 merged after independent review and 44 browser cases. Confirm production separately.
 - Round evidence increment: pistol, anti-eco, estimated force, post-plant, CT after plant including saves and recovery samples link to replay. HP changes are sampled, not a complete hit log. The economy drawer uses the recorded freeze-time snapshot because exact purchase times are unavailable. Remaining: survival, untraded deaths, pre-contact damage, lost gear and individual evidence.
 
+- PR #36 verified on main and production, including both floors in PNG export and single-floor phone layout. PR #37 merged. Player evidence adds side splits, survival, sampled health before the first enemy kill and untraded deaths with starting gear. Exact dropped items and first contact cannot be inferred from this data.
+
 ## 1. Trust
 - [x] Where the archive establishes the roster side, label clips with the verified Nupix score. Tests cover wins, losses, draws, overtime, aliases and ambiguous results.
 - [x] Show final values immediately. Explain 6 plays + 3 reverse, coverage counts, podium samples and comparison windows. Trace unmatched demos.
