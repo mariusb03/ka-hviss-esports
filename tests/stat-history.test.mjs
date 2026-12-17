@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { buildTeamMapRecord } from "../src/data/team-map-record.ts";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -34,13 +34,28 @@ test("a permanent archive keeps games after they drop out of the live feed", asy
   const newer = snapshot("newer", "11", [row(first, 11), row(second, 12)]);
   const response = (matches) => async () => Response.json(matches);
   try {
-    assert.deepEqual(await archiveMatchStats(directory, response([older])), { matches: 1, changed: 1 });
-    assert.deepEqual(await archiveMatchStats(directory, response([newer])), { matches: 2, changed: 1 });
+    assert.deepEqual(await archiveMatchStats(directory, response([older])), {
+      matches: 1,
+      changed: 1,
+      files: [join(archivePath, "2026-10.json")],
+    });
+    const olderPath = join(directory, archivePath, "2026-10.json");
+    const olderContents = await readFile(olderPath, "utf8");
+    assert.deepEqual(await archiveMatchStats(directory, response([newer])), {
+      matches: 2,
+      changed: 1,
+      files: [join(archivePath, "2026-11.json")],
+    });
     const newerPath = join(directory, archivePath, "2026-11.json");
     const newerContents = await readFile(newerPath, "utf8");
     await writeFile(newerPath, newerContents.replaceAll("\n", "\r\n"));
-    assert.deepEqual(await archiveMatchStats(directory, response([newer])), { matches: 2, changed: 0 });
-    const [saved] = JSON.parse(await readFile(join(directory, archivePath, "2026-10.json"), "utf8"));
+    assert.deepEqual(await archiveMatchStats(directory, response([newer])), { matches: 2, changed: 0, files: [] });
+    await mkdir(newerPath + ".tmp");
+    const updated = { ...newer, stats: [row(first, 12)] };
+    await assert.rejects(archiveMatchStats(directory, response([updated])), { code: "EISDIR" });
+    assert.equal(await readFile(newerPath, "utf8"), newerContents.replaceAll("\n", "\r\n"));
+    assert.equal(await readFile(olderPath, "utf8"), olderContents);
+    const [saved] = JSON.parse(olderContents);
     assert.equal(saved.id, "older");
     assert.equal(saved.mode, "matchmaking");
     assert.equal(saved.stats.length, 1);
@@ -95,7 +110,11 @@ test("archive corrections across months preserve public replay and highlight IDs
   const other = { ...snapshot("another", "11", [row(first, 1)], "faceit:shared"), mode: "faceit" };
   const sync = (games) => archiveMatchStats(directory, async () => Response.json(games));
   await sync([old]);
-  assert.deepEqual(await sync([update, other]), { matches: 2, changed: 2 });
+  assert.deepEqual(await sync([update, other]), {
+    matches: 2,
+    changed: 2,
+    files: ["2026-10.json", "2026-11.json"].map((name) => join(archivePath, name)),
+  });
   const read = (month) => readFile(join(directory, archivePath, `2026-${month}.json`), "utf8");
   assert.deepEqual(JSON.parse(await read("10")), []);
   const saved = await read("11");

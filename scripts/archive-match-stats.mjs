@@ -43,7 +43,7 @@ export async function archiveMatchStats(work, fetcher = fetch) {
     rows.push(match);
     byMonth.set(file, rows);
   }
-  let changed = 0;
+  const updatedFiles = [];
   for (const [name, matches] of byMonth) {
     const content = matches.length
       ? `[\n${matches.map((match) => JSON.stringify(match)).join(",\n")}\n]\n`
@@ -52,9 +52,12 @@ export async function archiveMatchStats(work, fetcher = fetch) {
     const path = join(directory, name);
     await writeFile(path + ".tmp", content);
     await rename(path + ".tmp", path);
-    changed++;
+    updatedFiles.push(join(archivePath, name));
   }
-  return { matches: merged.length, changed };
+  return { matches: merged.length, changed: updatedFiles.length, files: updatedFiles };
 }
 
-if (import.meta.main) console.log(JSON.stringify(await archiveMatchStats(process.cwd())));
+if (import.meta.main) {
+  const { matches, changed } = await archiveMatchStats(process.cwd());
+  console.log(JSON.stringify({ matches, changed }));
+}
