@@ -19,6 +19,7 @@ import { matchTeamGame, readMatchList, replayUrl, verifySharedDemo } from "./ste
 import { recordingPlan, recordHighlights, runCsdm } from "./record-highlight.mjs";
 import {
   preparePublisher,
+  recorderPublishingMode,
   publishedReviews,
   stageClips,
   stageStats,
@@ -39,7 +40,7 @@ const run = (command, args, options = {}) =>
     windowsHide: true,
     timeout: 120_000,
     encoding: "utf8",
-    env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never" },
+    env: { ...process.env, GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never", GH_PROMPT_DISABLED: "1" },
     ...options,
   });
 const exists = (path) =>
@@ -144,13 +145,18 @@ async function loadTeamFeed(requested) {
   throw new Error("Team feed returned no matches to check. The next run will retry.");
 }
 
-async function sync(temp, request, paused) {
+async function sync(temp, request, paused, mode) {
   const requested = request?.matchId;
   const shareCode = request?.shareCode;
-  const publisher = await preparePublisher(home, run, exists);
+  const pullRequest = mode === "pull-request";
+  const publisher = await preparePublisher(home, run, exists, {
+    mode,
+    onPublication: (publication) =>
+      progress(publication.state, { publication, message: publication.message, pending: null }),
+  });
   const { work } = publisher;
   if (paused) throw new WaitForSteam();
-  const isPending = status.pending && !(await confirmClips(status.pending));
+  const isPending = !pullRequest && status.pending && !(await confirmClips(status.pending));
   await progress("checking", { message: "Checking recent Nupix matches and Steam demos." });
   const recent = await loadTeamFeed(requested);
   const feed = requested ? recent.filter((game) => game.id === requested) : recent;
@@ -201,7 +207,7 @@ async function sync(temp, request, paused) {
       const editorial = manifest?.editorialVersion !== highlightEditorialVersion;
       if (positive || reverse || reverseKinds?.length || editorial) {
         wanted.set(game.id, { manifest, positive, reverse, reverseKinds, editorial });
-      } else if (requested && (manifest.clips.length || manifest.reverseClips.length)) {
+      } else if (!pullRequest && requested && (manifest.clips.length || manifest.reverseClips.length)) {
         const batch = manifest.clips.length
           ? publishedBatch(game, manifest.clips, manifest.version)
           : publishedBatch(game, manifest.reverseClips, videoVersion);
@@ -427,7 +433,7 @@ async function sync(temp, request, paused) {
     await rename(`${cooldownFile}.tmp`, cooldownFile);
   }
   if (await publishStaged(publisher, publication, progress)) {
-    if (publication) {
+    if (publication && !pullRequest) {
       await progress("deploying", { message: "Upload finished. Waiting for Nupix to publish the clips." });
       await confirmClips(publication, 8);
     }
@@ -439,6 +445,7 @@ async function sync(temp, request, paused) {
   if (request && wanted.size && !attempted && !steamIdle()) throw new WaitForSteam();
   if (requested && wanted.size && !attempted)
     throw new Error("Steam did not return a downloadable demo for this match.");
+  if (pullRequest) return "Recorder check finished. No generated changes were submitted.";
   if (noClips)
     return count
       ? "Replay submitted to Nupix. No new qualifying highlights were found."
@@ -455,15 +462,20 @@ try {
   } catch {
     /* First run. */
   }
+  const mode = recorderPublishingMode(process.env.KA_HVISS_PUBLISH_MODE);
   const paused = (await exists(requestFile)) && !steamIdle();
   if (!paused) request = await takeRequestedMatch();
   await progress("checking", {
     match: null,
     requested: request?.matchId ?? null,
     message: "Checking Nupix and Steam for demos.",
+    ...(mode === "pull-request" ? { publication: null, pending: null } : {}),
   });
-  const message = await sync(temp, request, paused);
-  if (!["done", "deploying"].includes(status.phase)) await progress("done", { message });
+  const result = await sync(temp, request, paused, mode);
+  const publication = mode === "pull-request" ? status.publication : undefined;
+  const message = publication?.message ?? result;
+  if (publication) await progress(publication.state, { message });
+  else if (!["done", "deploying"].includes(status.phase)) await progress("done", { message });
   console.log(message);
   await writeFile(statusFile, JSON.stringify({ at: new Date(), ok: true, message }));
 } catch (error) {

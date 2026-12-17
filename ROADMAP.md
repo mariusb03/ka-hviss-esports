@@ -11,7 +11,7 @@ Product and interface follow-ups are tracked in [AUDIT-ROADMAP.md](AUDIT-ROADMAP
 - Task 12D is complete. Replay and player styles load with their routes, and Home clip previews use build-time summaries.
 - Task 12.5 is complete. Playwright covers the main browser journeys and runs in its own Frontend E2E job.
 - Task 12.6 restores historical favorites and checks Live Odds seeking and history restoration against the integrated frontend.
-- Task 14A adds local recorder publishing safeguards and documents the migration. Tasks 14B and 14C remain.
+- Task 14A adds local recorder publishing safeguards. Task 14B.1 implements the inactive PR publishing foundation. Tasks 14B.2 and 14C remain.
 
 ## Task 14 — Recorder publishing
 
@@ -25,10 +25,11 @@ Product and interface follow-ups are tracked in [AUDIT-ROADMAP.md](AUDIT-ROADMAP
 
 Current round summaries use motion v3. The checkout still contains motion v1 and v2 directories. The player uses the summary's version in its request URL. Eight manifests use video v2, which addresses media by round number. The 23 v3 manifests use round, timestamp and optional sequence, with six `previousClips` entries retaining legacy paths. Two unversioned MP4s also remain. Saved clips, collections and shared URLs rely on historical identities, including archived clips excluded from discovery. Before cleanup, verify manifest references, match aliases, saved and shared links, direct asset URLs and old deployed bundles. Retention decisions need owner approval.
 
-### Proposed cutover
+### PR publishing and cutover
 
-1. **14B.** Prefer a dedicated publishing branch and reviewed PR with required checks. Direct-to-main currently gives fast deployment and a straightforward retry, with main CI starting after publication. Transfer only validated generated commits and keep batch IDs, commit SHAs and manifest-to-asset identities so retries can recognize the same payload. Append new batches to the open PR with checks on the latest head. Fetch on non-fast-forward and reconcile against main and the publishing branch. Stop on conflicts or failed CI, preserve staged batches and retry the same content after review. Mark clips ready after merge and the expected Vercel deployment serves the assets.
-2. **14C.** With owner approval, verify the installed recorder, its existing Steam and Git authentication, scoped publishing permissions, required checks, main protection and deployment on a representative run. If migration needs the current direct-push exception, scope it to the recorder and set a removal date. Verify the protected PR route before removing it. For rollback, pause publication, preserve queued commits and manifests, and resume under an owner-approved known-good route without force-pushing or deleting historical assets.
+1. **14B.1.** The opt-in mode uses a separate checkout and the recorder-owned `recorder/publish` branch. It validates each outgoing commit with the 14A rules, reuses the open draft PR, and appends batches without rewriting its published commits. It can fast-forward after an ancestry-preserving merge. Unexpected remote changes, an unmerged closed PR, or a squash merge with pending original commits require review. Existing direct-to-main publishing remains the default. Keep PR mode disabled in production until the cutover is approved.
+2. **14B.2.** Coordinate review and required CI checks for the current PR head. Validate commit and asset identity across squash merges and branch recovery before automating reconciliation. Decide how the operator handles main conflicts and failed checks while keeping pending batches intact. Verify the expected merge and Vercel deployment commit before marking clips available.
+3. **14C.** With owner approval, verify the installed recorder, Steam and Git authentication, GitHub CLI access, scoped publishing permissions, required checks, main protection and deployment on a representative run. Verify the protected PR route before removing the recorder's direct-push exception. For rollback, pause publication, preserve pending commits and reconcile the generated data before resuming under the approved route.
 
 ## Validation and data gaps
 

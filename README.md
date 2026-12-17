@@ -146,3 +146,11 @@ Run `node scripts/manage-steam-teammates.mjs status` to see each account’s con
 For a fresh setup, install [CS Demo Manager](https://cs-demo-manager.com/docs/installation) and FFmpeg with `ffprobe.exe` in the same directory. Run `scripts/install-steam-sync.ps1` and configure absolute `csdm` and `ffmpeg` executable paths in `%LOCALAPPDATA%\KaHvissReplaySync\capture\settings.json`. Run `scripts/install-nupix-highlight-launcher.ps1` to enable the site's **Record on this PC**, **Record this match**, and **Recorder status** links.
 
 Open **Recorder status** to follow the active match, capture and upload progress, and the link to its published clips. The worker writes its latest result to `%LOCALAPPDATA%\KaHvissReplaySync\last-sync.json`.
+
+### Recorder publishing modes
+
+Direct publication from the dedicated `publisher` checkout remains the default when `KA_HVISS_PUBLISH_MODE` is unset or set to `direct`. The experimental `pull-request` value uses a separate `publisher-pr` checkout with full main history. It pushes validated generated commits to the recorder-owned `recorder/publish` branch and opens or updates one draft PR to Nupix `main`. Branch and PR status include the commit ID and, when available, the PR number. Clips in an open PR are awaiting review and deployment.
+
+Keep PR mode disabled on the production recorder until Tasks 14B.2 and 14C are complete and the owner approves activation. Future activation requires an updated Node 24+ recorder runtime, Git permission to push the recorder branch, and GitHub CLI (`gh`) on the scheduled-task account's PATH and authenticated to `github.com` with PR access to Nupix. The direct mode uses its existing Git authentication.
+
+A failed push retains the local commit. If a push landed but PR creation failed, a later run looks for the corresponding open PR before creating one. Finish any pending work in the direct checkout before switching modes. Preserve both checkouts for recovery. Inspect local edits, unexpected remote commits, conflicts, closed PRs, or a squash merge that did not retain the original commit IDs before retrying or switching back. [Recorder cutover plan](ROADMAP.md#task-14--recorder-publishing)
