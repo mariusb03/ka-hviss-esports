@@ -406,7 +406,7 @@ main .card-rear .rear-view {
 main .form-run {
   position: relative;
 }
-main .form-run a:focus-visible:after {
+main .form-run a:is(:hover, :focus-visible):after {
   content: attr(data-tip);
   position: absolute;
   left: 0;

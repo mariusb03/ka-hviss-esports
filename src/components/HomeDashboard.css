@@ -350,3 +350,43 @@
 .hub-door:hover {
   background: #154052;
 }
+
+.home-welcome dl div {
+  position: relative;
+}
+.home-welcome dt a {
+  color: inherit;
+  text-decoration: none;
+}
+.home-welcome dt a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.home-welcome dl div:is(:hover, :focus-within) :is(a, dd) {
+  color: var(--accent);
+}
+.team-pulse {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  margin-block: 12px;
+}
+.team-pulse summary {
+  cursor: pointer;
+  padding: 13px;
+  font-weight: 750;
+}
+.team-pulse summary span {
+  display: inline-block;
+  margin-left: 8px;
+  color: var(--accent);
+  font-size: 0.86rem;
+}
+.team-pulse div {
+  padding: 0 14px 16px;
+}
+.team-pulse p {
+  margin: 0 0 8px;
+  color: var(--muted);
+}

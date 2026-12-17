@@ -1,3 +1,4 @@
+import TeamPulse from "./TeamPulse";
 import { useState } from "react";
 import Digest from "./Digest";
 import { Squad } from "./Squad";
@@ -14,11 +15,11 @@ import "./HomeDashboard.css";
 
 const { highlights, reverse } = archive;
 const totals = [
-  ["Archived matches", archive.matchCount],
-  ["Highlights", highlights.count],
-  ["Reverse highlights", reverse.count],
-  ["Players", players.length],
-];
+  ["Archived matches", archive.matchCount, "#hub?tab=replays"],
+  ["Highlights", highlights.count, "#highlights"],
+  ["Reverse highlights", reverse.count, "#highlights?view=reverse"],
+  ["Players", players.length, "#teams"],
+] as const;
 
 const icons = {
   matches: "M2 12h5l3-8 4 16 3-8h5",
@@ -218,9 +219,13 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
           <p>Every match. Every moment. One team.</p>
         </div>
         <dl>
-          {totals.map(([label, count]) => (
+          {totals.map(([label, count, href]) => (
             <div key={label}>
-              <dt>{label}</dt>
+              <dt>
+                <a href={href} aria-label={"Browse " + label}>
+                  {label}
+                </a>
+              </dt>
               <dd>
                 <Count value={Number(count)} />
               </dd>
@@ -276,6 +281,8 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
         </button>
       </div>
       {!compact && <Digest />}
+      {!compact && feed.data && <TeamPulse games={feed.data} />}
+
       {!widgets.includes("first") && <Feature feed={feed} />}
 
       <a className="hub-door" href="#hub">

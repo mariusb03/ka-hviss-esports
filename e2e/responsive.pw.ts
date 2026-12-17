@@ -163,3 +163,18 @@ test("horizontal arrows page through matches without changing the clip", async (
   await expect(right).toBeEnabled();
   await expect(selected).toHaveText(title, { useInnerText: true });
 });
+
+test("compact matches remember columns and support a pinned player", async ({ page }) => {
+  await page.goto("/#matches");
+  await page.getByRole("button", { name: "Compact", exact: true }).click();
+  await page.locator(".match-bar summary").click();
+  await page.getByRole("button", { name: "Core stats" }).click();
+  await page.getByLabel("Pin player").selectOption({ label: "Brotato" });
+  const first = page.locator(".matches tbody tr").first();
+  await expect(first).toHaveAttribute("data-pinned", "true");
+  await page.reload();
+  await expect(page.locator(".matches")).toHaveAttribute("data-compact", "true");
+  await expect(first.locator("td")).toHaveCount(5);
+  await page.getByRole("searchbox", { name: "Search matches" }).fill("missing map");
+  await expect(page.getByText("No matches fit those filters.")).toBeVisible();
+});
