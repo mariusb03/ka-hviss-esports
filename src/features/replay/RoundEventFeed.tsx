@@ -29,11 +29,17 @@ export default function RoundEventFeed({
         <select id="round-event-filter" value={feed} onChange={(event) => setFeed(event.target.value)}>
           <option value="all">All events</option>
           <option value="kills">Kills</option>
+          <option value="damage">HP losses</option>
           <option value="utility">Utility</option>
           <option value="objective">Objective</option>
         </select>
       </div>
-      {bomb && (
+      {feed === "damage" && (
+        <small>
+          Sampled changes while alive. Lethal hits appear under Kills. Older demos may lack health data.
+        </small>
+      )}
+      {bomb && (feed === "all" || feed === "objective") && (
         <button type="button" className="round-bomb-jump" onClick={() => seek(bomb.ms, bomb.at)}>
           Jump to bomb plant · {time(bomb.ms)}
         </button>

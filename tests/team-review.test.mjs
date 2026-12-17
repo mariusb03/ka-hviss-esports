@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { decodeLibraryItem, encodeLibraryItem, readLibraryItem } from "../src/data/team-library.ts";
-import { debriefMoments, roundEvidence, roundInsights, roundMomentLink } from "../src/replay/round-insights.ts";
+import {
+  situations,
+  debriefMoments,
+  roundEvidence,
+  roundInsights,
+  roundMomentLink,
+} from "../src/replay/round-insights.ts";
 
 const matchId = "6c9e5f8d-c9c8-4da8-94ec-ddff8cc2173c";
 const id = "bcfd001b-c45a-418c-b3d1-e1660a8b76dd";
@@ -139,4 +145,24 @@ test("shared team items preserve Unicode, timestamps and ordered clips and rejec
   assert.equal(readLibraryItem({ ...collection, clips: [{ matchId, key: "../outside" }] }), undefined);
   assert.equal(decodeLibraryItem(`${encodeLibraryItem(note)}!`), undefined);
   assert.equal(decodeLibraryItem(encodeLibraryItem({ ...note, text: "" })), undefined);
+});
+
+test("round situations distinguish plant side, equipment, missing cash and a lost opener", () => {
+  const round = recordedRound("CT", [[5, 0]]);
+  round.motion.bomb = { ms: 30000, at: [1, 2, 3] };
+  for (const player of round.economy.players)
+    Object.assign(player, { openingCash: 2000, spent: 1600, cashAtLive: 400 });
+  const evidence = roundEvidence(round);
+  assert.deepEqual(situations(evidence, "CT"), ["antiEco", "retake"]);
+  assert.deepEqual(situations(evidence, "T"), ["force", "plant", "recovery"]);
+  delete round.economy.players[0].cashAtLive;
+  assert.equal(roundEvidence(round).force, undefined);
+  delete round.motion.bomb;
+  for (const player of round.economy.players) {
+    player.openingCash = 800;
+    player.loadout = [];
+  }
+  assert.deepEqual(situations(roundEvidence(round), "CT"), ["pistol"]);
+  round.economy.players.pop();
+  assert.deepEqual(situations(roundEvidence(round), "CT"), []);
 });

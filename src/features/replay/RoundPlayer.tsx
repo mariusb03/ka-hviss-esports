@@ -1,3 +1,4 @@
+import RoundScoreboard from "../../components/RoundScoreboard";
 import { MomentActions } from "./MomentActions";
 import ScrollRow from "../../components/ScrollRow";
 import { RoundLab } from "../../components/Academy";
@@ -127,7 +128,10 @@ export default function RoundPlayer({
   }
 
   const moments = useMemo(() => roundEvents(motion), [motion]);
-  const timeline = useMemo(() => moments.filter((event) => event.kind !== "utility"), [moments]);
+  const timeline = useMemo(
+    () => moments.filter((event) => event.kind === "kills" || event.kind === "objective"),
+    [moments],
+  );
   const { ct: aliveCT, t: aliveT } = aliveSides(motion, visible);
   return (
     <div
@@ -287,6 +291,15 @@ export default function RoundPlayer({
         <details className="replay-insights">
           <summary>Round analysis &amp; events</summary> <RoundLab motion={motion} economy={economy} jump={seek} />
           <RoundEventFeed moments={moments} bomb={motion.bomb} nuke={nuke} ms={ms} seek={seek} />
+        </details>
+      )}
+      {!tools.blind && economy && (
+        <details className="replay-insights">
+          <summary>Scoreboard, purchases & economy</summary>
+          <button className="surface-button" onClick={() => seek(0)}>
+            View starting positions
+          </button>
+          <RoundScoreboard economy={economy} />
         </details>
       )}
       {calibration && (
