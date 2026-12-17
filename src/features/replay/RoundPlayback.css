@@ -829,7 +829,6 @@ main .round-playback .round-status {
   }
 }
 
-main .round-playback .transport-dock,
 main .round-playback .transport-dock .round-playback__controls {
   position: static;
 }
@@ -845,5 +844,121 @@ main .round-playback .transport-dock .round-playback__controls {
   }
   .round-playback .round-seek__steps {
     grid-column: 1/-1;
+  }
+}
+.radar-viewport {
+  position: relative;
+  isolation: isolate;
+}
+.radar-zoom,
+.sample-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid var(--line);
+  background: var(--surface-deep);
+  color: var(--text);
+  border-radius: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.radar-zoom {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  opacity: 0.88;
+}
+.radar-zoom:focus-within,
+.radar-zoom:hover {
+  opacity: 1;
+}
+.radar-zoom button,
+.sample-step button {
+  min-width: 32px;
+  min-height: 34px;
+  padding: 3px;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 700;
+}
+.radar-zoom button:disabled,
+.sample-step button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.radar-zoom button:enabled:hover,
+.sample-step button:enabled:hover {
+  background: var(--panel);
+}
+.sample-step output {
+  min-width: 6ch;
+  text-align: center;
+  font-size: 0.8rem;
+}
+@media (pointer: coarse) {
+  .radar-zoom button,
+  .sample-step button {
+    min-height: 40px;
+    min-width: 40px;
+  }
+}
+@media (min-width: 1080px) {
+  .round-playback .transport-dock {
+    grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr);
+  }
+}
+.match-review:has(.replay-result[data-blind="true"]) :is(.match-review__score, .match-review__meta) {
+  display: none;
+}
+.replay-result .replay-workspace__tools {
+  flex-wrap: wrap;
+}
+.match-review:has(.match-review__replay) {
+  padding-block: 6px;
+}
+
+.round-playback .floor-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin: 4px auto;
+}
+.round-playback .floor-tabs button {
+  font-size: 0.82rem;
+  min-height: 36px;
+  padding: 5px 10px;
+}
+@media (min-height: 600px) {
+  main .round-playback .transport-dock {
+    position: sticky;
+    bottom: 0;
+  }
+}
+@media (max-width: 670px) {
+  main .round-playback .transport-dock .round-playback__controls {
+    gap: 4px;
+    justify-content: center;
+    padding: 2px;
+    flex-wrap: wrap;
+  }
+  main .transport-dock .replay-transport {
+    order: -1;
+    width: 100%;
+    justify-content: center;
+  }
+  main .transport-dock .sample-step button {
+    min-width: 32px;
+    min-height: 34px;
+  }
+  main .transport-dock .sample-step output {
+    font-size: 0.75rem;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .round-playback .round-map {
+    width: min(100%, 72dvh);
+    margin-inline: auto;
   }
 }

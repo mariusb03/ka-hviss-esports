@@ -35,6 +35,14 @@ test("the embedded replay layout survives route ordering and landscape", async (
   const time = page.getByRole("slider", { name: "Replay time" });
   await page.goto(replayRoute + "/rounds/1");
   await expect(time).toBeVisible();
+  if (mobile) {
+    const floors = page.getByRole("group", { name: "Nuke floor" });
+    await expect(floors.getByRole("button", { name: "Upper" })).toHaveAttribute("aria-pressed", "true");
+    await floors.getByRole("button", { name: "Lower" }).click();
+    await expect(page.locator("svg[data-floor=lower]")).toBeVisible();
+    await floors.getByRole("button", { name: "Both floors" }).click();
+    await expect(page.locator(".primary-map svg[data-floor]")).toHaveCount(2);
+  }
   await expect(layout).toHaveCSS("padding", mobile ? "2px" : "6px");
   const replayTab = main.getByRole("link", { name: "2D replay", exact: true });
   await nav.getByRole("link", { name: "Matches" }).click();

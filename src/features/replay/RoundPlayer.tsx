@@ -1,3 +1,4 @@
+import { MomentActions } from "./MomentActions";
 import ScrollRow from "../../components/ScrollRow";
 import { RoundLab } from "../../components/Academy";
 import ReplayLiveScoreboard from "../../components/ReplayLiveScoreboard";
@@ -21,6 +22,7 @@ import { aliveSides, effectiveFloor } from "./round-selectors";
 
 export type FollowOptions = {
   tools: {
+    blind?: boolean;
     odds?: OddsContext;
     chain: boolean;
     setChain: (v: boolean) => void;
@@ -74,7 +76,15 @@ export default function RoundPlayer({
   });
   const { ms, active, countdown, clipEnd, stopAt, speed } = playback;
   const nuke = map === "de_nuke";
-  const view = useRoundView(motion, ms, nuke, tools.director, tools.direct, followedName, onFollowChange);
+  const view = useRoundView(
+    motion,
+    ms,
+    nuke,
+    !tools.blind && tools.director,
+    tools.direct,
+    followedName,
+    onFollowChange,
+  );
   const {
     follow,
     followPlayer,
@@ -103,7 +113,7 @@ export default function RoundPlayer({
   const other = tools.rounds.find((r) => r.number === compare);
   const frame = frameAt(motion, ms, follow, showTrails);
   const { casualties, visible, alive, bomb, result, followedPosition } = frame;
-  const shownFloor = effectiveFloor(nuke, tools.director, follow, floorMode, followedPosition);
+  const shownFloor = effectiveFloor(nuke, !tools.blind && tools.director, follow, floorMode, followedPosition);
   function seek(target: number, at?: Position, bringMap = true) {
     playback.seek(target);
     const floor = view.floorForSeek(at);
@@ -181,7 +191,23 @@ export default function RoundPlayer({
             : "Bomb unplanted"}
         </span>
       </ScrollRow>
-      <LiveOdds motion={motion} economy={economy} context={tools.odds} ms={ms} seek={playback.seek} />
+      {!tools.blind && (
+        <LiveOdds motion={motion} economy={economy} context={tools.odds} ms={ms} seek={playback.seek} />
+      )}
+      {nuke && (
+        <div className="view-tabs floor-tabs" role="group" aria-label="Nuke floor">
+          {(["both", "upper", "lower"] as const).map((floor) => (
+            <button
+              type="button"
+              key={floor}
+              aria-pressed={shownFloor === floor}
+              onClick={() => setFloorMode(floor)}
+            >
+              {floor === "both" ? "Both floors" : floor === "upper" ? "Upper" : "Lower"}
+            </button>
+          ))}
+        </div>
+      )}
       <div data-clutch={Math.min(aliveCT, aliveT) === 1} className="round-playback__layout">
         <div
           data-pair={!!other}
@@ -220,7 +246,14 @@ export default function RoundPlayer({
           onFollow={followPlayer}
         />
       </div>{" "}
-      <RoundTransport playback={playback} end={end} highlight={!!highlight} timeline={timeline} seek={seek} />
+      <RoundTransport
+        frames={motion.frames}
+        playback={playback}
+        end={end}
+        highlight={!!highlight}
+        timeline={tools.blind ? [] : timeline}
+        seek={seek}
+      />
       <RoundDisplayTools
         motion={motion}
         round={round}
@@ -242,6 +275,7 @@ export default function RoundPlayer({
           role="group"
           aria-label="Save the current replay moment"
         >
+          <MomentActions panel={mapPanel} round={round} ms={ms} id={reportId} pause={() => playback.pause(true)} />
           <ReplayEntryEditor
             kind="note"
             point={{ matchId: reportId, map, round, ms: Math.round(ms) }}
@@ -249,10 +283,12 @@ export default function RoundPlayer({
           />
         </div>
       )}
-      <details className="replay-insights">
-        <summary>Round analysis &amp; events</summary> <RoundLab motion={motion} economy={economy} jump={seek} />
-        <RoundEventFeed moments={moments} bomb={motion.bomb} nuke={nuke} ms={ms} seek={seek} />
-      </details>{" "}
+      {!tools.blind && (
+        <details className="replay-insights">
+          <summary>Round analysis &amp; events</summary> <RoundLab motion={motion} economy={economy} jump={seek} />
+          <RoundEventFeed moments={moments} bomb={motion.bomb} nuke={nuke} ms={ms} seek={seek} />
+        </details>
+      )}
       {calibration && (
         <small>
           Minimaps by <a href="https://setpos.gg">setpos.gg</a>
