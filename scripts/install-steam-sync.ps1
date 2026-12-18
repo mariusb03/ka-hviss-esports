@@ -34,7 +34,7 @@ if (!(Test-Path -LiteralPath (Join-Path $boiler 'bin\boiler-writter.exe'))) {
   throw 'Steam helper executable is missing.'
 }
 # Keep the installed program independent of the editable project and the data publisher.
-foreach ($file in 'package.json','package-lock.json','scripts/steam-sync.mjs','scripts/replay-publisher.mjs','scripts/publishing-pull-request.mjs','scripts/publishing-quality.mjs','scripts/publishing-recovery.mjs','scripts/publishing-vercel.mjs','scripts/recorder-preflight.mjs','scripts/steam-matches.mjs','scripts/archive-match-stats.mjs',
+foreach ($file in 'package.json','package-lock.json','scripts/steam-sync.mjs','scripts/recorder-queue.mjs','scripts/replay-publisher.mjs','scripts/publishing-pull-request.mjs','scripts/publishing-quality.mjs','scripts/publishing-recovery.mjs','scripts/publishing-vercel.mjs','scripts/recorder-preflight.mjs','scripts/steam-matches.mjs','scripts/archive-match-stats.mjs',
   'scripts/steam-teammates.mjs','scripts/manage-steam-teammates.mjs','scripts/steam-protect.ps1','src/replay/steam-setup.ts',
   'scripts/run-steam-sync-hidden.vbs','scripts/publishing-auto-merge.mjs','scripts/publishing-generated.mjs',
   'scripts/unpack-demo.py','scripts/record-highlight.mjs','src/replay/highlights.ts',

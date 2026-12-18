@@ -10,6 +10,10 @@ if (!(Test-Path -LiteralPath $settings -PathType Leaf) -or
   throw 'Set up the Nupix Steam replay sync and highlight capture on this account first.'
 }
 
+if (!(Test-Path -LiteralPath (Join-Path $root 'runtime\scripts\recorder-queue.mjs') -PathType Leaf)) {
+  throw 'Update the Steam sync worker before installing the ten-match launcher.'
+}
+
 $launcher = Join-Path $root 'start-nupix-highlights.ps1'
 $powershell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
 $command = '"{0}" -NoLogo -NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy RemoteSigned -File "{1}"' -f $powershell, $launcher

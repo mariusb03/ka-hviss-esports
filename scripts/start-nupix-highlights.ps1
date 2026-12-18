@@ -7,6 +7,7 @@ $root = Join-Path $env:LOCALAPPDATA 'KaHvissReplaySync'
 $settings = Join-Path $root 'capture\settings.json'
 $statusFile = Join-Path $root 'recorder-status.json'
 $requestFile = Join-Path $root 'recorder-request.json'
+$activeFile = Join-Path $root 'recorder-request.active.json'
 $matchPattern = '[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}'
 $codePattern = 'CSGO(?:-[ABCDEFGHJKLMNOPQRSTUVWXYZabcdefhijkmnopqrstuvwxyz23456789]{5}){5}'
 $site = 'https://nupix.vercel.app'
@@ -14,6 +15,47 @@ $site = 'https://nupix.vercel.app'
 function Read-RecorderJson([string]$Path) {
   try { Get-Content -LiteralPath $Path -Raw -Encoding UTF8 -ErrorAction Stop | ConvertFrom-Json }
   catch { $null }
+}
+
+function Get-RecorderQueue {
+  if (Test-Path -LiteralPath $requestFile -PathType Leaf) { $requestFile }
+  Get-ChildItem -LiteralPath $root -File -Filter 'recorder-request-*.json' |
+    Where-Object { $_.Name -cmatch '^recorder-request-\d{19}-[0-9a-f]{32}\.json$' } |
+    Sort-Object Name | Select-Object -ExpandProperty FullName
+}
+
+function Add-RecorderRequest($MatchId, $ShareCode) {
+  $lock = [Threading.Mutex]::new($false, 'Local\NupixRecordingQueue')
+  $held = $false
+  try {
+    try { $held = $lock.WaitOne(5000) } catch [Threading.AbandonedMutexException] { $held = $true }
+    if (!$held) { throw 'Recording queue is busy. Please try again.' }
+    $pending = @(Get-RecorderQueue)
+    foreach ($path in ($pending + @($activeFile))) {
+      if (!(Test-Path -LiteralPath $path -PathType Leaf)) { continue }
+      $item = Read-RecorderJson $path
+      if (!$item) { throw 'Recording queue changed or is unreadable. Check the recorder and retry.' }
+      if ($item.matchId -eq $MatchId) {
+        if ($ShareCode -and $item.shareCode -cne $ShareCode) { throw 'This match is queued with different settings. Wait for it to finish.' }
+        return
+      }
+    }
+    if ($pending.Count -ge 10) { throw 'All 10 recording slots are full. Try again when the next match starts.' }
+    $ticks = [DateTime]::UtcNow.Ticks
+    if ($pending.Count -and [IO.Path]::GetFileName($pending[-1]) -match '^recorder-request-(\d{19})-') {
+      $ticks = [Math]::Max($ticks, ([long]$Matches[1] + 1))
+    }
+    $target = Join-Path $root ('recorder-request-{0:D19}-{1:N}.json' -f $ticks, [Guid]::NewGuid())
+    $job = @{ matchId = $MatchId }
+    if ($ShareCode) { $job.shareCode = $ShareCode }
+    $staged = "$target.tmp"
+    [IO.File]::WriteAllText($staged, ($job | ConvertTo-Json -Compress))
+    try { [IO.File]::Move($staged, $target) }
+    finally { if (Test-Path -LiteralPath $staged) { Remove-Item -LiteralPath $staged } }
+  } finally {
+    if ($held) { $lock.ReleaseMutex() }
+    $lock.Dispose()
+  }
 }
 
 function Find-DemoFolder {
@@ -92,19 +134,24 @@ function Show-Recorder {
   }
   $http = New-Object Net.Http.HttpClient
   $http.Timeout = [TimeSpan]::FromSeconds(5)
-  $check = @{ Asset = ''; Request = $null; Probe = $null; At = [DateTime]::MinValue; Ready = $false; NextStart = [DateTime]::MinValue }
+  $check = @{ Asset = ''; Request = $null; Probe = $null; At = [DateTime]::MinValue; Ready = $false; LastStarted = $null }
   $timer = New-Object Windows.Forms.Timer
   $timer.Interval = 1500
   $refresh = {
     $taskState = (Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue).State
     $busy = $taskState -in 'Running', 'Queued'
-    $queued = Test-Path -LiteralPath $requestFile -PathType Leaf
+    $pending = @(Get-RecorderQueue)
+    $waiting = $pending.Count
+    $head = if (Test-Path -LiteralPath $activeFile) { $activeFile } else { $pending[0] }
+    $queued = $waiting -gt 0 -or (Test-Path -LiteralPath $activeFile -PathType Leaf)
+    $queue.Text = "$waiting / 10 waiting  |  Oldest first"
     $gameOpen = $queued -and [bool](Get-Process cs2 -ErrorAction SilentlyContinue)
     $steamOpen = $queued -and [bool](Get-Process steam -ErrorAction SilentlyContinue)
+    if (!$steamOpen -or $gameOpen) { $check.LastStarted = $null }
     if (!$busy -and $queued -and $taskState -eq 'Ready' -and $steamOpen -and !$gameOpen -and
-        [DateTime]::UtcNow -ge $check.NextStart) {
+        $head -ne $check.LastStarted) {
       Start-ScheduledTask -TaskName $taskName
-      $check.NextStart = [DateTime]::UtcNow.AddSeconds(5)
+      $check.LastStarted = $head
       $busy = $true
     }
     $state = Read-RecorderJson $statusFile
@@ -206,27 +253,14 @@ try {
     $canStart = !$busy -and (Get-Process steam -ErrorAction SilentlyContinue) -and !(Get-Process cs2 -ErrorAction SilentlyContinue)
     $current = Read-RecorderJson $statusFile
     $newMatch = $matchId -and ($shareCode -or !$busy -or $current.match.id -ne $matchId -or $current.phase -in 'done', 'error')
-    $queueRecent = !$matchId -and !$canStart -and !$busy
-    if ($newMatch -or $queueRecent) {
-      $pending = Read-RecorderJson $requestFile
-      if ($pending -and $newMatch -and $pending.matchId -ne $matchId) { throw 'Another recording is already queued. Try again after it starts.' }
-      if ($pending -and $shareCode -and $pending.shareCode -cne $shareCode) {
-        throw 'This match already has a queued request. Send the share code after that request starts.'
-      }
-      if (!$pending) {
-        $staged = "$requestFile.$PID.tmp"
-        $job = @{ matchId = $matchId }
-        if ($shareCode) { $job.shareCode = $shareCode }
-        [IO.File]::WriteAllText($staged, ($job | ConvertTo-Json -Compress))
-        try { [IO.File]::Move($staged, $requestFile) }
-        finally { if (Test-Path -LiteralPath $staged) { Remove-Item -LiteralPath $staged } }
-      }
+    if ($newMatch -or !$matchId) {
+      Add-RecorderRequest $matchId $shareCode
     }
     if ($canStart) { Start-ScheduledTask -InputObject $task }
   }
   if ($Quiet) {
     if ($StatusOnly) { Read-RecorderJson $statusFile | ConvertTo-Json -Depth 5 }
-    elseif (Test-Path -LiteralPath $requestFile -PathType Leaf) { Write-Output 'Nupix has queued the recording.' }
+    elseif (@(Get-RecorderQueue).Count) { Write-Output "Nupix queue: $(@(Get-RecorderQueue).Count) / 10 waiting." }
     else { Write-Output 'Nupix is checking for demos or already recording.' }
   } else { Show-Recorder }
 } catch {
