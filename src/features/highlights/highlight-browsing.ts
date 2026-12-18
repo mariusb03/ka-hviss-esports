@@ -36,6 +36,7 @@ export function initialHighlightFilters({
 export function clearHighlightFilters(filters: HighlightFilters): HighlightFilters {
   return {
     ...filters,
+    order: filters.order === "per-match" ? "latest" : filters.order,
     excludeSeen: undefined,
     onlyFavorites: false,
     player: "",
@@ -80,7 +81,11 @@ export function changeHighlightMode(
   if (mode === filters.mode) return filters;
   const available = library.filter((clip) => mode === "all" || isReverseClip(clip) === (mode === "reverse"));
   const scoped = changeHighlightScope(filters, available, filters.map, filters.match);
-  return { ...scoped, mode, order: mode === "reverse" ? ("latest" as const) : filters.order };
+  return {
+    ...scoped,
+    mode,
+    order: mode === "reverse" || filters.order === "per-match" ? ("latest" as const) : filters.order,
+  };
 }
 
 export function browseHighlights(

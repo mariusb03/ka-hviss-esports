@@ -1,3 +1,4 @@
+import PlayRanking from "./PlayRanking";
 import { useRef, type RefObject } from "react";
 import { HeartIcon } from "@phosphor-icons/react";
 import { Club } from "../../components/ClipClub";
@@ -178,6 +179,7 @@ export default function HighlightStage({
               </>
             )}
           </p>
+          <PlayRanking key={active.src} clip={active} />
           <p>{active.gameAudio ? "Game audio · Voice chat muted" : "Silent clip"}</p>
           {tags.length > 0 && (
             <ul className="highlight-context" aria-label="Clip details">

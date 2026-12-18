@@ -179,3 +179,17 @@ test("resume respects the linked clip and history clears older playback position
   ).toEqual([]);
   await expect(page.getByRole("button", { name: /Resume at/ })).toHaveCount(0);
 });
+
+test("best per match narrows the queue and explains its ranking", async ({ page }) => {
+  await page.goto("/#highlights");
+  await page.getByRole("button", { name: /Filter clips/ }).click();
+  const sort = page.getByLabel("Sort by", { exact: true });
+  const rows = page.locator(".highlight-queue__clip");
+  const before = await rows.count();
+  await sort.selectOption("per-match");
+  await expect.poll(() => rows.count()).toBeLessThan(before);
+  await page.locator(".play-ranking summary").click();
+  await expect(page.locator(".play-ranking dl")).toBeVisible();
+  await sort.selectOption("latest");
+  await expect(rows).toHaveCount(before);
+});

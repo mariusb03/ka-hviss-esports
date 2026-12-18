@@ -35,7 +35,16 @@ export function useHighlightBrowser(options: Options, saved?: ClipSelection) {
     playlist ?? mix ?? (matchId ? savedClipSource.filter((c) => c.matchId === matchId) : savedClipSource);
   const results = browseHighlights(base, filters, mix ? undefined : sharedClip, isFavorite, savedSource);
   const { mode, onlyFavorites, player, map, match, kind, round } = filters;
-  const hasFilters = Boolean(filters.excludeSeen || onlyFavorites || player || map || match || kind || round);
+  const hasFilters = Boolean(
+    filters.order === "per-match" ||
+    filters.excludeSeen ||
+    onlyFavorites ||
+    player ||
+    map ||
+    match ||
+    kind ||
+    round,
+  );
   const kinds =
     mode === "reverse"
       ? reverseKinds
