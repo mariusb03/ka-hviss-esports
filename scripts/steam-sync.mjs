@@ -14,7 +14,7 @@ import {
   newReverseKinds,
   videoVersion,
 } from "../src/replay/video-format.ts";
-import { parseMatchShareCode } from "../src/replay/share-code.ts";
+import { claimRequest, finishRequest, nextRequest } from "./recorder-queue.mjs";
 import { matchTeamGame, readMatchList, replayUrl, verifySharedDemo } from "./steam-matches.mjs";
 import { recordingPlan, recordHighlights, runCsdm } from "./record-highlight.mjs";
 import {
@@ -36,7 +36,6 @@ const home = join(process.env.LOCALAPPDATA, "KaHvissReplaySync");
 const site = "https://nupix.vercel.app";
 const idPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const recorderFile = join(home, "recorder-status.json");
-const requestFile = join(home, "recorder-request.json");
 const productionRevision =
   process.env.KA_HVISS_PUBLISH_MODE === "pull-request" ? vercelProductionLookup(process.env) : undefined;
 // Capture and Steam helpers also inherit process.env through their own subprocess runners.
@@ -104,28 +103,6 @@ async function confirmClips(batch, attempts = 1) {
     if (attempt + 1 < attempts) await delay(8_000);
   }
   return false;
-}
-
-async function takeRequestedMatch() {
-  const claimed = `${requestFile}.${process.pid}.claimed`;
-  try {
-    await rename(requestFile, claimed);
-  } catch (error) {
-    if (error.code === "ENOENT") return;
-    throw error;
-  }
-  try {
-    const { matchId, shareCode } = await readJson(claimed);
-    if (matchId !== null && (typeof matchId !== "string" || !idPattern.test(matchId))) {
-      throw new Error("The requested match ID is invalid.");
-    }
-    const code = typeof shareCode === "string" ? parseMatchShareCode(shareCode) : undefined;
-    if (shareCode != null && (!matchId || code !== shareCode))
-      throw new Error("The requested CS2 share code is invalid.");
-    return { matchId: matchId?.toLowerCase() ?? null, shareCode: code };
-  } finally {
-    await rm(claimed, { force: true });
-  }
 }
 
 function steamIdle() {
@@ -491,14 +468,18 @@ try {
   }
   let result = "Recorder publishing is paused for review.";
   if (!prepared?.paused) {
-    const paused = (await exists(requestFile)) && !steamIdle();
-    if (!paused) request = await takeRequestedMatch();
+    const paused = !!(await nextRequest(home)) && !steamIdle();
+    if (!paused) request = await claimRequest(home);
     await progress("checking", {
       match: null,
       requested: request?.matchId ?? null,
       message: "Checking Nupix and Steam for demos.",
     });
     result = await sync(temp, request, paused, mode, prepared);
+    if (request) {
+      request = undefined;
+      await finishRequest(home);
+    }
   }
   const publication = mode === "pull-request" ? status.publication : undefined;
   const message = publication?.message ?? result;
@@ -508,16 +489,10 @@ try {
   await writeFile(statusFile, JSON.stringify({ at: new Date(), ok: true, message }));
 } catch (error) {
   if (error instanceof WaitForSteam) {
-    if (request) {
-      try {
-        await writeFile(requestFile, JSON.stringify(request), { flag: "wx" });
-      } catch (writeError) {
-        if (writeError.code !== "EEXIST") throw writeError;
-      }
-    }
     await progress("waiting", { match: null, message: queuedMessage });
     await writeFile(statusFile, JSON.stringify({ at: new Date(), ok: true, message: queuedMessage }));
   } else {
+    if (request) await finishRequest(home);
     const message = error.message.split("\n")[0];
     console.error(message);
     if (process.env.KA_HVISS_PUBLISH_MODE === "pull-request") await progress("recovery-required", { message });
