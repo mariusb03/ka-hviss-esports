@@ -4,7 +4,7 @@ import type { PublishedHighlight } from "../../replay/videos.ts";
 
 type Filters = Parameters<typeof filterClips>[1];
 export type HighlightMode = Filters["mode"];
-export type HighlightFilters = Filters & { onlyFavorites: boolean };
+export type HighlightFilters = Filters & { onlyFavorites: boolean; excludeSeen?: string[] };
 
 export function initialHighlightFilters({
   sharedClip,
@@ -22,6 +22,7 @@ export function initialHighlightFilters({
   return {
     mode: playlist ? "all" : sharedClip && isReverseClip(sharedClip) ? "reverse" : initialMode,
     order: "latest",
+    excludeSeen: undefined,
     match: initialMatch,
     map: "",
     round: initialRound,
@@ -35,6 +36,7 @@ export function initialHighlightFilters({
 export function clearHighlightFilters(filters: HighlightFilters): HighlightFilters {
   return {
     ...filters,
+    excludeSeen: undefined,
     onlyFavorites: false,
     player: "",
     map: "",
@@ -94,7 +96,11 @@ export function browseHighlights(
   if (sharedClip && isFavorite(sharedClip) && !savedClips.some((c) => c.src === sharedClip.src))
     savedClips.unshift(sharedClip);
   const library = filters.onlyFavorites ? savedClips : fullLibrary;
-  const result = filterClips(library, filters);
+  const hidden = new Set(filters.excludeSeen);
+  const result = filterClips(
+    library.filter((c) => !hidden.has(c.src)),
+    filters,
+  );
   return {
     ...result,
     library,

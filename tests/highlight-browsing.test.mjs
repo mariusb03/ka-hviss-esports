@@ -90,6 +90,7 @@ test("a supplied playlist keeps its order and starting a mix clears filters with
   const filters = {
     ...initial({ initialMatch: "first", initialRound: 1 }),
     order: "best",
+    excludeSeen: [ace.src],
     onlyFavorites: true,
     player: "B",
   };

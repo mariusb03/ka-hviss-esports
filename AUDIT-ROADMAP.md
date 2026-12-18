@@ -38,7 +38,8 @@ See [ROADMAP.md](ROADMAP.md) for technical validation, recorder and infrastructu
 
 ## 4. Video
 - [x] Restore the selected clip and queue position when returning from match review. Historical shared clips also remain available in saved favorites.
-- [ ] Display clip runtimes when reliable timing data exists.
+- [x] Display clip runtimes when reliable timing data exists. Read faststart movie headers during build (452/452 local clips), fall back to playback metadata for unsupported layouts.
+- Playback increment: saved rate, per-clip progress, linked resume, history deletion and an unwatched snapshot. Verify desktop/mobile, main and production before closing this phase.
 - [ ] Highlights 07/08/17/23: streamlined library, modes and active filters by queue, compact share and favorite, duration and type, better posters, progress, recently watched and unseen, keyboard controls, persistent speed and safe playback resume.
 - [ ] Best play per match, qualification explanation, impact ranking, battles and team votes with deduplication.
 

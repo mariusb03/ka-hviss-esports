@@ -134,3 +134,48 @@ test("favorites keep saved historical and archived clips playable", async ({ pag
     "/highlight-videos/" + legacyId + "/v2/round-9.mp4",
   );
 });
+test("playback speed carries between clips and unwatched is a stable queue", async ({ page }) => {
+  await page.goto("/#highlights");
+  const speed = page.getByLabel("Playback speed");
+  await speed.selectOption("1.5");
+  const video = page.locator(".clip-stage video");
+  const first = await video.getAttribute("src");
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.readyState)).toBeGreaterThan(0);
+  await video.dispatchEvent("ended");
+  await expect(page.locator(".highlight-queue__clip[aria-pressed=true]")).toContainText("Watched");
+  await page.getByRole("button", { name: /Filter clips/ }).click();
+  await page.getByRole("button", { name: "Unwatched" }).click();
+  await expect(video).not.toHaveAttribute("src", first!);
+  await expect(speed).toHaveValue("1.5");
+  const second = await video.getAttribute("src");
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.playbackRate)).toBe(1.5);
+  await video.dispatchEvent("ended");
+  await expect(video).toHaveAttribute("src", second!);
+});
+test("resume respects the linked clip and history clears older playback positions", async ({ page }) => {
+  await page.addInitScript((src) => {
+    localStorage.setItem("watch:" + src, "2");
+    localStorage.setItem("watch:/highlight-videos/old/clip.mp4", "4");
+    localStorage.setItem("nupix:watched", JSON.stringify([src]));
+  }, videoPath);
+  await page.goto(clipRoute + "?resume=1");
+  await expect(page.locator(".highlight-queue__clip[aria-pressed=true] .clip-progress")).toHaveText("0:18");
+  const video = page.locator(".clip-stage video");
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeCloseTo(2);
+  await video.evaluate(async (v: HTMLVideoElement) => {
+    v.muted = true;
+    await v.play();
+  });
+  await page.getByText("Continue watching · this browser").click();
+  await page.getByRole("button", { name: "Clear history" }).click();
+  await video.dispatchEvent("timeupdate");
+  await video.evaluate((v: HTMLVideoElement) => v.pause());
+  await video.dispatchEvent("ended");
+  expect(
+    await page.evaluate(() => Object.keys(localStorage).some((key) => key.startsWith("nupix:progress:"))),
+  ).toBe(false);
+  expect(
+    await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("watch:/highlight-videos/"))),
+  ).toEqual([]);
+  await expect(page.getByRole("button", { name: /Resume at/ })).toHaveCount(0);
+});

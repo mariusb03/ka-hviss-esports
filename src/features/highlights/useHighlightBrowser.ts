@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { clipProgress } from "./clip-progress";
+import { useEffect, useState } from "react";
 import { favoriteKey, useFavorites } from "../../components/useFavorites";
 import { savedClipSource, highlightLibrary, replayVideos, type PublishedHighlight } from "../../replay/videos";
 import { highlightKinds, reverseKinds } from "../../replay/video-format";
@@ -20,6 +21,12 @@ type Options = Parameters<typeof initialHighlightFilters>[0] & { matchId?: strin
 export function useHighlightBrowser(options: Options, saved?: ClipSelection) {
   const { playlist, sharedClip, matchId } = options;
   const [filters, setFilters] = useState(() => saved?.filters ?? initialHighlightFilters(options));
+  useEffect(() => {
+    const clear = () =>
+      setFilters((current) => (current.excludeSeen ? { ...current, excludeSeen: undefined } : current));
+    window.addEventListener("nupix:history-cleared", clear);
+    return () => window.removeEventListener("nupix:history-cleared", clear);
+  }, []);
   const [mix, setMix] = useState<PublishedHighlight[] | undefined>(saved?.mix);
   const { favorites, toggle, temporary } = useFavorites();
   const isFavorite = (clip: PublishedHighlight) => favorites.has(favoriteKey(clip));
@@ -28,7 +35,7 @@ export function useHighlightBrowser(options: Options, saved?: ClipSelection) {
     playlist ?? mix ?? (matchId ? savedClipSource.filter((c) => c.matchId === matchId) : savedClipSource);
   const results = browseHighlights(base, filters, mix ? undefined : sharedClip, isFavorite, savedSource);
   const { mode, onlyFavorites, player, map, match, kind, round } = filters;
-  const hasFilters = Boolean(onlyFavorites || player || map || match || kind || round);
+  const hasFilters = Boolean(filters.excludeSeen || onlyFavorites || player || map || match || kind || round);
   const kinds =
     mode === "reverse"
       ? reverseKinds
@@ -68,6 +75,12 @@ export function useHighlightBrowser(options: Options, saved?: ClipSelection) {
         ...changeHighlightMode(current, next, results.library),
         onlyFavorites: false,
       })),
+    toggleUnseen: () =>
+      update({
+        excludeSeen: filters.excludeSeen
+          ? undefined
+          : results.library.filter((c) => clipProgress(c.src)).map((c) => c.src),
+      }),
     toggleFavorites: () =>
       setFilters((current) => ({
         ...clearHighlightFilters(current),

@@ -136,6 +136,7 @@ export default function HighlightFilters({
           Clear ·{" "}
           {[
             onlyFavorites && "Favorites",
+            browser.excludeSeen && "Unwatched",
             player,
             map && mapLabel(map),
             match && "Match",
@@ -261,6 +262,14 @@ export default function HighlightFilters({
                 <option value="best">Best plays</option>
               </select>
             </label>
+            <button
+              type="button"
+              className="surface-button"
+              aria-pressed={!!browser.excludeSeen}
+              onClick={browser.toggleUnseen}
+            >
+              Unwatched
+            </button>
             <button
               type="button"
               className="surface-button"
