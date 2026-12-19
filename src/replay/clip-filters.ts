@@ -4,7 +4,7 @@ import { compareHighlightQuality } from "./highlight-quality.ts";
 
 type ClipFilters = {
   mode: "all" | "highlights" | "reverse";
-  order: "latest" | "best";
+  order: "latest" | "best" | "per-match";
   match: string;
   map: string;
   round?: number;
@@ -33,8 +33,16 @@ export function filterClips(
   ].sort((a, b) => a.localeCompare(b));
   if (player && !playerOptions.includes(player)) playerOptions.unshift(player);
   const byPlayer = byScope.filter((clip) => !player || clip.player === player);
-  const clips = byPlayer.filter((clip) => !kind || clipMatchesKind(clip, kind));
+  let clips = byPlayer.filter((clip) => !kind || clipMatchesKind(clip, kind));
   if (order === "best") clips.sort(compareHighlightQuality);
+  if (order === "per-match" && mode === "highlights") {
+    const winners = new Map<string, PublishedHighlight>();
+    for (const candidate of clips) {
+      const current = winners.get(candidate.matchId);
+      if (!current || compareHighlightQuality(candidate, current) < 0) winners.set(candidate.matchId, candidate);
+    }
+    clips = [...winners.values()];
+  }
   const active = clips.find((clip) => clip.src === selected) ?? clips[0];
   const activeIndex = active ? clips.indexOf(active) : -1;
 

@@ -4,7 +4,7 @@ import type { PublishedHighlight } from "../../replay/videos.ts";
 
 type Filters = Parameters<typeof filterClips>[1];
 export type HighlightMode = Filters["mode"];
-export type HighlightFilters = Filters & { onlyFavorites: boolean };
+export type HighlightFilters = Filters & { onlyFavorites: boolean; excludeSeen?: string[] };
 
 export function initialHighlightFilters({
   sharedClip,
@@ -22,6 +22,7 @@ export function initialHighlightFilters({
   return {
     mode: playlist ? "all" : sharedClip && isReverseClip(sharedClip) ? "reverse" : initialMode,
     order: "latest",
+    excludeSeen: undefined,
     match: initialMatch,
     map: "",
     round: initialRound,
@@ -35,6 +36,8 @@ export function initialHighlightFilters({
 export function clearHighlightFilters(filters: HighlightFilters): HighlightFilters {
   return {
     ...filters,
+    order: filters.order === "per-match" ? "latest" : filters.order,
+    excludeSeen: undefined,
     onlyFavorites: false,
     player: "",
     map: "",
@@ -78,7 +81,11 @@ export function changeHighlightMode(
   if (mode === filters.mode) return filters;
   const available = library.filter((clip) => mode === "all" || isReverseClip(clip) === (mode === "reverse"));
   const scoped = changeHighlightScope(filters, available, filters.map, filters.match);
-  return { ...scoped, mode, order: mode === "reverse" ? ("latest" as const) : filters.order };
+  return {
+    ...scoped,
+    mode,
+    order: mode === "reverse" || filters.order === "per-match" ? ("latest" as const) : filters.order,
+  };
 }
 
 export function browseHighlights(
@@ -94,7 +101,11 @@ export function browseHighlights(
   if (sharedClip && isFavorite(sharedClip) && !savedClips.some((c) => c.src === sharedClip.src))
     savedClips.unshift(sharedClip);
   const library = filters.onlyFavorites ? savedClips : fullLibrary;
-  const result = filterClips(library, filters);
+  const hidden = new Set(filters.excludeSeen);
+  const result = filterClips(
+    library.filter((c) => !hidden.has(c.src)),
+    filters,
+  );
   return {
     ...result,
     library,

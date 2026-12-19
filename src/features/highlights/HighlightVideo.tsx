@@ -1,7 +1,8 @@
+import { playbackRate, rememberRate, resumePoint, saveProgress, rates } from "./clip-progress";
 import { scoreLabel } from "../../replay/verified-scores";
-import { useEffect, useEffectEvent, useState } from "react";
+import { useCallback, useRef, useEffect, useEffectEvent, useState } from "react";
 import { restoreVolume, rememberVolume } from "../../replay/volume";
-import { highlightTitle } from "../../replay/video-format";
+import { highlightClipKey, highlightTitle } from "../../replay/video-format";
 import type { PublishedHighlight } from "../../replay/videos";
 
 const lightBuffers = new WeakMap<HTMLVideoElement, HTMLCanvasElement>();
@@ -37,6 +38,15 @@ export default function HighlightVideo({
   canAdvance: boolean;
   play: boolean;
 }) {
+  const [speed, setSpeed] = useState(playbackRate);
+  const [resume, setResume] = useState(0);
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const attach = useCallback((node: HTMLVideoElement | null) => {
+    videoRef.current = node;
+    restoreVolume(node);
+  }, []);
+  const historyCleared = useRef(false);
+  const written = useRef(-1);
   const [count, setCount] = useState(0);
   const advanceClip = useEffectEvent(advance);
   useEffect(() => {
@@ -56,45 +66,87 @@ export default function HighlightVideo({
     }, 1000);
     return () => clearTimeout(timer);
   }, [count, canAdvance]);
+  useEffect(() => {
+    const clear = () => {
+      setResume(0);
+      historyCleared.current = true;
+      written.current = -1;
+    };
+    window.addEventListener("nupix:history-cleared", clear);
+    return () => window.removeEventListener("nupix:history-cleared", clear);
+  }, []);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    function restore() {
+      if (!video || video.currentTime > 0) return;
+      const at = resumePoint(clip.src, video.duration);
+      const [route, params] = location.hash.split("?");
+      if (
+        at &&
+        route === "#highlights/" + clip.matchId + "/" + highlightClipKey(clip) &&
+        new URLSearchParams(params).get("resume") === "1"
+      )
+        video.currentTime = at;
+      else if (at && !play) setResume(at);
+    }
+    // Cached media can already have metadata when the player mounts.
+    const timer = video.readyState >= 1 ? window.setTimeout(restore, 0) : undefined;
+    video.addEventListener("loadedmetadata", restore, { once: true });
+    return () => {
+      window.clearTimeout(timer);
+      video.removeEventListener("loadedmetadata", restore);
+    };
+  }, [clip, play, attempt]);
   const [started, setStarted] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
   return (
     <>
       <div className="clip-stage" data-ace={clip.kind === "ace"}>
         <video
           onLoadedMetadata={(e) => {
-            try {
-              if (location.hash.includes("resume=1")) {
-                const t = Number(localStorage.getItem("watch:" + clip.src));
-                if (t > 0 && t < e.currentTarget.duration - 1) e.currentTarget.currentTime = t;
-              }
-            } catch {
-              /* blocked */
+            const video = e.currentTarget;
+            video.playbackRate = speed;
+          }}
+          onRateChange={(e) => {
+            const rate = e.currentTarget.playbackRate;
+            if (rates.includes(rate)) {
+              setSpeed(rate);
+              rememberRate(rate);
             }
           }}
           onTimeUpdate={(e) => {
             lightStage(e);
-            try {
-              if (!e.currentTarget.paused)
-                localStorage.setItem("watch:" + clip.src, String(Math.floor(e.currentTarget.currentTime)));
-            } catch {
-              /* blocked */
+            const video = e.currentTarget;
+            const tick = Math.floor(video.currentTime);
+            if (!historyCleared.current && !video.paused && written.current !== tick) {
+              written.current = tick;
+              saveProgress(clip.src, video.currentTime, video.duration);
             }
+          }}
+          onPause={(e) => {
+            const video = e.currentTarget;
+            if (!historyCleared.current && started && !video.ended && video.currentTime > 0)
+              saveProgress(clip.src, video.currentTime, video.duration);
           }}
           key={attempt}
           src={clip.src}
           poster={clip.posterSrc}
           autoPlay={play}
-          ref={restoreVolume}
+          ref={attach}
           onVolumeChange={(e) => rememberVolume(e.currentTarget)}
-          onEnded={() => {
+          onEnded={(e) => {
+            if (!historyCleared.current)
+              saveProgress(clip.src, e.currentTarget.duration, e.currentTarget.duration, true);
             if (canAdvance) setCount((current) => current || 3);
           }}
           controls
           onPlay={() => {
             setCount(0);
+            historyCleared.current = false;
             setStarted(true);
+            setResume(0);
             try {
               const list = JSON.parse(localStorage.getItem("nupix:watched") ?? "[]");
               localStorage.setItem(
@@ -123,6 +175,40 @@ export default function HighlightVideo({
             </small>
             <b>{clip.player}</b>
           </div>
+        )}
+      </div>
+      <div className="clip-speed">
+        <label>
+          Playback speed{" "}
+          <select
+            value={speed}
+            onChange={(e) => {
+              const rate = Number(e.target.value);
+              setSpeed(rate);
+              rememberRate(rate);
+              if (videoRef.current) videoRef.current.playbackRate = rate;
+            }}
+          >
+            {rates.map((rate) => (
+              <option key={rate} value={rate}>
+                {rate}×
+              </option>
+            ))}
+          </select>
+        </label>
+        {resume > 0 && !started && !failed && (
+          <button
+            className="surface-button"
+            onClick={() => {
+              const video = videoRef.current;
+              if (video) {
+                video.currentTime = resume;
+                void video.play().catch(() => setResume(0));
+              }
+            }}
+          >
+            Resume at {resume.toFixed(1)}s
+          </button>
         )}
       </div>
       {failed && (
