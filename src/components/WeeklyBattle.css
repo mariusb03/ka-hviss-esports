@@ -1,0 +1,73 @@
+.weekly-battle summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 800;
+}
+.weekly-battle[open] {
+  display: grid;
+  gap: 14px;
+}
+.battle-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(260px, 1fr);
+  gap: 16px;
+}
+.battle-grid video {
+  width: 100%;
+  aspect-ratio: 16/9;
+  background: #010c12;
+  border-radius: 12px;
+}
+.battle-list {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+}
+.hub .battle-list button {
+  display: grid;
+  text-align: left;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.battle-list span span {
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+.battle-list progress {
+  grid-column: 1/-1;
+  width: 100%;
+  height: 5px;
+  accent-color: var(--accent);
+}
+.weekly-battle input {
+  min-width: 0;
+  flex: 1 1 12rem;
+}
+@media (max-width: 760px) {
+  .battle-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.hub .battle-list button strong {
+  margin: 0;
+  color: inherit;
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+.hub .battle-list button[aria-pressed="true"] progress {
+  accent-color: currentColor;
+}
+.hub .weekly-battle .hub-line strong {
+  font-size: 1.1rem;
+  margin: 0;
+}
+.weekly-battle video {
+  scroll-margin-top: 128px;
+}
+.weekly-battle summary {
+  scroll-margin-top: 128px;
+}

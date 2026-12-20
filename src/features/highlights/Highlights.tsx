@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { mapLabel } from "../../data/match-format";
 import { hasHighlightScan, sharedHighlight, type PublishedHighlight } from "../../replay/videos";
 import { canRecordHighlight } from "../../replay/video-format";
-import { compareHighlightQuality } from "../../replay/highlight-quality";
+import { weeklyCandidates } from "../../replay/weekly-battle";
 import { clipName, matchTime } from "./clip-display";
 import HighlightFilters from "./HighlightFilters";
 import HighlightStage from "./HighlightStage";
@@ -61,7 +61,6 @@ export default function Highlights({
     previous,
     next,
   } = browser;
-  const [now] = useState(Date.now);
   const [cinema, setCinema] = useState(false);
   const [swipe, setSwipe] = useState(false);
   useEffect(() => {
@@ -81,11 +80,7 @@ export default function Highlights({
   }
   const showDiscovery = !embedded && !playlist && !matchId && !(initialMatch && match);
   const weekly =
-    showDiscovery && !hasFilters && mode === "highlights"
-      ? clips
-          .filter((c) => c.finishedAt && Date.parse(c.finishedAt) >= now - 604800000)
-          .sort(compareHighlightQuality)[0]
-      : undefined;
+    showDiscovery && !hasFilters && mode === "highlights" && !cinema ? weeklyCandidates(clips)[0] : undefined;
   const finishedAt = matchFinishedAt ?? base[0]?.finishedAt;
   const categoryName =
     mode === "reverse" ? "Latest reverse highlights" : order === "best" ? "Best plays" : "Up next";
@@ -201,18 +196,23 @@ export default function Highlights({
         </>
       )}
       {weekly && (
-        <button
-          className="weekly"
-          style={{
-            backgroundImage: "linear-gradient(90deg,#031822fa,#03182255),url(" + mapPhoto(weekly.map) + ")",
-          }}
-          onClick={() => {
-            browser.select(weekly.src);
-            panel.current?.scrollIntoView({ block: "center" });
-          }}
-        >
-          Clip of the week · {clipName(weekly)} · Round {weekly.round}
-        </button>
+        <div className="weekly-links">
+          <button
+            className="weekly"
+            style={{
+              backgroundImage: "linear-gradient(90deg,#031822fa,#03182255),url(" + mapPhoto(weekly.map) + ")",
+            }}
+            onClick={() => {
+              browser.select(weekly.src);
+              panel.current?.scrollIntoView({ block: "center" });
+            }}
+          >
+            Top ranked · {clipName(weekly)} · Round {weekly.round}
+          </button>
+          <a href="#hub?tab=studio&battle=1" className="surface-button">
+            Watch & vote · Weekly battle →
+          </a>
+        </div>
       )}
       {active && showDiscovery && !cinema && clips.length > 1 && (
         <ScrollRow as="section" subject="featured clips" className="reel-row" aria-label="Featured clips">

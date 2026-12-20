@@ -1,110 +1,15 @@
 import { useEffect, useState, useRef } from "react";
 import type { Player } from "../data/players";
-import { players } from "../data/players";
+import WeeklyBattle from "./WeeklyBattle";
 import { highlightLibrary } from "../replay/videos";
 import { isReverseClip, highlightClipKey, highlightTitle } from "../replay/video-format";
 import { compareHighlightQuality } from "../replay/highlight-quality";
 import { rememberVolume, restoreVolume } from "../replay/volume";
 import { renderClips } from "../replay/studio";
-import { weekStart } from "../data/hub";
+import { weeklyCandidates } from "../replay/weekly-battle";
 type Clip = (typeof highlightLibrary)[number];
 const key = (c: Clip) => c.matchId + "/" + highlightClipKey(c);
 const months = [...new Set(highlightLibrary.map((c) => c.finishedAt.slice(0, 7)))];
-function Ballot({ clips, player }: { clips: Clip[]; player: Player }) {
-  const storage = "nupix:ballot:" + weekStart(new Date(clips[0].finishedAt));
-  const [token, setToken] = useState("");
-  const [notice, note] = useState("");
-  const [votes, vote] = useState<Record<string, string>>(() => {
-    try {
-      const v = JSON.parse(localStorage.getItem(storage) ?? "{}");
-      return v && typeof v === "object" ? v : {};
-    } catch {
-      return {};
-    }
-  });
-  function record(id: string, ref: string) {
-    if (!players.some((p) => p.steamId === id) || !clips.some((c) => key(c) === ref)) {
-      note("Invalid vote or different week.");
-      return;
-    }
-    const next = { ...votes, [id]: ref };
-    vote(next);
-    try {
-      localStorage.setItem(storage, JSON.stringify(next));
-      note("Vote saved on this device.");
-    } catch {
-      note("Session only.");
-    }
-  }
-  const tally = clips.map((c) => players.filter((p) => votes[p.steamId] === key(c)).length);
-  const high = Math.max(...tally);
-  return (
-    <details className="hub-card">
-      <summary>Clip of the week · week of {storage.slice(13, 23)} UTC</summary>
-      <p>
-        Friendly team ballot. Choose your name above, vote, then send your code to the host. The host imports each
-        code to tally on one device. Names are unverified. A later vote replaces the same player’s choice.
-      </p>
-      {high > 0 && (
-        <p>
-          Leading ·{" "}
-          {clips
-            .filter((_, i) => tally[i] === high)
-            .map((c) => c.player + " R" + c.round)
-            .join(" + ")}{" "}
-          ({high})
-        </p>
-      )}
-      {clips.map((c) => (
-        <div className="hub-line" key={key(c)}>
-          <a href={"#highlights/" + key(c)}>
-            {c.player} · R{c.round} · {highlightTitle(c)}
-          </a>
-          <button
-            aria-pressed={votes[player.steamId] === key(c)}
-            onClick={() => {
-              record(player.steamId, key(c));
-              setToken(player.steamId + "|" + key(c));
-            }}
-          >
-            Vote · {players.filter((p) => votes[p.steamId] === key(c)).length}
-          </button>
-        </div>
-      ))}
-      <div className="hub-line">
-        <input
-          aria-label="Vote code"
-          placeholder="Paste vote code"
-          value={token}
-          maxLength={120}
-          onChange={(e) => setToken(e.target.value)}
-        />
-        <button
-          onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(token);
-              note("Copied");
-            } catch {
-              note("Copy the text from the field.");
-            }
-          }}
-          disabled={!token}
-        >
-          Copy
-        </button>
-        <button
-          onClick={() => {
-            const [id, ref] = token.trim().split("|");
-            record(id, ref);
-          }}
-        >
-          Import vote
-        </button>
-      </div>
-      <p role="status">{notice}</p>
-    </details>
-  );
-}
 export default function Studio({ player }: { player: Player }) {
   const film = new URLSearchParams(location.hash.split("?")[1]).has("film");
   const [month, setMonth] = useState(film ? "" : months[0]);
@@ -128,11 +33,7 @@ export default function Studio({ player }: { player: Player }) {
   const reel = mine
     ? picks.slice(0, 8)
     : picks.filter((c, i) => picks.findIndex((v) => v.player === c.player) === i).slice(0, 8);
-  const lastWeek = weekStart(new Date(highlightLibrary.find((c) => !isReverseClip(c))?.finishedAt ?? 0));
-  const weekly = highlightLibrary
-    .filter((c) => !isReverseClip(c) && c.finishedAt >= lastWeek)
-    .sort(compareHighlightQuality)
-    .slice(0, 5);
+  const weekly = weeklyCandidates(highlightLibrary);
   const [duration, length] = useState(0),
     [loop, repeatPreview] = useState(false);
   const [start, from] = useState(0),
@@ -163,7 +64,7 @@ export default function Studio({ player }: { player: Player }) {
   }
   return (
     <>
-      {weekly.length ? <Ballot clips={weekly} player={player} /> : <p>No new entries this week.</p>}
+      {weekly.length ? <WeeklyBattle clips={weekly} editor={video} /> : <p>No new entries this week.</p>}
       <div className="hub-line">
         <label>
           Month{" "}
@@ -187,6 +88,9 @@ export default function Studio({ player }: { player: Player }) {
             {selected.player} · {highlightTitle(selected)}
           </h2>
           <video
+            onPlay={(e) =>
+              e.currentTarget.closest(".hub")?.querySelector<HTMLVideoElement>(".weekly-battle video")?.pause()
+            }
             className="studio-player"
             preload="metadata"
             onDurationChange={(e) => {
