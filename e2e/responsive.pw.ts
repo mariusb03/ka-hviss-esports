@@ -186,3 +186,39 @@ test("compact matches remember columns and support a pinned player", async ({ pa
   await page.getByRole("searchbox", { name: "Search matches" }).fill("missing map");
   await expect(page.getByText("No matches fit those filters.")).toBeVisible();
 });
+
+test("weekly battle counts one vote per member and isolates codes", async ({ page }) => {
+  await page.goto("/#highlights");
+  await page.getByRole("link", { name: /Weekly battle/ }).click();
+  const battle = page.locator(".weekly-battle");
+  await expect(battle.locator("video")).toBeVisible();
+  const entries = battle.locator(".battle-list button");
+  const voter = battle.getByLabel("Battle voter");
+  await voter.selectOption({ index: 1 });
+  const vote = battle.getByRole("button", { name: /Vote for/ });
+  await vote.click();
+  const code = battle.getByLabel("Vote code");
+  const first = await code.inputValue();
+  await expect(entries.first()).toContainText("1 vote");
+  const selected = entries.first();
+  await expect(selected.locator("strong")).toHaveCSS(
+    "color",
+    await selected.evaluate((el) => getComputedStyle(el).color),
+  );
+  await entries.nth(1).click();
+  await vote.click();
+  await expect(entries.first()).toContainText("0 votes");
+  await expect(entries.nth(1)).toContainText("1 vote");
+  await code.fill(first);
+  const button = battle.getByRole("button", { name: "Import vote" });
+  await button.click();
+  await button.click();
+  await expect(entries.first()).toContainText("1 vote");
+  await expect(entries.nth(1)).toContainText("0 votes");
+  await code.fill(first + "|extra");
+  await button.click();
+  await expect(battle.getByRole("status")).toContainText("shortlist");
+  await page.reload();
+  await expect(entries.first()).toContainText("1 vote");
+  expect(await battle.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBeTruthy();
+});

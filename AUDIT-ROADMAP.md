@@ -18,6 +18,8 @@ See [ROADMAP.md](ROADMAP.md) for technical validation, recorder and infrastructu
 
 - PR #36 verified on main and production, including both floors in PNG export and single-floor phone layout. PR #37 merged. Player evidence adds side splits, survival, sampled health before the first enemy kill and untraded deaths with starting gear. Exact dropped items and first contact cannot be inferred from this data.
 
+- PR #41 playback and scoring passed CI at d7c1412. Ranking changes await fresh CODEOWNER review. Weekly battle uses Studio's device ballot, accepts one vote per roster ID, and keeps earlier nominations within the latest UTC week. Highlight-link votes remain separate. Verify both releases on production before closing video work.
+
 ## 1. Trust
 - [x] Where the archive establishes the roster side, label clips with the verified Nupix score. Tests cover wins, losses, draws, overtime, aliases and ambiguous results.
 - [x] Show final values immediately. Explain 6 plays + 3 reverse, coverage counts, podium samples and comparison windows. Trace unmatched demos.
