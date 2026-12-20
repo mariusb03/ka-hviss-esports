@@ -19,6 +19,7 @@ See [ROADMAP.md](ROADMAP.md) for technical validation, recorder and infrastructu
 - PR #36 verified on main and production, including both floors in PNG export and single-floor phone layout. PR #37 merged. Player evidence adds side splits, survival, sampled health before the first enemy kill and untraded deaths with starting gear. Exact dropped items and first contact cannot be inferred from this data.
 
 ## 1. Trust
+- Playback PR #41 and weekly battle PR #42 need current CODEOWNER approval before merge. The replay availability increment distinguishes published files, scan results, history and unsupported modes. The public site cannot observe a local queue. Live queue, download, recording, upload and errors are shown by the Windows recorder status window. Verify production and an approved installed-runtime check before closing the Trust item.
 - [x] Where the archive establishes the roster side, label clips with the verified Nupix score. Tests cover wins, losses, draws, overtime, aliases and ambiguous results.
 - [x] Show final values immediately. Explain 6 plays + 3 reverse, coverage counts, podium samples and comparison windows. Trace unmatched demos.
 - [ ] Separate playable, parsed, waiting, download, recording, upload, failed and historical states with actionable next steps and private Steam invite help.

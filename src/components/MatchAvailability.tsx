@@ -1,6 +1,7 @@
 import { publishedReview } from "../replay/published";
 import { hasHighlightScan, replayVideos } from "../replay/videos";
-import { canRecordHighlight, isReverseClip } from "../replay/video-format";
+import { publicationStatus } from "../replay/publication-status";
+import { isReverseClip } from "../replay/video-format";
 import "./TeamReview.css";
 
 export default function MatchAvailability({
@@ -19,17 +20,13 @@ export default function MatchAvailability({
   const clips = videos.length;
   const reverse = videos.filter(isReverseClip).length;
   const complete = hasHighlightScan(id);
-  const state = clips
-    ? `${clips} ${clips === 1 ? "clip" : "clips"} ready`
-    : complete
-      ? "No qualifying clips"
-      : mode && !mode.startsWith("matchmaking")
-        ? "Clips unavailable for this mode"
-        : finishedAt && !canRecordHighlight(finishedAt)
-          ? "Outside the automatic clip window"
-          : replayReady
-            ? "Awaiting highlight scan"
-            : "Waiting for demo";
+  const { clipLabel: state, canRequest } = publicationStatus({
+    replay: replayReady,
+    count: clips,
+    scanned: complete,
+    mode,
+    finishedAt,
+  });
   return (
     <div
       className={`review-availability${compact ? " review-availability--compact" : ""}`}
@@ -42,7 +39,7 @@ export default function MatchAvailability({
             Ready
           </a>
         ) : (
-          <strong>Waiting for demo</strong>
+          <strong>Not published</strong>
         )}
       </div>
       <div>
@@ -58,7 +55,7 @@ export default function MatchAvailability({
           <a href={`#review-${id}/highlights/reverse`}>Reverse ({reverse})</a>
         )}
       </div>
-      {!compact && !complete && !clips && mode?.startsWith("matchmaking") && canRecordHighlight(finishedAt) && (
+      {!compact && !complete && !clips && canRequest && (
         <a href="nupix-recorder-status://open">Live status on recorder PC</a>
       )}
     </div>

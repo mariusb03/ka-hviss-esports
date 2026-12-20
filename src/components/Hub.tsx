@@ -7,7 +7,8 @@ import { useResource } from "../data/use-resource";
 import { coverage, row } from "../data/hub";
 import { publishedReview } from "../replay/published";
 import { hasHighlightScan, replayVideos } from "../replay/videos";
-import { canRecordHighlight } from "../replay/video-format";
+import { isReverseClip } from "../replay/video-format";
+import { publicationStatus } from "../replay/publication-status";
 import { formatMapName as mapLabel } from "../data/match-format";
 import type { ArchivedStatMatch as Game } from "../data/match-stat-history";
 import { Personal, Wrapped } from "./Personal";
@@ -56,16 +57,9 @@ function Desk({ games }: { games: Game[] }) {
   );
   const missingStats = rows.filter((r) => r.replay && !stats[r.replay]?.length);
   const [state, select] = useState("");
-  const category = (r: (typeof rows)[number]) =>
-    r.replay
-      ? "Replay ready"
-      : r.count
-        ? "Clips only"
-        : !Number.isFinite(Date.parse(r.g.finishedAt))
-          ? "Unknown"
-          : !canRecordHighlight(r.g.finishedAt)
-            ? "Before auto-recording"
-            : "Check on PC";
+  const availability = ({ g, replay, count, scanned }: (typeof rows)[number]) =>
+    publicationStatus({ replay: !!replay, count, scanned, mode: g.mode, finishedAt: g.finishedAt });
+  const category = (r: (typeof rows)[number]) => availability(r).replayLabel;
   const list = rows.filter((r) => (!gaps || !r.replay) && (!state || category(r) === state));
   return (
     <>
@@ -123,7 +117,10 @@ function Desk({ games }: { games: Game[] }) {
           </button>
         ))}
       </div>
-      <p>Older matches can still be imported. Check download progress and teammate access on the recorder PC.</p>
+      <p>
+        This page shows published files. Open the recorder on Windows for queue, download, recording, upload and
+        failure details.
+      </p>
       <label>
         <input
           type="checkbox"
@@ -135,49 +132,39 @@ function Desk({ games }: { games: Game[] }) {
         />{" "}
         Missing replays only ({rows.filter((r) => !r.replay).length})
       </label>
-      {list.slice(0, limit).map(({ g, replay, video, count, scanned }) => (
-        <div className="hub-line" key={g.id}>
-          <a href={"#review-" + (replay ?? g.id)}>
-            {mapLabel(g.map)} {g.teamScore?.join("–")} · {g.finishedAt.slice(0, 10)}
-          </a>
-          <span>
-            {category({ g, replay, video, count, scanned })}
-            {!replay && (
-              <small>
-                {" "}
-                ·{" "}
-                {video
-                  ? "Clips published without a map replay"
-                  : canRecordHighlight(g.finishedAt)
-                    ? "No published demo yet. Check Steam access on the recorder."
-                    : "Outside automatic recording dates. Import a demo."}
-              </small>
-            )}
-          </span>
-          {video ? (
-            <a href={"#review-" + video + "/highlights"}>{count} clips</a>
-          ) : (
+      {list.slice(0, limit).map((item) => {
+        const { g, replay, video } = item;
+        const { replayLabel, clipLabel, guidance, canRequest } = availability(item);
+        return (
+          <div className="hub-line" key={g.id}>
+            <a href={"#review-" + (replay ?? g.id)}>
+              {mapLabel(g.map)} {g.teamScore?.join("–")} · {g.finishedAt.slice(0, 10)}
+            </a>
             <span>
-              {scanned
-                ? "No qualifying clips"
-                : !canRecordHighlight(g.finishedAt)
-                  ? "Outside recording window"
-                  : replay
-                    ? "Scan pending"
-                    : "Waiting for demo"}
+              {replayLabel}
+              {!replay && <small> · {guidance}</small>}
             </span>
-          )}
-          {!replay &&
-            (canRecordHighlight(g.finishedAt) ? (
-              <a href={"#review-" + g.id}>Add code →</a>
+            {video ? (
+              <a
+                href={
+                  "#review-" + video + "/highlights" + (replayVideos(video).every(isReverseClip) ? "/reverse" : "")
+                }
+              >
+                {clipLabel}
+              </a>
             ) : (
-              <a href="#import">Import demo</a>
-            ))}
-          {canRecordHighlight(g.finishedAt) && (
-            <a href={"nupix-record-match://" + (replay ?? g.id)}>Check on PC</a>
-          )}
-        </div>
-      ))}
+              <span>{clipLabel}</span>
+            )}
+            {!replay &&
+              (canRequest ? (
+                <a href={"#review-" + g.id + "/rounds"}>Add code →</a>
+              ) : (
+                <a href="#import">Import demo</a>
+              ))}
+            {canRequest && <a href={"nupix-record-match://" + g.id}>Check on PC</a>}
+          </div>
+        );
+      })}
       {limit < list.length && <button onClick={() => more(limit + 20)}>Show more</button>}
     </>
   );

@@ -7,7 +7,7 @@ import { mapPhoto } from "../../data/stage";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { mapLabel } from "../../data/match-format";
 import { hasHighlightScan, sharedHighlight, type PublishedHighlight } from "../../replay/videos";
-import { canRecordHighlight } from "../../replay/video-format";
+import { publicationStatus } from "../../replay/publication-status";
 import { compareHighlightQuality } from "../../replay/highlight-quality";
 import { clipName, matchTime } from "./clip-display";
 import HighlightFilters from "./HighlightFilters";
@@ -24,6 +24,7 @@ export default function Highlights({
   initialMatch = "",
   initialMode = "highlights",
   matchId,
+  matchMode,
   initialRound,
   finishedAt: matchFinishedAt,
   embedded,
@@ -33,6 +34,7 @@ export default function Highlights({
   initialMatch?: string;
   initialMode?: HighlightMode;
   matchId?: string;
+  matchMode?: string;
   finishedAt?: string;
   embedded?: boolean;
   initialRound?: number;
@@ -87,6 +89,13 @@ export default function Highlights({
           .sort(compareHighlightQuality)[0]
       : undefined;
   const finishedAt = matchFinishedAt ?? base[0]?.finishedAt;
+  const publication = publicationStatus({
+    count: base.length,
+    replay: false,
+    scanned: !!matchId && hasHighlightScan(matchId),
+    mode: matchMode,
+    finishedAt,
+  });
   const categoryName =
     mode === "reverse" ? "Latest reverse highlights" : order === "best" ? "Best plays" : "Up next";
 
@@ -159,10 +168,12 @@ export default function Highlights({
             : hasFilters
               ? "No clips match those filters."
               : matchId && !base.length && hasHighlightScan(matchId)
-                ? "This match was scanned. No clips qualified."
+                ? publication.clipLabel
                 : mode === "reverse"
                   ? "No reverse highlights have been published yet."
-                  : "Team clips will appear here after the next highlight sync."}
+                  : matchId && !base.length
+                    ? publication.clipLabel
+                    : "No highlights have been published for this selection."}
         </p>
       )}
 
@@ -233,7 +244,7 @@ export default function Highlights({
         </ScrollRow>
       )}
       {active && showDiscovery && <ClipLineup key={active.matchId} clip={active} />}
-      {!playlist && (!matchId || canRecordHighlight(finishedAt)) && (
+      {!playlist && (!matchId || publication.canRequest) && (
         <section className="highlight-recorder" aria-labelledby="highlight-recorder-title">
           <div>
             <h2 id="highlight-recorder-title">Record highlights</h2>

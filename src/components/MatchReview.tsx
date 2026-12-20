@@ -1,3 +1,4 @@
+import { publicationStatus } from "../replay/publication-status";
 import ScrollRow from "./ScrollRow";
 import { RoundChart } from "../features/matches";
 import Story from "./Story";
@@ -168,6 +169,13 @@ export default function MatchReview({
   } = useMatchReviewData(id);
   const radar = mapPhoto(map);
   const name = map ? mapLabel(map) : "Match review";
+  const { guidance } = publicationStatus({
+    replay: !!demo,
+    count: clips.length,
+    scanned: false,
+    mode,
+    finishedAt,
+  });
   const base = `#review-${id}`;
   const lineupReady = mainPlayers.length > 0 || opponentPlayers.length > 0;
   const nupixPlayers = [...mainPlayers, ...opponentPlayers].filter((row) => rosterIds.has(row.steam64_id));
@@ -225,7 +233,7 @@ export default function MatchReview({
               href={path === "overview" ? base : `${base}/${path}`}
               aria-current={tab === path ? "page" : undefined}
             >
-              {label} {path === "rounds" && demoStatus === "missing" && " · Pending"}
+              {label} {path === "rounds" && demoStatus === "missing" && " · Not published"}
               {path === "highlights" && clips.length > 0 && <span>{clips.length}</span>}
             </a>
           ))}
@@ -406,13 +414,13 @@ export default function MatchReview({
             />
           ) : (
             <div className="match-review__message">
-              <h2>{demoStatus === "missing" ? "Replay pending" : "2D replay"}</h2>
+              <h2>{demoStatus === "missing" ? "Replay not published" : "2D replay"}</h2>
               <p role="status">
                 {demoStatus === "error"
                   ? "The CS2 demo couldn’t load right now."
                   : demoStatus === "loading"
                     ? "Loading the CS2 demo…"
-                    : "The 2D map, round economy, and duel log will appear once this demo syncs."}
+                    : guidance}
               </p>
               {demoStatus === "error" && (
                 <button type="button" className="surface-button" onClick={retryDemo}>
@@ -424,7 +432,7 @@ export default function MatchReview({
                   {mode?.startsWith("matchmaking") && (
                     <MatchShareCode matchId={summary?.id ?? id} matchLabel={name} />
                   )}
-                  <a href={base}>Back to match stats</a>
+                  <a href="#import">Import demo locally</a> · <a href={base}>Back to match stats</a>
                 </>
               )}
             </div>
@@ -435,6 +443,7 @@ export default function MatchReview({
         <Highlights
           key={`${reverse}-${highlightRound}`}
           matchId={id}
+          matchMode={mode}
           finishedAt={finishedAt}
           initialRound={highlightRound}
           initialMode={reverse ? "reverse" : highlightRound ? "all" : undefined}
