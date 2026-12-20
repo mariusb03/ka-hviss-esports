@@ -1,3 +1,4 @@
+import { recapPeriods } from "../data/recap-periods";
 import Recap from "./Recap";
 import { useState, useEffect, useRef } from "react";
 import { players, type Player } from "../data/players";
@@ -217,12 +218,14 @@ export function Personal({ games, player }: Props) {
   );
 }
 export function Wrapped({ games, player }: Props) {
-  const [period, set] = useState(games[0]?.finishedAt.slice(0, 7) ?? "");
+  const periods = recapPeriods(games);
+  const [selected, set] = useState("");
+  const period = periods.has(selected) ? selected : (periods.keys().next().value ?? "");
   const dialog = useRef<HTMLDialogElement>(null);
   const [slide, go] = useState(0);
   const [message, notify] = useState("");
   const points = usePoints(player).filter((p) => p.date.startsWith(period));
-  const pool = games.filter((g) => g.finishedAt.startsWith(period)),
+  const pool = periods.get(period) ?? [],
     id = player.steamId;
   const ranked = best(pool, id);
   const clips = highlightLibrary
@@ -296,7 +299,7 @@ export function Wrapped({ games, player }: Props) {
     c.fillText(item.label, 70, 335);
     c.fillText("nupix.vercel.app", 70, 565);
     const a = document.createElement("a");
-    a.download = "Nupix-" + period + ".png";
+    a.download = "Nupix-" + period.replaceAll(":", "-") + ".png";
     a.href = canvas.toDataURL();
     a.click();
     notify("Card ready");
@@ -304,8 +307,9 @@ export function Wrapped({ games, player }: Props) {
   return (
     <>
       <label>
-        Year or month · UTC{" "}
+        Recap period · UTC{" "}
         <select
+          className="recap-period"
           value={period}
           onChange={(e) => {
             set(e.target.value);
@@ -313,8 +317,16 @@ export function Wrapped({ games, player }: Props) {
             notify("");
           }}
         >
-          {[...new Set(games.flatMap((g) => [g.finishedAt.slice(0, 4), g.finishedAt.slice(0, 7)]))].map((p) => (
-            <option key={p}>{p}</option>
+          {["Calendar", "Premier", "Session"].map((group) => (
+            <optgroup key={group} label={group}>
+              {[...periods]
+                .filter(([key]) => (group === "Calendar" ? /^\d/.test(key) : key.startsWith(group)))
+                .map(([key, rows]) => (
+                  <option value={key} key={key}>
+                    {key} · {rows.length} {rows.length === 1 ? "match" : "matches"}
+                  </option>
+                ))}
+            </optgroup>
           ))}
         </select>
       </label>
@@ -333,7 +345,7 @@ export function Wrapped({ games, player }: Props) {
               </button>
             ))}
           </div>
-          <Recap slides={slides} />
+          <Recap key={player.steamId + period} slides={slides} clips={clips} />
           <dialog
             className="wrapped-show"
             ref={dialog}
