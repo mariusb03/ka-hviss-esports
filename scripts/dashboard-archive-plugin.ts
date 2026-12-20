@@ -1,3 +1,4 @@
+import { clipRuntimes } from "./clip-runtimes.ts";
 import { verifiedScores } from "../src/replay/verified-scores.ts";
 import { readdirSync, readFileSync } from "node:fs";
 import { posix } from "node:path";
@@ -71,10 +72,12 @@ export function dashboardArchivePlugin(): Plugin {
   const resolvedId = "\0" + moduleId;
   let historyDirectory: string;
   let videoDirectory: string;
+  let clipsDirectory: string;
   return {
     name: "nupix-dashboard-archive",
     configResolved(config) {
       const root = normalizePath(config.root);
+      clipsDirectory = posix.join(root, "public/highlight-videos");
       historyDirectory = posix.join(root, "src/data/stat-history");
       videoDirectory = posix.join(root, "src/replay/video");
     },
@@ -109,7 +112,13 @@ export function dashboardArchivePlugin(): Plugin {
             return [posix.basename(file, ".json"), readFileSync(path, "utf8")];
           });
       const archive = files(historyDirectory).flatMap(([, text]) => JSON.parse(text) as ArchivedStatMatch[]);
-      if (id !== resolvedId) return "export default " + JSON.stringify(verifiedScores(archive));
+      if (id !== resolvedId)
+        return (
+          "export const runtimes = " +
+          JSON.stringify(clipRuntimes(clipsDirectory)) +
+          ";export default " +
+          JSON.stringify(verifiedScores(archive))
+        );
       const manifests = files(videoDirectory).map(([id, text]): [string, ReplayVideo | VideoManifest] => [
         id,
         JSON.parse(text),
