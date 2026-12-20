@@ -1,3 +1,4 @@
+import { publicationStatus } from "../../replay/publication-status";
 import { scoreLabel } from "../../replay/verified-scores";
 import ScrollRow from "../../components/ScrollRow";
 import { History, Mixes } from "../../components/ClipClub";
@@ -24,6 +25,7 @@ export default function Highlights({
   initialMatch = "",
   initialMode = "highlights",
   matchId,
+  matchMode,
   initialRound,
   finishedAt: matchFinishedAt,
   embedded,
@@ -33,6 +35,7 @@ export default function Highlights({
   initialMatch?: string;
   initialMode?: HighlightMode;
   matchId?: string;
+  matchMode?: string;
   finishedAt?: string;
   embedded?: boolean;
   initialRound?: number;
@@ -87,6 +90,13 @@ export default function Highlights({
           .sort(compareHighlightQuality)[0]
       : undefined;
   const finishedAt = matchFinishedAt ?? base[0]?.finishedAt;
+  const publication = publicationStatus({
+    count: base.length,
+    replay: false,
+    scanned: !!matchId && hasHighlightScan(matchId),
+    mode: matchMode,
+    finishedAt,
+  });
   const categoryName =
     mode === "reverse" ? "Latest reverse highlights" : order === "best" ? "Best plays" : "Up next";
 
@@ -158,11 +168,21 @@ export default function Highlights({
             ? "Select Favorite on any clip to save it here."
             : hasFilters
               ? "No clips match those filters."
-              : matchId && !base.length && hasHighlightScan(matchId)
-                ? "This match was scanned. No clips qualified."
+              : matchId && !base.length
+                ? publication.clipLabel
                 : mode === "reverse"
                   ? "No reverse highlights have been published yet."
-                  : "Team clips will appear here after the next highlight sync."}
+                  : "No highlights have been published for this selection."}
+          {matchId &&
+            !base.length &&
+            finishedAt &&
+            Number.isFinite(Date.parse(finishedAt)) &&
+            !canRecordHighlight(finishedAt) && (
+              <>
+                {" "}
+                · <a href="#import">Import an older demo for local review</a>
+              </>
+            )}
         </p>
       )}
 
@@ -233,7 +253,7 @@ export default function Highlights({
         </ScrollRow>
       )}
       {active && showDiscovery && <ClipLineup key={active.matchId} clip={active} />}
-      {!playlist && (!matchId || canRecordHighlight(finishedAt)) && (
+      {!playlist && (!matchId || publication.canRequest) && (
         <section className="highlight-recorder" aria-labelledby="highlight-recorder-title">
           <div>
             <h2 id="highlight-recorder-title">Record highlights</h2>

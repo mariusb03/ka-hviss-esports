@@ -126,7 +126,10 @@ test("an unmatched review can render summary stats without detailed playback", a
   mock.respond("/api/matches?match=" + match.id, (route) => route.fulfill({ json: match }));
   await page.goto("/#review-" + match.id);
   await expect(page.getByRole("heading", { name: "Mirage" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "2D replay · Pending" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "2D replay · Not published" })).toBeVisible();
+  await page.getByRole("link", { name: "2D replay · Not published" }).click();
+  await expect(page.getByRole("heading", { name: "Replay not published" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Import demo locally" })).toHaveAttribute("href", "#import");
   expect(mock.requests.some(({ path }) => path.startsWith("/replay-data/"))).toBe(false);
 });
 
