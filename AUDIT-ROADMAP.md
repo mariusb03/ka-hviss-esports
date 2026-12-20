@@ -50,6 +50,7 @@ See [ROADMAP.md](ROADMAP.md) for technical validation, recorder and infrastructu
 - [ ] Hub 14/21/22: dashboard, default-player onboarding, unified season, new reports and personal records, goals and team achievements.
 
 ## 6. Distinctive features and sign-off
+- Wrapped movie branch `feature/audit-recap-movies` adds UTC session groups (90-minute gap), Premier windows and ordered personal reels. Verified a local mixed slide and clip download with decoded 1280×720 video and audio, cancellation, five widths and period resets. Await human review, main checks and deployment before sign-off.
 - [ ] Session movie, selectable personal showreels and season video recap using existing clips. Keep recorder automation compatible.
 - [ ] Weekly challenges, rivalries and opponent history, map history, share cards, prediction competitions, custom banners, opt-in Discord summaries and installable app polish.
 - [ ] Accessibility: five themes, motion, keyboard, chart alternatives, touch sizes, contrast, sticky focus and zoom. Test 320/375/430/768/1280 and 200%. Add screenshot and data regression tests, offline/error states, performance measurement and deferred expensive work.
