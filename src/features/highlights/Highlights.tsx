@@ -1,3 +1,4 @@
+import { publicationStatus } from "../../replay/publication-status";
 import { scoreLabel } from "../../replay/verified-scores";
 import ScrollRow from "../../components/ScrollRow";
 import { History, Mixes } from "../../components/ClipClub";
@@ -7,7 +8,7 @@ import { mapPhoto } from "../../data/stage";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { mapLabel } from "../../data/match-format";
 import { hasHighlightScan, sharedHighlight, type PublishedHighlight } from "../../replay/videos";
-import { publicationStatus } from "../../replay/publication-status";
+import { canRecordHighlight } from "../../replay/video-format";
 import { compareHighlightQuality } from "../../replay/highlight-quality";
 import { clipName, matchTime } from "./clip-display";
 import HighlightFilters from "./HighlightFilters";
@@ -167,13 +168,21 @@ export default function Highlights({
             ? "Select Favorite on any clip to save it here."
             : hasFilters
               ? "No clips match those filters."
-              : matchId && !base.length && hasHighlightScan(matchId)
+              : matchId && !base.length
                 ? publication.clipLabel
                 : mode === "reverse"
                   ? "No reverse highlights have been published yet."
-                  : matchId && !base.length
-                    ? publication.clipLabel
-                    : "No highlights have been published for this selection."}
+                  : "No highlights have been published for this selection."}
+          {matchId &&
+            !base.length &&
+            finishedAt &&
+            Number.isFinite(Date.parse(finishedAt)) &&
+            !canRecordHighlight(finishedAt) && (
+              <>
+                {" "}
+                · <a href="#import">Import an older demo for local review</a>
+              </>
+            )}
         </p>
       )}
 
