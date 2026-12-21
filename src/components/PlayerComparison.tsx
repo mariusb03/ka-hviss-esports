@@ -1,4 +1,4 @@
-import { Rivalry } from "./Career";
+import { Rivalry } from "./Rivalry";
 import { MatchRivals, Versus } from "./Versus";
 import { usePlayerQuery } from "../features/players/player-query";
 import { useState } from "react";
@@ -412,7 +412,7 @@ export default function PlayerComparison({ left, right }: { left: Player; right:
             left={left.name}
             right={right.name}
             metrics={[
-              ["Premier", leftData?.premier.currentRating, rightData?.premier.currentRating],
+              ["Current Premier", leftData?.premier.currentRating, rightData?.premier.currentRating],
               ["Last 5 change", leftData?.premier.ratingChange, rightData?.premier.ratingChange],
               [
                 "Last 5 Leetify",
@@ -421,6 +421,11 @@ export default function PlayerComparison({ left, right }: { left: Player; right:
               ],
             ]}
           />
+          <p className="comparison-basis">
+            Only the three rows above count toward this score. Change compares the latest Premier rating in match
+            history with the rating before the last five games. Leetify averages available ratings in those five.
+            Missing pairs and ties award no point.
+          </p>
           <Rivalry key={`rivalry/${left.steamId}/${right.steamId}`} left={left.steamId} right={right.steamId} />
           <section className="comparison-section" aria-labelledby="comparison-form-title">
             <h2 id="comparison-form-title">Recent form</h2>

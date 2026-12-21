@@ -47,6 +47,7 @@ See [ROADMAP.md](ROADMAP.md) for technical validation, recorder and infrastructu
 - [ ] Profile 10: overview, performance, maps, highlights, career and awards. Distinguish play style/title, next unlock, weekly progress, strengths and coaching backed by replay moments.
 - [ ] Tiered permanent and seasonal achievements with progress, earned dates, links, roster rarity and three showcased badges. Cover all ten audit milestone ideas using verified samples.
 - [ ] Comparison 11/12/20: 5/10/20/50, map and side filters, sample thresholds, radar plus table, labeled Premier lines and keyboard access. Shared record, solo baseline, assists, trades, maps and clips.
+- Career comparison branch `feature/audit-career-comparison` adds filtered per-player windows, map and lineup controls, replay side results, sample counts, qualified radar spokes and a filtered share card. Match averages remain whole-game. Verify review and deployment before sign-off.
 - [ ] Hub 14/21/22: dashboard, default-player onboarding, unified season, new reports and personal records, goals and team achievements.
 
 ## 6. Distinctive features and sign-off

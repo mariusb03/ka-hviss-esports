@@ -3,18 +3,16 @@ import { Academy } from "./Academy";
 import { useState } from "react";
 import Nemesis from "./Nemesis";
 import competition from "virtual:nupix-replay-competition";
-import { members, mean, performance, progress, ranks, row, won, rate } from "../data/hub";
+import { mean, performance, progress, ranks, row, won, rate } from "../data/hub";
 import { players } from "../data/players";
 import { form, veto } from "../data/career";
 import type { ArchivedStatMatch as Game } from "../data/match-stat-history";
 import { mapPhoto } from "../data/stage";
 import { formatMapName as label } from "../data/match-format";
-import { useResource } from "../data/use-resource";
-import { loadTeamHistory } from "../data/team-history";
 function name(id: string) {
   return players.find((p) => p.steamId === id)?.name ?? "Nupix";
 }
-function Export({ title, lines }: { title: string; lines: string[] }) {
+export function Export({ title, lines }: { title: string; lines: string[] }) {
   return (
     <button
       onClick={() => {
@@ -301,81 +299,5 @@ export function Draft({
         )}
       </details>
     </div>
-  );
-}
-export function Rivalry({ left, right }: { left: string; right: string }) {
-  const { data } = useResource(loadTeamHistory);
-  const pair = [left, right].map((id) => form(data?.matches ?? [], id));
-  const axis = pair.map(({ played }, index) =>
-    (["dpr", "total_kills", "flash_assist", "mvps", "trade_kills_succeed"] as const).map((k) =>
-      mean(
-        played.flatMap((g) => {
-          const p = members(g).find((p) => p.steam64_id === (index === 0 ? left : right));
-          const n = p?.[k];
-          return n ?? [];
-        }),
-      ),
-    ),
-  );
-  const names = ["ADR", "Kills", "Flash assists", "MVPs", "Trades"];
-  if (!data || pair.some((p) => !p.played.length)) return null;
-  const close = Math.abs((pair[0].avg ?? 0) - (pair[1].avg ?? 0)) < 1;
-  const lines = pair.map(({ ratings, spread }, i) => {
-    const sorted = ratings.map((x) => x.v).sort((a, b) => a - b);
-    return (
-      name(i ? right : left) +
-      " · Low " +
-      (sorted[0]?.toFixed(2) ?? "—") +
-      " · Peak " +
-      (sorted.at(-1)?.toFixed(2) ?? "—") +
-      " · Spread " +
-      (spread?.toFixed(2) ?? "—")
-    );
-  });
-  const point = (i: number, r: number) =>
-    [110 + Math.sin((i * 2 * Math.PI) / 5) * r, 110 - Math.cos((i * 2 * Math.PI) / 5) * r].join(",");
-  return (
-    <details className="career">
-      <summary>{close ? "Photo finish" : "Chasing the crown"} · Career comparison</summary>
-      {lines.map((l) => (
-        <p key={l}>{l}</p>
-      ))}
-      <p>
-        Leetify range · smaller standard deviation means steadier form. Each spoke compares career averages against
-        the larger of the pair.
-      </p>
-      <svg viewBox="0 0 220 220" width="210" role="img" aria-label="Career comparison clockwise from top">
-        <g fill="none" stroke="#376079">
-          {[25, 50, 75, 100].map((r) => (
-            <polygon key={r} points={names.map((_, i) => point(i, r)).join(" ")} />
-          ))}
-        </g>
-        {axis.map((values, n) => (
-          <polygon
-            key={n}
-            stroke={n ? "#ffac69" : "#93f0ff"}
-            strokeWidth="3"
-            fill={n ? "#ffac6933" : "#93f0ff33"}
-            points={values
-              .map((v, i) => point(i, (100 * (v ?? 0)) / Math.max(0.01, axis[0][i] ?? 0, axis[1][i] ?? 0)))
-              .join(" ")}
-          />
-        ))}
-      </svg>
-      {names.map((n, i) => (
-        <p key={n}>
-          {n} · {axis[0][i]?.toFixed(1) ?? "—"} / {axis[1][i]?.toFixed(1) ?? "—"}
-        </p>
-      ))}
-      <Export
-        title={name(left) + " vs " + name(right)}
-        lines={[
-          ...lines,
-          ...names.map(
-            (n, i) => n + " · " + (axis[0][i]?.toFixed(1) ?? "—") + " / " + (axis[1][i]?.toFixed(1) ?? "—"),
-          ),
-        ]}
-      />
-    </details>
   );
 }
