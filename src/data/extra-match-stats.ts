@@ -116,6 +116,16 @@ export const teamplayMetrics: ExtraMetric[] = [
 ];
 export const utilityMetrics: ExtraMetric[] = [
   {
+    id: "flash-reach",
+    label: "Enemies per flash",
+    source: "leetify",
+    unit: "decimal",
+    read: ({ feed }) =>
+      feed?.flashbang_thrown != null && feed.flashbang_thrown > 0 && feed.flashbang_hit_foe != null
+        ? feed.flashbang_hit_foe / feed.flashbang_thrown
+        : undefined,
+  },
+  {
     id: "enemies-flashed",
     label: "Enemies flashed",
     source: "leetify",

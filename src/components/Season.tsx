@@ -1,4 +1,10 @@
-import { formatExtraStat, teamplayMetrics, utilityMetrics, type StatLeader } from "../data/extra-match-stats";
+import {
+  isAverage,
+  formatExtraStat,
+  teamplayMetrics,
+  utilityMetrics,
+  type StatLeader,
+} from "../data/extra-match-stats";
 import { ids, mean } from "../data/hub";
 import { rosterForm } from "../data/career";
 import { highlightLibrary } from "../replay/videos";
@@ -99,7 +105,7 @@ export function Season({
                   .filter((r) => r.rank === 1)
                   .map((r) => r.name)
                   .join(", ")}{" "}
-                · {formatExtraStat(top.value, perMatch ? "decimal" : m.unit)}
+                · {formatExtraStat(top.value, perMatch && !isAverage(m) ? "decimal" : m.unit)}
               </p>
             ) : null;
           })}

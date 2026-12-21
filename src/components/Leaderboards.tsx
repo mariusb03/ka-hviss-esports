@@ -1,3 +1,4 @@
+import { isFlag, usePreference } from "./usePreference";
 import ScrollRow from "./ScrollRow";
 import { Season } from "./Season";
 import { AwardShelf } from "./AwardShelf";
@@ -8,6 +9,7 @@ import {
   formatExtraStat,
   isAverage,
   performanceMetrics,
+  replayMetrics,
   teamplayMetrics,
   utilityMetrics,
   type ExtraMetric,
@@ -28,9 +30,22 @@ const roster = new Map(players.map((player) => [player.steamId, player.name]));
 const portraits = new Map(players.map((player) => [player.steamId, player.image]));
 const groups = [
   { id: "performance", name: "Performance", metrics: performanceMetrics },
-  { id: "teamplay", name: "Teamplay", metrics: teamplayMetrics },
+  { id: "teamplay", name: "Teamplay", metrics: teamplayMetrics.filter((m) => !replayMetrics.includes(m)) },
   { id: "utility", name: "Aim & utility", metrics: utilityMetrics },
+  { id: "reverse", name: "Reverse", metrics: replayMetrics },
 ] as const;
+const allMetrics = groups.flatMap((g) => g.metrics);
+type Group = (typeof groups)[number]["id"] | "all" | "maps" | "favorites" | "awards";
+function validGroup(value: unknown): value is Group {
+  return (
+    value === "all" ||
+    value === "awards" ||
+    value === "maps" ||
+    value === "favorites" ||
+    groups.some((g) => g.id === value)
+  );
+}
+
 type LeaderboardHistory = {
   matches: ArchivedStatMatch[];
   archived: Set<string>;
@@ -38,7 +53,30 @@ type LeaderboardHistory = {
   live: boolean;
 };
 
-function Rankings({ rows, metric, maximum }: { rows: StatLeader[]; metric: ExtraMetric; maximum: number }) {
+function RankMove({ row, previous }: { row: StatLeader; previous: StatLeader[] }) {
+  const before = previous.find((p) => p.id === row.id)?.rank;
+  if (before == null || before === row.rank) return null;
+  const delta = before - row.rank;
+  return (
+    <span aria-label={(delta > 0 ? "Up " : "Down ") + Math.abs(delta) + " places"}>
+      {" "}
+      · {delta > 0 ? "↑" : "↓"}
+      {Math.abs(delta)}
+    </span>
+  );
+}
+
+function Rankings({
+  rows,
+  metric,
+  maximum,
+  previous,
+}: {
+  previous: StatLeader[];
+  rows: StatLeader[];
+  metric: ExtraMetric;
+  maximum: number;
+}) {
   return (
     <ol className="leaderboard-positions" aria-label={`${metric.label} ranking`}>
       {rows.map((row) => (
@@ -52,6 +90,7 @@ function Rankings({ rows, metric, maximum }: { rows: StatLeader[]; metric: Extra
             <a href={`#player/${row.id}`}>{row.name}</a>
             <small>
               {row.matches} {row.matches === 1 ? "match" : "matches"}
+              <RankMove row={row} previous={previous} />
             </small>
           </div>
           <strong>{formatExtraStat(row.value, metric.unit)}</strong>
@@ -70,11 +109,17 @@ function Rankings({ rows, metric, maximum }: { rows: StatLeader[]; metric: Extra
 
 function StatCard({
   myId,
+  favorite,
+  toggle,
+  minimum,
   compact,
   metric,
   rows,
   previous,
 }: {
+  favorite: boolean;
+  toggle: () => void;
+  minimum: number;
   compact?: boolean;
   myId: string | null;
   metric: ExtraMetric;
@@ -94,6 +139,15 @@ function StatCard({
       aria-labelledby={`leaderboard-${metric.id}`}
     >
       <header>
+        <button
+          type="button"
+          className="rank-favorite"
+          aria-pressed={favorite}
+          aria-label={"Favorite " + metric.label}
+          onClick={toggle}
+        >
+          {favorite ? "★" : "☆"}
+        </button>
         <h3 id={`leaderboard-${metric.id}`}>{metric.label}</h3>
         <p>
           {measure} · {metric.source === "demo" ? "CS2 demos" : "Leetify"}
@@ -104,7 +158,7 @@ function StatCard({
           {!compact && rows[0].value > 0 ? (
             <Podium rows={rows} previous={previous} metric={metric} />
           ) : (
-            <Rankings maximum={maximum} rows={rows.slice(0, 3)} metric={metric} />
+            <Rankings previous={previous} maximum={maximum} rows={rows.slice(0, 3)} metric={metric} />
           )}
           {mine && (
             <a className="my-rank" href={"#player/" + mine.id}>
@@ -116,17 +170,17 @@ function StatCard({
                   target.rank}
             </a>
           )}
-          {!compact && rows.length > 3 && (
+          {rows.length > 3 && (
             <details className="leaderboard-more">
-              <summary>
-                More players <span>({rows.length - 3})</span>
-              </summary>
-              <Rankings maximum={maximum} rows={rows.slice(3)} metric={metric} />
+              <summary>See all {rows.length} players</summary>
+              <Rankings previous={previous} maximum={maximum} rows={rows.slice(3)} metric={metric} />
             </details>
           )}
         </>
       ) : (
-        <p className="leaderboard-card__empty">No recorded values yet.</p>
+        <p className="leaderboard-card__empty">
+          {minimum > 1 ? "No player has " + minimum + " recorded games for this stat." : "No recorded values yet."}
+        </p>
       )}
     </article>
   );
@@ -157,9 +211,18 @@ export default function Leaderboards() {
     }
   });
   const { data: history, error, retry } = useResource(loadLeaderboard);
-  const [group, setGroup] = useState<(typeof groups)[number]["id"] | "all" | "maps">("all");
+  const [group, setGroup] = usePreference<Group>("nupix:ranking-group", "all", validGroup);
+  const [favorites, saveFavorites] = usePreference<string[]>(
+    "nupix:ranking-stars",
+    [],
+    (v): v is string[] => Array.isArray(v) && v.every((id) => allMetrics.some((m) => m.id === id)),
+  );
+  const sections =
+    group === "favorites"
+      ? [{ id: "favorites", name: "Favorites", metrics: allMetrics.filter((m) => favorites.includes(m.id)) }]
+      : groups.filter((item) => group === "all" || item.id === group);
   const [minimum, min] = useState(1),
-    [compact, condense] = useState(false);
+    [compact, condense] = usePreference("nupix:ranking-compact", false, isFlag);
   const [perMatch, setPerMatch] = useState(false);
   const [year, setYear] = useState("");
   const [season, setSeason] = useState<number>();
@@ -185,6 +248,7 @@ export default function Leaderboards() {
   }, [history, year, season, perMatch, minimum, from, to]);
 
   function clearPeriod() {
+    min(1);
     since("");
     until("");
     setYear("");
@@ -208,7 +272,7 @@ export default function Leaderboards() {
               </span>
             )}
             <span>
-              <strong>{result.replayCount}</strong> with demo stats
+              <strong>{result.replayCount}</strong> with replay player stats
             </span>
           </div>
         )}
@@ -255,7 +319,7 @@ export default function Leaderboards() {
                   value={season ?? ""}
                   onChange={(event) => setSeason(event.target.value ? Number(event.target.value) : undefined)}
                 >
-                  <option value="">All seasons and modes</option>
+                  <option value="">All modes</option>
                   {premierSeasons.map((value) => (
                     <option key={value} value={value}>
                       Season {value}
@@ -264,7 +328,29 @@ export default function Leaderboards() {
                 </select>
               </label>
               <details className="custom-period">
-                <summary>{from || to ? (from || "Start") + " → " + (to || "Today") : "Custom dates"}</summary>
+                <summary>
+                  Filters{minimum > 1 ? " · " + minimum + "+ games" : ""}
+                  {from || to ? " · Dates" : ""}
+                  {compact ? " · Compact" : ""}
+                </summary>
+                <div className="pills board-options">
+                  <label>
+                    Min. games{" "}
+                    <select
+                      aria-label="Minimum recorded matches"
+                      value={minimum}
+                      onChange={(e) => min(+e.target.value)}
+                    >
+                      {[1, 3, 5, 10, 25, 50].map((n) => (
+                        <option key={n}>{n}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <button aria-pressed={compact} onClick={() => condense(!compact)}>
+                    Compact top 3
+                  </button>
+                </div>
+
                 <div>
                   <label>
                     From UTC
@@ -276,8 +362,26 @@ export default function Leaderboards() {
                   </label>
                   {from && to && from > to && <p role="alert">Start must precede end.</p>}
                 </div>
+                <details className="leader-extras">
+                  <summary>How rankings work</summary>{" "}
+                  <p className="leaderboards-note">
+                    Each player needs the selected minimum for each stat. Totals add counts. Ratings, percentages,
+                    time, damage per round, unused utility per death and enemies per flash always average eligible
+                    games equally. Enemies per flash requires at least one throw. Reverse ranks the most mishaps
+                    first.
+                  </p>
+                  <p className="leaderboards-note">
+                    Arrows show rank changes since the latest team match in this period. Gaps use the same units as
+                    each stat.
+                  </p>
+                </details>
               </details>
-              <button className="surface-button" type="button" disabled={!filtering} onClick={clearPeriod}>
+              <button
+                className="surface-button"
+                type="button"
+                disabled={!filtering && minimum === 1}
+                onClick={clearPeriod}
+              >
                 Clear filters
               </button>
             </div>
@@ -297,63 +401,24 @@ export default function Leaderboards() {
                 </button>
               </div>
 
-              <div className="pills board-options">
-                <label>
-                  Min. games{" "}
-                  <select
-                    aria-label="Minimum recorded matches"
-                    value={minimum}
-                    onChange={(e) => min(+e.target.value)}
-                  >
-                    {[1, 3, 5, 10, 25, 50].map((n) => (
-                      <option key={n}>{n}</option>
-                    ))}
-                  </select>
-                </label>
-                <button aria-pressed={compact} onClick={() => condense(!compact)}>
-                  Compact top 3
-                </button>
-              </div>
-              <details className="leader-extras">
-                <summary>How rankings work</summary>{" "}
-                <p className="leaderboards-note">
-                  Each stat uses only matches with a recorded value. Rates and averages stay unchanged.
-                </p>
-                <p className="leaderboards-note">
-                  Arrows show rank changes since the latest team match in this period. Gaps use the same units as
-                  each stat.
-                </p>
-              </details>
-              <details className="leader-extras">
-                <summary>Records & awards</summary>
-                <Season games={result.matches} board={result.rankings} perMatch={perMatch} />
-                {!perMatch && <AwardShelf matches={result.matches} />}
-                {!filtering && !perMatch && (
-                  <details className="hall">
-                    <summary>Hall of Fame · All-time records</summary>
-                    <div>
-                      {groups
-                        .flatMap((g) => g.metrics)
-                        .map((metric) => {
-                          const rows = result.rankings.get(metric.id) ?? [];
-                          if (!(rows[0]?.value > 0)) return null;
-                          return (
-                            <p key={metric.id}>
-                              <small>{metric.label}</small>
-                              <strong>
-                                {rows
-                                  .filter((r) => r.rank === 1)
-                                  .map((r) => r.name)
-                                  .join(" · ")}
-                              </strong>{" "}
-                              {formatExtraStat(rows[0].value, metric.unit)}
-                            </p>
-                          );
-                        })}
-                    </div>
-                  </details>
-                )}
-              </details>
+              <select
+                className="ranking-group-picker"
+                aria-label="Stat group"
+                value={group}
+                onChange={(event) => {
+                  if (validGroup(event.target.value)) setGroup(event.target.value);
+                }}
+              >
+                <option value="all">All stats</option>
+                <option value="favorites">★ Favorites ({favorites.length})</option>
+                {groups.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name}
+                  </option>
+                ))}
+                <option value="maps">Maps</option>
+                <option value="awards">Records &amp; awards</option>
+              </select>
               <ScrollRow
                 subject="stat groups"
                 className="view-tabs leaderboard-groups"
@@ -362,6 +427,9 @@ export default function Leaderboards() {
               >
                 <button type="button" aria-pressed={group === "all"} onClick={() => setGroup("all")}>
                   All stats
+                </button>
+                <button type="button" aria-pressed={group === "favorites"} onClick={() => setGroup("favorites")}>
+                  ★ Favorites ({favorites.length})
                 </button>
                 {groups.map((item) => (
                   <button
@@ -376,10 +444,19 @@ export default function Leaderboards() {
                 <button type="button" aria-pressed={group === "maps"} onClick={() => setGroup("maps")}>
                   Maps
                 </button>
+                <button type="button" aria-pressed={group === "awards"} onClick={() => setGroup("awards")}>
+                  Records &amp; awards
+                </button>
               </ScrollRow>
               {group === "maps" && <TeamMapRecord maps={result.maps} matchCount={result.matchCount} />}
-              {groups
-                .filter((item) => group === "all" || item.id === group)
+              {group === "favorites" && !favorites.length && (
+                <p role="status" className="leaderboard-status">
+                  Choose a star on any stat to save it here on this browser.{" "}
+                  <button onClick={() => setGroup("all")}>Browse all stats</button>
+                </p>
+              )}
+              {sections
+                .filter((item) => item.metrics.length)
                 .map((item) => (
                   <section
                     className="leaderboard-section"
@@ -390,6 +467,15 @@ export default function Leaderboards() {
                     <div className={"leaderboard-grid" + (compact ? " is-short" : "")}>
                       {item.metrics.map((metric) => (
                         <StatCard
+                          minimum={minimum}
+                          favorite={favorites.includes(metric.id)}
+                          toggle={() =>
+                            saveFavorites(
+                              favorites.includes(metric.id)
+                                ? favorites.filter((id) => id !== metric.id)
+                                : [...favorites, metric.id],
+                            )
+                          }
                           compact={compact}
                           myId={myId}
                           previous={result.previous.get(metric.id) ?? []}
@@ -401,6 +487,43 @@ export default function Leaderboards() {
                     </div>
                   </section>
                 ))}
+              {group === "awards" && (
+                <section className="leader-extras">
+                  <h2>Records &amp; awards</h2>
+                  <p className="leaderboards-note">
+                    Records, awards and clips use the selected period and their own eligibility rules. The minimum
+                    of {minimum} {minimum === 1 ? "game" : "games"} per stat applies to ranked leaders in the Hall
+                    of Shame.
+                  </p>
+                  <Season games={result.matches} board={result.rankings} perMatch={perMatch} />
+                  {!perMatch && <AwardShelf matches={result.matches} />}
+                  {!filtering && minimum === 1 && !perMatch && (
+                    <details className="hall">
+                      <summary>Hall of Fame · All-time records</summary>
+                      <div>
+                        {groups
+                          .flatMap((g) => g.metrics)
+                          .map((metric) => {
+                            const rows = result.rankings.get(metric.id) ?? [];
+                            if (!(rows[0]?.value > 0)) return null;
+                            return (
+                              <p key={metric.id}>
+                                <small>{metric.label}</small>
+                                <strong>
+                                  {rows
+                                    .filter((r) => r.rank === 1)
+                                    .map((r) => r.name)
+                                    .join(" · ")}
+                                </strong>{" "}
+                                {formatExtraStat(rows[0].value, metric.unit)}
+                              </p>
+                            );
+                          })}
+                      </div>
+                    </details>
+                  )}
+                </section>
+              )}
               <p className="leaderboards-note">
                 Saved matches keep counting as new ones are added. Averages give each match with a recorded value
                 equal weight. Demo cards use analyzed CS2 replays. Team flashed counts flashes of teammates

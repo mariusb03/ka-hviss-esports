@@ -297,3 +297,72 @@ main .board-options select {
     font-size: 0.96rem;
   }
 }
+.ranking-group-picker {
+  display: none;
+}
+.leaderboard-card header {
+  display: flow-root;
+}
+.leaderboard-card .rank-favorite {
+  float: right;
+  min-width: 44px;
+  min-height: 44px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 1.35rem;
+  cursor: pointer;
+}
+.rank-favorite[aria-pressed="true"] {
+  color: var(--color-warning);
+  background: var(--panel-raised);
+}
+.custom-period summary {
+  min-height: 44px;
+}
+@media (max-width: 760px) {
+  main .leaderboards-page .scroll-frame:has(> .leaderboard-groups) {
+    display: none;
+  }
+  .leaderboards-page .ranking-group-picker {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin: 6px 0 12px;
+    color: var(--ink);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 8px;
+  }
+  main .leaderboards-page {
+    padding-top: 10px;
+  }
+  main .leaderboards-header {
+    margin-bottom: 8px;
+    gap: 6px;
+  }
+  main .leaderboards-page .leaderboard-coverage {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  main .leaderboards-page .leaderboard-coverage span {
+    display: block;
+    padding: 3px 6px;
+  }
+  main .leaderboards-page .leaderboard-periods {
+    margin: 6px 0;
+    gap: 4px 8px;
+  }
+  main .leaderboard-periods select {
+    width: 100%;
+    min-width: 0;
+  }
+  .leaderboard-section h2 {
+    margin-bottom: 6px;
+  }
+  .custom-period input {
+    max-width: 100%;
+  }
+}
