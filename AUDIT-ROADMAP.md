@@ -24,6 +24,7 @@ See [ROADMAP.md](ROADMAP.md) for technical validation, recorder and infrastructu
 - [ ] Separate playable, parsed, waiting, download, recording, upload, failed and historical states with actionable next steps and private Steam invite help.
 
 ## 2. Navigation and density
+- Home digest branch `feature/audit-home-pulse` adds a personal five-game summary, last match date and feed source, grouped updates and explicit read tracking across archived IDs. Verify mobile and reload checks, review and deployment before sign-off.
 - [ ] Home 01: preserve lineup and latest-first form, clickable counters, latest result, hover/focus results, pause memory, freshness, personalized digest, team pulse and daily hero.
 - [ ] Matches 02/15: persistent compact/detail, smaller hero, session/date grouping, search and quick filters, selectable columns and pinned self, compact phone groups. Badges for close games, comeback, blown lead, stomp, upset, overtime, stack and records.
 - [ ] Review 03–05: smaller secondary headers, demo actions beside date, side splits, form baseline and sample, sticky player selection, units, tooltips, trends, duel picker and direct duel score.

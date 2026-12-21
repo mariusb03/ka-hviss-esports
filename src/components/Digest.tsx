@@ -1,3 +1,6 @@
+import { readMatchIds, latestRecord, personalDigest, unreadMatches } from "../data/home-digest";
+import { formatMapName, formatDate } from "../data/match-format";
+import type { Player } from "../data/players";
 import { useEffect, useState } from "react";
 import { rosterForm } from "../data/career";
 import { digestLinks } from "../data/dashboard";
@@ -16,26 +19,40 @@ function read(key: string) {
     return "";
   }
 }
-export default function Digest() {
-  const { data } = useResource(loadTeamHistory);
+export default function Digest({ player }: { player?: Player }) {
+  const { data, error, retry } = useResource(loadTeamHistory);
   const [today] = useState(() => new Date());
   const [before] = useState(() => read("visit"));
-  const [seen] = useState(() => new Set(read("seen-clips").split("|")));
+  const [snapshot] = useState(() => read("digest-v2"));
+  const [known, watched] = snapshot.split("\n");
+  const [seen] = useState(() => new Set((watched ?? read("seen-clips")).split("|")));
   const [last] = useState(() => read("latestAward"));
+  const [limit, more] = useState(5);
   const [clear, mark] = useState(false);
+  const [temporary, warn] = useState(false);
+  const first = !before && !snapshot;
+  const baseline = data?.live
+    ? readMatchIds(data.matches) + "\n" + digestClips.map((c) => c.src).join("|")
+    : undefined;
   useEffect(() => {
-    if (data?.live)
+    if (first && baseline)
       try {
-        localStorage.setItem("nupix:visit", today.toISOString());
-        localStorage.setItem("nupix:seen-clips", digestClips.map((clip) => clip.src).join("|"));
+        if (!read("digest-v2")) localStorage.setItem("nupix:digest-v2", baseline);
       } catch {
-        /* disabled */
+        /* private browsing */
       }
-  }, [data, today]);
+  }, [first, baseline]);
+  if (error)
+    return (
+      <p role="status">
+        Team updates unavailable. <button onClick={retry}>Retry updates</button>
+      </p>
+    );
   if (!data) return null;
   const matches = data.matches;
-  const fresh = matches.filter((g) => before && g.finishedAt > before);
-  const clips = digestClips.filter((clip) => before && !seen.has(clip.src));
+  const fresh = unreadMatches(matches, known, before);
+  const clips = digestClips.filter((c) => !first && !seen.has(c.src));
+  const personal = player && personalDigest(matches, player.steamId);
   const anniversary = matches.find(
     (m) =>
       m.finishedAt.slice(5, 10) === today.toISOString().slice(5, 10) &&
@@ -51,22 +68,49 @@ export default function Digest() {
       return { p, kills, left: 100 - (kills % 100) };
     })
     .sort((a, b) => a.left - b.left)[0];
-  const records = roster.filter(
-    (p) =>
-      p.ratings.length >= 2 &&
-      p.ratings[0].g.finishedAt > before &&
-      p.ratings.slice(1).every((v) => v.v < p.ratings[0].v),
-  );
+  const newIds = new Set(fresh.map((g) => g.id));
+  const records = roster.flatMap((p) => {
+    const high = latestRecord(p.ratings, newIds);
+    return high ? [{ p, high }] : [];
+  });
+  const updated = matches[0]?.finishedAt;
   return (
     <details className="career digest">
       <summary>
         Team updates ·{" "}
         {clear
-          ? "Read"
-          : before
-            ? fresh.length + " games · " + clips.length + " clips since last visit"
+          ? temporary
+            ? "Read for this visit"
+            : "Read"
+          : !first
+            ? fresh.length +
+              (fresh.length === 1 ? " new game · " : " new games · ") +
+              clips.length +
+              (clips.length === 1 ? " new clip" : " new clips")
             : "Latest activity"}
+        {updated && (
+          <small>
+            Latest game {formatDate(updated)} Oslo · {data.live ? "Feed + archive" : "Saved history only"}
+          </small>
+        )}
       </summary>
+      {player && personal?.latest && (
+        <a className="digest-player" href={"#review-" + personal.latest.id + "/stats"}>
+          <strong>
+            {player.name} · Last {personal.games} {personal.games === 1 ? "game" : "games"}
+          </strong>
+          <span>
+            {personal.scored
+              ? personal.wins + (personal.wins === 1 ? " win in " : " wins in ") + personal.scored + " scored"
+              : "No scores"}
+            {personal.rating != null &&
+              " · " + personal.rating.toFixed(2) + " mean Leetify (" + personal.count + ")"}
+          </span>
+          <span>
+            Review latest · {formatMapName(personal.latest.map)} {personal.latest.teamScore?.join("–")} →
+          </span>
+        </a>
+      )}
       {star && (
         <a className="week-star" href={"#player/" + star.steamId}>
           <img {...portrait(star)} alt="" />
@@ -84,25 +128,59 @@ export default function Digest() {
       )}
       {!clear && (
         <>
-          {records.map((p) => (
-            <a key={p.steamId} href={"#review-" + p.ratings[0].g.id}>
-              {p.name} · personal Leetify record ↗
-            </a>
-          ))}
-          {fresh.slice(0, 5).map((g) => (
-            <a key={g.id} href={"#review-" + g.id}>
-              {g.map} · {g.teamScore?.join("–")} ↗
-            </a>
-          ))}
-          {clips.slice(0, 4).map((c) => (
-            <a key={c.src} href={c.href}>
-              {c.title} ↗
-            </a>
-          ))}
-          <button onClick={() => mark(true)}>Dismiss updates</button>
+          <div className="digest-groups">
+            {records.length > 0 && (
+              <section>
+                <strong>Personal Leetify records</strong>
+                {records.map(({ p, high }) => (
+                  <a key={p.steamId} href={"#review-" + high.g.id}>
+                    {p.name} · {high.v.toFixed(2)} ↗
+                  </a>
+                ))}
+              </section>
+            )}
+            {fresh.length > 0 && (
+              <section>
+                <strong>New matches</strong>
+                {fresh.slice(0, limit).map((g) => (
+                  <a key={g.id} href={"#review-" + g.id}>
+                    {formatMapName(g.map)} · {g.teamScore?.join("–") ?? "Score pending"} ·{" "}
+                    {formatDate(g.finishedAt)} ↗
+                  </a>
+                ))}
+              </section>
+            )}
+            {clips.length > 0 && (
+              <section>
+                <strong>New clips</strong>
+                {clips.slice(0, limit).map((c) => (
+                  <a key={c.src} href={c.href}>
+                    {c.title} ↗
+                  </a>
+                ))}
+              </section>
+            )}
+          </div>
+          {Math.max(fresh.length, clips.length) > limit && (
+            <button onClick={() => more(limit + 10)}>Show more updates</button>
+          )}
+          {(fresh.length > 0 || clips.length > 0) && baseline && (
+            <button
+              onClick={() => {
+                try {
+                  localStorage.setItem("nupix:digest-v2", baseline);
+                } catch {
+                  warn(true);
+                }
+                mark(true);
+              }}
+            >
+              Mark all updates as read
+            </button>
+          )}
         </>
       )}
-      <small>Based on match dates and published clips · {data.live ? "Latest feed" : "Saved history"}</small>
+      {!data.live && <button onClick={retry}>Refresh live updates</button>}
     </details>
   );
 }
