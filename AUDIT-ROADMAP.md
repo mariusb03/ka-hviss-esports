@@ -46,6 +46,7 @@ See [ROADMAP.md](ROADMAP.md) for technical validation, recorder and infrastructu
 - [ ] Check Home touch previews, rear portrait alignment, rating picker search and map recommendation confidence. The comparison radar shares a scale for CT/T positions, kills and deaths, with utility and routes combined.
 - [ ] Profile 10: overview, performance, maps, highlights, career and awards. Distinguish play style/title, next unlock, weekly progress, strengths and coaching backed by replay moments.
 - [ ] Tiered permanent and seasonal achievements with progress, earned dates, links, roster rarity and three showcased badges. Cover all ten audit milestone ideas using verified samples.
+- Premier history branch `feature/audit-rating-explorer` consolidates picker controls, separates endpoint labels and supports keyboard match inspection, period-specific ratings and missing-player notices. Verify pair changes, small screens and publication before sign-off.
 - [ ] Comparison 11/12/20: 5/10/20/50, map and side filters, sample thresholds, radar plus table, labeled Premier lines and keyboard access. Shared record, solo baseline, assists, trades, maps and clips.
 - [ ] Hub 14/21/22: dashboard, default-player onboarding, unified season, new reports and personal records, goals and team achievements.
 
