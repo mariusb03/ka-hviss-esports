@@ -280,7 +280,7 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
           {compact ? "Show digest" : "Hide digest"}
         </button>
       </div>
-      {!compact && <Digest />}
+      {!compact && <Digest player={me} />}
       {!compact && feed.data && <TeamPulse games={feed.data} />}
 
       {!widgets.includes("first") && <Feature feed={feed} />}

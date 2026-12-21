@@ -390,3 +390,48 @@
   margin: 0 0 8px;
   color: var(--muted);
 }
+.career a.digest-player {
+  display: grid;
+  gap: 4px;
+  background: var(--panel);
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  margin-block: 8px;
+}
+.digest-player span:first-of-type {
+  color: var(--ink);
+}
+.digest summary small {
+  display: block;
+  font-weight: 500;
+}
+.digest button {
+  min-height: 44px;
+  margin: 6px 8px 6px 0;
+}
+.digest > a {
+  min-height: 44px;
+}
+
+.digest-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+}
+.digest-groups section {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.digest-groups section a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  line-height: 1.35;
+}
+.digest a.digest-player {
+  text-decoration: none;
+}
+.digest-player span:last-child {
+  text-decoration: underline;
+}
