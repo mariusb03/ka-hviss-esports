@@ -1,0 +1,69 @@
+.rivalry-filters,
+.rivalry-rates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block: 12px;
+}
+.rivalry label {
+  display: grid;
+  gap: 4px;
+  font-weight: 700;
+  flex: 1 1 160px;
+  max-width: 100%;
+}
+.rivalry select {
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px;
+  min-height: 44px;
+  width: 100%;
+  min-width: 0;
+}
+.rivalry-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: center;
+}
+.rivalry-grid svg {
+  width: 100%;
+  max-width: 340px;
+  display: block;
+  margin: auto;
+}
+.rivalry-grid table {
+  table-layout: fixed;
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(0.82rem, 1.4vw, 1rem);
+}
+.rivalry-grid :is(th, td) {
+  border-bottom: 1px solid var(--line);
+  padding: 8px 3px;
+  text-align: right;
+}
+.rivalry-grid th:first-child,
+.rivalry-grid caption {
+  text-align: left;
+}
+.rivalry-rates span {
+  flex: 1 1 210px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--panel);
+}
+.comparison-basis {
+  font-size: 0.9rem;
+  color: var(--muted);
+  line-height: 1.55;
+}
+@media (max-width: 740px) {
+  .rivalry-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+}
