@@ -28,6 +28,7 @@ See [ROADMAP.md](ROADMAP.md) for technical validation, recorder and infrastructu
 - [ ] Matches 02/15: persistent compact/detail, smaller hero, session/date grouping, search and quick filters, selectable columns and pinned self, compact phone groups. Badges for close games, comeback, blown lead, stomp, upset, overtime, stack and records.
 - [ ] Review 03–05: smaller secondary headers, demo actions beside date, side splits, form baseline and sample, sticky player selection, units, tooltips, trends, duel picker and direct duel score.
 - [ ] Roster 09/18: single display menu and comparison mode, sorting, favorites, trends, activity, career high, customizable role, partner, map, level and clips.
+- Rankings branch `feature/audit-ranking-fairness` separates reverse stats, adds enemies per flash, browser-local stars, remembered categories and density, compact controls and sample explanations. Check mobile podium, reload and awards, then human review and deployment.
 - [ ] Rankings 13/19: compact period controls, advanced filters, favorite and remembered groups, rank movement, sources and minimum samples. Add fair competitive, teamwork and reverse categories with explicit eligibility.
 
 ## 3. Replay and insights
