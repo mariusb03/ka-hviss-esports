@@ -1,3 +1,4 @@
+import type { TeamHistory } from "../../data/team-history";
 import { useEffect, useState } from "react";
 import { players } from "../../data/players";
 import { questions } from "../../data/picks";
@@ -8,7 +9,7 @@ import damage from "virtual:nupix-replay-stats";
 import type { RoomEntry } from "./room-api";
 import { openingKill, predictionLeague, predictionYears } from "./predictions";
 export default function PredictionLeague({
-  games,
+  history,
   items,
   me,
   player,
@@ -18,7 +19,7 @@ export default function PredictionLeague({
   submit,
   onMessage,
 }: {
-  games: Game[];
+  history?: TeamHistory;
   items: RoomEntry[];
   me: string;
   player: string;
@@ -37,7 +38,7 @@ export default function PredictionLeague({
   }, []);
   const [year, season] = useState(day.slice(0, 4));
   const [answers, edit] = useState(["true", player, player, "21", player, "false"]);
-  const { picks, table } = predictionLeague(items, games, year, first, damage);
+  const { picks, table } = predictionLeague(items, history?.matches ?? [], year, first, damage, history);
   async function check(game: Game) {
     try {
       const review = await ids(game).map(publishedReview).find(Boolean)?.();
@@ -51,6 +52,7 @@ export default function PredictionLeague({
   return (
     <>
       <h3>Prediction league</h3>
+      {history?.incomplete && <p>Tickets affected by missing history stay pending until the feed recovers.</p>}
       <p>
         One ticket per UTC day. First archived match finishing at least an hour after submission. One point per
         correct pick. Ties count. Missing evidence stays unscored.

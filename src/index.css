@@ -130,3 +130,17 @@ video {
     transition-duration: 0.01ms !important;
   }
 }
+
+.history-notice {
+  grid-column: 1 / -1;
+  margin-block: 1rem;
+  padding: 1rem;
+  border-inline-start: 3px solid currentColor;
+  overflow-wrap: anywhere;
+}
+.history-notice p {
+  margin-block: 0.5rem;
+}
+.history-notice button {
+  margin: 0.25rem 0.5rem 0.25rem 0;
+}

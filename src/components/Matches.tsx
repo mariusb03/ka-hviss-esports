@@ -1,3 +1,4 @@
+import HistoryNotice from "./HistoryNotice";
 import { Fragment } from "react";
 import { isFlag, usePreference } from "./usePreference";
 import { tags } from "../features/matches/match-tags";
@@ -50,7 +51,9 @@ function MatchCard({
   prediction: ReturnType<typeof forecast> | undefined;
 }) {
   const { main: side, score } = matchSummary(match);
-  const teammates = teamPlayers(match, side?.team_number).map((p) => ({
+  const teammates = (
+    side ? teamPlayers(match, side.team_number) : match.stats.filter((row) => rosterIds.has(row.steam64_id))
+  ).map((p) => ({
     ...p,
     competition: lookupReplayRow(p, competition[match.id]),
   }));
@@ -161,6 +164,7 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
       aria-labelledby="matches-title"
       tabIndex={-1}
     >
+      {archive.data && <HistoryNotice coverage={archive.data.coverage} retry={archive.retry} />}
       <div className="matches__header">
         <div>
           <h1 id="matches-title">Recent matches</h1>

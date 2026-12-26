@@ -1,3 +1,4 @@
+import HistoryNotice from "./HistoryNotice";
 import stats from "virtual:nupix-replay-stats";
 import "./Hub.css";
 import { lazy, Suspense, useState } from "react";
@@ -265,38 +266,41 @@ export default function Hub({ tab }: { tab: string }) {
           </span>
         </div>
       )}
-      {error ? (
-        <button onClick={retry}>Retry history</button>
-      ) : !data ? (
-        <p>Reading match history…</p>
-      ) : (
-        <Suspense fallback={<p>Loading…</p>}>
-          {!data.live && (
-            <p>
-              Showing saved history. <button onClick={retry}>Retry live feed</button>
-            </p>
-          )}
-          {tab === "weekly" || tab === "awards" ? (
-            <Edition key={tab} games={games} season={tab === "awards"} />
-          ) : tab === "tv" ? (
-            <TV />
-          ) : tab === "room" ? (
-            <Room key={player.steamId} player={player.steamId} games={games} />
-          ) : tab === "replays" ? (
-            <Desk games={games} />
-          ) : tab === "chemistry" ? (
-            <Chemistry games={games} player={player} />
-          ) : tab === "maps" ? (
-            <Heat games={games} player={player} />
-          ) : tab === "studio" ? (
-            <Studio player={player} />
-          ) : tab === "wrapped" ? (
-            <Wrapped key={player.steamId} games={mine} player={player} />
-          ) : (
-            <Personal key={player.steamId} games={games} player={player} />
-          )}
-        </Suspense>
-      )}
+      <Suspense fallback={<p>Loading…</p>}>
+        {error ? (
+          <button onClick={retry}>Retry history</button>
+        ) : !data ? (
+          <p>Reading match history…</p>
+        ) : (
+          <>
+            <HistoryNotice coverage={data.coverage} retry={retry} />
+            {!data.live && (
+              <p>
+                Showing saved history. <button onClick={retry}>Retry live feed</button>
+              </p>
+            )}
+          </>
+        )}
+        {tab === "room" ? (
+          <Room history={data} key={player.steamId} player={player.steamId} />
+        ) : !data ? null : tab === "weekly" || tab === "awards" ? (
+          <Edition key={tab} games={games} season={tab === "awards"} />
+        ) : tab === "tv" ? (
+          <TV />
+        ) : tab === "replays" ? (
+          <Desk games={games} />
+        ) : tab === "chemistry" ? (
+          <Chemistry games={games} player={player} />
+        ) : tab === "maps" ? (
+          <Heat games={games} player={player} />
+        ) : tab === "studio" ? (
+          <Studio player={player} />
+        ) : tab === "wrapped" ? (
+          <Wrapped key={player.steamId} games={mine} player={player} />
+        ) : (
+          <Personal key={player.steamId} games={games} player={player} />
+        )}
+      </Suspense>
     </section>
   );
 }

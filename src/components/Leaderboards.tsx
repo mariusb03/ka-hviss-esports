@@ -1,3 +1,4 @@
+import HistoryNotice from "./HistoryNotice";
 import ScrollRow from "./ScrollRow";
 import { Season } from "./Season";
 import { AwardShelf } from "./AwardShelf";
@@ -14,7 +15,7 @@ import {
   type StatLeader,
 } from "../data/extra-match-stats";
 import type { ArchivedStatMatch } from "../data/match-stat-history";
-import { loadTeamHistory } from "../data/team-history";
+import { loadTeamHistory, type HistoryCoverage } from "../data/team-history";
 import { filterLeaderboardMatches, leaderboardYears, premierSeasons } from "../data/leaderboard-periods";
 import { buildTeamMapRecord } from "../data/team-map-record";
 import { players } from "../data/players";
@@ -36,6 +37,7 @@ type LeaderboardHistory = {
   archived: Set<string>;
   replays: Map<string, ReplayPlayerStats[]>;
   live: boolean;
+  coverage: HistoryCoverage;
 };
 
 function Rankings({ rows, metric, maximum }: { rows: StatLeader[]; metric: ExtraMetric; maximum: number }) {
@@ -133,7 +135,7 @@ function StatCard({
 }
 
 async function loadLeaderboard(signal: AbortSignal): Promise<LeaderboardHistory> {
-  const { archive, matches, live } = await loadTeamHistory(signal);
+  const { archive, matches, live, coverage } = await loadTeamHistory(signal);
   const replays = new Map<string, ReplayPlayerStats[]>();
   for (const { id, previousIds } of matches) {
     for (const key of [id, ...(previousIds ?? [])]) {
@@ -145,7 +147,7 @@ async function loadLeaderboard(signal: AbortSignal): Promise<LeaderboardHistory>
     }
   }
   const archived = new Set(archive.flatMap(({ id, key, previousIds }) => [key, id, ...(previousIds ?? [])]));
-  return { matches, archived, replays, live };
+  return { matches, archived, replays, live, coverage };
 }
 
 export default function Leaderboards() {
@@ -226,9 +228,13 @@ export default function Leaderboards() {
         </p>
       ) : (
         <>
+          <HistoryNotice coverage={history.coverage} retry={retry} />
           {!history.live && (
             <p className="leaderboard-status" role="status">
-              Showing saved history while the live feed is unavailable.
+              Showing saved history while the live feed is unavailable.{" "}
+              <button type="button" onClick={retry}>
+                Retry live feed
+              </button>
             </p>
           )}
           {history.matches.length > 0 && (

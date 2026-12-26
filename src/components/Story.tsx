@@ -16,7 +16,7 @@ export default function Story({
   const result = story(rounds);
   const { data } = useResource(loadTeamHistory);
   const game = data?.matches.find((g) => ids(g).includes(id));
-  const prior = game ? data!.matches.filter((g) => g.finishedAt < game.finishedAt) : [];
+  const prior = game && data && !data.incomplete ? data.matches.filter((g) => g.finishedAt < game.finishedAt) : [];
   const awards = (
     [
       ["Entry", (p) => p.competition?.openingWins],

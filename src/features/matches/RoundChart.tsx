@@ -20,7 +20,10 @@ const signed = (n: number) => (n > 0 ? "+" : "") + n.toFixed(1) + " pp";
 const pct = (value: number) => value.toFixed(1) + "%";
 export function RoundChart({ id, summary, rounds, evidence, own, other }: Props) {
   const { data, loading } = useResource(loadTeamHistory);
-  const prior = useMemo(() => (data && summary ? forecast(data.matches, summary) : null), [data, summary]);
+  const prior = useMemo(
+    () => (data && !data.incomplete && summary ? forecast(data.matches, summary) : null),
+    [data, summary],
+  );
   const initial = prior?.win ?? 50;
   const chart = useMemo(() => {
     const points = roundOdds(rounds, initial, own, other);

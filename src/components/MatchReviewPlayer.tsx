@@ -50,7 +50,7 @@ function StatGroup({ title, stats }: { title: string; stats: Stat[] }) {
 function Baseline({ player, matchId }: { player: ScoreboardPlayer; matchId: string }) {
   const { data } = useResource(loadTeamHistory);
   const game = data?.matches.find((g) => ids(g).includes(matchId));
-  if (!data || !game) return null;
+  if (!data || data.incomplete || !game) return null;
   const { records } = form(
     data.matches.filter((g) => g.finishedAt < game.finishedAt),
     player.steam64_id,
@@ -96,6 +96,7 @@ function Baseline({ player, matchId }: { player: ScoreboardPlayer; matchId: stri
 export default function MatchReviewPlayer({
   rounds,
   matchId,
+  oriented,
   main,
   opponent,
   replayStats,
@@ -104,6 +105,7 @@ export default function MatchReviewPlayer({
 }: {
   rounds?: Round[];
   matchId: string;
+  oriented: boolean;
   main: ScoreboardPlayer[];
   opponent: ScoreboardPlayer[];
   replayStats?: ReplayPlayerStats[];
@@ -140,7 +142,10 @@ export default function MatchReviewPlayer({
         onSelect={setSelected}
         groups={[
           { label: "Nupix players", options: options(rosterOptions) },
-          { label: "Other teammates", options: options(main.filter((item) => !roster.has(item.steam64_id))) },
+          {
+            label: oriented ? "Other teammates" : "Other players",
+            options: options(main.filter((item) => !roster.has(item.steam64_id))),
+          },
           { label: "Opponents", options: options(opponent.filter((item) => !roster.has(item.steam64_id))) },
         ]}
       />

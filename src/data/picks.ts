@@ -16,9 +16,14 @@ export function settle(g: Game, picks: string[], first?: string, tk?: boolean) {
     tk == null ? undefined : String(tk) === picks[5],
   ];
 }
-export function target(games: Game[], created: string) {
+export function target(games: Game[], created: string, missingMonths: readonly string[] = []) {
   const after = Date.parse(created) + 3600000;
-  return games
+  const game = games
     .filter((g) => Date.parse(g.finishedAt) >= after)
     .sort((a, b) => Date.parse(a.finishedAt) - Date.parse(b.finishedAt))[0];
+  if (!game) return undefined;
+  // Archive partitions are UTC months. A gap before the candidate could hide an earlier game.
+  const start = new Date(after).toISOString().slice(0, 7);
+  const end = new Date(game.finishedAt).toISOString().slice(0, 7);
+  return missingMonths.some((month) => month >= start && month <= end) ? undefined : game;
 }

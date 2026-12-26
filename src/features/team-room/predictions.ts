@@ -1,3 +1,4 @@
+import type { TeamHistory } from "../../data/team-history.ts";
 import { lookupReplayRow } from "../../data/extra-match-stats.ts";
 import { ids, members } from "../../data/hub.ts";
 import type { ArchivedStatMatch as Game } from "../../data/match-stat-history.ts";
@@ -28,7 +29,15 @@ export function predictionLeague(
   year: string,
   first: Readonly<Record<string, string | undefined>>,
   damage: TeamKillEvidence,
+  history?: Pick<TeamHistory, "coverage" | "archive">,
 ) {
+  function qualifyingGame(created: string) {
+    const candidate = target(games, created, history?.coverage.missingMonths);
+    if (!candidate || !history?.coverage.partial) return candidate;
+    // Partial updates may shift the cutoff or introduce an earlier game. Both sources must agree.
+    const archived = target(history.archive, created, history.coverage.missingMonths);
+    return archived?.key === candidate.key ? archived : undefined;
+  }
   const picks = entries
     .filter((entry) => entry.kind === "pick" && entry.created.startsWith(year))
     .flatMap((entry) => {
@@ -41,7 +50,7 @@ export function predictionLeague(
         ) {
           return [];
         }
-        const game = target(games, entry.created);
+        const game = qualifyingGame(entry.created);
         let score: (boolean | undefined)[] = [];
         if (game) {
           const key = ids(game).find((id) => damage[id]);

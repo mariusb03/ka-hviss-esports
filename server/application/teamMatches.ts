@@ -18,7 +18,12 @@ export type TeamMatchResult =
   | { kind: "unknown-match" }
   | { kind: "ineligible-match" }
   | { kind: "single"; match: Match; availableHistories: number }
-  | { kind: "leaderboards"; count: number; rows: () => ReturnType<typeof leaderboardRow>[] }
+  | {
+      kind: "leaderboards";
+      availableHistories: number;
+      count: number;
+      rows: () => ReturnType<typeof leaderboardRow>[];
+    }
   | { kind: "recent"; matches: Match[]; availableHistories: number };
 
 export async function getTeamMatches(
@@ -45,7 +50,12 @@ export async function getTeamMatches(
   const dated = matches.filter((match) => Number.isFinite(Date.parse(match.finished_at)));
   switch (query.kind) {
     case "leaderboards":
-      return { kind: "leaderboards", count: dated.length, rows: () => dated.map(leaderboardRow) };
+      return {
+        kind: "leaderboards",
+        availableHistories,
+        count: dated.length,
+        rows: () => dated.map(leaderboardRow),
+      };
     case "recent":
       return { kind: "recent", matches: dated.slice(0, query.limit), availableHistories };
   }

@@ -84,6 +84,7 @@ test("a leaderboard projection error is uncacheable and remains an unexpected 50
   const result = await withLeetify(reply, async () =>
     sendMatchResponse(reply, {
       kind: "leaderboards",
+      availableHistories: 1,
       count: 1,
       rows() {
         assert.deepEqual(reply.headers, {});

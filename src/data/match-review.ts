@@ -158,11 +158,13 @@ export function buildMatchReview(
       { team_number: 3, score: 0 },
     ],
   };
-  const { main, opponent } = matchTeams(match);
-  const mainPlayers = teamPlayers(match, main?.team_number);
-  const opponentPlayers = teamPlayers(match, opponent?.team_number);
+  // Recovered demo names may complete the lineup but must not override official side evidence.
+  const { main, opponent } = matchTeams(summary ? { ...match, stats: official } : match);
+  const oriented = !!main;
+  const mainPlayers = oriented ? teamPlayers(match, main.team_number) : stats;
+  const opponentPlayers = opponent ? teamPlayers(match, opponent.team_number) : [];
   const rounds: ReviewRound[] = (demo?.rounds ?? []).map((round) => {
-    const side = roundSide(round, mainPlayers, opponentPlayers);
+    const side = oriented ? roundSide(round, mainPlayers, opponentPlayers) : undefined;
     const winner =
       side && round.economy?.winner ? (round.economy.winner === side ? "main" : "opponent") : undefined;
     return { number: round.number, side, winner };
@@ -188,6 +190,7 @@ export function buildMatchReview(
           ? "Loss"
           : "Draw";
   return {
+    oriented,
     mainPlayers,
     opponentPlayers,
     recovered: new Set(recovered.map((player) => player.steam64_id)),

@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
+import { players } from "../../shared/players.ts";
 import type { TeamMatchQuery, TeamMatchResult } from "../application/teamMatches.ts";
 import { cacheFeed } from "./cacheFeed.ts";
 import { sendError } from "./errorResponse.ts";
@@ -28,7 +29,8 @@ export function sendMatchResponse(res: VercelResponse, result: TeamMatchResult):
       return sendError(res, 404, "Team match not found");
     case "leaderboards": {
       const rows = result.rows();
-      if (result.count) cacheFeed(res);
+      if (result.availableHistories < players.length) res.setHeader("X-Nupix-History", "partial");
+      if (result.count) cacheFeed(res, result.availableHistories);
       return res.status(200).json(rows);
     }
     case "single":

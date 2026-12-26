@@ -118,6 +118,7 @@ const ticket = (player, time = created, body = JSON.stringify(answers)) => ({
 });
 const game = {
   id: "public-match",
+  key: "public-match",
   previousIds: ["archived-alias"],
   finishedAt: "2026-12-16T00:30:00.000Z",
   teamScore: [13, 7],
@@ -182,4 +183,57 @@ test("opening kills and alias evidence distinguish incorrect picks from incomple
     [false, true],
   );
   assert.deepEqual(scores([{ name: first.name, initialSide: "CT", teamKills: 1 }]).slice(4), [false, false]);
+});
+
+test("tickets wait for missing UTC months between the cutoff and the first available match", () => {
+  const check = (missingMonths, partial = false) =>
+    predictionLeague(
+      [ticket(first, "2026-10-31T23:30:00Z")],
+      [game],
+      "2026",
+      {},
+      {},
+      { coverage: { missingMonths, partial }, archive: [] },
+    );
+  for (const result of [check(["2026-11"]), check(["2026-12"]), check([], true)]) {
+    assert.equal(result.picks[0].game, undefined);
+    assert.deepEqual(result.table, []);
+  }
+  assert.equal(check(["2026-10", "2027-01"]).picks[0].game, game);
+  assert.equal(check([]).table[0].points, 4);
+});
+
+test("a partial live feed preserves archived points without settling newer live-only results", () => {
+  const next = { ...game, id: "later", key: "later", finishedAt: "2026-12-17T00:30:00Z" };
+  const result = predictionLeague(
+    [ticket(first), ticket(second, "2026-12-16T23:30:00Z")],
+    [next, { ...game, teamScore: [7, 13] }],
+    "2026",
+    {},
+    {},
+    { coverage: { partial: true, missingMonths: [] }, archive: [game] },
+  );
+  assert.equal(result.picks[0].game, game);
+  assert.equal(result.picks[1].game, undefined);
+  assert.deepEqual(
+    result.table.map((row) => row.points),
+    [4],
+  );
+});
+
+test("a time correction in partial history cannot move an archived ticket across its cutoff", () => {
+  const early = { ...game, finishedAt: "2026-12-16T00:29:59Z" };
+  const later = { ...game, key: "later", id: "later", finishedAt: "2026-12-17T00:30:00Z" };
+  for (const archive of [[early], [early, later], [later]]) {
+    const result = predictionLeague(
+      [ticket(first)],
+      [game, later],
+      "2026",
+      {},
+      {},
+      { coverage: { partial: true, missingMonths: [] }, archive },
+    );
+    assert.equal(result.picks[0].game, undefined);
+    assert.deepEqual(result.table, []);
+  }
 });

@@ -1,13 +1,13 @@
+import type { TeamHistory } from "../../data/team-history";
 import { useState } from "react";
 import { players } from "../../data/players";
 import { validPlan } from "../../data/board";
-import type { ArchivedStatMatch as Game } from "../../data/match-stat-history";
 import { readDevicePlans } from "./room-storage";
 import PredictionLeague from "./PredictionLeague";
 import { useTeamRoom } from "./useTeamRoom";
 
 const name = (id: string) => players.find((p) => p.steamId === id)?.name ?? "Guest";
-export default function RoomView({ games, player }: { games: Game[]; player: string }) {
+export default function RoomView({ history, player }: { history?: TeamHistory; player: string }) {
   const [text, type] = useState("");
   const {
     room,
@@ -107,7 +107,7 @@ export default function RoomView({ games, player }: { games: Game[]; player: str
       )}
       <p role="status">{message}</p>
       <PredictionLeague
-        games={games}
+        history={history}
         items={items}
         me={me}
         player={player}

@@ -1,5 +1,4 @@
-import { validTeamScores } from "../../shared/match-scores.ts";
-import { uniquePlayerRows } from "../../shared/players.ts";
+import { rosterSides } from "../../shared/match-scores.ts";
 import type { MatchInfo } from "./match-info.ts";
 import type { ScoreboardPlayer } from "./match-scoreboard.ts";
 import { playerIds } from "./players.ts";
@@ -18,23 +17,13 @@ export function recentMatch(id: string) {
 }
 
 export function matchTeams(match: TeamMatch) {
-  const scores = validTeamScores(match.team_scores);
-  if (!scores) return { main: undefined, opponent: undefined, outcome: "Unknown" } as const;
-  const roster = uniquePlayerRows(match.stats.filter((player) => rosterIds.has(player.steam64_id)));
-  const main = scores.toSorted(
-    (a, b) =>
-      roster.filter((player) => player.initial_team_number === b.team_number).length -
-      roster.filter((player) => player.initial_team_number === a.team_number).length,
-  )[0];
-  const opponent = scores.find((team) => team.team_number !== main.team_number);
-  const outcome =
-    !main || !opponent
-      ? "Unknown"
-      : main.score > opponent.score
-        ? "Win"
-        : main.score < opponent.score
-          ? "Loss"
-          : "Draw";
+  const sides = rosterSides(
+    match.team_scores,
+    match.stats.filter((row) => rosterIds.has(row.steam64_id)),
+  );
+  if (!sides) return { main: undefined, opponent: undefined, outcome: "Unknown" } as const;
+  const [main, opponent] = sides;
+  const outcome = main.score > opponent.score ? "Win" : main.score < opponent.score ? "Loss" : "Draw";
   return { main, opponent, outcome } as const;
 }
 

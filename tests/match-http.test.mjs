@@ -121,6 +121,7 @@ test("leaderboard mapping projects before setting cache headers or status", () =
     const reply = response();
     sendMatchResponse(reply, {
       kind: "leaderboards",
+      availableHistories: players.length,
       count: rows.length,
       rows() {
         reply.calls.push(["project"]);
@@ -129,5 +130,23 @@ test("leaderboard mapping projects before setting cache headers or status", () =
     });
     const headers = rows.length ? [["header", header, fullCache]] : [];
     assert.deepEqual(reply.calls, [["project"], ...headers, ["status", 200], ["json", rows]]);
+  }
+});
+
+test("partial leaderboard coverage is explicit even when there are no eligible rows", () => {
+  for (const rows of [[], [{ id: matchId }]]) {
+    const reply = response();
+    sendMatchResponse(reply, {
+      kind: "leaderboards",
+      availableHistories: 1,
+      count: rows.length,
+      rows: () => rows,
+    });
+    assert.deepEqual(reply.calls, [
+      ["header", "X-Nupix-History", "partial"],
+      ...(rows.length ? [["header", header, shortCache]] : []),
+      ["status", 200],
+      ["json", rows],
+    ]);
   }
 });

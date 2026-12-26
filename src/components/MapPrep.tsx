@@ -1,3 +1,4 @@
+import HistoryNotice from "./HistoryNotice";
 import { Draft } from "./Career";
 import { useState } from "react";
 import { matchRounds } from "virtual:nupix-replay-competition";
@@ -52,6 +53,7 @@ export default function MapPrep({ initialMap }: { initialMap?: string }) {
         <h1 id="map-prep-title">Map prep</h1>
         <p>Check how Nupix has played each map before the next queue.</p>
       </header>
+      {data && <HistoryNotice coverage={data.coverage} retry={retry} />}
       {status === "loading" && <p role="status">Loading map records…</p>}
       {status === "error" && (
         <div className="review-library-card">

@@ -318,7 +318,7 @@ export function Rivalry({ left, right }: { left: string; right: string }) {
     ),
   );
   const names = ["ADR", "Kills", "Flash assists", "MVPs", "Trades"];
-  if (!data || pair.some((p) => !p.played.length)) return null;
+  if (!data || data.incomplete || pair.some((p) => !p.played.length)) return null;
   const close = Math.abs((pair[0].avg ?? 0) - (pair[1].avg ?? 0)) < 1;
   const lines = pair.map(({ ratings, spread }, i) => {
     const sorted = ratings.map((x) => x.v).sort((a, b) => a - b);
