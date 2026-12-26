@@ -128,7 +128,7 @@ test("team service preserves partial availability, recent limits, and full leade
         .map(({ id }) => id),
     );
   }
-  assert.deepEqual(timeouts, [6000, 6000, 6000, 6000]);
+  assert.deepEqual(timeouts, [3000, 3000]);
 
   const earlierReads = historyCalls.length;
   const pending = getTeamMatches(provider, { kind: "leaderboards" });
@@ -144,7 +144,7 @@ test("team service preserves partial availability, recent limits, and full leade
   assert.equal(rows.length, 20);
   assert.equal(rows[0].key, "matchmaking:steam-20");
   assert.deepEqual(rows[0].teamScore, [13, 7]);
-  assert.equal(timeouts.length, 4);
+  assert.equal(timeouts.length, 2);
 });
 
 test("team service distinguishes unavailable histories, unknown IDs, and ineligible matches", async () => {
@@ -168,6 +168,7 @@ test("team service distinguishes unavailable histories, unknown IDs, and ineligi
     kind: "recent",
     matches: [],
     availableHistories: 1,
+    profilesComplete: true,
   });
   lookups.length = 0;
   history = [solo];
@@ -228,8 +229,8 @@ test("a teammate alias enriches only the selected source, even when that teammat
   assert.equal(result.match.id, original.id);
   assert.equal(result.availableHistories, 3);
   assert.deepEqual(calls, [
-    [first.steamId, 6000],
-    [second.steamId, 6000],
+    [first.steamId, 3000],
+    [second.steamId, 3000],
   ]);
   assert.deepEqual(
     result.match.stats.map((p) => [p.steam64_id, p.cs_rating_after, p.form_delta, p.form_matches]),

@@ -22,7 +22,7 @@ export function useRoundView(
     } catch {
       /* session */
     }
-    return nuke && window.matchMedia("(max-width: 670px)").matches ? "upper" : "both";
+    return nuke ? "upper" : "both";
   });
   const [solo, isolate] = useState(false);
   const [vision, cones] = usePreference("nupix:radar:vision", false, isFlag);

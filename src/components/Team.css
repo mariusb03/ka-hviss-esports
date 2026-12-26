@@ -188,3 +188,24 @@
     max-width: 18px;
   }
 }
+main .team .roster-list {
+  gap: 0;
+  border-block: 1px solid var(--line);
+}
+main .team .roster-row {
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--line);
+}
+main .team .roster-row:is(:hover, :focus-within) {
+  background: var(--panel);
+}
+main .team .roster-row__player strong {
+  font: italic 900 1.45rem/1.15 var(--display);
+}
+main .team .roster-row__metrics dd {
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}

@@ -186,3 +186,42 @@ test("compact matches remember columns and support a pinned player", async ({ pa
   await page.getByRole("searchbox", { name: "Search matches" }).fill("missing map");
   await expect(page.getByText("No matches fit those filters.")).toBeVisible();
 });
+
+test("Home opens the featured round clip with sharing above the fold", async ({ page }, info) => {
+  await page.goto("/");
+  await expect(page.locator(".match-cover a")).toHaveAttribute("href", "#review-" + replayId);
+  await page.getByRole("link", { name: /Moment of the match/ }).click();
+  await expect(page.locator(".highlight-watch video")).toBeInViewport();
+  await expect(page.locator(".highlight-watch .clip-share__button")).toBeInViewport();
+  await expect(
+    page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Team hub" }),
+  ).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  if (info.project.name === "mobile") {
+    await page.getByRole("button", { name: "Pop out" }).click();
+    await expect(page.locator(".mini-player")).toBeVisible();
+    const box = await page.locator(".mini-player").boundingBox();
+    const dock = await page.locator(".navigation__links").boundingBox();
+    expect(box!.y + box!.height).toBeLessThanOrEqual(dock!.y);
+    await page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Roster" }).click();
+    await expect(page.getByRole("heading", { name: "Nupix roster" })).toBeVisible();
+  }
+});
+
+test("round controls, visible radar and events stay separate", async ({ page }, info) => {
+  await page.goto(replayRoute + "/rounds/13?at=11141");
+  const radar = page.locator("svg[data-floor=upper]").first();
+  await expect(radar).toBeVisible();
+  const pov = page.locator(".round-pov");
+  await expect(pov).toHaveAttribute("href", "#highlights/" + replayId + "/13-11141?match=" + replayId);
+  if (info.project.name === "desktop") {
+    const rect = await radar.boundingBox();
+    const side = await pov.boundingBox();
+    const controls = await page.locator(".transport-dock").boundingBox();
+    expect(rect!.x + rect!.width).toBeLessThanOrEqual(side!.x);
+    expect(rect!.y + rect!.height).toBeLessThanOrEqual(controls!.y);
+  }
+  await page.getByRole("button", { name: "Hide round results" }).click();
+  await expect(pov).toHaveCount(0);
+  await expect(page.getByLabel("Round events", { exact: true })).toHaveCount(0);
+});

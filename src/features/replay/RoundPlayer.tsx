@@ -24,6 +24,7 @@ import { aliveSides, effectiveFloor } from "./round-selectors";
 export type FollowOptions = {
   tools: {
     blind?: boolean;
+    pov?: { src?: string; label: string; href: string };
     odds?: OddsContext;
     chain: boolean;
     setChain: (v: boolean) => void;
@@ -180,21 +181,30 @@ export default function RoundPlayer({
           {solo ? "Show everyone" : "Isolate " + motion.players[follow].name}
         </button>
       )}
-      <ScrollRow subject="round status" className="round-status" aria-label="Round status">
-        <span className="round-playback__ct">
-          <b>{aliveCT}</b> CT alive
-        </span>
-        <span className="round-playback__t">
-          <b>{aliveT}</b> T alive
-        </span>
-        <span>
-          {bomb
-            ? result
-              ? `Bomb ${result}`
-              : `Bomb planted${bomb.site ? " at " + bomb.site : ""}`
-            : "Bomb unplanted"}
-        </span>
-      </ScrollRow>
+      <div className="round-focus">
+        <h3>Round {round}</h3>
+        <ScrollRow subject="round status" className="round-status" aria-label="Round status">
+          <span className="round-playback__ct">
+            <b>{aliveCT}</b> CT alive
+          </span>
+          <span className="round-playback__t">
+            <b>{aliveT}</b> T alive
+          </span>
+          <span>
+            {bomb
+              ? result
+                ? `Bomb ${result}`
+                : `Bomb planted${bomb.site ? " at " + bomb.site : ""}`
+              : "Bomb unplanted"}
+          </span>
+        </ScrollRow>
+        {!tools.blind && tools.pov && (
+          <a className="round-pov" href={tools.pov.href}>
+            {tools.pov.src && <img alt="" src={tools.pov.src} />}▶ Watch POV · {tools.pov.label}
+          </a>
+        )}
+        {!tools.blind && <RoundEventFeed moments={moments} bomb={motion.bomb} nuke={nuke} ms={ms} seek={seek} />}
+      </div>
       {!tools.blind && (
         <LiveOdds motion={motion} economy={economy} context={tools.odds} ms={ms} seek={playback.seek} />
       )}
@@ -240,6 +250,8 @@ export default function RoundPlayer({
             <Parallel key={compare} round={other} map={map} id={reportId} ms={ms} version={tools.version} />
           )}
         </div>
+      </div>
+      <div className="round-sides">
         <ReplayLiveScoreboard
           ms={ms}
           motion={motion}
@@ -249,7 +261,7 @@ export default function RoundPlayer({
           follow={follow}
           onFollow={followPlayer}
         />
-      </div>{" "}
+      </div>
       <RoundTransport
         frames={motion.frames}
         playback={playback}
@@ -290,7 +302,6 @@ export default function RoundPlayer({
       {!tools.blind && (
         <details className="replay-insights">
           <summary>Round analysis &amp; events</summary> <RoundLab motion={motion} economy={economy} jump={seek} />
-          <RoundEventFeed moments={moments} bomb={motion.bomb} nuke={nuke} ms={ms} seek={seek} />
         </details>
       )}
       {!tools.blind && economy && (

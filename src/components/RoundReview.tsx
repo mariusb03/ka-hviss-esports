@@ -8,6 +8,7 @@ import { tradeWindowSeconds, type Review } from "../replay/review";
 import RoundPlayback from "../features/replay";
 import RoundScoreboard from "./RoundScoreboard";
 import { findHighlights, type Highlight } from "../replay/highlights";
+import { highlightClipKey } from "../replay/video-format";
 import { replayVideos } from "../replay/videos";
 import { replayKey } from "../replay/replay-key";
 import type { ReviewRound } from "../data/match-review";
@@ -104,6 +105,7 @@ export default function RoundReview({
     )
     .sort((a, b) => a.point.ms - b.point.ms);
   const clips = reportId ? replayVideos(reportId) : [];
+  const pov = clips.find((c) => c.round === round.number);
   const roundClipCount = clips.filter((clip) => clip.round === round.number).length;
   const opening = round.duels[0];
   function selectRound(index: number, auto = false) {
@@ -277,6 +279,14 @@ export default function RoundReview({
       {view === "map" ? (
         <RoundPlayback
           tools={{
+            pov:
+              pov && reportId
+                ? {
+                    src: pov.posterSrc,
+                    label: pov.player || pov.name,
+                    href: "#highlights/" + reportId + "/" + highlightClipKey(pov) + "?match=" + reportId,
+                  }
+                : undefined,
             blind,
             odds,
             chain,

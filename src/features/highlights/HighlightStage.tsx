@@ -4,9 +4,10 @@ import { Club } from "../../components/ClipClub";
 import ClipReactions from "../../components/ClipReactions";
 import ShareHighlight from "../../components/ShareHighlight";
 import SaveClip from "../../components/SaveClip";
+import { players } from "../../data/players";
 import { mapLabel } from "../../data/match-format";
 import { publishedReview } from "../../replay/published";
-import { clipContextLabels, highlightClipKey, isReverseClip } from "../../replay/video-format";
+import { highlightTitle, clipContextLabels, highlightClipKey, isReverseClip } from "../../replay/video-format";
 import { roundClock } from "../../replay/clock";
 import type { PublishedHighlight } from "../../replay/videos";
 import { clipName, matchDate } from "./clip-display";
@@ -62,6 +63,7 @@ export default function HighlightStage({
   const tags = clipContextLabels(active).concat(
     active.weapons?.map((weapon) => weapon.replaceAll("_", " ")) ?? [],
   );
+  const avatar = players.find((p) => p.name === active.player);
   return (
     <article
       className="highlight-watch"
@@ -89,6 +91,7 @@ export default function HighlightStage({
       tabIndex={-1}
       aria-labelledby="active-highlight"
     >
+      <ShareHighlight key={active.src} clip={active} />
       <button
         className="cinema-toggle"
         aria-pressed={cinema}
@@ -168,7 +171,10 @@ export default function HighlightStage({
       <div className="highlight-watch__info">
         <div>
           {isReverseClip(active) && <span className="reverse-clip-label">Reverse highlight</span>}
-          <h2 id="active-highlight">{clipName(active)}</h2>
+          {avatar && <img className="clip-avatar" src={avatar.image} alt="" />}
+          <h2 id="active-highlight" aria-label={clipName(active)}>
+            <span>{active.player}</span> {highlightTitle(active)}
+          </h2>
           <p>
             {active.map && `${mapLabel(active.map)} · `}Round {active.round}
             {active.finishedAt && (
@@ -198,7 +204,7 @@ export default function HighlightStage({
               Review match <span aria-hidden="true">→</span>
             </a>
           )}
-          <ShareHighlight key={active.src} clip={active} />
+
           <a className="highlight-download" href={active.src} download>
             Download MP4
           </a>

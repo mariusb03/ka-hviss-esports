@@ -24,11 +24,15 @@ const failed = (status) => ({ loading: false, error: new HttpError(status) });
 
 test("recent matches suppress detail requests only for their own exact ID", (t) => {
   const cached = game("recent", "de_nuke", first, [13, 1]);
-  rememberRecentMatches([cached]);
-  t.after(() => rememberRecentMatches([]));
+  t.mock.timers.enable({ apis: ["Date"], now: 0 });
+  rememberRecentMatches([cached], 45000);
+  t.after(() => rememberRecentMatches([], 0));
   assert.deepEqual(matchSummaryQuery("recent"), { cached, source: undefined });
   assert.deepEqual(matchSummaryQuery("archive"), { cached: undefined, source: "/api/matches?match=archive" });
-  rememberRecentMatches([game("new", "de_mirage", second, [13, 11])]);
+  t.mock.timers.tick(45000);
+  assert.equal(matchSummaryQuery("recent").source, "/api/matches?match=recent");
+  rememberRecentMatches([cached], 90000);
+  rememberRecentMatches([game("new", "de_mirage", second, [13, 11])], 90000);
   assert.equal(matchSummaryQuery("recent").source, "/api/matches?match=recent");
 });
 

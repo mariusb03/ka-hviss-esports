@@ -1107,3 +1107,22 @@ main .form-history h2 {
   font-size: 0.8rem;
   text-transform: capitalize;
 }
+main .player-profile .profile-jump {
+  padding-block: 8px;
+  border-block: 1px solid var(--line);
+}
+main .player-profile .profile-jump button {
+  min-height: 44px;
+  background: transparent;
+  border-color: transparent;
+}
+main .player-profile .profile-jump button:is(:hover, :focus-visible) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+main .player-profile :is(.form-history, .player-profile__section) h2 {
+  font: italic 900 clamp(28px, 3vw, 40px)/1.12 var(--display);
+}
+main .player-profile [id] {
+  scroll-margin-top: 92px;
+}

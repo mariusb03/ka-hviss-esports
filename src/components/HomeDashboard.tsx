@@ -3,7 +3,7 @@ import { useState } from "react";
 import Digest from "./Digest";
 import { Squad } from "./Squad";
 import { Count } from "./Experience";
-import { mapPhoto } from "../data/stage";
+import { mapPhoto, portrait } from "../data/stage";
 import type { ReactNode } from "react";
 import archive from "virtual:nupix-dashboard-archive";
 import { recentForm } from "../data/dashboard";
@@ -78,13 +78,15 @@ function RecentMatches({ data = [], loading, error }: MatchFeed) {
         const radar = mapPhoto(match.map_name);
         return (
           <li key={match.id}>
-            {radar && <img width="48" height="48" src={radar} alt="" />}
-            <div>
-              <strong>{formatMapName(match.map_name)}</strong>
-              <time dateTime={match.finished_at}>{formatDate(match.finished_at, "en-GB")}</time>
-            </div>
-            <span className={`match-result match-result--${outcome.toLowerCase()}`}>{outcome}</span>
-            <b>{score}</b>
+            <a href={"#review-" + match.id}>
+              {radar && <img width="48" height="48" src={radar} alt="" />}
+              <div>
+                <strong>{mapLabel(match.map_name)}</strong>
+                <time dateTime={match.finished_at}>{formatDate(match.finished_at, "en-GB")}</time>
+              </div>
+              <span className={`match-result match-result--${outcome.toLowerCase()}`}>{outcome}</span>
+              <b>{score}</b>
+            </a>
           </li>
         );
       })}
@@ -121,25 +123,56 @@ function Feature({ feed }: { feed: MatchFeed }) {
       <div className="shimmer" role="status">
         Loading latest match…
       </div>
-    ) : null;
+    ) : (
+      <p className="home-state" role="status">
+        No recent team matches.
+      </p>
+    );
   const { score, outcome } = matchSummary(game);
 
+  const squad = players
+    .filter((p) => game.stats.some((s) => s.steam64_id === p.steamId))
+    .slice(0, 2)
+    .reverse();
+  const moment = archive.moments[game.id];
   return (
-    <section
-      className="home-feature"
-      style={{
-        backgroundImage:
-          "linear-gradient(100deg,#03101bf5 5%,#04132299 65%,#04132244),url(" + mapPhoto(game.map_name) + ")",
-      }}
-    >
-      <a href={"#review-" + game.id}>
-        <small>Latest match · {formatDate(game.finished_at, "en-GB")}</small>
-        <h2>
-          {mapLabel(game.map_name)} <span>{score}</span>
-        </h2>
-        <b>{outcome} · Review match →</b>
-      </a>
-      <div>
+    <>
+      <section
+        className="match-cover"
+        style={{
+          backgroundImage:
+            "url(" +
+            (formatMapName(game.map_name).toLowerCase() === "nuke"
+              ? "/stage/nuke-hero.jpg"
+              : mapPhoto(game.map_name)) +
+            ")",
+        }}
+      >
+        {squad.map((p) => (
+          <img key={p.steamId} {...portrait(p)} alt={p.name} />
+        ))}
+        <a href={"#review-" + game.id}>
+          <small>Latest match · {formatDate(game.finished_at, "en-GB")}</small>
+          <h2>{mapLabel(game.map_name)}</h2>
+          <div>
+            {score} <em data-result={outcome}>{outcome}</em>
+          </div>
+          <b>Review match →</b>
+        </a>
+      </section>
+      <div className="match-spread">
+        <section>
+          <h2>
+            <a href="#matches">Recent matches</a>
+          </h2>
+          <RecentMatches {...feed} data={form} />
+        </section>
+        <a href={moment?.href ?? "#highlights"}>
+          <h2>{moment ? "Moment of the match" : "Latest highlight"}</h2>
+          <Clip clip={moment ?? highlights.latest} />
+        </a>
+      </div>
+      <div className="form-summary">
         <small>Recent form · latest → oldest</small>
         <div className="form-run">
           {form.map((g) => {
@@ -170,7 +203,7 @@ function Feature({ feed }: { feed: MatchFeed }) {
           })}
         </div>
       </div>
-    </section>
+    </>
   );
 }
 export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
@@ -188,7 +221,7 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
     } catch {
       /* optional */
     }
-    return ["tv", "weekly", "lineup"];
+    return ["first", "tv", "weekly", "lineup"];
   });
   const options = {
     lineup: "Full lineup",
@@ -209,6 +242,7 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
   }
   return (
     <section id="home" className="home-dashboard" aria-labelledby="home-title">
+      {widgets.includes("first") && <Feature feed={feed} />}
       <header className="home-welcome">
         <div>
           <p>Counter-Strike 2 · Norway</p>
@@ -233,7 +267,7 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
           ))}
         </dl>
       </header>
-      {widgets.includes("first") && <Feature feed={feed} />}
+
       {widgets.includes("lineup") && <Squad matches={feed.data ?? []} />}
       <div className="pills home-pins">
         {Object.entries(options)
@@ -296,7 +330,7 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
           title="Matches"
           description="Recent results, stats and round replays."
         >
-          <RecentMatches {...feed} />
+          <span>Browse all results →</span>
         </Card>
         <Card
           icon="highlights"
@@ -304,7 +338,7 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
           title="Highlights"
           description="Clutches, aces and opening kills."
         >
-          <Clip clip={highlights.latest} />
+          <span>Explore gallery →</span>
         </Card>
         <Card
           icon="reverse"

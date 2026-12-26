@@ -68,7 +68,7 @@ test("client errors expose HttpError and non-public reads receive neither retrie
   );
 });
 
-test("public 5xx and transport errors retry once after exactly 700 ms with a fresh timeout", async (t) => {
+test("public 5xx and transport errors retry once after exactly 700 ms under one deadline", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const timeout = t.mock.method(AbortSignal, "timeout", () => signal());
   let attempt = 0;
@@ -85,9 +85,9 @@ test("public 5xx and transport errors retry once after exactly 700 ms with a fre
   assert.equal(fetch.mock.callCount(), 2);
   assert.deepEqual(
     timeout.mock.calls.map((call) => call.arguments[0]),
-    [15000, 15000],
+    [15000],
   );
-  assert.notEqual(fetch.mock.calls[0].arguments[1].signal, fetch.mock.calls[1].arguments[1].signal);
+  assert.equal(fetch.mock.calls[0].arguments[1].signal, fetch.mock.calls[1].arguments[1].signal);
 });
 
 test("aborting during retry delay prevents a resend and aborting a cached read prevents delivery", async (t) => {
@@ -107,4 +107,119 @@ test("aborting during retry delay prevents a resend and aborting a cached read p
   await readJson(url, signal());
   await assert.rejects(readJson(url, request.signal), reason);
   assert.equal(fetch.mock.callCount(), 2);
+});
+
+test("readers share one pending request and a single cancellation cannot interrupt other readers", async (t) => {
+  const gate = Promise.withResolvers();
+  const fetch = t.mock.method(globalThis, "fetch", async () => gate.promise);
+  const url = "/api/player?shared-read";
+  const left = new AbortController();
+  const one = assert.rejects(readJson(url, left.signal), { name: "AbortError" });
+  const two = readJson(url, signal());
+  left.abort();
+  await one;
+  assert.equal(fetch.mock.callCount(), 1);
+  assert.equal(fetch.mock.calls[0].arguments[1].signal.aborted, false);
+  gate.resolve(Response.json({ value: 42 }));
+  assert.deepEqual(await two, { value: 42 });
+  assert.deepEqual(await readJson(url, signal()), { value: 42 });
+  assert.equal(fetch.mock.callCount(), 1);
+});
+
+test("final cancellation stops shared work and a stale response cannot replace its successor", async (t) => {
+  const gate = Promise.withResolvers();
+  let attempts = 0;
+  const url = "/api/player?cancel-last";
+  const fetch = t.mock.method(globalThis, "fetch", async () =>
+    ++attempts === 1 ? gate.promise : Response.json("new"),
+  );
+  const readers = [new AbortController(), new AbortController()];
+  const cancelled = readers.map((c) => assert.rejects(readJson(url, c.signal), { name: "AbortError" }));
+  readers.forEach((c) => c.abort());
+  await Promise.all(cancelled);
+  assert.equal(fetch.mock.calls[0].arguments[1].signal.aborted, true);
+  assert.equal(await readJson(url, signal()), "new");
+  gate.resolve(Response.json("stale"));
+  await settle();
+  assert.equal(await readJson(url, signal()), "new");
+  assert.equal(attempts, 2);
+});
+
+test("one deadline interrupts a retried body read without a third attempt or poisoned cache", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const timer = new AbortController();
+  const deadlines = t.mock.method(AbortSignal, "timeout", () => timer.signal);
+  let calls = 0;
+  t.mock.method(globalThis, "fetch", async (_url, { signal }) => {
+    calls++;
+    if (calls === 1) return new Response(null, { status: 502 });
+    if (calls === 2)
+      return {
+        ok: true,
+        json: () => new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason))),
+      };
+    return Response.json("fresh");
+  });
+  const url = "/api/player?body-budget";
+  const rejected = assert.rejects(readJson(url, signal()), { name: "TimeoutError" });
+  await settle();
+  t.mock.timers.tick(700);
+  await settle();
+  assert.equal(calls, 2);
+  timer.abort(new DOMException("deadline", "TimeoutError"));
+  await rejected;
+  assert.equal(deadlines.mock.callCount(), 1);
+  deadlines.mock.restore();
+  assert.equal(await readJson(url, signal()), "fresh");
+});
+
+test("slow failures, gateway timeouts, retry instructions and bad JSON never trigger automatic replays", async (t) => {
+  let now = 0;
+  t.mock.method(performance, "now", () => now);
+  const fetch = t.mock.method(globalThis, "fetch", async (url) => {
+    if (url.endsWith("slow")) {
+      now += 11000;
+      return new Response(null, { status: 502 });
+    }
+    if (url.endsWith("busy")) return new Response(null, { status: 503, headers: { "Retry-After": "10" } });
+    if (url.endsWith("bad")) return new Response("{");
+    return new Response(null, { status: 504 });
+  });
+  for (const reason of ["slow", "busy", "bad", "timeout"])
+    await assert.rejects(readJson("/api/matches?" + reason, signal()));
+  assert.equal(fetch.mock.callCount(), 4);
+});
+
+test("partial, empty and no-store responses are immediately recoverable and complete history is reused", async (t) => {
+  const { historyUrl, readJsonResult } = await import("../src/data/http.ts");
+  const deadlines = t.mock.method(AbortSignal, "timeout");
+  const responses = [
+    Response.json([{ id: "partial" }], { headers: { "X-Nupix-History": "partial" } }),
+    Response.json([{ id: "private" }], { headers: { "Cache-Control": "private, no-store" } }),
+    Response.json([]),
+    Response.json([{ id: "complete" }]),
+  ];
+  const fetch = t.mock.method(globalThis, "fetch", async () => responses.shift());
+  const first = await readJsonResult(historyUrl, signal());
+  assert.equal(first.partial, true);
+  assert.equal(first.until, 0);
+  assert.deepEqual(await readJson(historyUrl, signal()), [{ id: "private" }]);
+  assert.deepEqual(await readJson(historyUrl, signal()), []);
+  assert.deepEqual(await readJson(historyUrl, signal()), [{ id: "complete" }]);
+  assert.deepEqual(await readJson(historyUrl, signal()), [{ id: "complete" }]);
+  assert.equal(fetch.mock.callCount(), 4);
+  assert.deepEqual(
+    deadlines.mock.calls.map((c) => c.arguments[0]),
+    [8000, 8000, 8000, 8000],
+  );
+});
+
+test("invalid feeds do not mask an immediate recovery", async (t) => {
+  const values = [{}, [{ id: "valid" }], { players: [] }, { players: [{ name: "valid" }] }];
+  t.mock.method(globalThis, "fetch", async () => Response.json(values.shift()));
+  for (const url of ["/api/matches?limit=18", "/api/ratings"]) {
+    await readJson(url, signal());
+    const valid = values[0];
+    assert.deepEqual(await readJson(url, signal()), valid);
+  }
 });

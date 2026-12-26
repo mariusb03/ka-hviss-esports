@@ -30,14 +30,15 @@ export function sendMatchResponse(res: VercelResponse, result: TeamMatchResult):
     case "leaderboards": {
       const rows = result.rows();
       if (result.availableHistories < players.length) res.setHeader("X-Nupix-History", "partial");
-      if (result.count) cacheFeed(res, result.availableHistories);
+      if (result.count) cacheFeed(res, result.availableHistories < players.length);
       return res.status(200).json(rows);
     }
     case "single":
-      cacheFeed(res, result.availableHistories);
-      return res.status(200).json(result.match);
-    case "recent":
-      if (result.matches.length) cacheFeed(res, result.availableHistories);
-      return res.status(200).json(result.matches);
+    case "recent": {
+      const partial = result.availableHistories < players.length || !result.profilesComplete;
+      if (partial) res.setHeader("X-Nupix-Partial", "1");
+      if (result.kind === "single" || result.matches.length) cacheFeed(res, partial);
+      return res.status(200).json(result.kind === "single" ? result.match : result.matches);
+    }
   }
 }

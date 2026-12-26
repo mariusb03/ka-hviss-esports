@@ -288,3 +288,19 @@ main .matches[data-compact="true"] .match-day {
     padding: 2px 5px;
   }
 }
+main .matches .matches__header h1 {
+  font-size: clamp(38px, 4vw, 64px);
+}
+main .matches .match-day {
+  font: italic 900 1.7rem/1.1 var(--display);
+}
+main .matches .match-row__info {
+  border-left: 3px solid var(--line);
+  padding-left: 12px;
+}
+main .matches .match-row:focus-within .match-row__info {
+  border-color: var(--accent);
+}
+main .matches .scoreboard tbody tr:hover {
+  background: var(--panel-raised);
+}

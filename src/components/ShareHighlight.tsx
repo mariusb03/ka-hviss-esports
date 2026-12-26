@@ -6,7 +6,7 @@ export default function ShareHighlight({ clip }: { clip: PublishedHighlight }) {
   return (
     <ShareLink
       href={`#highlights/${clip.matchId}/${highlightClipKey(clip)}`}
-      label="Share"
+      label="Share moment"
       subject={`Share ${clip.player}’s round ${clip.round} highlight`}
       clipStyle
     />

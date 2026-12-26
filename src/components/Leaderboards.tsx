@@ -294,31 +294,33 @@ export default function Leaderboards() {
             </p>
           ) : (
             <>
-              <div className="view-tabs">
-                <button aria-pressed={!perMatch} onClick={() => setPerMatch(false)}>
-                  Totals
-                </button>
-                <button aria-pressed={perMatch} onClick={() => setPerMatch(true)}>
-                  Per match
-                </button>
-              </div>
+              <div className="ranking-controls">
+                <div className="view-tabs">
+                  <button aria-pressed={!perMatch} onClick={() => setPerMatch(false)}>
+                    Totals
+                  </button>
+                  <button aria-pressed={perMatch} onClick={() => setPerMatch(true)}>
+                    Per match
+                  </button>
+                </div>
 
-              <div className="pills board-options">
-                <label>
-                  Min. games{" "}
-                  <select
-                    aria-label="Minimum recorded matches"
-                    value={minimum}
-                    onChange={(e) => min(+e.target.value)}
-                  >
-                    {[1, 3, 5, 10, 25, 50].map((n) => (
-                      <option key={n}>{n}</option>
-                    ))}
-                  </select>
-                </label>
-                <button aria-pressed={compact} onClick={() => condense(!compact)}>
-                  Compact top 3
-                </button>
+                <div className="pills board-options">
+                  <label>
+                    Min. games{" "}
+                    <select
+                      aria-label="Minimum recorded matches"
+                      value={minimum}
+                      onChange={(e) => min(+e.target.value)}
+                    >
+                      {[1, 3, 5, 10, 25, 50].map((n) => (
+                        <option key={n}>{n}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <button aria-pressed={compact} onClick={() => condense(!compact)}>
+                    Compact top 3
+                  </button>
+                </div>
               </div>
               <details className="leader-extras">
                 <summary>How rankings work</summary>{" "}

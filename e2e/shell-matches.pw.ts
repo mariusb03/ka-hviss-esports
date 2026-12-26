@@ -144,3 +144,19 @@ test("match surfaces open reviews without intercepting table controls", async ({
   await expect(page).toHaveURL(new RegExp("#review-" + replayId));
   await expect(page.getByRole("heading", { name: "Nupix scoreboard" })).toBeVisible();
 });
+test("an open review keeps its score when the recent feed expires", async ({ page, mock }) => {
+  await page.clock.install();
+  await page.goto("/");
+  await page.locator(".match-cover a").click();
+  await expect(page.getByRole("heading", { name: "Nupix scoreboard" })).toBeVisible();
+  await page.clock.fastForward(46000);
+  await page.getByRole("link", { name: "Player stats", exact: true }).first().click();
+  await expect(page.locator(".match-review__score")).toHaveAttribute("aria-label", "Nupix side 13, opponents 7");
+  expect(mock.requests.filter(({ path }) => path === "/api/matches?match=" + replayId)).toEqual([]);
+});
+test("Home distinguishes an empty feed from loading or a lost match", async ({ page, mock }) => {
+  mock.respond("/api/matches?limit=18", (route) => route.fulfill({ json: [] }));
+  await page.goto("/");
+  await expect(page.getByText("No recent team matches.", { exact: true })).toBeVisible();
+  await expect(page.locator(".match-cover")).toHaveCount(0);
+});

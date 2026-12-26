@@ -297,3 +297,20 @@ main .board-options select {
     font-size: 0.96rem;
   }
 }
+main .ranking-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-block: 14px;
+}
+main .ranking-controls > * {
+  margin: 0;
+}
+main .leaderboards-page .leader-extras:not([open]) {
+  display: inline-block;
+  margin-right: 22px;
+}
+main .leaderboard-card h3 {
+  font-size: 1.3rem;
+}

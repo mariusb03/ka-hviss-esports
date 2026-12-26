@@ -178,7 +178,7 @@ test("total history failure is uncacheable, while one usable history keeps direc
   available = true;
   const result = await matches(req, response());
   assert.equal(result.status, 200);
-  assert.deepEqual(result.headers, { "Vercel-CDN-Cache-Control": "s-maxage=30" });
+  assert.deepEqual(result.headers, { "Vercel-CDN-Cache-Control": "s-maxage=30", "X-Nupix-Partial": "1" });
   assert.equal(result.body.id, id);
   assert.deepEqual(
     result.body.stats.map((p) => [p.steam64_id, p.cs_rating_after]),

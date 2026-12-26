@@ -48,7 +48,7 @@ async function request(handler, query = {}) {
   );
 }
 
-test("complete histories keep long caching and 9/18 newest matches even if every profile fails", async (t) => {
+test("failed profile enrichment keeps 9/18 newest matches with short caching and skips empty histories", async (t) => {
   const timeout = t.mock.method(AbortSignal, "timeout");
   const signals = [];
   mockLeetify(t, (steamId, isHistory, options) => {
@@ -63,7 +63,7 @@ test("complete histories keep long caching and 9/18 newest matches even if every
   ]) {
     const { status, body, cache } = await request(matches, query);
     assert.equal(status, 200);
-    assert.equal(cache, fullCache);
+    assert.equal(cache, "s-maxage=30");
     assert.deepEqual(
       body.map((row) => row.id),
       history
@@ -74,8 +74,8 @@ test("complete histories keep long caching and 9/18 newest matches even if every
     assert.equal(body[0].stats[0].cs_rating_after, null);
     assert.equal(body[0].stats[0].form_matches, 19);
   }
-  const deadlines = [...players.map(() => 12000), ...players.map(() => 6000)];
-  assert.equal(signals.length, players.length * 6);
+  const deadlines = [...players.map(() => 12000), 3000];
+  assert.equal(signals.length, (players.length + 1) * 3);
   assert.deepEqual(
     timeout.mock.calls.map((call) => call.arguments[0]),
     [...deadlines, ...deadlines, ...deadlines],

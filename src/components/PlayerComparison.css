@@ -336,3 +336,15 @@
     grid-column: 1 / -1;
   }
 }
+main .comparison-form .comparison-metrics {
+  font-variant-numeric: tabular-nums;
+  border-block: 1px solid var(--line);
+  padding-block: 14px;
+}
+main .comparison-form .comparison-results li {
+  border-bottom: 1px solid var(--line);
+  padding-block: 9px;
+}
+main .comparison-form .comparison-results li:hover {
+  background: var(--panel);
+}
