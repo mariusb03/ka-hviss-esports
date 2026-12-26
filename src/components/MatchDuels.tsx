@@ -10,11 +10,13 @@ export default function MatchDuels({
   demo,
   base,
   teammates,
+  oriented,
   allies,
 }: {
   demo: Review;
   base: string;
   teammates: string[];
+  oriented: boolean;
   allies: string[];
 }) {
   const contestants = useMemo(() => {
@@ -61,7 +63,7 @@ export default function MatchDuels({
           groups={[
             { label: "Nupix players", options: options.filter((item) => item.member) },
             {
-              label: "Other teammates",
+              label: oriented ? "Other teammates" : "Other players",
               options: options.filter((i) => !i.member && alliesSet.has(normalizeDemoName(i.name))),
             },
             {

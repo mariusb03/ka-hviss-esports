@@ -24,7 +24,7 @@ export default function Digest() {
   const [last] = useState(() => read("latestAward"));
   const [clear, mark] = useState(false);
   useEffect(() => {
-    if (data?.live)
+    if (data?.live && !data.incomplete)
       try {
         localStorage.setItem("nupix:visit", today.toISOString());
         localStorage.setItem("nupix:seen-clips", digestClips.map((clip) => clip.src).join("|"));
@@ -102,7 +102,10 @@ export default function Digest() {
           <button onClick={() => mark(true)}>Dismiss updates</button>
         </>
       )}
-      <small>Based on match dates and published clips · {data.live ? "Latest feed" : "Saved history"}</small>
+      <small>
+        Based on match dates and published clips ·{" "}
+        {data.incomplete ? "Incomplete match history" : data.live ? "Latest feed" : "Saved history"}
+      </small>
     </details>
   );
 }

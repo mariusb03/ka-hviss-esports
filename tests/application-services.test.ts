@@ -138,6 +138,7 @@ test("team service preserves partial availability, recent limits, and full leade
   );
   const leaderboards = await pending;
   assert.equal(leaderboards.kind, "leaderboards");
+  assert.equal(leaderboards.availableHistories, 2);
   assert.equal(leaderboards.count, 20);
   const rows = leaderboards.rows();
   assert.equal(rows.length, 20);

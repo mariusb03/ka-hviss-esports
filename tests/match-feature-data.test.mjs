@@ -12,7 +12,10 @@ const game = (id, map, player, score) => ({
   map_name: map,
   data_source: "matchmaking",
   finished_at: "2026-12-15T16:00:00.000Z",
-  stats: [{ steam64_id: player.steamId, initial_team_number: 2 }],
+  stats: [player, player === first ? second : first].map(({ steamId }) => ({
+    steam64_id: steamId,
+    initial_team_number: 2,
+  })),
   team_scores: score?.map((value, i) => ({ score: value, team_number: i + 2 })),
 });
 const ongoing = { loading: true };

@@ -1,0 +1,73 @@
+import { expect, test } from "./helpers/browser.ts";
+import { recentFeed, roomFixture, roomRoute } from "./fixtures/data.ts";
+
+const endpoint = "/api/matches?scope=leaderboards";
+
+test("an unavailable archive month keeps the remaining rows provisional until reload", async ({ page, mock }) => {
+  const month = /\/assets\/2026-12-[^/]+\.js$/;
+  mock.expectedNetworkFailures.push(month);
+  mock.respond(endpoint, (route) => route.fulfill({ json: [] }));
+  await page.route(month, (route) => route.abort("failed"));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#leaderboards");
+  const notice = page.getByRole("status").filter({ hasText: "Incomplete match history" });
+  await expect(notice).toContainText("2026-12");
+  await expect(notice).toContainText("provisional");
+  await expect(notice.getByRole("button", { name: "Reload page" })).toBeInViewport();
+  await expect(page.getByText(/Showing saved history while/)).toHaveCount(0);
+  const count = page.locator(".leaderboard-coverage strong").first();
+  const partial = Number(await count.textContent());
+  expect(partial).toBeGreaterThan(0);
+  await page.unroute(month);
+  await notice.getByRole("button", { name: "Reload page" }).click();
+  await expect.poll(async () => Number(await count.textContent())).toBeGreaterThan(partial);
+  await expect(notice).toHaveCount(0);
+});
+
+test("partial roster and unavailable live history have distinct, recoverable states", async ({ page, mock }) => {
+  mock.respond(endpoint, (route) => route.fulfill({ headers: { "X-Nupix-History": "partial" }, json: [] }));
+  await page.goto("/#leaderboards");
+  const notice = page.getByRole("status").filter({ hasText: "Some player histories are unavailable" });
+  await expect(notice).toBeVisible();
+  await expect(notice).not.toContainText("Missing archive months");
+  mock.respond(endpoint, (route) => route.fulfill({ status: 502, json: {} }));
+  await notice.getByRole("button", { name: "Retry history" }).click();
+  const saved = page.getByRole("status").filter({ hasText: "Showing saved history" });
+  await expect(saved).toBeVisible();
+  await expect(notice).toHaveCount(0);
+  mock.respond(endpoint, (route) => route.fulfill({ json: [] }));
+  await saved.getByRole("button", { name: "Retry live feed" }).click();
+  await expect(page.locator(".leaderboard-coverage")).toBeVisible();
+  await expect(saved).toHaveCount(0);
+  await expect(notice).toHaveCount(0);
+});
+
+test("an opposing roster keeps both players reviewable without assigning a team win", async ({ page, mock }) => {
+  const sample = recentFeed[0];
+  const match = {
+    ...sample,
+    id: "77777777-1111-4111-8111-111111111111",
+    stats: sample.stats.map((row, i) => ({ ...row, initial_team_number: i + 2 })),
+  };
+  mock.respond("/api/matches?match=" + match.id, (route) => route.fulfill({ json: match }));
+  await page.goto("/#review-" + match.id);
+  await expect(page.getByText(/Team result unknown/)).toBeVisible();
+  await expect(page.getByLabel("Nupix scoreboard").first()).toBeVisible();
+  for (const player of match.stats)
+    await expect(page.getByText(player.name, { exact: true }).first()).toBeVisible();
+  await expect(page.locator(".match-review__score")).toHaveCount(0);
+});
+
+test("retrying history in the room keeps the draft and does not issue a write", async ({ page, mock }) => {
+  mock.respond(endpoint, (route) => route.fulfill({ headers: { "X-Nupix-History": "partial" }, json: [] }));
+  mock.respond("/api/team", (route) => route.fulfill({ json: roomFixture() }));
+  await page.goto(roomRoute);
+  const message = page.getByLabel("Team message");
+  await message.fill("Review the last round");
+  mock.respond(endpoint, (route) => route.fulfill({ json: [] }));
+  await page.getByRole("button", { name: "Retry history" }).click();
+  await expect(page.getByText("Reading match history…")).toHaveCount(0);
+  await expect(page.getByText("Incomplete match history")).toHaveCount(0);
+  await expect(message).toHaveValue("Review the last round");
+  expect(mock.requests.filter((r) => r.path === "/api/team").map((r) => r.method)).toEqual(["GET"]);
+});

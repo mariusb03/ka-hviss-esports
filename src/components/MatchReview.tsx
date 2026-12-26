@@ -158,6 +158,7 @@ export default function MatchReview({
     map,
     finishedAt,
     mode,
+    oriented,
     mainPlayers,
     opponentPlayers,
     recovered,
@@ -196,6 +197,7 @@ export default function MatchReview({
             <time dateTime={finishedAt}>{dateTime.format(new Date(finishedAt))}</time>
           )}
         </div>
+        {!oriented && lineupReady && <p>Team result unknown. The lineup does not identify a clear Nupix side.</p>}
         {outcome && (
           <div className="match-review__score" aria-label={`Nupix side ${mainScore}, opponents ${opponentScore}`}>
             <span>
@@ -289,7 +291,7 @@ export default function MatchReview({
               </p>
             </section>
           )}
-          {rounds.length > 0 && (
+          {oriented && rounds.length > 0 && (
             <RoundChart
               key={"probability-" + id}
               id={id}
@@ -302,7 +304,7 @@ export default function MatchReview({
           )}
           <MvpFilm key={id} rows={nupixPlayers} />
           <Standouts players={nupixPlayers} base={base} />
-          {rounds.length > 0 && matchRounds[id] && (
+          {oriented && rounds.length > 0 && matchRounds[id] && (
             <MatchDebrief id={id} results={rounds} evidence={matchRounds[id].evidence} />
           )}
           {rounds.length > 0 ? (
@@ -362,6 +364,7 @@ export default function MatchReview({
               rounds={demo?.rounds}
               matchId={id}
               key={player}
+              oriented={oriented}
               main={mainPlayers}
               opponent={opponentPlayers}
               replayStats={demo?.matchStats}
@@ -375,6 +378,7 @@ export default function MatchReview({
         <div className="match-review__body">
           {demo ? (
             <MatchDuels
+              oriented={oriented}
               allies={mainPlayers.filter((p) => !rosterIds.has(p.steam64_id)).map((p) => p.name)}
               demo={demo}
               base={base}

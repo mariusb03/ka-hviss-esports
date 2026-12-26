@@ -46,7 +46,8 @@ export default function RoundReview({
   const { data: history } = useResource(summary ? loadTeamHistory : undefined);
   const odds = useMemo(() => {
     if (!roundResults) return;
-    const opening = summary && history ? forecast(history.matches, summary)?.win : undefined;
+    const opening =
+      summary && history && !history.incomplete ? forecast(history.matches, summary)?.win : undefined;
     return roundContext(roundResults, review.rounds[selected]?.number, opening);
   }, [history, summary, roundResults, review, selected]);
   const [view, setView] = useState<"map" | "economy" | "log" | "highlights">("map");

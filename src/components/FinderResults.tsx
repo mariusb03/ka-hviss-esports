@@ -31,7 +31,7 @@ export default function FinderResults({ close }: { close: () => void }) {
     input.current?.focus();
     const controller = new AbortController();
     loadTeamHistory(controller.signal)
-      .then(({ matches }) => {
+      .then(({ matches, incomplete }) => {
         setGames(
           matches.map((m) => ({
             label:
@@ -44,7 +44,7 @@ export default function FinderResults({ close }: { close: () => void }) {
             href: "#review-" + m.id,
           })),
         );
-        report("");
+        report(incomplete ? "Incomplete match history" : "");
       })
       .catch(() => {
         if (!controller.signal.aborted) report("Match history unavailable");

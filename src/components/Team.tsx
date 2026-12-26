@@ -126,7 +126,9 @@ function RosterRow({ player, stats, kast }: { kast?: string; player: Player; sta
 function RosterList() {
   const { data: history } = useResource(loadTeamHistory);
   function kast(id: string) {
-    const samples = form(history?.matches ?? [], id, competition).demos.flatMap((d) => d.kast ?? []);
+    const samples = form(history && !history.incomplete ? history.matches : [], id, competition).demos.flatMap(
+      (d) => d.kast ?? [],
+    );
     const n = samples.reduce((n, k) => n + k.rounds, 0);
     return n ? Math.round((samples.reduce((n, k) => n + k.credited, 0) * 100) / n) + "% · " + n + " rounds" : "—";
   }

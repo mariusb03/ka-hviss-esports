@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { players } from "../shared/players.ts";
 import { buildMatchReview, impactComparison } from "../src/data/match-review.ts";
 import { scoreboardStats } from "../src/data/match-scoreboard.ts";
 import { buildHeadToHead } from "../src/replay/head-to-head.ts";
@@ -19,19 +20,31 @@ const summary = {
   map_name: "de_nuke",
   finished_at: "2026-12-12T02:00:00Z",
   data_source: "matchmaking",
-  stats: [rosterPlayer],
+  stats: [
+    rosterPlayer,
+    { ...rosterPlayer, steam64_id: players[1].steamId, name: players[1].name, total_kills: 1 },
+  ],
   team_scores: [
     { team_number: 2, score: 1 },
     { team_number: 3, score: 1 },
   ],
 };
 const rosterRound = (side) => ({ name: "brotato", side, kills: 1, deaths: 0, assists: 1, buys: [] });
+const teammateRound = (side) => ({ ...rosterRound(side), name: players[1].name });
 const opponentRound = (side) => ({ name: "Opponent", side, kills: 1, deaths: 1, assists: 0, buys: [] });
 const demo = {
   map: "de_nuke",
   rounds: [
-    { number: 1, duels: [], economy: { winner: "CT", players: [rosterRound("CT"), opponentRound("T")] } },
-    { number: 2, duels: [], economy: { winner: "CT", players: [rosterRound("T"), opponentRound("CT")] } },
+    {
+      number: 1,
+      duels: [],
+      economy: { winner: "CT", players: [rosterRound("CT"), teammateRound("CT"), opponentRound("T")] },
+    },
+    {
+      number: 2,
+      duels: [],
+      economy: { winner: "CT", players: [rosterRound("T"), teammateRound("T"), opponentRound("CT")] },
+    },
   ],
 };
 
@@ -57,7 +70,7 @@ test("a review with missing scores retains its lineup without displaying an inve
 test("demo lineups add K/D/A without overwriting feed stats and track team identity across a side switch", () => {
   const competition = [{ name: "brotato", initialSide: "CT", openingWins: 1, openingLosses: 0, clutchWins: 1 }];
   const review = buildMatchReview(id, summary, demo, competition);
-  assert.equal(review.mainPlayers.length, 1);
+  assert.equal(review.mainPlayers.length, 2);
   assert.equal(review.mainPlayers[0].total_kills, 5);
   assert.deepEqual(review.mainPlayers[0].competition, competition[0]);
   const [opponent] = review.opponentPlayers;

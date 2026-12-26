@@ -1,3 +1,4 @@
+import HistoryNotice from "./HistoryNotice";
 import { Career } from "./Career";
 import PlayerForm from "./PlayerForm";
 import competition from "virtual:nupix-replay-competition";
@@ -183,6 +184,7 @@ export default function Cabinet({ id, data }: { id: string; data: PlayerReport }
   const visible = categories.find(([name]) => name === filter)?.[1] ?? ranked;
   return (
     <section className="player-report-section">
+      {history && <HistoryNotice coverage={history.coverage} retry={retry} />}
       {history && <Career games={matches} id={id} earned={earned.map((m) => m.label)} />}
       {history && <PlayerForm key={id} matches={matches} id={id} />}
       <details className="insight-fold">

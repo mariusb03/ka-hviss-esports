@@ -112,7 +112,7 @@ test("match validation takes precedence over missing provider configuration", as
   assert.equal(fetch.mock.callCount(), 0);
 });
 
-test("opposing roster players qualify, with short partial caching except on leaderboards", async (t) => {
+test("opposing roster players qualify, with short partial caching including leaderboards", async (t) => {
   const profiles = [];
   mockLeetify(t, (steamId, isHistory) => {
     if (!isHistory) {
@@ -134,7 +134,7 @@ test("opposing roster players qualify, with short partial caching except on lead
   assert.equal(feed.cache, "s-maxage=30");
   assert.deepEqual(feed.body[0], single.body);
   const leaders = await request(matches, { scope: "leaderboards" });
-  assert.equal(leaders.cache, fullCache);
+  assert.equal(leaders.cache, "s-maxage=30");
   assert.equal(leaders.body.length, 20);
   assert.deepEqual(leaders.body[0], {
     id,

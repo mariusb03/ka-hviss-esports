@@ -118,6 +118,18 @@ See the [technical roadmap](./ROADMAP.md) for maintenance, data limits and integ
 
 Match odds are retrospective estimates from up to 40 decisive results in the same mode, ending more than 24 hours before the selected result. The calculation weights the same map twice and adds four wins and four losses to reduce extremes. It needs five results. The estimate does not account for opponent strength or roster substitutions.
 
+### History completeness and team results
+
+The leaderboard endpoint keeps its array response. When only part of the roster is available it
+returns `X-Nupix-History: partial` even for an empty result. Nonempty partial feeds use a 30-second
+CDN lifetime. The browser tracks failed UTC archive months separately from live-feed availability,
+shows provisional rankings and offers recovery. Prediction tickets stay pending when missing history
+could change the first qualifying game. A full page reload can recover a retired deployment chunk.
+
+A match with two distinct roster members is reviewable even when they played on opposite sides.
+A team score requires at least two distinct members on one side and more than on the other.
+Individual player scores remain relative to the player's own side.
+
 ## Windows highlight recorder
 
 The sync checks every 30 minutes while the Windows user is signed in. It can archive stats while CS2 is open. Capturing first-person video requires Steam to be open and CS2 to be closed. The scheduled launcher runs without a console, and the on-demand action queues work through the same task.

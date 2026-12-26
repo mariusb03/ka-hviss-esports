@@ -134,7 +134,7 @@ test("the build-time dashboard keeps current clip counts, order and stored diges
 });
 
 test("the summary keeps zero scores, team orientation and unknown results", () => {
-  const stats = [{ steam64_id: players[0].steamId, initial_team_number: 3 }];
+  const stats = players.slice(0, 2).map(({ steamId }) => ({ steam64_id: steamId, initial_team_number: 3 }));
   const main = { team_number: 3, score: 0 };
   const opponent = { team_number: 2, score: 13 };
   assert.deepEqual(matchSummary({ stats, team_scores: [opponent, main] }), {
