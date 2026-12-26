@@ -10,7 +10,7 @@ export interface PlayerDataProvider {
   /** The default profile timeout is 12 seconds. Overrides are in milliseconds. */
   profile(steamId: string, timeoutMs?: number): Promise<PlayerProfile>;
   /** Validate match history structure. The default timeout is 12 seconds. */
-  matches(steamId: string): Promise<Match[]>;
+  matches(steamId: string, timeoutMs?: number): Promise<Match[]>;
   /** Return any parsed JSON value. The default timeout is 12 seconds. */
   rawMatches(steamId: string): Promise<unknown>;
 }

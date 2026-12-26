@@ -1,0 +1,97 @@
+:root {
+  --color-bg: #04131a;
+  --panel: #0b2029;
+  --panel-raised: #12313e;
+  --radius-lg: 9px;
+  --radius-md: 7px;
+  --radius-sm: 5px;
+}
+body .site-header .navigation {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 16px;
+  padding-block: 10px;
+}
+body .site-header .navigation__links {
+  display: flex;
+  flex-wrap: nowrap;
+  width: auto;
+  margin-left: auto;
+  gap: 4px;
+}
+.site-header .navigation__links svg {
+  display: none;
+}
+body .site-header .navigation__links a {
+  padding: 10px 12px;
+  border-radius: 0;
+  white-space: nowrap;
+}
+.ranking-link {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  color: var(--muted);
+  font-weight: 700;
+  padding: 8px;
+  border-left: 1px solid var(--line);
+}
+.ranking-link:is(:hover, [aria-current]) {
+  color: var(--accent);
+}
+@media (max-width: 1050px) {
+  .ranking-link span {
+    display: none;
+  }
+}
+@media (max-width: 850px) {
+  body .site-header .navigation__links {
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0;
+    background: var(--color-bg);
+    border-top: 1px solid var(--line);
+    padding: 3px 0 env(safe-area-inset-bottom);
+  }
+  body .site-header {
+    backdrop-filter: none;
+  }
+  body .site-header .navigation__links a {
+    display: grid;
+    justify-items: center;
+    gap: 3px;
+    padding: 7px 0;
+    font-size: 12px;
+    min-width: 0;
+  }
+  .site-header .navigation__links svg {
+    display: block;
+  }
+  .ranking-link {
+    margin-left: auto;
+    border: 0;
+  }
+  body .mini-player {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  body {
+    padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+  html {
+    scroll-padding-bottom: 80px;
+  }
+}
+@media (max-width: 850px) {
+  body .site-header[data-embedded="true"] .navigation {
+    flex-wrap: wrap;
+  }
+  body .site-header[data-embedded="true"] .navigation__links {
+    position: static;
+    order: 5;
+  }
+}

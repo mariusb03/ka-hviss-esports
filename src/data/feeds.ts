@@ -1,4 +1,4 @@
-import { readJson } from "./http";
+import { readJson, readJsonResult } from "./http";
 import { useResource } from "./use-resource";
 import type { RosterRating } from "./premier";
 import { rememberRecentMatches, type TeamMatch } from "./team-match";
@@ -10,10 +10,10 @@ export async function loadRatings(signal: AbortSignal) {
 }
 
 export async function loadMatches(signal: AbortSignal) {
-  const matches = await readJson<TeamMatch[]>("/api/matches?limit=18", signal);
+  const { data: matches, until } = await readJsonResult<TeamMatch[]>("/api/matches?limit=18", signal);
   signal.throwIfAborted();
   if (!Array.isArray(matches)) throw new Error("Invalid match list");
-  rememberRecentMatches(matches);
+  rememberRecentMatches(matches, until);
   return matches;
 }
 

@@ -57,7 +57,9 @@ export default function ReplayMap({
       const [x, y] = point(at);
       return { x, y, w: 19 };
     });
-    const viewBox = nuke && shownFloor === "lower" && floor === "lower" ? lowerView : "0 0 1024 1024";
+    // Trim the empty vertical margins of the upper radar while retaining both spawns.
+    const viewBox =
+      !nuke || shownFloor === "both" ? "0 0 1024 1024" : floor === "lower" ? lowerView : "0 200 1024 630";
     const [, top, , height] = viewBox.split(" ").map(Number);
     for (const { id, at } of [...floorPlayers].sort((a, b) => Number(b.id === follow) - Number(a.id === follow))) {
       if (!showNames && id !== follow) continue;

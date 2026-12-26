@@ -420,3 +420,106 @@ main .clip-stage video {
   max-height: 70vh;
   object-fit: contain;
 }
+
+.clip-avatar {
+  width: 48px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 50%;
+  float: left;
+  margin-right: 12px;
+}
+main .highlight-watch__info h2 {
+  font: italic 900 clamp(30px, 3vw, 42px)/1.1 var(--display);
+}
+main .highlight-watch > .clip-share {
+  display: inline-flex;
+  order: -2;
+  margin-right: 8px;
+}
+main .highlight-watch > .clip-share .clip-share__button {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 800;
+}
+@media (max-width: 700px) {
+  main .highlights-page:not(.highlights-page--embedded):has(.highlight-layout) {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  main .highlights-page:not(.highlights-page--embedded) .highlight-layout {
+    order: -1;
+    width: 100%;
+  }
+  main .highlight-layout .highlight-watch {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 0;
+    background: transparent;
+    border: 0;
+  }
+  main .highlight-watch > .clip-stage {
+    order: -4;
+    width: 100%;
+  }
+  main .highlight-watch > .highlight-watch__info {
+    order: -3;
+    width: 100%;
+    gap: 12px;
+    padding: 4px 0;
+  }
+  main .highlight-watch > .favorite {
+    order: -2;
+  }
+  main .highlight-watch__transport,
+  main .clip-social {
+    width: 100%;
+  }
+  main .highlight-watch .cinema-toggle {
+    font-size: 13px;
+  }
+}
+main .highlight-watch__info h2 span {
+  display: block;
+  font:
+    800 19px Barlow,
+    sans-serif;
+  color: var(--accent);
+}
+main .highlight-watch__info .clip-avatar {
+  width: 55px;
+  height: 55px;
+}
+main .highlight-watch__info p {
+  clear: both;
+}
+@media (max-width: 700px) {
+  main .highlights-page:not(.highlights-page--embedded) .clip-filter-toggle {
+    order: -3;
+    align-self: end;
+    min-height: 32px;
+    padding: 4px 12px;
+  }
+  main .highlights-page:not(.highlights-page--embedded) .clip-filter-group[data-expanded="true"] {
+    order: -2;
+  }
+  main .highlight-layout .highlight-watch .clip-stage {
+    border-radius: 3px;
+  }
+  main .highlight-watch .highlight-watch__actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  main .highlight-watch .highlight-watch__actions > * {
+    font-size: 14px;
+  }
+  main .highlight-watch .highlight-watch__info {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

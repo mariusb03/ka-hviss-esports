@@ -92,7 +92,7 @@ Run `npm run format` to format source files and `npm run check` before publishin
 - **Application shell** lives in `src/app/`, mounted by `src/main.tsx`. The shell owns navigation effects, the loading and error boundaries, and lazy page selection. `src/routes.ts` provides pure route parsing. Preserve hash URLs and Home as the default.
 - **Features** live in `src/features/` alongside legacy views in `src/components/`. Player ratings owns its history, chart, details and stylesheet in `src/features/players/ratings/`. Replay presentation uses `Parallel → ReplayMap → Chalk` in `src/features/replay/`. Keep feature presentation and coordination together. Use `src/components/ui/` and `src/hooks/` only when a truly shared component or hook needs a home.
 - **Highlights and round playback** expose their entry components through the `index.ts` in each feature. The highlights browser owns clip filters and selection. The video component owns media events and the autoplay countdown. The replay clock hook owns elapsed time, playback controls and the chain timer. Replay view state owns following and display preferences. Keep deterministic filter and playback transitions in their pure modules and reuse the existing engine under `src/replay/`. Legacy match review, clip cards, collections and live scoreboards remain consumers or collaborators during migration.
-- **Requests and browser state** use `src/data/http.ts` for JSON transport, its public-read cache and network retries. `useResource` owns loading, cancellation, stale results, and user-triggered retries. `feeds.ts` loads recent matches and ratings. `team-history.ts` has its own timeout and partial archive fallback. `use-team-library.ts` owns the persistent browser library.
+- **Requests and browser state** use `src/data/http.ts` for JSON transport, its public-read cache and network retries. `useResource` owns loading, cancellation, stale results, and user-triggered retries. `feeds.ts` loads recent matches and ratings. `team-history.ts` uses the shared public reader with a shorter deadline and owns archive fallback. `use-team-library.ts` owns the persistent browser library.
 - **Feature data** stays close to its callers. `src/features/team-room/` exposes the Room entry, uses an uncached request path for session data and commands, and keeps device practice and pure predictions separate. `src/features/matches/` coordinates review sources and recent-list filters alongside the existing forecast. `src/features/players/player-query.ts` gives report and comparison separate response types and request keys.
 - **Styling** keeps base tokens in `src/index.css` and shared styles in the ordered imports of `src/main.tsx` and `src/app/App.tsx`. Player profile, match review, replay and highlight styles load with their owners. Check direct entry and cross-route navigation when moving CSS. Route styles can stay loaded after navigation.
 - **Home previews** use build-time summaries of saved match stats and clip manifests. The digest retains its separate match-history load. Full clip metadata loads with features that browse or resolve clips.
@@ -117,6 +117,25 @@ Match scoreboards use the Leetify feed for headshot percentage, personal form, a
 See the [technical roadmap](./ROADMAP.md) for maintenance, data limits and integration notes. The [audit roadmap](./AUDIT-ROADMAP.md) tracks product and interface follow-ups.
 
 Match odds are retrospective estimates from up to 40 decisive results in the same mode, ending more than 24 hours before the selected result. The calculation weights the same map twice and adds four wins and four losses to reduce extremes. It needs five results. The estimate does not account for opponent strength or roster substitutions.
+
+### Public read performance
+
+The browser shares concurrent reads of the same public match, rating or player URL. Each viewer
+can cancel separately. The last cancellation stops the request. Complete reusable results stay in a
+40-entry memory cache for 45 seconds, with the original expiry also applied to recent match details.
+Partial, empty and no-store results do not populate the cache. Team Room reads and writes stay separate.
+
+A public read has one 15-second deadline including JSON decoding, backoff and any retry. A fast network
+error or eligible 5xx in the first two seconds can retry once after 700 ms. Timeouts, 504s and responses
+with Retry-After skip the retry. Leaderboards use one eight-second attempt with a seven-second upstream
+limit so saved history remains available during outages.
+
+Recent and single match queries allow 12 seconds for upstream work. Profiles are optional, with at most
+three seconds per parallel lookup and at least 1.5 seconds of budget required to start. Empty histories
+need no profile. Missing histories or failed/skipped enrichment return the available data with
+`X-Nupix-Partial: 1` and a short 30-second CDN lifetime for nonempty matches. Incomplete roster ratings
+are no-store. Complete feeds keep the existing CDN policy. A warm function can share concurrent provider
+reads with the same credentials, player, operation and timeout. Settled provider requests are discarded.
 
 ### History completeness and team results
 

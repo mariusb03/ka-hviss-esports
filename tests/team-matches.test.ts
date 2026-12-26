@@ -46,12 +46,13 @@ test("team loading needs only profiles and keeps both players when one lookup fa
     },
   };
 
-  const matches = await loadTeamMatches(provider, histories, "copy-1");
-  assert.ok(matches);
-  const [match] = matches;
+  const loaded = await loadTeamMatches(provider, histories, "copy-1");
+  assert.ok(loaded);
+  assert.equal(loaded.profilesComplete, false);
+  const [match] = loaded.matches;
   assert.deepEqual(calls, [
-    [first.steamId, 6000],
-    [second.steamId, 6000],
+    [first.steamId, 3000],
+    [second.steamId, 3000],
   ]);
   assert.equal(match.id, "copy-0");
   assert.deepEqual(

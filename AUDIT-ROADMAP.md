@@ -5,6 +5,25 @@ Goal: move all 23 audited views toward top quality. Keep the eight-player identi
 Resume by checking this file, git status, the active PR and CI. Mark only verified items complete. Work in order, with a reviewed release for each coherent increment.
 See [ROADMAP.md](ROADMAP.md) for technical validation, recorder and infrastructure follow-ups.
 
+## Phase 2 UX and UI revision
+
+The Phase 2 build keeps existing routes and saved preferences. Compare against the three
+approved concepts using fixture data and real replay media. Keep gallery captures out of Git.
+
+- [x] Give Home, Matches, Highlights, Roster and Team persistent navigation. Keep search and
+  direct access to Leaderboards. Link comparison and standings from the roster.
+- [x] Lead the default Home layout with the latest result, participating roster members, a direct
+  review action and a recorded moment when available. Keep the full lineup and customization.
+- [x] Show the active replay floor with the round event feed, playback controls and exact clip links.
+  Keep both floors available. Remove the feed and POV shortcut while hiding round results.
+- [x] Prioritize mobile video, sharing, saving and the return to 2D. Keep filters and the scoped queue.
+- [x] Update match rows, profiles, comparison, ranking controls, roster and the Team room composer.
+  Keep history completeness, device practice and authentication distinct.
+- [x] Cover phone, landscape, desktop, reduced motion, keyboard search, deep links, clip sharing,
+  replay layout and empty feeds in browser tests.
+- [ ] Follow up with user testing on physical phones and a full accessibility audit across themes.
+  Investigate frame-accurate replay-to-video handoff for clips with edited segments.
+
 ## Delivery log
 
 - PR #28 verified on main and Vercel. Scores come from archive IDs at build time. Six older replay summaries lack matchStats. The desk links each one. Invite copy and owner help are available. Recorder state integration remains open.

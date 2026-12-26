@@ -6,14 +6,16 @@ import { playerIds } from "./players.ts";
 export type TeamMatch = MatchInfo<ScoreboardPlayer>;
 export const rosterIds = playerIds;
 const recentMatches = new Map<string, TeamMatch>();
+let recentUntil = 0;
 
-export function rememberRecentMatches(matches: TeamMatch[]) {
+export function rememberRecentMatches(matches: TeamMatch[], until: number) {
+  recentUntil = until;
   recentMatches.clear();
   for (const match of matches) recentMatches.set(match.id, match);
 }
 
 export function recentMatch(id: string) {
-  return recentMatches.get(id);
+  return Date.now() < recentUntil ? recentMatches.get(id) : undefined;
 }
 
 export function matchTeams(match: TeamMatch) {

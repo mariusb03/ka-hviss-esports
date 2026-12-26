@@ -75,7 +75,12 @@ test("match outcome mapping keeps the three errors distinct and uncached", () =>
 
 test("cache policy uses history completeness for nonempty recent and single results", () => {
   const empty = response();
-  sendMatchResponse(empty, { kind: "recent", matches: [], availableHistories: players.length });
+  sendMatchResponse(empty, {
+    kind: "recent",
+    matches: [],
+    profilesComplete: true,
+    availableHistories: players.length,
+  });
   assert.deepEqual(empty.calls, [
     ["status", 200],
     ["json", []],
@@ -86,16 +91,18 @@ test("cache policy uses history completeness for nonempty recent and single resu
     [players.length, fullCache],
   ]) {
     const single = response();
-    sendMatchResponse(single, { kind: "single", match, availableHistories });
+    sendMatchResponse(single, { kind: "single", match, profilesComplete: true, availableHistories });
     assert.deepEqual(single.calls, [
+      ...(cache === shortCache ? [["header", "X-Nupix-Partial", "1"]] : []),
       ["header", header, cache],
       ["status", 200],
       ["json", match],
     ]);
 
     const recent = response();
-    sendMatchResponse(recent, { kind: "recent", matches: [match], availableHistories });
+    sendMatchResponse(recent, { kind: "recent", matches: [match], profilesComplete: true, availableHistories });
     assert.deepEqual(recent.calls, [
+      ...(cache === shortCache ? [["header", "X-Nupix-Partial", "1"]] : []),
       ["header", header, cache],
       ["status", 200],
       ["json", [match]],

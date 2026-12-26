@@ -228,3 +228,44 @@ test("typed history rejects a malformed nested value anywhere while the raw oper
   }
   assert.equal(request.mock.callCount(), 6);
 });
+
+test("overlapping provider reads share work only within one operation, deadline and credential", async (t) => {
+  const held = Promise.withResolvers();
+  const fetch = t.mock.method(globalThis, "fetch", async (url) => {
+    await held.promise;
+    return Response.json(url.includes("/matches?") ? [] : {});
+  });
+  const a = leetifyClient("fixture-a"),
+    b = leetifyClient("fixture-a"),
+    c = leetifyClient("fixture-b");
+  const work = [
+    a.matches("player"),
+    b.matches("player", 12000),
+    a.matches("player", 7000),
+    a.profile("player"),
+    b.profile("player"),
+    c.matches("player"),
+    a.matches("player"),
+    a.matches("different"),
+  ];
+  assert.equal(fetch.mock.callCount(), 5);
+  held.resolve();
+  assert.deepEqual(await Promise.all(work), [[], [], [], {}, {}, [], [], []]);
+  await a.matches("player");
+  assert.equal(fetch.mock.callCount(), 6);
+});
+
+test("provider failures are evicted before a later explicit retry", async (t) => {
+  let attempts = 0;
+  t.mock.method(globalThis, "fetch", async () =>
+    ++attempts === 1 ? new Response(null, { status: 503 }) : Response.json([]),
+  );
+  const client = leetifyClient("fixture");
+  const failures = await Promise.allSettled([client.matches("id"), client.matches("id")]);
+  assert.deepEqual(
+    failures.map((r) => r.status),
+    ["rejected", "rejected"],
+  );
+  assert.deepEqual(await client.matches("id"), []);
+  assert.equal(attempts, 2);
+});

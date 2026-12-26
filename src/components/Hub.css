@@ -324,3 +324,60 @@ main .hub > h1 {
 main .hub {
   gap: 14px;
 }
+main .hub[data-hub="room"] .room-feed {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  display: flow-root;
+}
+main .room-feed h2,
+main .hub .hub-card h2 {
+  font: italic 900 30px/1.15 var(--display);
+  margin-bottom: 10px;
+}
+main .room-feed > form:has(input[aria-label="Team message"]) {
+  display: flex;
+  gap: 8px;
+  margin: 18px 0;
+}
+main .room-feed > form:has(input[aria-label="Team message"]) input {
+  min-width: 0;
+  flex: 1;
+}
+main .room-feed > form:has(input[aria-label="Team message"]) button {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 800;
+}
+main .room-feed h3 {
+  margin-block: 18px 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+main .hub .hub-line {
+  padding-block: 14px;
+  border-bottom: 1px solid var(--line);
+}
+main .hub[data-hub="room"] .room-feed {
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+main .room-feed form:has(select) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+  gap: 10px;
+}
+main .room-feed form:has(select) p {
+  grid-column: 1/-1;
+}
+main .room-feed form label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+main .room-feed form select {
+  min-width: 0;
+  width: 100%;
+}

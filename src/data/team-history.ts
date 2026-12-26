@@ -1,15 +1,12 @@
+import { historyUrl, readJsonResult } from "./http";
 import { mergeStatHistory, type ArchivedStatMatch } from "./match-stat-history";
 
 const historyFiles = import.meta.glob<ArchivedStatMatch[]>("./stat-history/*.json", { import: "default" });
 
 async function liveHistory(signal: AbortSignal) {
-  const response = await fetch("/api/matches?scope=leaderboards", {
-    signal: AbortSignal.any([signal, AbortSignal.timeout(8_000)]),
-  });
-  if (!response.ok) throw new Error("Match history unavailable");
-  const history: ArchivedStatMatch[] = await response.json();
+  const { data: history, partial } = await readJsonResult<ArchivedStatMatch[]>(historyUrl, signal);
   if (!Array.isArray(history)) throw new Error("Unexpected match history");
-  return { history, partial: response.headers.get("X-Nupix-History") === "partial" };
+  return { history, partial };
 }
 
 export type HistoryCoverage = { missingMonths: string[]; partial: boolean };

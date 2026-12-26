@@ -24,8 +24,8 @@ export default function RoomView({ history, player }: { history?: TeamHistory; p
     remove,
   } = useTeamRoom(player, () => type(""));
   return (
-    <div className="lab">
-      <h2>Team room</h2>
+    <div className="lab room-feed">
+      <h2>{room?.id ? "Team chat" : "Team room"}</h2>
       {!room ? (
         "Checking connection…"
       ) : room.id ? (
@@ -44,6 +44,7 @@ export default function RoomView({ history, player }: { history?: TeamHistory; p
             }}
           >
             <input
+              placeholder="Message your team"
               aria-label="Team message"
               maxLength={500}
               required

@@ -8,6 +8,12 @@ import { buildRatingMap } from "../domain/rating/premierRating.ts";
 import { availableRoster } from "./availableRoster.ts";
 import type { PlayerDataProvider } from "./ports/PlayerDataProvider.ts";
 
+// Leave headroom for serialization and network transit inside the browser deadline.
+const matchBudget = 12_000;
+const leaderboardBudget = 7_000;
+const profileCap = 3_000;
+const minimumProfileBudget = 1_500;
+
 export type TeamMatchQuery =
   | { kind: "single"; matchId: string }
   | { kind: "leaderboards" }
@@ -17,33 +23,38 @@ export type TeamMatchResult =
   | { kind: "histories-unavailable" }
   | { kind: "unknown-match" }
   | { kind: "ineligible-match" }
-  | { kind: "single"; match: Match; availableHistories: number }
+  | { kind: "single"; match: Match; availableHistories: number; profilesComplete: boolean }
   | {
       kind: "leaderboards";
       availableHistories: number;
       count: number;
       rows: () => ReturnType<typeof leaderboardRow>[];
     }
-  | { kind: "recent"; matches: Match[]; availableHistories: number };
+  | { kind: "recent"; matches: Match[]; availableHistories: number; profilesComplete: boolean };
 
 export async function getTeamMatches(
   provider: Pick<PlayerDataProvider, "profile" | "matches">,
   query: TeamMatchQuery,
+  now: () => number = () => performance.now(),
 ): Promise<TeamMatchResult> {
+  const leaderboard = query.kind === "leaderboards";
+  const budget = leaderboard ? leaderboardBudget : matchBudget;
+  const deadline = now() + budget;
   const histories = await availableRoster(async (steamId) => ({
     steamId,
-    matches: await provider.matches(steamId),
+    matches: await provider.matches(steamId, budget),
   }));
   const availableHistories = histories.length;
   if (!availableHistories) return { kind: "histories-unavailable" };
 
   const id = query.kind === "single" ? query.matchId : undefined;
-  const matches = await loadTeamMatches(provider, histories, id, query.kind === "leaderboards");
-  if (!matches) return { kind: "unknown-match" };
+  const loaded = await loadTeamMatches(provider, histories, id, leaderboard, () => Math.floor(deadline - now()));
+  if (!loaded) return { kind: "unknown-match" };
+  const { matches, profilesComplete } = loaded;
 
   if (query.kind === "single") {
     return matches.length
-      ? { kind: "single", match: matches[0], availableHistories }
+      ? { kind: "single", match: matches[0], availableHistories, profilesComplete }
       : { kind: "ineligible-match" };
   }
   // An undated match can still be opened by ID but cannot belong to a chronological feed.
@@ -57,7 +68,7 @@ export async function getTeamMatches(
         rows: () => dated.map(leaderboardRow),
       };
     case "recent":
-      return { kind: "recent", matches: dated.slice(0, query.limit), availableHistories };
+      return { kind: "recent", matches: dated.slice(0, query.limit), availableHistories, profilesComplete };
   }
 }
 
@@ -79,24 +90,32 @@ export async function loadTeamMatches(
   histories: PlayerHistory[],
   id?: string,
   leaderboards = false,
+  remaining: () => number = () => profileCap,
 ) {
   const group = id ? findMatchGroup(histories, id) : undefined;
   if (id && !group) return undefined;
   const selected = group?.histories ?? histories;
+  let profilesComplete = true;
   const enriched = await Promise.all(
     selected.map(async (history): Promise<PlayerResult> => {
-      if (leaderboards && !id) return { ...history, ratings: new Map(), form: new Map() };
+      if (!history.matches.length || (leaderboards && !id))
+        return { ...history, ratings: new Map(), form: new Map() };
       // A missing Premier rank must never remove a teammate from a match.
       let ratings: PlayerResult["ratings"] = new Map();
-      try {
-        const profile = await client.profile(history.steamId, 6000);
-        ratings = buildRatingMap(profile.recent_matches ?? []);
-      } catch {
-        // Keep the full history for personal form, even on single-match links.
+      const timeout = Math.min(profileCap, remaining());
+      if (timeout < minimumProfileBudget) {
+        profilesComplete = false;
+      } else {
+        try {
+          const profile = await client.profile(history.steamId, timeout);
+          ratings = buildRatingMap(profile.recent_matches ?? []);
+        } catch {
+          profilesComplete = false;
+        }
       }
       return { ...history, ratings, form: buildPersonalForm(history.matches, history.steamId) };
     }),
   );
   const grouped = groupMatches(enriched, group?.key);
-  return teamMatchesNewestFirst(grouped.values(), playerIds);
+  return { matches: teamMatchesNewestFirst(grouped.values(), playerIds), profilesComplete };
 }

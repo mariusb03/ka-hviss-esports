@@ -1,38 +1,49 @@
-import ScrollRow from "./ScrollRow";
+import { HouseIcon, TrophyIcon, PlayIcon, UsersIcon, ShieldIcon } from "@phosphor-icons/react";
 import Finder from "./Finder";
 import "./Navigation.css";
 
 const links = [
+  ["home", "Home"],
   ["matches", "Matches"],
   ["highlights", "Highlights"],
-  ["leaderboards", "Leaderboards"],
   ["teams", "Roster"],
+  ["hub", "Team hub"],
 ];
 
 export default function Navigation({ active }: { active: string }) {
   return (
-    <header className="site-header">
+    <header className="site-header" data-embedded={window.self !== window.top}>
       <nav className="navigation" aria-label="Main navigation">
-        <a
-          className="nupix-brand"
-          href="#home"
-          aria-label="Nupix home"
-          aria-current={active === "home" ? "page" : undefined}
-        >
+        <a className="nupix-brand" href="#home" aria-label="Nupix home">
           <img src="/nupix-icon.webp" width="32" height="32" alt="" />
           Nupix
         </a>
-        <Finder />
-        <a className="hub-link" href="#hub" aria-current={active === "hub" ? "page" : undefined}>
-          Team hub ↗
+        <div className="navigation__links">
+          {links.map(([page, label], i) => {
+            const Icon = [HouseIcon, TrophyIcon, PlayIcon, UsersIcon, ShieldIcon][i];
+            return (
+              <a
+                key={page}
+                href={"#" + page}
+                aria-label={label}
+                aria-current={active === page ? "page" : undefined}
+              >
+                <Icon size={21} aria-hidden />
+                {page === "hub" ? "Team" : label}
+              </a>
+            );
+          })}
+        </div>
+        <a
+          className="ranking-link"
+          href="#leaderboards"
+          aria-current={active === "leaderboards" ? "page" : undefined}
+          aria-label="Leaderboards"
+        >
+          <TrophyIcon size={20} />
+          <span>Leaderboards</span>
         </a>
-        <ScrollRow subject="navigation" className="navigation__links">
-          {links.map(([page, label]) => (
-            <a href={`#${page}`} key={page} aria-current={active === page ? "page" : undefined}>
-              {label}
-            </a>
-          ))}
-        </ScrollRow>
+        <Finder />
       </nav>
     </header>
   );

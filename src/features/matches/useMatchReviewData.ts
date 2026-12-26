@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import competition from "virtual:nupix-replay-competition";
 import { buildMatchReview } from "../../data/match-review";
 import type { TeamMatch } from "../../data/team-match";
@@ -7,7 +8,7 @@ import { replayVideos } from "../../replay/videos";
 import { matchSummaryQuery, reviewDataState } from "./review-data";
 
 export function useMatchReviewData(id: string) {
-  const { cached, source } = matchSummaryQuery(id);
+  const { cached, source } = useMemo(() => matchSummaryQuery(id), [id]);
   const match = useResource<TeamMatch>(source);
   const replay = useResource(publishedReview(id));
   const { data: summary = cached } = match;

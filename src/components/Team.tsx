@@ -244,6 +244,7 @@ export default function Team({ ratings = false }: { ratings?: boolean }) {
             Premier history
           </a>
           <a href="#compare">Compare players</a>
+          <a href="#leaderboards">Leaderboards</a>
         </nav>
       </div>
       {ratings ? <RatingHistory /> : <RosterList />}

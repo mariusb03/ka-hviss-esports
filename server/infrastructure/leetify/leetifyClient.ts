@@ -25,6 +25,10 @@ function transportError(
   return error;
 }
 
+// Warm instances can receive overlapping feed and player queries. Share only
+// identical in-flight reads. Never retain a resolved payload or cross credentials.
+const pending = new Map<string, Promise<unknown>>();
+
 export function leetifyClient(apiKey: string): PlayerDataProvider {
   const headers = { Authorization: "Bearer " + apiKey };
   async function request(
@@ -58,18 +62,29 @@ export function leetifyClient(apiKey: string): PlayerDataProvider {
       throw failure;
     }
   }
+  function sharedRequest(operation: "matches" | "profile" | "rawMatches", id: string, timeout = defaultTimeout) {
+    if (!timeout) return request(operation, id, timeout);
+    const key = JSON.stringify([apiKey, operation, timeout, id]);
+    const existing = pending.get(key);
+    if (existing) return existing;
+    const result = request(operation, id, timeout).finally(() => {
+      pending.delete(key);
+    });
+    pending.set(key, result);
+    return result;
+  }
   return {
     async profile(id: string, timeout?: number) {
-      const profile = await request("profile", id, timeout);
+      const profile = await sharedRequest("profile", id, timeout);
       if (!isProfilePayload(profile)) throw new PlayerDataProviderError("profile", { kind: "invalid-payload" });
       // The provider can omit metadata that the current profile model declares as required.
       return profile as PlayerProfile;
     },
     async rawMatches(id: string) {
-      return request("rawMatches", id);
+      return sharedRequest("rawMatches", id);
     },
-    async matches(id: string) {
-      const matches = await request("matches", id);
+    async matches(id: string, timeout?: number) {
+      const matches = await sharedRequest("matches", id, timeout);
       if (!isMatchHistoryPayload(matches))
         throw new PlayerDataProviderError("matches", { kind: "invalid-payload" });
       // Match feeds can use records with incomplete map, score or player metadata.

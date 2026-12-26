@@ -71,3 +71,24 @@ test("retrying history in the room keeps the draft and does not issue a write", 
   await expect(message).toHaveValue("Review the last round");
   expect(mock.requests.filter((r) => r.path === "/api/team").map((r) => r.method)).toEqual(["GET"]);
 });
+
+test("leaderboards and map prep share complete public history across views", async ({ page, mock }) => {
+  await page.goto("/#leaderboards");
+  await expect(page.locator(".leaderboard-coverage")).toBeVisible();
+  await page.goto("/#map-prep");
+  await expect(page.getByRole("heading", { name: "Map prep", exact: true })).toBeVisible();
+  await expect(page.getByText("Wins · Losses · Draws")).toBeVisible();
+  expect(mock.requests.filter((r) => r.path === endpoint)).toHaveLength(1);
+});
+
+test("a partial recent feed leaves the match detail free to fetch a complete result", async ({ page, mock }) => {
+  const match = recentFeed[0];
+  mock.respond("/api/matches?limit=18", (r) => r.fulfill({ json: [match], headers: { "X-Nupix-Partial": "1" } }));
+  const detail = "/api/matches?match=" + match.id;
+  mock.respond(detail, (r) => r.fulfill({ json: match }));
+  await page.goto("/#matches");
+  await expect(page.getByRole("link", { name: "Review match", exact: false }).first()).toBeVisible();
+  await page.goto("/#review-" + match.id);
+  await expect(page.locator(".match-review__score")).toBeVisible();
+  expect(mock.requests.filter((r) => r.path === detail)).toHaveLength(1);
+});
