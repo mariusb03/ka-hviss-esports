@@ -685,3 +685,37 @@ main .level-track progress::-webkit-progress-value {
     font-size: 1.1rem;
   }
 }
+.movie-builder,
+.movie-builder fieldset {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.movie-builder button {
+  min-height: 44px;
+  min-width: 44px;
+}
+.movie-list {
+  max-height: min(48vh, 420px);
+  overflow: auto;
+}
+.movie-list > div {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+.movie-list label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.movie-list small {
+  display: block;
+}
+.recap-period {
+  max-width: 100%;
+}
