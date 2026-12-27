@@ -63,10 +63,15 @@ export default function MapPrep({ initialMap }: { initialMap?: string }) {
           </button>
         </div>
       )}
-      {map && history && <Draft games={history} maps={maps} map={map} pick={setSelected} />}
+      {map && history && (
+        <details className="more-section">
+          <summary>{mapLabel(map)} · Change map or explore matchups</summary>
+          <Draft games={history} maps={maps} map={map} pick={setSelected} />
+        </details>
+      )}
       {maps.length > 0 && (
         <div className="review-filters">
-          <small>Choose a map above. Small samples may overstate performance.</small>
+          <small>Small samples may overstate performance.</small>
         </div>
       )}
       {record && (

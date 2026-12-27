@@ -83,8 +83,7 @@ export default function ReplayReview() {
         ← Matches
       </a>
       <h1 id="replay-title">Import a demo</h1>
-      <p>Extract .bz2 or .zip archives first. Use the original CS2 .dem file.</p>
-      <p>Open a CS2 demo for round-by-round playback. The file stays on your device.</p>
+      <p>Choose an extracted CS2 .dem file for round playback. It stays on this device.</p>
       <div
         className="replay-import"
         onDragOver={(event) => event.preventDefault()}

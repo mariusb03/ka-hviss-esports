@@ -1,3 +1,4 @@
+import { portrait } from "../../data/stage";
 import { useRef, type RefObject } from "react";
 import { HeartIcon, MapTrifoldIcon, PictureInPictureIcon, MonitorPlayIcon } from "@phosphor-icons/react";
 import { Club } from "../../components/ClipClub";
@@ -157,7 +158,11 @@ export default function HighlightStage({
       <div className="highlight-watch__info">
         <div>
           {isReverseClip(active) && <span className="reverse-clip-label">Reverse highlight</span>}
-          {avatar && <img className="clip-avatar" src={avatar.image} alt="" />}
+          {avatar && (
+            <span className="clip-avatar">
+              <img {...portrait(avatar)} alt="" />
+            </span>
+          )}
           <h2 id="active-highlight" aria-label={clipName(active)}>
             <span>{active.player}</span> <strong>{highlightTitle(active)}</strong>
           </h2>

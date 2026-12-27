@@ -197,7 +197,7 @@ export default function Hub({ tab }: { tab: string }) {
   const mine = games.filter((g) => row(g, player.steamId));
   return (
     <section className="hub" data-hub={tab}>
-      {tab === "room" ? <a href="#hub">Back to team hub</a> : <small>NUPIX / TEAM HUB</small>}
+      {tab === "room" ? <a href="#hub">Back to team hub</a> : <small className="hub-label">Team hub</small>}
       <h1>
         {tabs[tab as keyof typeof tabs] && Object.hasOwn(tabs, tab) ? tabs[tab as keyof typeof tabs] : "My season"}
       </h1>
@@ -236,7 +236,7 @@ export default function Hub({ tab }: { tab: string }) {
       {!["tv", "weekly", "awards"].includes(tab) && tab !== "replays" && tab !== "maps" && (
         <div className="hub-line">
           <label>
-            My player{" "}
+            {tab === "room" ? "Practice player" : "Player"}{" "}
             <select
               value={chosen}
               onChange={(e) => {
@@ -262,7 +262,9 @@ export default function Hub({ tab }: { tab: string }) {
               ? "Session only"
               : chosen
                 ? "Saved on this device · select Preview to clear"
-                : "Choose your default player"}
+                : tab === "room"
+                  ? "For local picks only"
+                  : "Preview only · choose your player to save"}
           </span>
         </div>
       )}

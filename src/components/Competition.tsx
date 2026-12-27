@@ -1,5 +1,6 @@
 import { CrownIcon } from "@phosphor-icons/react";
 import { formatExtraStat, type ExtraMetric, type StatLeader } from "../data/extra-match-stats";
+import { portrait } from "../data/stage";
 import { players } from "../data/players";
 import type { ReviewRound } from "../data/match-review";
 import "./Competition.css";
@@ -58,19 +59,18 @@ export function Podium({
   return (
     <div className="podium">
       {rows.slice(0, 3).map((row) => {
+        const member = players.find((p) => p.steamId === row.id);
         const before = previous.find((v) => v.id === row.id)?.rank;
         const move = before == null ? 0 : before - row.rank;
         const gap = Math.abs(row.value - leader.value);
         return (
           <a key={row.id} data-rank={row.rank} href={"#player/" + row.id}>
             {row.rank === 1 && <CrownIcon weight="fill" />}
-            <img
-              width={48}
-              height={48}
-              src={players.find((p) => p.steamId === row.id)?.image}
-              loading="lazy"
-              alt=""
-            />
+            {member && (
+              <span className="podium-photo">
+                <img {...portrait(member)} loading="lazy" alt="" />
+              </span>
+            )}
             <b>{row.name}</b>
             <strong>{formatExtraStat(row.value, metric.unit)}</strong>
             <small>

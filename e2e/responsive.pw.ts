@@ -221,7 +221,11 @@ test("round controls, visible radar and events stay separate", async ({ page }, 
     expect(rect!.x + rect!.width).toBeLessThanOrEqual(side!.x);
     expect(rect!.y + rect!.height).toBeLessThanOrEqual(controls!.y);
   }
+  if (info.project.name === "mobile") {
+    await expect(page.getByRole("button", { name: "Play", exact: true })).toBeInViewport();
+  }
   await page.getByRole("button", { name: "Hide round results" }).click();
+  await expect(page.locator(".match-review__score")).toBeHidden();
   await expect(pov).toHaveCount(0);
   await expect(page.getByLabel("Round events", { exact: true })).toHaveCount(0);
 });
@@ -230,6 +234,8 @@ test("round controls, visible radar and events stay separate", async ({ page }, 
 for (const [name, url, ready] of [
   ["home", "/", ".match-cover"],
   ["roster", "/#teams", ".roster-row"],
+  ["season", "/#hub", ".hub-pass"],
+  ["chemistry", "/#hub?tab=chemistry", ".duo-pick"],
   ["rankings", "/#leaderboards", ".leaderboard-card"],
   ["highlights", clipRoute + "?match=" + replayId, ".clip-commands"],
   ["replay", replayRoute + "/rounds/13?at=11141", ".round-pov"],
@@ -257,8 +263,10 @@ for (const [name, url, ready] of [
       const map = page.locator("svg[data-floor=upper]").first();
       await expect(map).toBeInViewport({ ratio: 0.5 });
       const radar = await map.boundingBox(),
-        dock = await page.locator(".transport-dock").boundingBox();
-      expect(radar!.y + radar!.height).toBeLessThanOrEqual(dock!.y);
+        controls = await page.locator(".replay-transport").boundingBox(),
+        seek = await page.locator(".round-seek").boundingBox();
+      expect(controls!.y + controls!.height).toBeLessThanOrEqual(radar!.y);
+      expect(radar!.y + radar!.height).toBeLessThanOrEqual(seek!.y);
     }
     if (name === "highlights") {
       const actions = page.locator(".clip-commands");

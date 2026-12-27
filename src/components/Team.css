@@ -278,3 +278,157 @@ main .team .roster-row__player img {
     min-height: 2.8em;
   }
 }
+main .team .roster-list:not(.dense, .full) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr));
+  gap: 20px;
+  .roster-row {
+    --card: var(--lilac);
+    display: block;
+    padding: 0;
+    background: var(--panel);
+    border: 2px solid var(--night);
+    border-radius: 18px;
+    box-shadow: 0 4px var(--card);
+    overflow: hidden;
+    position: relative;
+  }
+  .roster-row:nth-child(4n + 2) {
+    --card: var(--accent);
+  }
+  .roster-row:nth-child(4n + 3) {
+    --card: var(--rose);
+  }
+  .roster-row:nth-child(4n) {
+    --card: #80e7ff;
+  }
+  .roster-row:before {
+    content: attr(data-number);
+    position: absolute;
+    top: -15px;
+    left: 10px;
+    font: italic 900 120px var(--display);
+    color: var(--paper);
+    pointer-events: none;
+  }
+  .roster-row__identity {
+    display: block;
+    background:
+      var(--dots), linear-gradient(120deg, var(--card) 68%, #ffffff80 68% 70%, var(--card) 70% 72%, #ffffff80 72%),
+      var(--card);
+  }
+  .roster-row__player {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    position: relative;
+    padding-top: 10px;
+  }
+  .roster-row__player img {
+    width: 200px;
+    height: 185px;
+    background: none;
+    border: none;
+    object-position: top;
+  }
+  .roster-row__player > span {
+    width: 100%;
+    background: var(--panel);
+    padding: 8px 14px;
+  }
+  .roster-row__player strong {
+    font-size: 25px;
+    color: var(--card);
+    max-width: calc(100% - 62px);
+  }
+  .roster-compare-link {
+    position: absolute;
+    right: 14px;
+    top: 207px;
+    font-size: 14px;
+  }
+  .roster-row__metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 8px 14px 16px;
+    gap: 10px;
+  }
+  .roster-row__metrics > div {
+    border: 0;
+    padding: 0;
+  }
+  .roster-row__metrics > div:nth-child(n + 3) {
+    display: none;
+  }
+}
+@media (min-width: 360px) and (max-width: 620px) {
+  main .team .roster-list:not(.dense, .full) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 10px;
+    .roster-row:before {
+      font-size: 66px;
+      top: -9px;
+      left: 3px;
+    }
+    .roster-row__player img {
+      width: 130px;
+      height: 124px;
+    }
+    .roster-row__player > span {
+      padding: 6px 9px 0;
+    }
+    .roster-row__player strong {
+      max-width: none;
+      font-size: 19px;
+    }
+    .roster-row__player > span > span {
+      font-size: 12px;
+      line-height: 44px;
+    }
+    .roster-compare-link {
+      right: 8px;
+      top: auto;
+      bottom: 58px;
+      font-size: 12px;
+    }
+    .roster-row__metrics {
+      padding: 0 8px 8px;
+      height: 58px;
+      gap: 4px;
+      grid-template-columns: 1.3fr 1fr;
+    }
+    .roster-row__metrics dt {
+      font-size: 11px;
+    }
+    .roster-row__metrics dd {
+      font-size: 15px;
+    }
+  }
+}
+@media (min-width: 1050px) {
+  main .team .team__header h1 {
+    white-space: nowrap;
+    font-size: clamp(46px, 4vw, 64px);
+  }
+}
+main .team .roster-list:not(.dense, .full) .roster-row dt {
+  position: static;
+  clip-path: none;
+  width: auto;
+  height: auto;
+  overflow: visible;
+}
+@media (max-width: 620px) {
+  main .team .roster-tools .view-tabs button {
+    font-size: 14px;
+    padding: 8px 10px;
+    min-height: 44px;
+  }
+  main .team .roster-list:not(.dense, .full) .roster-row__player > span > span > span {
+    display: none;
+  }
+  main .team .roster-list:not(.dense, .full) .roster-compare-link {
+    background: none;
+    padding: 0;
+  }
+}

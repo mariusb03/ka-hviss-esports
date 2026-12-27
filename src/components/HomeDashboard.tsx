@@ -4,7 +4,7 @@ import Digest from "./Digest";
 import { Squad } from "./Squad";
 import { Count } from "./Experience";
 import { mapPhoto, portrait } from "../data/stage";
-import type { ReactNode } from "react";
+
 import archive from "virtual:nupix-dashboard-archive";
 import { recentForm } from "../data/dashboard";
 import type { MatchFeed } from "../data/feeds";
@@ -14,50 +14,13 @@ import { matchSummary } from "../data/team-match";
 import "./HomeDashboard.css";
 
 const { highlights, reverse } = archive;
-const totals = [
-  ["Archived matches", archive.matchCount, "#hub?tab=replays"],
-  ["Highlights", highlights.count, "#highlights"],
-  ["Reverse highlights", reverse.count, "#highlights?view=reverse"],
-  ["Players", players.length, "#teams"],
+const shortcuts = [
+  ["Matches", "Archived matches", archive.matchCount, "#matches"],
+  ["Highlights", "Clips", highlights.count, "#highlights"],
+  ["Reverse highlights", "Clips", reverse.count, "#highlights?view=reverse"],
+  ["Roster", "Players", players.length, "#teams"],
+  ["Leaderboards", "Rankings", null, "#leaderboards"],
 ] as const;
-
-const icons = {
-  matches: "M2 12h5l3-8 4 16 3-8h5",
-  highlights: "M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM10 9l5 3-5 3Z",
-  reverse: "M3 11a9 9 0 1 1 2 7M3 5v6h6M12 8v5m0 3v.2",
-  roster: "M2 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1M9 4a3.5 3.5 0 1 0 .1 0M16 4a3.5 3.5 0 0 1 0 7m2 3q4 1 4 6",
-  leaders: "M7 3h10v6a5 5 0 0 1-10 0ZM7 5H3q0 7 5 7m9-7h4q0 7-5 7m-4 2v6m-4 0h8",
-};
-
-function Card({
-  icon,
-  title,
-  description,
-  href,
-  children,
-}: {
-  icon: keyof typeof icons;
-  title: string;
-  description: string;
-  href: string;
-  children: ReactNode;
-}) {
-  return (
-    <a className={`home-card home-card--${icon}`} href={href} aria-labelledby={`home-${icon}`}>
-      <h2 id={`home-${icon}`}>
-        <svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true">
-          <path d={icons[icon]} />
-        </svg>
-        {title}
-        <svg className="home-card__arrow" width="30" height="30" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M5 12h14m-6-6 6 6-6 6" />
-        </svg>
-      </h2>
-      <p>{description}</p>
-      {children}
-    </a>
-  );
-}
 
 function RecentMatches({ data = [], loading, error }: MatchFeed) {
   if (loading || error || !data.length) {
@@ -149,7 +112,12 @@ function Feature({ feed }: { feed: MatchFeed }) {
         }}
       >
         {squad.map((p) => (
-          <img key={p.steamId} {...portrait(p)} alt={p.name} />
+          <div className="cover-player" key={p.steamId}>
+            <img {...portrait(p)} alt={p.name} />
+            <span aria-hidden="true">
+              {p.name} · {p.number}
+            </span>
+          </div>
         ))}
         <a href={"#review-" + game.id}>
           <small>Latest match · {formatDate(game.finished_at, "en-GB")}</small>
@@ -167,7 +135,7 @@ function Feature({ feed }: { feed: MatchFeed }) {
           </h2>
           <RecentMatches {...feed} data={form} />
           <div className="form-summary">
-            <small>Form · newest first</small>
+            <small>Last {form.length} · newest first</small>
             <div className="form-run">
               {form.map((g) => {
                 const r = matchSummary(g);
@@ -209,7 +177,7 @@ function Feature({ feed }: { feed: MatchFeed }) {
 export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
   const [compact, toggle] = useState(() => {
     try {
-      return localStorage.getItem("nupix:compact") === "1";
+      return localStorage.getItem("nupix:compact") !== "0";
     } catch {
       return false;
     }
@@ -221,7 +189,7 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
     } catch {
       /* optional */
     }
-    return ["first", "tv", "weekly", "lineup"];
+    return ["first"];
   });
   const options = {
     lineup: "Full lineup",
@@ -243,31 +211,23 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
   return (
     <section id="home" className="home-dashboard" aria-labelledby="home-title">
       {widgets.includes("first") && <Feature feed={feed} />}
-      <header className="home-welcome">
-        <div>
-          <p>Counter-Strike 2 · Norway</p>
-          <h1 id="home-title">
-            {me ? "Welcome back, " : "Welcome to "}
-            <span>{me?.name ?? "Nupix"}.</span>
-          </h1>
-          <p>Every match. Every moment. One team.</p>
-        </div>
-        <dl>
-          {totals.map(([label, count, href]) => (
-            <div key={label}>
-              <dt>
-                <a href={href} aria-label={"Browse " + label}>
-                  {label}
-                </a>
-              </dt>
-              <dd>
-                <Count value={Number(count)} />
-              </dd>
-            </div>
-          ))}
-        </dl>
+      <header className="home-index">
+        <h1 id="home-title">
+          {me ? "Welcome back, " : "Welcome to "}
+          {me?.name ?? "Nupix"}.
+        </h1>
+        <a href="#hub">Team hub →</a>
       </header>
-
+      <nav className="home-directory" aria-label="Explore Nupix">
+        {shortcuts.map(([title, label, count, href]) => (
+          <a key={title} href={href}>
+            <h2>{title}</h2>
+            <span>
+              {count !== null && <Count value={count} />} {label} ↗
+            </span>
+          </a>
+        ))}
+      </nav>
       {widgets.includes("lineup") && <Squad matches={feed.data ?? []} />}
       <div className="pills home-pins">
         {Object.entries(options)
@@ -318,72 +278,6 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
       {!compact && feed.data && <TeamPulse games={feed.data} />}
 
       {!widgets.includes("first") && <Feature feed={feed} />}
-
-      <a className="hub-door" href="#hub">
-        <strong>{me ? me.name + "’s season" : "Team hub"} ↗</strong>
-        <span>My season · Chemistry · Heatmaps · Studio · Wrapped</span>
-      </a>
-      <div className="home-grid">
-        <Card
-          icon="matches"
-          href="#matches"
-          title="Matches"
-          description="Recent results, stats and round replays."
-        >
-          <span>Browse all results →</span>
-        </Card>
-        <Card
-          icon="highlights"
-          href="#highlights"
-          title="Highlights"
-          description="Clutches, aces and opening kills."
-        >
-          <span>Explore gallery →</span>
-        </Card>
-        <Card
-          icon="reverse"
-          href="#highlights?view=reverse"
-          title="Reverse highlights"
-          description="Whiffs, team flashes and more."
-        >
-          <Clip clip={reverse.latest} />
-        </Card>
-        <Card
-          icon="roster"
-          href="#teams"
-          title="Roster"
-          description="Explore player reports and compare teammates."
-        >
-          <div className="roster-shortcut">
-            <strong>0{players.length}</strong>
-            <span>
-              Player cards
-              <br />
-              Form · trophies · KAST
-            </span>
-          </div>
-        </Card>
-        <Card
-          icon="leaders"
-          href="#leaderboards"
-          title="Leaderboards"
-          description="Top performers across archived matches."
-        >
-          {archive.leaders.length ? (
-            <ul className="home-leaders">
-              {archive.leaders.map(({ label, names, value }) => (
-                <li key={label}>
-                  <span>{label}</span>
-                  <strong>{names}</strong>
-                  <b>{value}</b>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="home-state">No rankings yet.</p>
-          )}
-        </Card>
-      </div>
     </section>
   );
 }

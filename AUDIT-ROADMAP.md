@@ -90,3 +90,60 @@ approved concepts using fixture data and real replay media. Keep gallery capture
 - [ ] Accessibility: five themes, motion, keyboard, chart alternatives, touch sizes, contrast, sticky focus and zoom. Test 320/375/430/768/1280 and 200%. Add screenshot and data regression tests, offline/error states, performance measurement and deferred expensive work.
 
 Each release: inspect diff, Node 22.24 checks, architecture and coverage, responsive browser QA, independent review, commit/push PR, verify checks and deployment before marking done. Never fabricate absent data or publish credentials. Record any remaining gaps here.
+
+## Ongoing goal · Make Nupix feel like the squad
+
+A visitor should recognize the players, read the result and reach the next useful action without hunting. Use portraits and bright print graphics for identity. Keep tables, timelines and maps quiet.
+
+### P0 · Protect the paths before release
+
+- [x] Walk desktop and phone from Home to review and replay. Search Matches for Mirage. Open the featured clip and jump to the exact 11.141 s replay position. Open Brotato’s report, rankings, team hub and heatmaps. Verify a private practice draft makes no team write.
+- [x] Replace repeated Home previews with result, form, moment and a short directory. Make detailed analysis optional. Keep full stats reachable alongside portrait cards.
+- [ ] Validate score, map, date and player identity against one consistent feed across every screen. Check unknown results, missing photos and long names. The mockups mix fixture data and archived media.
+- [ ] Check keyboard focus, screen reader names, contrast in every theme, 200% zoom, reduced motion, sticky controls and phone safe areas. Test 320, 390, 768 and 1440 px with slow, offline and empty data.
+- [ ] Test with a teammate and a first-time visitor. Ask each to find the latest result, open its replay and compare two players unprompted. Record wrong turns and missed controls.
+
+### P1 · Matchday and players
+- [ ] **Home** — Lead with the map, score and one review link. Keep the moment beside recent results. Test long map names and missing photos.
+- [ ] **Squad** — Keep two portraits per phone row and four on desktop. Consolidate secondary modes and compare actions. Test all eight names.
+- [ ] **Player report** — Keep the rating, trend and recent sample together. Open clips and career on demand. Explain missing values.
+- [ ] **Matches** — Prioritize search and the latest result. Move forecasts into match detail and keep active filters visible after returning.
+- [ ] **Filtered matches** — Keep the query visible. Show the result count, a clear action and the previous scroll position on return.
+- [ ] **Match overview** — Keep score and scoreboard first. Make the player column sticky and label the sideways scroll affordance.
+- [ ] **Player stats** — Use the selected portrait as the anchor. Show the team median beside each key measure and disclose the sample.
+- [ ] **Head to head** — Give opponents a consistent initials fallback. Label sides and show the duel count beside the split.
+- [ ] **2D replay** — Keep play and scrub controls within reach. Defer overlays to a drawer and preserve the exact timestamp when switching media.
+
+### P2 · Video, analysis and setup
+
+- [ ] **Match clips** — Keep the match filter pinned. Reduce the header to round, player and return to replay.
+- [ ] **Highlights** — Keep video first and recording help collapsed. Use a portrait beside the player and consolidate secondary share actions.
+- [ ] **Shared moment** — Show round, map, player and result together. Verify copy, back and 2D jump for shared links.
+- [ ] **Reverse highlights** — Name the player on the receiving end and use an explicit perspective badge alongside the result.
+- [ ] **Favorites** — Show how to save a clip with one example and one browse action. Explain device storage.
+- [ ] **Collections** — Show an example cover, duration and clip count. Test reorder, sharing and unavailable media.
+- [ ] **Premier history** — Label current values on the lines. Add a date range and a keyboard-readable table.
+- [ ] **Compare players** — Keep both portraits and names visible. Show deltas, dates and sample size without relying on color.
+- [ ] **Leaderboards** — Start on Performance. Keep all categories accessible. Explain minimum games and retain filters across tabs.
+- [ ] **Map prep** — Lead with recent results by side and sample size. Pair a weak side with a relevant replay.
+- [ ] **Import demo** — State local processing limits and add clear progress, cancellation and invalid-file recovery.
+- [ ] **Steam setup** — Separate getting an invite from connecting. Explain permissions and keep sensitive codes out of previews.
+
+### P3 · Team and private tools
+
+- [ ] **My season** — Keep the selected player visible. Collapse XP rules and challenges. Combine account and progress filters.
+- [ ] **Weekly magazine** — Feature a player of the week with the relevant clip. Keep one headline and link to the supporting matches.
+- [ ] **Season awards** — Pair winners with one stat and a qualification rule. Link each portrait to its report.
+- [ ] **Wrapped** — Start with a full slide. Move export to the end and keep motion optional.
+- [ ] **Chemistry** — Add paired portraits and minimum games. Compare against each player’s baseline and mark small samples.
+- [ ] **Heatmaps** — Keep the map, floor, legend and sample count together. Add a text summary and filter reset.
+- [ ] **Nupix TV** — Offer a focused viewing mode with a single next-up card and obvious autoplay controls.
+- [ ] **Studio** — Separate picking a clip, previewing and exporting. Keep the selected player and output format visible.
+- [ ] **Replay desk** — Default to a searchable list. Distinguish ready, partial and unavailable replays in words.
+- [ ] **Team room · private preview** — Keep this route off public navigation. Distinguish drafts from sent messages and verify access separately before any release.
+
+### Repeat for each visual PR
+
+- [ ] Capture the same desktop and phone fixtures before and after. Review portrait crops, legibility, horizontal scrolling, tap areas, layout shifts and replay frame rate.
+- [ ] Verify direct entry, navigation, Back, saved settings, offline recovery and no accidental writes. Compare initial page heights only with identical fixtures. Reject shorter screens if a task or key statistic becomes harder to find.
+- [ ] Attach the captures and test results to the review. Keep private features gated. Recheck with real users after release.

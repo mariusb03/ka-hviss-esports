@@ -92,3 +92,17 @@ test("a partial recent feed leaves the match detail free to fetch a complete res
   await expect(page.locator(".match-review__score")).toBeVisible();
   expect(mock.requests.filter((r) => r.path === detail)).toHaveLength(1);
 });
+
+test("ranking filters stay visible in the summary across category changes", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#leaderboards");
+  const filters = page.locator(".period-picker > summary");
+  await expect(page.locator(".podium-photo").first()).toBeVisible();
+  await filters.click();
+  await page.getByRole("button", { name: "Per match", exact: true }).click();
+  await page.getByLabel("Minimum recorded matches").selectOption("3");
+  await filters.click();
+  await page.getByRole("button", { name: "Teamplay", exact: true }).click();
+  await expect(filters).toContainText("Per match · 3+ games");
+  await expect(page.getByRole("heading", { name: "Teamplay", exact: true })).toBeVisible();
+});

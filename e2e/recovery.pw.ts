@@ -45,7 +45,7 @@ test.describe("service worker context", () => {
     await page.evaluate(async () => {
       await navigator.serviceWorker.ready;
     });
-    const portraits = ["/stage/nuke.webp", "/stage/mirage.webp"].map((image) =>
+    const portraits = ["/stage/nuke-hero.jpg", "/stage/mirage.webp"].map((image) =>
       page.waitForResponse((response) => response.url().endsWith(image) && response.ok()),
     );
     await page.reload();
