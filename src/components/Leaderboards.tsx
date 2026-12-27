@@ -322,46 +322,48 @@ export default function Leaderboards() {
                   </button>
                 </div>
               </div>
-              <details className="leader-extras">
-                <summary>How rankings work</summary>{" "}
-                <p className="leaderboards-note">
-                  Each stat uses only matches with a recorded value. Rates and averages stay unchanged.
-                </p>
-                <p className="leaderboards-note">
-                  Arrows show rank changes since the latest team match in this period. Gaps use the same units as
-                  each stat.
-                </p>
-              </details>
-              <details className="leader-extras">
-                <summary>Records & awards</summary>
-                <Season games={result.matches} board={result.rankings} perMatch={perMatch} />
-                {!perMatch && <AwardShelf matches={result.matches} />}
-                {!filtering && !perMatch && (
-                  <details className="hall">
-                    <summary>Hall of Fame · All-time records</summary>
-                    <div>
-                      {groups
-                        .flatMap((g) => g.metrics)
-                        .map((metric) => {
-                          const rows = result.rankings.get(metric.id) ?? [];
-                          if (!(rows[0]?.value > 0)) return null;
-                          return (
-                            <p key={metric.id}>
-                              <small>{metric.label}</small>
-                              <strong>
-                                {rows
-                                  .filter((r) => r.rank === 1)
-                                  .map((r) => r.name)
-                                  .join(" · ")}
-                              </strong>{" "}
-                              {formatExtraStat(rows[0].value, metric.unit)}
-                            </p>
-                          );
-                        })}
-                    </div>
-                  </details>
-                )}
-              </details>
+              <div className="ranking-notes">
+                <details className="leader-extras">
+                  <summary>How rankings work</summary>{" "}
+                  <p className="leaderboards-note">
+                    Each stat uses only matches with a recorded value. Rates and averages stay unchanged.
+                  </p>
+                  <p className="leaderboards-note">
+                    Arrows show rank changes since the latest team match in this period. Gaps use the same units as
+                    each stat.
+                  </p>
+                </details>
+                <details className="leader-extras">
+                  <summary>Records & awards</summary>
+                  <Season games={result.matches} board={result.rankings} perMatch={perMatch} />
+                  {!perMatch && <AwardShelf matches={result.matches} />}
+                  {!filtering && !perMatch && (
+                    <details className="hall">
+                      <summary>Hall of Fame · All-time records</summary>
+                      <div>
+                        {groups
+                          .flatMap((g) => g.metrics)
+                          .map((metric) => {
+                            const rows = result.rankings.get(metric.id) ?? [];
+                            if (!(rows[0]?.value > 0)) return null;
+                            return (
+                              <p key={metric.id}>
+                                <small>{metric.label}</small>
+                                <strong>
+                                  {rows
+                                    .filter((r) => r.rank === 1)
+                                    .map((r) => r.name)
+                                    .join(" · ")}
+                                </strong>{" "}
+                                {formatExtraStat(rows[0].value, metric.unit)}
+                              </p>
+                            );
+                          })}
+                      </div>
+                    </details>
+                  )}
+                </details>
+              </div>
               <ScrollRow
                 subject="stat groups"
                 className="view-tabs leaderboard-groups"

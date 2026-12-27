@@ -166,42 +166,42 @@ function Feature({ feed }: { feed: MatchFeed }) {
             <a href="#matches">Recent matches</a>
           </h2>
           <RecentMatches {...feed} data={form} />
+          <div className="form-summary">
+            <small>Form · newest first</small>
+            <div className="form-run">
+              {form.map((g) => {
+                const r = matchSummary(g);
+                const title =
+                  (g === game ? "Latest · " : "") +
+                  formatDate(g.finished_at, "en-GB") +
+                  " · " +
+                  mapLabel(g.map_name) +
+                  " " +
+                  r.score +
+                  " · " +
+                  r.outcome;
+                return (
+                  <a
+                    key={g.id}
+                    data-form={r.outcome}
+                    data-latest={g === game}
+                    data-finished={g.finished_at}
+                    data-tip={title}
+                    title={title}
+                    aria-label={title}
+                    href={"#review-" + g.id}
+                  >
+                    {r.outcome === "Unknown" ? "?" : r.outcome[0]}
+                  </a>
+                );
+              })}
+            </div>
+          </div>
         </section>
         <a href={moment?.href ?? "#highlights"}>
           <h2>{moment ? "Moment of the match" : "Latest highlight"}</h2>
           <Clip clip={moment ?? highlights.latest} />
         </a>
-      </div>
-      <div className="form-summary">
-        <small>Recent form · latest → oldest</small>
-        <div className="form-run">
-          {form.map((g) => {
-            const r = matchSummary(g);
-            const title =
-              (g === game ? "Latest · " : "") +
-              formatDate(g.finished_at, "en-GB") +
-              " · " +
-              mapLabel(g.map_name) +
-              " " +
-              r.score +
-              " · " +
-              r.outcome;
-            return (
-              <a
-                key={g.id}
-                data-form={r.outcome}
-                data-latest={g === game}
-                data-finished={g.finished_at}
-                data-tip={title}
-                title={title}
-                aria-label={title}
-                href={"#review-" + g.id}
-              >
-                {r.outcome === "Unknown" ? "?" : r.outcome[0]}
-              </a>
-            );
-          })}
-        </div>
       </div>
     </>
   );

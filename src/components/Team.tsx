@@ -152,37 +152,39 @@ function RosterList() {
           </button>
         </div>
       )}
-      <div className="view-tabs">
-        <button aria-pressed={!cards} onClick={() => showCards(false)}>
-          Stats
-        </button>
-        <button aria-pressed={cards} onClick={() => showCards(true)}>
-          Player cards
-        </button>
-      </div>
-      <details className="pair-picker">
-        <summary>Choose two players to compare · {pair.length}/2</summary>
-        <div className="pills">
-          {players.map((p) => (
-            <button
-              key={p.steamId}
-              aria-pressed={pair.includes(p.steamId)}
-              disabled={pair.length === 2 && !pair.includes(p.steamId)}
-              onClick={() =>
-                pick(pair.includes(p.steamId) ? pair.filter((id) => id !== p.steamId) : [...pair, p.steamId])
-              }
-            >
-              {p.name}
-            </button>
-          ))}
-          {pair.length === 2 && <a href={"#compare/" + pair.join("/")}>Compare pair →</a>}
+      <div className="roster-tools">
+        <div className="view-tabs">
+          <button aria-pressed={!cards} onClick={() => showCards(false)}>
+            Stats
+          </button>
+          <button aria-pressed={cards} onClick={() => showCards(true)}>
+            Player cards
+          </button>
         </div>
-      </details>
-      {!cards && (
-        <button className="surface-button" aria-pressed={dense} onClick={() => compact(!dense)}>
-          Compact roster
-        </button>
-      )}
+        <details className="pair-picker">
+          <summary>Choose two players to compare · {pair.length}/2</summary>
+          <div className="pills">
+            {players.map((p) => (
+              <button
+                key={p.steamId}
+                aria-pressed={pair.includes(p.steamId)}
+                disabled={pair.length === 2 && !pair.includes(p.steamId)}
+                onClick={() =>
+                  pick(pair.includes(p.steamId) ? pair.filter((id) => id !== p.steamId) : [...pair, p.steamId])
+                }
+              >
+                {p.name}
+              </button>
+            ))}
+            {pair.length === 2 && <a href={"#compare/" + pair.join("/")}>Compare pair →</a>}
+          </div>
+        </details>
+        {!cards && (
+          <button className="surface-button" aria-pressed={dense} onClick={() => compact(!dense)}>
+            Compact roster
+          </button>
+        )}
+      </div>
       {cards ? (
         <>
           <Deck stats={stats} />

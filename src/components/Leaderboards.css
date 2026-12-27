@@ -314,3 +314,81 @@ main .leaderboards-page .leader-extras:not([open]) {
 main .leaderboard-card h3 {
   font-size: 1.3rem;
 }
+main .leaderboards-page .leaderboard-coverage > span {
+  display: grid;
+  gap: 2px;
+  background: transparent;
+  border: 0;
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+  padding: 0 18px;
+}
+main .leaderboards-page .leaderboard-coverage strong {
+  font:
+    800 1.7rem/1 Barlow,
+    sans-serif;
+  color: var(--accent);
+}
+main .leaderboards-page .leaderboard-groups {
+  border-bottom: 1px solid var(--line);
+  gap: 16px;
+  padding-top: 12px;
+}
+main .leaderboards-page .leaderboard-groups button {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: var(--muted);
+  padding: 10px 4px;
+}
+main .leaderboards-page .leaderboard-groups button[aria-pressed="true"] {
+  color: var(--accent);
+  box-shadow: inset 0 -3px var(--accent);
+}
+@media (min-width: 1200px) {
+  main .leaderboards-page .leaderboard-periods,
+  main .leaderboards-page .ranking-controls {
+    display: inline-flex;
+    vertical-align: bottom;
+    margin: 0 24px 18px 0;
+  }
+  main .leaderboards-page .ranking-controls {
+    margin-right: 0;
+  }
+}
+main .leaderboards-page .ranking-notes {
+  display: flex;
+  align-items: start;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-block: 8px 12px;
+}
+main .leaderboards-page .ranking-notes details {
+  margin: 0;
+  max-width: 100%;
+}
+main .leaderboards-page .ranking-notes details[open] {
+  flex-basis: 100%;
+}
+@media (max-width: 700px) {
+  main .leaderboards-page .leaderboard-coverage {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: 100%;
+  }
+  main .leaderboards-page .leaderboard-coverage > span {
+    padding: 0 8px;
+    align-content: start;
+  }
+  main .leaderboards-page .leaderboard-groups.view-tabs button {
+    min-height: 38px;
+  }
+  main .leaderboards-page .ranking-controls {
+    gap: 6px;
+    margin-block: 0;
+  }
+  main .leaderboards-page .ranking-notes {
+    gap: 10px;
+    margin-block: 4px;
+  }
+}

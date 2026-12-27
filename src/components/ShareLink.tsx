@@ -1,3 +1,4 @@
+import { ShareNetworkIcon } from "@phosphor-icons/react";
 import { useId, useRef, useState } from "react";
 import "./ShareHighlight.css";
 
@@ -5,11 +6,13 @@ export default function ShareLink({
   href,
   label,
   subject,
+  compact,
   clipStyle,
 }: {
   href: string;
   label: string;
   subject: string;
+  compact?: boolean;
   clipStyle?: boolean;
 }) {
   const [copiedHref, setCopiedHref] = useState("");
@@ -38,7 +41,7 @@ export default function ShareLink({
         aria-label={`${subject}${copied ? ", link copied" : ""}`}
         onClick={copyLink}
       >
-        {copied ? "Copied" : label}
+        {copied ? "Copied" : compact ? <ShareNetworkIcon size={19} aria-hidden /> : label}
       </button>
       <span className="sr-only" role="status">
         {copied ? "Link copied." : ""}

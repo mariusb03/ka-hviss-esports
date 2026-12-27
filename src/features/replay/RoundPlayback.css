@@ -1081,7 +1081,51 @@ main .round-focus .round-playback__kills li button {
 }
 @media (max-width: 850px) {
   main .replay-result .round-playback .transport-dock {
-    bottom: calc(65px + env(safe-area-inset-bottom));
+    position: static;
+    margin: 6px 0;
+  }
+  main .replay-result .round-playback :is(.round-sides, .live-chance) {
+    order: 1;
+  }
+  main .replay-result .round-playback .round-focus h3 {
+    display: none;
+  }
+  main .match-review .replay-result > header .replay-workspace__tools {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  main .match-review .replay-workspace__tools button.surface-button {
+    font-size: 12px;
+    padding: 6px;
+    min-height: 40px;
+  }
+  main .match-review .replay-result > header {
+    padding: 8px 6px;
+    gap: 4px;
+  }
+  main .match-review .replay-result > header h2 {
+    font: italic 900 24px/1.1 var(--display);
+  }
+  main .match-review:has(.round-playback) .match-review__tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    justify-content: center;
+  }
+  main .match-review:has(.round-playback) .match-review__tabs a {
+    flex: 1 0 auto;
+    font-size: 13px;
+    padding: 7px 9px;
+    min-height: 36px;
+  }
+  main .match-review .round-playback .round-status {
+    margin-block: 4px;
+  }
+  main .match-review .round-playback .round-status span {
+    padding: 4px;
+    font-size: 12px;
   }
 }
 main .round-sides {

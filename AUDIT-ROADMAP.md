@@ -5,6 +5,22 @@ Goal: move all 23 audited views toward top quality. Keep the eight-player identi
 Resume by checking this file, git status, the active PR and CI. Mark only verified items complete. Work in order, with a reviewed release for each coherent increment.
 See [ROADMAP.md](ROADMAP.md) for technical validation, recorder and infrastructure follow-ups.
 
+## Recurring visual review
+
+For every user-facing change, compare the same route and fixture before and after the edit.
+Run `npm run build` followed by `npm run test:e2e -- --grep "visual review"`. Open
+`npx playwright show-report` and review both screenshots per route. Save the baseline report
+outside the checkout before the next run. Use mocked feeds only.
+
+1. Check Home, roster, rankings, highlights and replay at desktop and phone sizes. Include the
+   changed view if it is outside this set. Inspect long names, missing scores and sparse histories.
+2. Verify the first action, focus order, readable text, artwork crop and consistent spacing. Look
+   for clipped content, duplicated controls and collisions with sticky navigation.
+3. Fix the largest issue, recapture at the same viewport and compare again. Record remaining
+   differences and why they matter. Repeat until the affected journeys are clear and operable.
+4. Run the full suite before publishing. The geometry assertions catch common regressions.
+   Screenshot review still requires visual judgment.
+
 ## Phase 2 UX and UI revision
 
 The Phase 2 build keeps existing routes and saved preferences. Compare against the three

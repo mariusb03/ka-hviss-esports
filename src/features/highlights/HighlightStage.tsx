@@ -1,9 +1,10 @@
 import { useRef, type RefObject } from "react";
-import { HeartIcon } from "@phosphor-icons/react";
+import { HeartIcon, MapTrifoldIcon, PictureInPictureIcon, MonitorPlayIcon } from "@phosphor-icons/react";
 import { Club } from "../../components/ClipClub";
 import ClipReactions from "../../components/ClipReactions";
 import ShareHighlight from "../../components/ShareHighlight";
 import SaveClip from "../../components/SaveClip";
+import { scoreLabel } from "../../replay/verified-scores";
 import { players } from "../../data/players";
 import { mapLabel } from "../../data/match-format";
 import { publishedReview } from "../../replay/published";
@@ -91,38 +92,59 @@ export default function HighlightStage({
       tabIndex={-1}
       aria-labelledby="active-highlight"
     >
-      <ShareHighlight key={active.src} clip={active} />
-      <button
-        className="cinema-toggle"
-        aria-pressed={cinema}
-        onClick={() => {
-          setCinema(!cinema);
-          requestAnimationFrame(() => panel.current?.scrollIntoView({ block: "start" }));
-        }}
-      >
-        {cinema ? "Exit cinema" : "Cinema mode"}
-      </button>
-      <button
-        className="cinema-toggle"
-        onClick={() => {
-          const v = panel.current?.querySelector("video");
-          if (v) {
-            v.pause();
-            window.dispatchEvent(
-              new CustomEvent("mini-player", {
-                detail: { src: v.currentSrc || v.src, time: v.currentTime },
-              }),
-            );
-          }
-        }}
-      >
-        Pop out
-      </button>
-      {clipCount > 1 && (
-        <button className="cinema-toggle" aria-pressed={swipe} onClick={() => setSwipe(!swipe)}>
-          {swipe ? "Exit swipe" : "Swipe ↕"}
+      <div className="clip-commands">
+        <ShareHighlight key={active.src} clip={active} />
+        <button
+          className="favorite"
+          aria-label={(isFavorite(active) ? "Favorited" : "Favorite") + " · this device"}
+          aria-pressed={isFavorite(active)}
+          onClick={() => toggle(active)}
+        >
+          <HeartIcon weight={isFavorite(active) ? "fill" : "regular"} />{" "}
+          {isFavorite(active) ? "Favorited" : "Favorite"}
         </button>
-      )}
+        {replayLink && (
+          <a className="watch-map" aria-label="Watch moment in 2D" href={replayLink}>
+            <MapTrifoldIcon size={18} aria-hidden />
+            Watch in 2D
+          </a>
+        )}
+      </div>
+      <div className="clip-view-options">
+        <button
+          className="cinema-toggle"
+          aria-pressed={cinema}
+          onClick={() => {
+            setCinema(!cinema);
+            requestAnimationFrame(() => panel.current?.scrollIntoView({ block: "start" }));
+          }}
+        >
+          <MonitorPlayIcon aria-hidden size={18} />
+          {cinema ? "Exit cinema" : "Cinema mode"}
+        </button>
+        <button
+          className="cinema-toggle"
+          onClick={() => {
+            const v = panel.current?.querySelector("video");
+            if (v) {
+              v.pause();
+              window.dispatchEvent(
+                new CustomEvent("mini-player", {
+                  detail: { src: v.currentSrc || v.src, time: v.currentTime },
+                }),
+              );
+            }
+          }}
+        >
+          <PictureInPictureIcon aria-hidden size={18} />
+          Pop out
+        </button>
+        {clipCount > 1 && (
+          <button className="cinema-toggle" aria-pressed={swipe} onClick={() => setSwipe(!swipe)}>
+            {swipe ? "Exit swipe" : "Swipe ↕"}
+          </button>
+        )}
+      </div>{" "}
       <HighlightVideo
         canAdvance={autoplay && !!next}
         key={"video:" + active.src}
@@ -132,10 +154,35 @@ export default function HighlightStage({
           if (autoplay && next) play(next);
         }}
       />
-      <button className="favorite" aria-pressed={isFavorite(active)} onClick={() => toggle(active)}>
-        <HeartIcon weight={isFavorite(active) ? "fill" : "regular"} />{" "}
-        {isFavorite(active) ? "Favorited" : "Favorite"} · this device
-      </button>
+      <div className="highlight-watch__info">
+        <div>
+          {isReverseClip(active) && <span className="reverse-clip-label">Reverse highlight</span>}
+          {avatar && <img className="clip-avatar" src={avatar.image} alt="" />}
+          <h2 id="active-highlight" aria-label={clipName(active)}>
+            <span>{active.player}</span> <strong>{highlightTitle(active)}</strong>
+          </h2>
+          <p>
+            {active.map && `${mapLabel(active.map)} · `}Round {active.round}
+            {active.finishedAt && (
+              <>
+                {" "}
+                · <time dateTime={active.finishedAt}>{matchDate.format(new Date(active.finishedAt))}</time>
+              </>
+            )}
+          </p>
+          <p>
+            {active.score && scoreLabel(active.score) + " · "}
+            {active.gameAudio ? "Game audio · Voice chat muted" : "Silent clip"}
+          </p>
+          {tags.length > 0 && (
+            <ul className="highlight-context" aria-label="Clip details">
+              {tags.map((tag) => (
+                <li key={tag}>{tag}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>{" "}
       {temporary && <small role="status">Storage unavailable. Saved for this session only.</small>}
       <div className="highlight-watch__transport" role="group" aria-label="Navigate clips">
         <button
@@ -168,53 +215,18 @@ export default function HighlightStage({
         <small className="shortcut-note">N / P · next or previous with the clip panel focused</small>
         <ClipReactions key={"reaction:" + active.src} src={active.src} />
       </details>{" "}
-      <div className="highlight-watch__info">
-        <div>
-          {isReverseClip(active) && <span className="reverse-clip-label">Reverse highlight</span>}
-          {avatar && <img className="clip-avatar" src={avatar.image} alt="" />}
-          <h2 id="active-highlight" aria-label={clipName(active)}>
-            <span>{active.player}</span> {highlightTitle(active)}
-          </h2>
-          <p>
-            {active.map && `${mapLabel(active.map)} · `}Round {active.round}
-            {active.finishedAt && (
-              <>
-                {" "}
-                · <time dateTime={active.finishedAt}>{matchDate.format(new Date(active.finishedAt))}</time>
-              </>
-            )}
-          </p>
-          <p>{active.gameAudio ? "Game audio · Voice chat muted" : "Silent clip"}</p>
-          {tags.length > 0 && (
-            <ul className="highlight-context" aria-label="Clip details">
-              {tags.map((tag) => (
-                <li key={tag}>{tag}</li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <div className="highlight-watch__actions">
-          {replayLink && (
-            <a className="surface-button" href={replayLink}>
-              Watch moment in 2D <span aria-hidden="true">→</span>
-            </a>
-          )}
-          {!embedded && (
-            <a className="highlight-download" href={`#review-${active.matchId}`}>
-              Review match <span aria-hidden="true">→</span>
-            </a>
-          )}
-
-          <a className="highlight-download" href={active.src} download>
-            Download MP4
+      <div className="highlight-watch__actions">
+        {!embedded && (
+          <a className="highlight-download" href={`#review-${active.matchId}`}>
+            Review match <span aria-hidden="true">→</span>
           </a>
-          {!playlist && (
-            <SaveClip
-              key={`save-${active.src}`}
-              clip={{ matchId: active.matchId, key: highlightClipKey(active) }}
-            />
-          )}
-        </div>
+        )}
+        <a className="highlight-download" href={active.src} download>
+          Download MP4
+        </a>
+        {!playlist && (
+          <SaveClip key={`save-${active.src}`} clip={{ matchId: active.matchId, key: highlightClipKey(active) }} />
+        )}
       </div>
       {replayLink && active.sourceSegments && active.sourceSegments.length > 1 && (
         <div className="highlight-source-segments">
