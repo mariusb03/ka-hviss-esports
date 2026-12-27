@@ -1,6 +1,6 @@
 import ScrollRow from "./ScrollRow";
 import Cabinet from "./Cabinet";
-import { portrait, mapPhoto } from "../data/stage";
+import { portrait } from "../data/stage";
 import type { PlayerReport } from "../../server/application/playerService";
 import { HttpError } from "../data/http";
 import { usePlayerQuery } from "../features/players/player-query";
@@ -32,16 +32,7 @@ export default function PlayerProfile({ player }: { player: Player }) {
         } as React.CSSProperties
       }
     >
-      <div
-        className="player-profile__top"
-        style={
-          data?.mapPerformance.rows[0]
-            ? {
-                background: `linear-gradient(90deg,#051824,#051824b5),url("${mapPhoto(data.mapPerformance.rows[0].name)}") center/cover`,
-              }
-            : undefined
-        }
-      >
+      <div className="player-profile__top">
         <div className="player-profile__identity">
           <div className="player-profile__image">
             <img {...portrait(player)} alt="" />
@@ -61,12 +52,12 @@ export default function PlayerProfile({ player }: { player: Player }) {
       {data && (
         <ScrollRow as="nav" subject="player sections" aria-label="Player sections" className="profile-jump">
           {[
-            ["Coach", "coach"],
-            ["Awards", "trophies"],
-            ["Clips", "top-clips"],
             ["Recent form", "recent-form-title"],
             ["Skills", "profile-skills-title"],
             ["Maps", "map-performance-title"],
+            ["Matches", "recent-games"],
+            ["Clips", "top-clips"],
+            ["Career", "career-report"],
           ].map(([label, id]) => (
             <button
               key={id}
@@ -85,11 +76,6 @@ export default function PlayerProfile({ player }: { player: Player }) {
           ))}
         </ScrollRow>
       )}
-      {data && <Cabinet data={data} id={player.steamId} />}
-      <div id="top-clips">
-        <PlayerHighlights player={player.name} />
-      </div>
-
       {loading && (
         <div className="player-profile__state">
           <span>LOADING PLAYER DATA</span>
@@ -113,6 +99,16 @@ export default function PlayerProfile({ player }: { player: Player }) {
         </div>
       )}
       {data && <Report data={data} steamId={player.steamId} />}
+      <details id="top-clips" className="more-section">
+        <summary>Player highlights</summary>
+        <PlayerHighlights player={player.name} />
+      </details>
+      {data && (
+        <details className="more-section" id="career-report">
+          <summary>Career, coaching and awards</summary>
+          <Cabinet data={data} id={player.steamId} />
+        </details>
+      )}
     </div>
   );
 }
@@ -253,7 +249,9 @@ function Report({ data, steamId }: { data: PlayerReport; steamId: string }) {
         )}
       </section>
 
-      <ProfileMatches steamId={steamId} detailedMatches={detailedMatches} />
+      <div id="recent-games">
+        <ProfileMatches steamId={steamId} detailedMatches={detailedMatches} />
+      </div>
       <div className="player-profile__credit">DATA PROVIDED BY LEETIFY</div>
     </>
   );

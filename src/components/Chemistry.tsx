@@ -1,3 +1,4 @@
+import { portrait } from "../data/stage";
 import ScrollRow from "./ScrollRow";
 import { Five } from "./Academy";
 import { useMatchFeed } from "../data/feeds";
@@ -136,7 +137,13 @@ export default function Chemistry({ games, player }: { games: Game[]; player: Pl
           .map((p) => {
             const list = pair(id, p.steamId);
             return (
-              <button key={p.steamId} aria-pressed={partner === p} onClick={() => pick(p.steamId)}>
+              <button
+                className="duo-pick"
+                key={p.steamId}
+                aria-pressed={partner === p}
+                onClick={() => pick(p.steamId)}
+              >
+                <img {...portrait(p)} alt="" />
                 {p.name}
                 <strong>{rate(list)}</strong>
                 {list.length > 0 && (

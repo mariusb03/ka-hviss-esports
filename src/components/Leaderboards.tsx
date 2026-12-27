@@ -159,7 +159,7 @@ export default function Leaderboards() {
     }
   });
   const { data: history, error, retry } = useResource(loadLeaderboard);
-  const [group, setGroup] = useState<(typeof groups)[number]["id"] | "all" | "maps">("all");
+  const [group, setGroup] = useState<(typeof groups)[number]["id"] | "all" | "maps">("performance");
   const [minimum, min] = useState(1),
     [compact, condense] = useState(false);
   const [perMatch, setPerMatch] = useState(false);
@@ -238,62 +238,66 @@ export default function Leaderboards() {
             </p>
           )}
           {history.matches.length > 0 && (
-            <div className="leaderboard-periods" role="group" aria-label="Match period">
-              <label>
-                <span id="leaderboard-year-label">Year</span>
-                <select
-                  aria-labelledby="leaderboard-year-label"
-                  value={year}
-                  onChange={(event) => setYear(event.target.value)}
-                >
-                  <option value="">All-time</option>
-                  {years.map((value) => (
-                    <option key={value} value={value}>
-                      {value}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                <span id="leaderboard-season-label">Premier season</span>
-                <select
-                  aria-labelledby="leaderboard-season-label"
-                  value={season ?? ""}
-                  onChange={(event) => setSeason(event.target.value ? Number(event.target.value) : undefined)}
-                >
-                  <option value="">All seasons and modes</option>
-                  {premierSeasons.map((value) => (
-                    <option key={value} value={value}>
-                      Season {value}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <details className="custom-period">
-                <summary>{from || to ? (from || "Start") + " → " + (to || "Today") : "Custom dates"}</summary>
-                <div>
-                  <label>
-                    From UTC
-                    <input type="date" value={from} max={to} onChange={(e) => since(e.target.value)} />
-                  </label>
-                  <label>
-                    Through UTC
-                    <input type="date" value={to} min={from} onChange={(e) => until(e.target.value)} />
-                  </label>
-                  {from && to && from > to && <p role="alert">Start must precede end.</p>}
-                </div>
-              </details>
-              <button className="surface-button" type="button" disabled={!filtering} onClick={clearPeriod}>
-                Clear filters
-              </button>
-            </div>
-          )}
-          {result.matchCount === 0 ? (
-            <p className="leaderboard-status" role="status">
-              {filtering ? "No team matches in this period." : "No team matches are available yet."}
-            </p>
-          ) : (
-            <>
+            <details className="period-picker">
+              <summary>
+                Filters ·{" "}
+                {filtering
+                  ? [year, season ? "Season " + season : "", from && "From " + from, to && "Through " + to]
+                      .filter(Boolean)
+                      .join(" · ")
+                  : "All time"}{" "}
+                · {perMatch ? "Per match" : "Totals"} · {minimum}+ {minimum === 1 ? "game" : "games"}
+                {compact ? " · Compact" : ""}
+              </summary>
+              <div className="leaderboard-periods" role="group" aria-label="Match period">
+                <label>
+                  <span id="leaderboard-year-label">Year</span>
+                  <select
+                    aria-labelledby="leaderboard-year-label"
+                    value={year}
+                    onChange={(event) => setYear(event.target.value)}
+                  >
+                    <option value="">All-time</option>
+                    {years.map((value) => (
+                      <option key={value} value={value}>
+                        {value}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  <span id="leaderboard-season-label">Premier season</span>
+                  <select
+                    aria-labelledby="leaderboard-season-label"
+                    value={season ?? ""}
+                    onChange={(event) => setSeason(event.target.value ? Number(event.target.value) : undefined)}
+                  >
+                    <option value="">All seasons and modes</option>
+                    {premierSeasons.map((value) => (
+                      <option key={value} value={value}>
+                        Season {value}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <details className="custom-period">
+                  <summary>{from || to ? (from || "Start") + " → " + (to || "Today") : "Custom dates"}</summary>
+                  <div>
+                    <label>
+                      From UTC
+                      <input type="date" value={from} max={to} onChange={(e) => since(e.target.value)} />
+                    </label>
+                    <label>
+                      Through UTC
+                      <input type="date" value={to} min={from} onChange={(e) => until(e.target.value)} />
+                    </label>
+                    {from && to && from > to && <p role="alert">Start must precede end.</p>}
+                  </div>
+                </details>
+                <button className="surface-button" type="button" disabled={!filtering} onClick={clearPeriod}>
+                  Clear filters
+                </button>
+              </div>
               <div className="ranking-controls">
                 <div className="view-tabs">
                   <button aria-pressed={!perMatch} onClick={() => setPerMatch(false)}>
@@ -322,46 +326,14 @@ export default function Leaderboards() {
                   </button>
                 </div>
               </div>
-              <details className="leader-extras">
-                <summary>How rankings work</summary>{" "}
-                <p className="leaderboards-note">
-                  Each stat uses only matches with a recorded value. Rates and averages stay unchanged.
-                </p>
-                <p className="leaderboards-note">
-                  Arrows show rank changes since the latest team match in this period. Gaps use the same units as
-                  each stat.
-                </p>
-              </details>
-              <details className="leader-extras">
-                <summary>Records & awards</summary>
-                <Season games={result.matches} board={result.rankings} perMatch={perMatch} />
-                {!perMatch && <AwardShelf matches={result.matches} />}
-                {!filtering && !perMatch && (
-                  <details className="hall">
-                    <summary>Hall of Fame · All-time records</summary>
-                    <div>
-                      {groups
-                        .flatMap((g) => g.metrics)
-                        .map((metric) => {
-                          const rows = result.rankings.get(metric.id) ?? [];
-                          if (!(rows[0]?.value > 0)) return null;
-                          return (
-                            <p key={metric.id}>
-                              <small>{metric.label}</small>
-                              <strong>
-                                {rows
-                                  .filter((r) => r.rank === 1)
-                                  .map((r) => r.name)
-                                  .join(" · ")}
-                              </strong>{" "}
-                              {formatExtraStat(rows[0].value, metric.unit)}
-                            </p>
-                          );
-                        })}
-                    </div>
-                  </details>
-                )}
-              </details>
+            </details>
+          )}
+          {result.matchCount === 0 ? (
+            <p className="leaderboard-status" role="status">
+              {filtering ? "No team matches in this period." : "No team matches are available yet."}
+            </p>
+          ) : (
+            <>
               <ScrollRow
                 subject="stat groups"
                 className="view-tabs leaderboard-groups"
@@ -409,6 +381,48 @@ export default function Leaderboards() {
                     </div>
                   </section>
                 ))}
+              <div className="ranking-notes">
+                <details className="leader-extras">
+                  <summary>How rankings work</summary>{" "}
+                  <p className="leaderboards-note">
+                    Each stat uses only matches with a recorded value. Rates and averages stay unchanged.
+                  </p>
+                  <p className="leaderboards-note">
+                    Arrows show rank changes since the latest team match in this period. Gaps use the same units as
+                    each stat.
+                  </p>
+                </details>
+                <details className="leader-extras">
+                  <summary>Records & awards</summary>
+                  <Season games={result.matches} board={result.rankings} perMatch={perMatch} />
+                  {!perMatch && <AwardShelf matches={result.matches} />}
+                  {!filtering && !perMatch && (
+                    <details className="hall">
+                      <summary>Hall of Fame · All-time records</summary>
+                      <div>
+                        {groups
+                          .flatMap((g) => g.metrics)
+                          .map((metric) => {
+                            const rows = result.rankings.get(metric.id) ?? [];
+                            if (!(rows[0]?.value > 0)) return null;
+                            return (
+                              <p key={metric.id}>
+                                <small>{metric.label}</small>
+                                <strong>
+                                  {rows
+                                    .filter((r) => r.rank === 1)
+                                    .map((r) => r.name)
+                                    .join(" · ")}
+                                </strong>{" "}
+                                {formatExtraStat(rows[0].value, metric.unit)}
+                              </p>
+                            );
+                          })}
+                      </div>
+                    </details>
+                  )}
+                </details>
+              </div>
               <p className="leaderboards-note">
                 Saved matches keep counting as new ones are added. Averages give each match with a recorded value
                 equal weight. Demo cards use analyzed CS2 replays. Team flashed counts flashes of teammates

@@ -234,26 +234,29 @@ export default function Highlights({
       )}
       {active && showDiscovery && <ClipLineup key={active.matchId} clip={active} />}
       {!playlist && (!matchId || canRecordHighlight(finishedAt)) && (
-        <section className="highlight-recorder" aria-labelledby="highlight-recorder-title">
-          <div>
-            <h2 id="highlight-recorder-title">Record highlights</h2>
-            <p>
-              Queue clips from your Windows recorder PC anytime. Rendering starts once CS2 is closed and Steam is
-              open.
-            </p>
-          </div>
-          <div className="highlight-watch__actions">
-            <a
-              className="surface-button"
-              href={matchId ? `nupix-record-match://${matchId}` : "nupix-record://start"}
-            >
-              {matchId ? "Record this match" : "Record on this PC"}
-            </a>
-            <a className="surface-button" href="nupix-recorder-status://open">
-              Recorder status
-            </a>
-          </div>
-        </section>
+        <details className="more-section">
+          <summary>Recorder tools</summary>
+          <section className="highlight-recorder" aria-labelledby="highlight-recorder-title">
+            <div>
+              <h2 id="highlight-recorder-title">Record highlights</h2>
+              <p>
+                Queue clips from your Windows recorder PC anytime. Rendering starts once CS2 is closed and Steam is
+                open.
+              </p>
+            </div>
+            <div className="highlight-watch__actions">
+              <a
+                className="surface-button"
+                href={matchId ? `nupix-record-match://${matchId}` : "nupix-record://start"}
+              >
+                {matchId ? "Record this match" : "Record on this PC"}
+              </a>
+              <a className="surface-button" href="nupix-recorder-status://open">
+                Recorder status
+              </a>
+            </div>
+          </section>
+        </details>
       )}
     </section>
   );

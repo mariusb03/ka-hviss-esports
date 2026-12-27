@@ -134,3 +134,12 @@ test("favorites keep saved historical and archived clips playable", async ({ pag
     "/highlight-videos/" + legacyId + "/v2/round-9.mp4",
   );
 });
+
+test("a failed queue poster falls back to the map without changing the selected clip", async ({ page, mock }) => {
+  mock.respond(videoPath.replace(".mp4", ".jpg"), (route) => route.fulfill({ status: 404 }));
+  await page.goto(scopedClip);
+  const thumb = page.locator(".highlight-queue__clip[aria-pressed=true] .clip-thumb img").first();
+  await thumb.scrollIntoViewIfNeeded();
+  await expect(thumb).toHaveAttribute("src", "/stage/nuke.webp");
+  await expect(page.locator(".highlight-watch video")).toHaveAttribute("src", videoPath);
+});

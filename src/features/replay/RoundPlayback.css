@@ -1081,7 +1081,51 @@ main .round-focus .round-playback__kills li button {
 }
 @media (max-width: 850px) {
   main .replay-result .round-playback .transport-dock {
-    bottom: calc(65px + env(safe-area-inset-bottom));
+    position: static;
+    margin: 6px 0;
+  }
+  main .replay-result .round-playback :is(.round-sides, .live-chance) {
+    order: 1;
+  }
+  main .replay-result .round-playback .round-focus h3 {
+    display: none;
+  }
+  main .match-review .replay-result > header .replay-workspace__tools {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  main .match-review .replay-workspace__tools button.surface-button {
+    font-size: 12px;
+    padding: 6px;
+    min-height: 40px;
+  }
+  main .match-review .replay-result > header {
+    padding: 8px 6px;
+    gap: 4px;
+  }
+  main .match-review .replay-result > header h2 {
+    font: italic 900 24px/1.1 var(--display);
+  }
+  main .match-review:has(.round-playback) .match-review__tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    justify-content: center;
+  }
+  main .match-review:has(.round-playback) .match-review__tabs a {
+    flex: 1 0 auto;
+    font-size: 13px;
+    padding: 7px 9px;
+    min-height: 36px;
+  }
+  main .match-review .round-playback .round-status {
+    margin-block: 4px;
+  }
+  main .match-review .round-playback .round-status span {
+    padding: 4px;
+    font-size: 12px;
   }
 }
 main .round-sides {
@@ -1171,5 +1215,126 @@ main .round-playback .round-focus .round-pov {
   }
   main .round-playback .round-focus .round-pov img {
     aspect-ratio: 2.9;
+  }
+}
+main .replay-result .round-playback {
+  border-top: 3px solid var(--lilac);
+  background: var(--night);
+  border-radius: 16px;
+}
+main .replay-result > header :is(h2, h3),
+main .replay-result .round-playback .round-focus h3 {
+  background: var(--lilac);
+  color: var(--night);
+  padding: 3px 12px 5px;
+  border-radius: 8px;
+  width: fit-content;
+  transform: rotate(-1deg);
+  line-height: 1.05;
+}
+main .replay-result > header :is(h2, h3) small {
+  color: inherit;
+}
+main .replay-result .replay-round-rail__round[aria-current="step"] {
+  background: var(--accent);
+  color: var(--night);
+  border-color: var(--accent);
+  transform: rotate(-4deg);
+}
+main .replay-result .replay-round-rail__round[aria-current="step"] * {
+  color: inherit;
+}
+main .round-playback .round-focus .round-pov {
+  position: relative;
+  isolation: isolate;
+  background: var(--lilac);
+  overflow: hidden;
+  border-radius: 14px;
+}
+main .round-playback .round-focus .round-pov b {
+  display: block;
+  background: var(--accent);
+  padding: 6px 10px;
+  position: relative;
+  z-index: 1;
+}
+.pov-cutout {
+  position: absolute;
+  inset: 0 0 0 49%;
+  background: linear-gradient(110deg, transparent 28%, var(--accent) 28% 32%, var(--lilac) 32%);
+  pointer-events: none;
+}
+main .round-playback .round-focus .round-pov .pov-cutout img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 108%;
+  max-height: none;
+  object-fit: cover;
+  object-position: top;
+  filter: drop-shadow(-3px 0 var(--paper));
+}
+main .round-playback .transport-dock .transport-play {
+  background: var(--accent);
+  color: var(--night);
+  border-radius: 24px;
+  font-weight: 800;
+  min-width: 56px;
+}
+main .round-playback .round-seek input {
+  accent-color: var(--accent);
+}
+main .round-playback .round-map {
+  border-radius: 14px;
+  border: 1px solid var(--line);
+}
+main .round-playback .round-event-heading {
+  color: var(--lilac);
+}
+@media (max-width: 850px) {
+  main .match-review:has(.replay-result) .match-review__breadcrumbs {
+    margin-block: 3px;
+  }
+  main .match-review .replay-result:has(.round-playback) > header {
+    margin: 0;
+  }
+  /* Expose play and skip above the map while keeping precision controls below it. */
+  main .match-review .replay-result:has(.round-playback) > header h2 {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  main .match-review .replay-result:has(.round-playback) > header {
+    padding: 0;
+  }
+  main .match-review .replay-result:has(.round-playback) {
+    gap: 3px;
+  }
+  main .match-review .replay-result .round-playback > .transport-dock {
+    display: contents;
+  }
+  main .match-review .replay-result .round-playback .transport-dock .round-playback__controls {
+    display: contents;
+  }
+  main .match-review .replay-result .round-playback .transport-dock .replay-transport {
+    order: -1;
+    display: flex;
+    width: 100%;
+    justify-content: center;
+    gap: 6px;
+  }
+  main .match-review .replay-result .round-playback .transport-dock .replay-transport button {
+    min-height: 42px;
+  }
+  main .match-review .replay-result .round-playback .transport-dock .round-seek {
+    background: var(--panel);
+  }
+  main .match-review .replay-result .round-playback .transport-dock .sample-step {
+    align-self: center;
+  }
+  main .match-review .replay-result .round-playback .round-map svg[data-floor] {
+    height: clamp(205px, 28dvh, 330px);
   }
 }

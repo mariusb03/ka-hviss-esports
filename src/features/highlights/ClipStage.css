@@ -421,26 +421,122 @@ main .clip-stage video {
   object-fit: contain;
 }
 
-.clip-avatar {
-  width: 48px;
-  height: 48px;
-  object-fit: cover;
-  border-radius: 50%;
-  float: left;
-  margin-right: 12px;
+.highlight-watch .clip-commands,
+.highlight-watch .clip-view-options {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
 }
-main .highlight-watch__info h2 {
-  font: italic 900 clamp(30px, 3vw, 42px)/1.1 var(--display);
-}
-main .highlight-watch > .clip-share {
+main .highlight-watch .clip-commands :is(button, a),
+main .highlight-watch .clip-view-options button {
   display: inline-flex;
-  order: -2;
-  margin-right: 8px;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 6px 12px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  margin: 0;
+  font:
+    700 15px Barlow,
+    sans-serif;
+  text-decoration: none;
+  color: var(--ink);
 }
-main .highlight-watch > .clip-share .clip-share__button {
+main .highlight-watch .clip-commands .clip-share__button {
   background: var(--accent);
   color: var(--on-accent);
   font-weight: 800;
+}
+main .highlight-watch .clip-commands .clip-share__button:hover {
+  background: var(--accent-hover);
+}
+main
+  .highlight-watch
+  :is(.clip-commands, .clip-view-options)
+  :is(button, a):is(:hover, :focus-visible, [aria-pressed="true"]) {
+  border-color: var(--line);
+}
+main .highlight-watch .clip-commands .favorite[aria-pressed="true"] {
+  color: #ff96ad;
+}
+main .highlight-watch .clip-view-options button {
+  color: var(--muted);
+}
+main .highlight-watch .clip-avatar {
+  width: 54px;
+  height: 54px;
+  background: var(--panel-raised);
+  border-radius: 50%;
+  object-fit: cover;
+  grid-row: 1/3;
+}
+main .highlight-watch .highlight-watch__info {
+  display: block;
+  padding: 20px 0 10px;
+  margin: 0;
+}
+main .highlight-watch__info > div {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 13px;
+}
+main .highlight-watch__info h2 {
+  display: contents;
+}
+main .highlight-watch__info h2 span {
+  grid-area: 1/2;
+  align-self: end;
+  font:
+    800 20px/1.2 Barlow,
+    sans-serif;
+}
+main .highlight-watch__info p:first-of-type {
+  grid-area: 2/2;
+  margin: 0;
+  align-self: start;
+}
+main .highlight-watch__info h2 strong {
+  grid-area: 3/1/4/-1;
+  font: italic 900 clamp(38px, 4.4vw, 64px)/1 var(--display);
+  margin: 12px 0 4px;
+}
+main .highlight-watch__info :is(ul, .reverse-clip-label, p + p) {
+  grid-column: 1/-1;
+}
+main .highlight-watch__info p + p {
+  font-size: 13px;
+  color: var(--muted);
+}
+main .highlight-watch__actions {
+  padding-block: 10px;
+  gap: 16px;
+}
+main .highlight-watch .clip-social {
+  margin-bottom: 0;
+}
+@media (min-width: 701px) {
+  main .highlight-watch .clip-commands {
+    float: left;
+    margin: 8px 10px;
+  }
+  main .highlight-watch .clip-view-options {
+    justify-content: end;
+    padding: 8px;
+  }
+  main .highlight-watch .clip-stage {
+    clear: both;
+  }
+  main .highlight-watch .highlight-watch__info {
+    padding-inline: 16px;
+  }
+  main .highlight-watch > .highlight-watch__actions {
+    padding-inline: 16px;
+  }
 }
 @media (max-width: 700px) {
   main .highlights-page:not(.highlights-page--embedded):has(.highlight-layout) {
@@ -452,74 +548,138 @@ main .highlight-watch > .clip-share .clip-share__button {
     order: -1;
     width: 100%;
   }
+  main .highlights-page:not(.highlights-page--embedded) .clip-filter-toggle {
+    order: -3;
+    align-self: end;
+    min-height: 36px;
+    padding: 4px 12px;
+  }
+  main .highlights-page:not(.highlights-page--embedded) .clip-filter-group[data-expanded="true"] {
+    order: -2;
+  }
   main .highlight-layout .highlight-watch {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    flex-direction: column;
+    align-items: stretch;
     gap: 10px;
     padding: 0;
     background: transparent;
     border: 0;
   }
   main .highlight-watch > .clip-stage {
-    order: -4;
+    order: -5;
     width: 100%;
+    border-radius: 6px;
+  }
+  main .highlight-watch > .highlight-watch__error {
+    order: -4;
   }
   main .highlight-watch > .highlight-watch__info {
     order: -3;
-    width: 100%;
-    gap: 12px;
-    padding: 4px 0;
+    padding: 6px 0 0;
   }
-  main .highlight-watch > .favorite {
+  main .highlight-watch .clip-commands {
     order: -2;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 12px;
+    gap: 2px;
   }
-  main .highlight-watch__transport,
-  main .clip-social {
-    width: 100%;
+  main .highlight-watch .clip-commands :is(a, button) {
+    font-size: 14px;
+    padding: 6px;
+    gap: 4px;
   }
-  main .highlight-watch .cinema-toggle {
-    font-size: 13px;
+  main .highlight-watch .clip-commands .clip-share__button {
+    padding-inline: 12px;
   }
-}
-main .highlight-watch__info h2 span {
-  display: block;
-  font:
-    800 19px Barlow,
-    sans-serif;
-  color: var(--accent);
-}
-main .highlight-watch__info .clip-avatar {
-  width: 55px;
-  height: 55px;
-}
-main .highlight-watch__info p {
-  clear: both;
-}
-@media (max-width: 700px) {
-  main .highlights-page:not(.highlights-page--embedded) .clip-filter-toggle {
-    order: -3;
-    align-self: end;
-    min-height: 32px;
-    padding: 4px 12px;
+  main .highlight-watch .clip-view-options {
+    justify-content: space-evenly;
   }
-  main .highlights-page:not(.highlights-page--embedded) .clip-filter-group[data-expanded="true"] {
-    order: -2;
+  main .highlight-watch .clip-view-options button {
+    font-size: 14px;
+    padding: 6px;
   }
-  main .highlight-layout .highlight-watch .clip-stage {
-    border-radius: 3px;
-  }
-  main .highlight-watch .highlight-watch__actions {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
+  main
+    .highlight-watch
+    .highlight-watch__transport:has(button:first-child:disabled):has(button:last-child:disabled) {
+    display: none;
   }
   main .highlight-watch .highlight-watch__actions > * {
     font-size: 14px;
   }
-  main .highlight-watch .highlight-watch__info {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
+  main .highlight-watch .clip-stage .clip-intro {
+    display: none;
   }
+}
+main .highlight-queue .clip-share {
+  align-items: center;
+}
+main .highlight-queue .clip-share__button {
+  min-width: 44px;
+  padding: 6px;
+  background: transparent;
+  color: var(--muted);
+  border-color: transparent;
+}
+main .highlight-queue .clip-share__button:is(:hover, :focus-visible) {
+  border-color: var(--line);
+  color: var(--accent);
+}
+main .highlight-queue h2 {
+  font: italic 900 28px/1.15 var(--display);
+}
+main .highlight-queue .highlight-queue__clip:not([aria-pressed="true"]) {
+  background: transparent;
+  border-color: transparent;
+}
+main .highlight-queue .highlight-queue__clip:hover {
+  background: var(--panel-raised);
+}
+main .highlight-queue li {
+  gap: 2px;
+  border-bottom: 1px solid var(--line);
+  padding-block: 5px;
+}
+main .highlight-queue .highlight-queue__clip > span {
+  grid-template-columns: 34% minmax(0, 1fr);
+}
+main .highlight-queue .highlight-queue__clip strong {
+  overflow-wrap: anywhere;
+}
+main .highlight-queue .highlight-queue__clip time {
+  margin-left: calc(34% + 10px);
+}
+@media (max-width: 700px) {
+  main .highlight-watch .clip-commands {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+  }
+  main .highlight-watch .clip-commands :is(button, a) {
+    line-height: 1.15;
+    text-align: center;
+    white-space: normal;
+  }
+  main .highlight-watch .clip-commands .clip-share__button {
+    padding-inline: 8px;
+  }
+}
+main .highlight-watch span.clip-avatar {
+  display: block;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--dots), var(--lilac);
+  height: 76px;
+  width: 76px;
+  box-shadow: 3px 3px var(--rose);
+  transform: rotate(-3deg);
+}
+main .highlight-watch span.clip-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+main .highlight-watch .clip-commands button {
+  border-radius: 22px;
 }

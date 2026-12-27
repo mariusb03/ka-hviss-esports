@@ -64,11 +64,21 @@ export default function Edition({ games, season }: { games: Game[]; season: bool
       ) : (
         <>
           <header
+            className="issue-cover"
             style={{
               backgroundImage:
                 "linear-gradient(90deg,#06151efc,#06151e88),url(" + mapPhoto((close ?? pool[0]).map ?? "") + ")",
             }}
           >
+            <div className="issue-lineup" aria-hidden="true">
+              {table
+                .filter((p) => p.n > 0)
+                .sort((a, b) => b.n - a.n)
+                .slice(0, 3)
+                .map((p) => (
+                  <img key={p.steamId} {...portrait(p)} alt="" />
+                ))}
+            </div>
             <small>
               {season ? "SEASON " + current : "WEEK OF " + current} / {pool.length} matches
             </small>

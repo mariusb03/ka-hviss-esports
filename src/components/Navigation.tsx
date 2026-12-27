@@ -1,4 +1,4 @@
-import { HouseIcon, TrophyIcon, PlayIcon, UsersIcon, ShieldIcon } from "@phosphor-icons/react";
+import { HouseIcon, TrophyIcon, CrosshairIcon, PlayIcon, UsersIcon, ShieldIcon } from "@phosphor-icons/react";
 import Finder from "./Finder";
 import "./Navigation.css";
 
@@ -20,7 +20,7 @@ export default function Navigation({ active }: { active: string }) {
         </a>
         <div className="navigation__links">
           {links.map(([page, label], i) => {
-            const Icon = [HouseIcon, TrophyIcon, PlayIcon, UsersIcon, ShieldIcon][i];
+            const Icon = [HouseIcon, CrosshairIcon, PlayIcon, UsersIcon, ShieldIcon][i];
             return (
               <a
                 key={page}

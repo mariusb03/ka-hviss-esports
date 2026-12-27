@@ -763,3 +763,45 @@ main .match-review__player-buttons button span {
     border-bottom: 1px solid var(--line);
   }
 }
+main .match-review .match-review__hero:not(.match-review__hero--compact) {
+  min-height: 0;
+  padding-block: 16px;
+}
+main .match-review .match-review__body > .more-section {
+  margin: 0;
+  padding-inline: 8px;
+}
+main .match-review .match-review__body > .display-tools {
+  margin-block: 6px;
+  background: transparent;
+  color: var(--muted);
+}
+main .match-review .match-review__body > .display-tools summary {
+  min-height: 44px;
+}
+main .match-review .match-review__hero {
+  border-radius: 16px 16px 0 0;
+  background-color: var(--panel-raised);
+  border-left: 5px solid var(--lilac);
+}
+main .match-review .match-review__hero:not(.match-review__hero--compact) .match-review__identity h1 {
+  background: var(--lilac);
+  color: var(--night);
+  text-shadow: none;
+  padding: 0 0.2em 0.1em;
+  transform: rotate(-2deg);
+  border-radius: 7px;
+  width: fit-content;
+}
+main .match-review .match-review__score {
+  background: var(--night);
+  padding: 6px 12px;
+  border-radius: 12px;
+}
+main .match-review .match-performer {
+  background: linear-gradient(110deg, var(--lilac) 13%, var(--accent) 13% 15%, var(--panel) 15%);
+  border-radius: 14px;
+}
+main .match-review .match-performer img {
+  filter: drop-shadow(3px 0 var(--paper));
+}

@@ -1,3 +1,5 @@
+import { players } from "../../data/players";
+import { portrait } from "../../data/stage";
 import RoundScoreboard from "../../components/RoundScoreboard";
 import { MomentActions } from "./MomentActions";
 import ScrollRow from "../../components/ScrollRow";
@@ -133,6 +135,7 @@ export default function RoundPlayer({
     () => moments.filter((event) => event.kind === "kills" || event.kind === "objective"),
     [moments],
   );
+  const povPlayer = tools.pov && players.find((p) => p.name === tools.pov?.label);
   const { ct: aliveCT, t: aliveT } = aliveSides(motion, visible);
   return (
     <div
@@ -200,7 +203,13 @@ export default function RoundPlayer({
         </ScrollRow>
         {!tools.blind && tools.pov && (
           <a className="round-pov" href={tools.pov.href}>
-            {tools.pov.src && <img alt="" src={tools.pov.src} />}▶ Watch POV · {tools.pov.label}
+            {tools.pov.src && <img alt="" src={tools.pov.src} />}
+            {povPlayer && (
+              <span className="pov-cutout">
+                <img {...portrait(povPlayer)} alt="" />
+              </span>
+            )}
+            <b>▶ Watch POV · {tools.pov.label}</b>
           </a>
         )}
         {!tools.blind && <RoundEventFeed moments={moments} bomb={motion.bomb} nuke={nuke} ms={ms} seek={seek} />}
@@ -251,6 +260,14 @@ export default function RoundPlayer({
           )}
         </div>
       </div>
+      <RoundTransport
+        frames={motion.frames}
+        playback={playback}
+        end={end}
+        highlight={!!highlight}
+        timeline={tools.blind ? [] : timeline}
+        seek={seek}
+      />
       <div className="round-sides">
         <ReplayLiveScoreboard
           ms={ms}
@@ -262,14 +279,6 @@ export default function RoundPlayer({
           onFollow={followPlayer}
         />
       </div>
-      <RoundTransport
-        frames={motion.frames}
-        playback={playback}
-        end={end}
-        highlight={!!highlight}
-        timeline={tools.blind ? [] : timeline}
-        seek={seek}
-      />
       <RoundDisplayTools
         motion={motion}
         round={round}

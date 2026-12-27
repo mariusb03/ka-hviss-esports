@@ -314,3 +314,196 @@ main .leaderboards-page .leader-extras:not([open]) {
 main .leaderboard-card h3 {
   font-size: 1.3rem;
 }
+main .leaderboards-page .leaderboard-coverage > span {
+  display: grid;
+  gap: 2px;
+  background: transparent;
+  border: 0;
+  border-left: 1px solid var(--line);
+  border-radius: 0;
+  padding: 0 18px;
+}
+main .leaderboards-page .leaderboard-coverage strong {
+  font:
+    800 1.7rem/1 Barlow,
+    sans-serif;
+  color: var(--accent);
+}
+main .leaderboards-page .leaderboard-groups {
+  border-bottom: 1px solid var(--line);
+  gap: 16px;
+  padding-top: 12px;
+}
+main .leaderboards-page .leaderboard-groups button {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: var(--muted);
+  padding: 10px 4px;
+}
+main .leaderboards-page .leaderboard-groups button[aria-pressed="true"] {
+  color: var(--accent);
+  box-shadow: inset 0 -3px var(--accent);
+}
+@media (min-width: 1200px) {
+  main .leaderboards-page .leaderboard-periods,
+  main .leaderboards-page .ranking-controls {
+    display: inline-flex;
+    vertical-align: bottom;
+    margin: 0 24px 18px 0;
+  }
+  main .leaderboards-page .ranking-controls {
+    margin-right: 0;
+  }
+}
+main .leaderboards-page .ranking-notes {
+  display: flex;
+  align-items: start;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-block: 8px 12px;
+}
+main .leaderboards-page .ranking-notes details {
+  margin: 0;
+  max-width: 100%;
+}
+main .leaderboards-page .ranking-notes details[open] {
+  flex-basis: 100%;
+}
+@media (max-width: 700px) {
+  main .leaderboards-page .leaderboard-coverage {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: 100%;
+  }
+  main .leaderboards-page .leaderboard-coverage > span {
+    padding: 0 8px;
+    align-content: start;
+  }
+  main .leaderboards-page .leaderboard-groups.view-tabs button {
+    min-height: 38px;
+  }
+  main .leaderboards-page .ranking-controls {
+    gap: 6px;
+    margin-block: 0;
+  }
+  main .leaderboards-page .ranking-notes {
+    gap: 10px;
+    margin-block: 4px;
+  }
+}
+.period-picker {
+  margin: 12px 18px 12px 0;
+}
+.period-picker summary {
+  cursor: pointer;
+  padding: 11px 16px;
+  background: var(--panel-raised);
+  border-radius: 22px;
+  font-weight: 700;
+  width: fit-content;
+  color: var(--paper);
+}
+@media (min-width: 1200px) {
+  .period-picker:not([open]) {
+    display: inline-block;
+    vertical-align: bottom;
+    margin-bottom: 18px;
+  }
+}
+main .leaderboards-page .leaderboard-grid:not(.is-short) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 345px), 1fr));
+  gap: 20px;
+}
+main .leaderboards-page .leaderboard-card {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 18px;
+  padding: 14px;
+  overflow: hidden;
+}
+main .leaderboard-card header h3 {
+  font: italic 900 26px/1.1 var(--display);
+  color: var(--paper);
+}
+main .leaderboards-page .leaderboard-card .podium {
+  gap: 6px;
+  margin: 16px 0 10px;
+}
+main .leaderboard-card .podium a {
+  --medal: var(--rose);
+  padding: 0 0 10px;
+  min-height: 0;
+  background: var(--night);
+  border-radius: 10px;
+  overflow: hidden;
+  border-bottom: 4px solid var(--medal);
+  gap: 4px;
+  align-content: start;
+}
+main .leaderboard-card .podium a[data-rank="2"] {
+  --medal: var(--lilac);
+}
+main .leaderboard-card .podium a[data-rank="1"] {
+  --medal: var(--accent);
+}
+main .leaderboard-card .podium a .podium-photo {
+  background:
+    var(--dots), linear-gradient(120deg, transparent 66%, #ffffff70 66% 72%, transparent 72%), var(--medal);
+  width: 100%;
+  height: 76px;
+  display: grid;
+  justify-items: center;
+  overflow: hidden;
+}
+main .leaderboard-card .podium a[data-rank="1"] .podium-photo {
+  height: 98px;
+}
+main .leaderboard-card .podium a .podium-photo img {
+  width: 100%;
+  max-width: 104px;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+}
+main .leaderboard-card .podium a svg {
+  z-index: 1;
+  left: 3px;
+  top: 3px;
+  color: var(--night);
+  transform: rotate(-14deg);
+}
+main .leaderboard-card .podium a b {
+  font: italic 900 clamp(16px, 1.3vw, 20px)/1 var(--display);
+  padding: 0 2px;
+  overflow-wrap: anywhere;
+}
+main .leaderboard-card .podium a strong {
+  font-size: 20px;
+}
+main .leaderboard-card .podium a:hover {
+  background: var(--panel-raised);
+}
+main .leaderboards-page .period-picker {
+  max-width: 100%;
+  margin: 12px 0;
+}
+main .leaderboards-page .period-picker summary {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+main .leaderboards-page .period-picker[open] {
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+main .leaderboards-page .period-picker[open] summary {
+  margin-bottom: 12px;
+}
+main .leaderboards-page .leaderboard-section > h2 {
+  font-size: clamp(24px, 2vw, 34px);
+  margin-block: 10px;
+}

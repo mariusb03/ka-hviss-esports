@@ -234,17 +234,6 @@ export default function MatchReview({
       </ScrollRow>
       {tab === "overview" && (
         <div className="match-review__body">
-          {demo && (
-            <details className="display-tools">
-              <summary>Demo options</summary>
-              {mode?.startsWith("matchmaking") ? (
-                <MatchShareCode matchId={summary?.id ?? id} matchLabel={name} />
-              ) : (
-                "Replay available"
-              )}{" "}
-              <a href="nupix-recorder-status://open">Recorder status</a>
-            </details>
-          )}
           {!demo && mode?.startsWith("matchmaking") && (
             <MatchShareCode matchId={summary?.id ?? id} matchLabel={name} />
           )}
@@ -302,47 +291,65 @@ export default function MatchReview({
               evidence={matchRounds[id]?.evidence ?? []}
             />
           )}
-          <MvpFilm key={id} rows={nupixPlayers} />
-          <Standouts players={nupixPlayers} base={base} />
-          {oriented && rounds.length > 0 && matchRounds[id] && (
-            <MatchDebrief id={id} results={rounds} evidence={matchRounds[id].evidence} />
+          {(nupixPlayers.length > 0 || rounds.length > 0) && (
+            <details className="more-section">
+              <summary>Round history and standout plays</summary> <MvpFilm key={id} rows={nupixPlayers} />
+              <Standouts players={nupixPlayers} base={base} />
+              {oriented && rounds.length > 0 && matchRounds[id] && (
+                <MatchDebrief id={id} results={rounds} evidence={matchRounds[id].evidence} />
+              )}
+              {rounds.length > 0 ? (
+                <RoundsStrip rounds={rounds} base={base} />
+              ) : demoStatus === "missing" ? (
+                <p className="match-review__legend">
+                  Round history and demo stats will appear after the CS2 replay syncs.
+                </p>
+              ) : null}
+            </details>
           )}
-          {rounds.length > 0 ? (
-            <RoundsStrip rounds={rounds} base={base} />
-          ) : demoStatus === "missing" ? (
-            <p className="match-review__legend">
-              Round history and demo stats will appear after the CS2 replay syncs.
-            </p>
-          ) : null}
           {nupixPlayers.length > 0 && (
-            <section className="match-review__panel" aria-labelledby="match-comparison-title">
-              <header className="match-review__section-heading">
-                <h2 id="match-comparison-title">Compare Nupix players</h2>
-              </header>
-              <div className="match-review__comparisons">
-                {(
-                  [
-                    ["Aim", aimComparison],
-                    ["Round impact", impactComparison],
-                  ] as const
-                ).map(([label, columns]) => (
-                  <section className="match-review__lineup" key={label}>
-                    <h3>{label}</h3>
-                    <MatchScoreboard
-                      players={nupixPlayers}
-                      map={name}
-                      label={`Nupix ${label.toLowerCase()} comparison`}
-                      columns={columns}
-                      rosterIds={rosterIds}
-                      playerLink={(row) => playerUrl(base, row)}
-                    />
-                  </section>
-                ))}
-              </div>
-              <p className="match-review__legend">
-                Opening duels and clutch wins require verified round data from the CS2 demo.
-              </p>
-            </section>
+            <details className="more-section">
+              <summary>Compare aim and round impact</summary>
+              <section className="match-review__panel" aria-labelledby="match-comparison-title">
+                <header className="match-review__section-heading">
+                  <h2 id="match-comparison-title">Compare Nupix players</h2>
+                </header>
+                <div className="match-review__comparisons">
+                  {(
+                    [
+                      ["Aim", aimComparison],
+                      ["Round impact", impactComparison],
+                    ] as const
+                  ).map(([label, columns]) => (
+                    <section className="match-review__lineup" key={label}>
+                      <h3>{label}</h3>
+                      <MatchScoreboard
+                        players={nupixPlayers}
+                        map={name}
+                        label={`Nupix ${label.toLowerCase()} comparison`}
+                        columns={columns}
+                        rosterIds={rosterIds}
+                        playerLink={(row) => playerUrl(base, row)}
+                      />
+                    </section>
+                  ))}
+                </div>
+                <p className="match-review__legend">
+                  Opening duels and clutch wins require verified round data from the CS2 demo.
+                </p>
+              </section>
+            </details>
+          )}
+          {demo && (
+            <details className="display-tools">
+              <summary>Demo options</summary>
+              {mode?.startsWith("matchmaking") ? (
+                <MatchShareCode matchId={summary?.id ?? id} matchLabel={name} />
+              ) : (
+                "Replay available"
+              )}{" "}
+              <a href="nupix-recorder-status://open">Recorder status</a>
+            </details>
           )}
         </div>
       )}

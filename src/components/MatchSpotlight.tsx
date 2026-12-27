@@ -82,31 +82,33 @@ export function MatchSpotlight({ match }: { match: TeamMatch }) {
       </div>
       {rounds.length > 0 && (
         <>
-          <small className="rail-hint">{rounds.length} rounds</small>
-          <ScrollRow as="nav" subject="rounds" className="round-rail" aria-label="Jump to round">
-            {rounds.map((r) => {
-              const clip = clips.find((c) => c.round === r.number);
-              const result = r.winner === "main" ? "W" : r.winner === "opponent" ? "L" : "–";
-              const label =
-                "Round " +
-                r.number +
-                " · " +
-                result +
-                (clip ? " · " + clip.player + " " + highlightTitle(clip) : "");
-              return (
-                <a
-                  key={r.number}
-                  href={base + "/rounds/" + r.number}
-                  title={label}
-                  aria-label={label}
-                  data-clip={clip ? true : undefined}
-                >
-                  R{r.number}
-                  <b data-side={r.winner}>{result}</b>
-                </a>
-              );
-            })}
-          </ScrollRow>
+          <details className="round-index">
+            <summary>Jump to round · {rounds.length} rounds</summary>
+            <ScrollRow as="nav" subject="rounds" className="round-rail" aria-label="Jump to round">
+              {rounds.map((r) => {
+                const clip = clips.find((c) => c.round === r.number);
+                const result = r.winner === "main" ? "W" : r.winner === "opponent" ? "L" : "–";
+                const label =
+                  "Round " +
+                  r.number +
+                  " · " +
+                  result +
+                  (clip ? " · " + clip.player + " " + highlightTitle(clip) : "");
+                return (
+                  <a
+                    key={r.number}
+                    href={base + "/rounds/" + r.number}
+                    title={label}
+                    aria-label={label}
+                    data-clip={clip ? true : undefined}
+                  >
+                    R{r.number}
+                    <b data-side={r.winner}>{result}</b>
+                  </a>
+                );
+              })}
+            </ScrollRow>
+          </details>
         </>
       )}
     </div>

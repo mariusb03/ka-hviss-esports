@@ -3,6 +3,7 @@ import type { PublishedHighlight } from "../replay/videos";
 import { players } from "../data/players";
 import { mapPhoto, portrait } from "../data/stage";
 export default function ClipPreview({ clip }: { clip: PublishedHighlight }) {
+  const [failedPoster, markFailed] = useState<string>();
   const [preview, show] = useState(false);
   const member = players.find((p) => p.name.toLowerCase() === clip.player.toLowerCase());
   return (
@@ -13,7 +14,12 @@ export default function ClipPreview({ clip }: { clip: PublishedHighlight }) {
       }}
       onPointerLeave={() => show(false)}
     >
-      <img alt="" loading="lazy" src={clip.posterSrc ?? mapPhoto(clip.map)} />
+      <img
+        alt=""
+        loading="lazy"
+        src={clip.posterSrc && failedPoster !== clip.posterSrc ? clip.posterSrc : mapPhoto(clip.map)}
+        onError={() => markFailed(clip.posterSrc)}
+      />
       {member && <img loading="lazy" {...portrait(member)} alt="" />}
       {preview && (
         <video muted playsInline autoPlay onEnded={() => show(false)} onError={() => show(false)} src={clip.src} />

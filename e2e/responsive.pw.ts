@@ -1,5 +1,5 @@
 import { expect, test } from "./helpers/browser.ts";
-import { replayRoute, replayId, recentFeed } from "./fixtures/data.ts";
+import { clipRoute, replayRoute, replayId, recentFeed } from "./fixtures/data.ts";
 
 test("theme, reduced motion and keyboard search work across the shell", async ({ page }) => {
   await page.goto("/");
@@ -221,7 +221,67 @@ test("round controls, visible radar and events stay separate", async ({ page }, 
     expect(rect!.x + rect!.width).toBeLessThanOrEqual(side!.x);
     expect(rect!.y + rect!.height).toBeLessThanOrEqual(controls!.y);
   }
+  if (info.project.name === "mobile") {
+    await expect(page.getByRole("button", { name: "Play", exact: true })).toBeInViewport();
+  }
   await page.getByRole("button", { name: "Hide round results" }).click();
+  await expect(page.locator(".match-review__score")).toBeHidden();
   await expect(pov).toHaveCount(0);
   await expect(page.getByLabel("Round events", { exact: true })).toHaveCount(0);
 });
+
+// Keep paired screenshots in the Playwright report for every visual review.
+for (const [name, url, ready] of [
+  ["home", "/", ".match-cover"],
+  ["roster", "/#teams", ".roster-row"],
+  ["season", "/#hub", ".hub-pass"],
+  ["chemistry", "/#hub?tab=chemistry", ".duo-pick"],
+  ["rankings", "/#leaderboards", ".leaderboard-card"],
+  ["highlights", clipRoute + "?match=" + replayId, ".clip-commands"],
+  ["replay", replayRoute + "/rounds/13?at=11141", ".round-pov"],
+] as const) {
+  test("visual review · " + name, async ({ page, mock }, info) => {
+    // Mirror the archived clip score without changing the functional test fixtures.
+    const featured = {
+      ...recentFeed[0],
+      team_scores: [
+        { team_number: 2, score: 5 },
+        { team_number: 3, score: 13 },
+      ],
+    };
+    mock.respond("/api/matches?limit=18", (route) => route.fulfill({ json: [featured, ...recentFeed.slice(1)] }));
+    mock.respond("/api/matches?match=" + replayId, (route) => route.fulfill({ json: featured }));
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(url);
+    await expect(page.locator(ready).first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const nav = page.locator(".navigation__links");
+    await expect(nav).toBeInViewport({ ratio: 0.99 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    if (name === "replay" && info.project.name === "mobile") {
+      await expect(page.locator(".match-review__tabs [aria-current]")).toBeInViewport({ ratio: 0.99 });
+      const map = page.locator("svg[data-floor=upper]").first();
+      await expect(map).toBeInViewport({ ratio: 0.5 });
+      const radar = await map.boundingBox(),
+        controls = await page.locator(".replay-transport").boundingBox(),
+        seek = await page.locator(".round-seek").boundingBox();
+      expect(controls!.y + controls!.height).toBeLessThanOrEqual(radar!.y);
+      expect(radar!.y + radar!.height).toBeLessThanOrEqual(seek!.y);
+    }
+    if (name === "highlights") {
+      const actions = page.locator(".clip-commands");
+      await expect(actions).toBeInViewport({ ratio: 0.99 });
+      const controls = actions.locator("button:visible,a:visible");
+      await expect(controls).toHaveCount(3);
+      for (const item of await controls.all()) {
+        const box = await item.boundingBox();
+        expect(box!.height).toBeGreaterThanOrEqual(44);
+        expect(box!.x + box!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+      }
+    }
+    await info.attach(name + "-" + info.project.name, {
+      body: await page.screenshot({ animations: "disabled" }),
+      contentType: "image/png",
+    });
+  });
+}

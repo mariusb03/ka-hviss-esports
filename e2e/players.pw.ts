@@ -63,3 +63,23 @@ test("changing comparison players aborts the obsolete query and never shows its 
   await expect(page.getByRole("heading", { name: "Matches played together" })).toBeVisible();
   await expect(page.getByText("No matches as teammates in the available histories.")).toBeVisible();
 });
+
+test("squad portraits keep full statistics and expandable reports reachable", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#teams");
+  const roster = page.getByRole("list", { name: "Roster player summaries" });
+  const aim = roster.getByText("Aim", { exact: true }).first();
+  await expect(roster.getByRole("link", { name: "Brotato View report" })).toBeVisible();
+  await expect(aim).toBeHidden();
+  for (const name of ["Stats", "Compact", "Cards", "Squad"]) {
+    const button = page.getByRole("button", { name, exact: true });
+    await button.click();
+    await expect(button).toHaveAttribute("aria-pressed", "true");
+    if (name === "Stats") await expect(aim).toBeVisible();
+  }
+  await roster.getByRole("link", { name: "Brotato View report" }).click();
+  const clips = page.locator("#top-clips");
+  await expect(clips).toHaveJSProperty("open", false);
+  await clips.locator("summary").first().click();
+  await expect(clips).toHaveJSProperty("open", true);
+});

@@ -1126,3 +1126,107 @@ main .player-profile :is(.form-history, .player-profile__section) h2 {
 main .player-profile [id] {
   scroll-margin-top: 92px;
 }
+main .player-profile {
+  padding: 0;
+  box-shadow: none;
+  background: transparent;
+  border: none;
+}
+main .player-profile .player-profile__top {
+  padding: 0 22px;
+  border-radius: 10px;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+main .player-profile .player-profile__identity {
+  flex-direction: row;
+  text-align: left;
+  align-items: center;
+  gap: 16px;
+}
+main .player-profile .player-profile__image {
+  width: clamp(90px, 12vw, 160px);
+  margin: 0;
+}
+main .player-profile .player-profile__title h1 {
+  font-size: clamp(36px, 5vw, 68px);
+}
+main .player-profile .profile-jump {
+  padding: 0;
+  margin-bottom: 12px;
+}
+main .player-profile .player-report-section {
+  padding: 16px 0;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  margin-block: 12px;
+}
+main .player-profile .cs-rating {
+  margin-bottom: 14px;
+}
+main .player-profile .player-profile__credit {
+  font-size: 11px;
+  margin-block: 12px;
+}
+@media (max-width: 700px) {
+  main .player-profile .player-profile__top {
+    padding: 0 10px;
+    position: relative;
+  }
+  main .player-profile .player-profile__identity {
+    width: 100%;
+    gap: 8px;
+  }
+  main .player-profile .player-profile__image {
+    width: 28%;
+    min-width: 76px;
+    align-self: center;
+  }
+  main .player-profile .player-profile__title {
+    padding: 10px 0 28px;
+    min-width: 0;
+  }
+  main .player-profile .player-profile__title h1 {
+    font-size: 30px;
+  }
+  main .player-profile .player-profile__title p {
+    font-size: 12px;
+  }
+  main .player-profile .player-profile__top > .back-link {
+    position: absolute;
+    bottom: 4px;
+    left: calc(28% + 14px);
+    font-size: 13px;
+  }
+  main .player-profile .profile-jump button {
+    font-size: 13px;
+    min-height: 36px;
+  }
+  main .player-profile .cs-rating__main {
+    padding: 10px;
+  }
+  main .player-profile .cs-rating__change {
+    padding: 10px;
+  }
+}
+main .player-profile__top {
+  background: var(--dots), linear-gradient(115deg, var(--rose) 24%, var(--lilac) 24% 72%, var(--accent) 72%);
+  border-radius: 18px;
+  color: var(--night);
+}
+main .player-profile__top :is(h1, p, a) {
+  color: var(--night);
+  text-shadow: none;
+}
+main .player-profile__image {
+  filter: drop-shadow(4px -2px var(--paper));
+}
+@media (min-width: 800px) {
+  main .player-profile__identity .player-profile__image {
+    width: 210px;
+    height: 200px;
+  }
+}

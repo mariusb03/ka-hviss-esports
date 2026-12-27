@@ -83,29 +83,34 @@ export function Personal({ games, player }: Props) {
         </select>
       </label>
       <Unlock key={season} level={stats.level} id={id + ":" + season} />
-      <article
-        className="hub-card hub-pass"
-        style={{ borderColor: stats.level >= 10 ? "#ffa864" : stats.level >= 5 ? "#b5a4ff" : "#93edf2" }}
-      >
+      <article className="hub-card hub-pass" data-number={player.number}>
         <img {...portrait(player)} alt="" />
         <div>
           <small>
             {season ? "S" + season : "Career"} · Level {stats.level} / {stats.title}
           </small>
           <h2>{player.name}</h2>
-          <progress value={stats.xp % 100} max={100} /> {stats.xp} XP
+          <div className="pass-level">
+            <progress aria-label="Progress to next level" value={stats.xp % 100} max={100} /> <b>{stats.xp} XP</b>
+            <span>
+              {100 - (stats.xp % 100)} XP to level {stats.level + 1}
+            </span>
+          </div>
           <p>
             {mine.length} games · {stats.wins} wins · {stats.stars} MVPs
           </p>
           <a href={"#player/" + id}>Full player report →</a>
         </div>
       </article>
-      <p>
-        10 XP per appearance, 10 per win and 2 per round MVP. Level up every 100 XP.{" "}
-        {stats.nextRank
-          ? `Next title · ${stats.nextRank[1]} at level ${stats.nextRank[0]}.`
-          : "All titles unlocked."}
-      </p>
+      <details className="more-section">
+        <summary>How XP works</summary>
+        <p>
+          10 XP per appearance, 10 per win and 2 per round MVP. Level up every 100 XP.{" "}
+          {stats.nextRank
+            ? `Next title · ${stats.nextRank[1]} at level ${stats.nextRank[0]}.`
+            : "All titles unlocked."}
+        </p>
+      </details>
       {latest ? (
         <div className="hub-line">
           <a href={review(latest)}>
@@ -163,56 +168,63 @@ export function Personal({ games, player }: Props) {
           </p>
         </div>
       )}
-      <h2>Weekly challenges</h2>
-      <p>Since Monday {start.slice(0, 10)} UTC · completions across the roster</p>
-      <div className="hub-grid">
-        {tasks.map(([title, goal], i) => {
-          const n = counts(id)[i];
-          return (
-            <div className="hub-card" key={title}>
-              <small>{n >= goal ? "✓ Unlocked" : "In progress"}</small>
-              <h3>{title}</h3>
-              <progress value={Math.min(n, goal)} max={goal} />
-              <p>
-                {+n.toFixed(1)} / {goal} · {players.filter((p) => counts(p.steamId)[i] >= goal).length} of{" "}
-                {players.length} earned
-              </p>
-            </div>
-          );
-        })}
-      </div>
-      <h2>{season ? "Season " + season : "Career"} awards</h2>
-      <button onClick={() => reveal(ceremony === 2 ? -1 : ceremony + 1)}>
-        {["Start awards reveal", "Next award →", "Final award →", "Show all awards"][ceremony + 1]}
-      </button>
-      <div className="hub-grid">
-        {(["wins", "stars", "xp"] as const).map((k, i) => {
-          if (ceremony >= 0 && ceremony !== i) return null;
-          const values = players.map((p) => ({ ...p, value: progress(pool, p.steamId)[k] }));
-          const max = Math.max(...values.map((v) => v.value));
-          return (
-            <div className="hub-card" key={k + ceremony} aria-live="polite">
-              {ceremony >= 0 &&
-                max > 0 &&
-                values
-                  .filter((p) => p.value === max)
-                  .map((p) => <img key={p.steamId} {...portrait(p)} width="135" alt="" />)}
-              <small>
-                {["Most wins", "Most round MVPs", "Most XP"][i]} · {max}
-              </small>
-              <strong>
-                {max
-                  ? values
-                      .filter((p) => p.value === max)
-                      .map((p) => p.name)
-                      .join(" · ")
-                  : "—"}
-              </strong>
-            </div>
-          );
-        })}
-      </div>
-      <PlayerHighlights player={player.name} />
+      <details className="more-section">
+        <summary>Weekly challenges</summary>
+        <p>Since Monday {start.slice(0, 10)} UTC · completions across the roster</p>
+        <div className="hub-grid">
+          {tasks.map(([title, goal], i) => {
+            const n = counts(id)[i];
+            return (
+              <div className="hub-card" key={title}>
+                <small>{n >= goal ? "✓ Unlocked" : "In progress"}</small>
+                <h3>{title}</h3>
+                <progress value={Math.min(n, goal)} max={goal} />
+                <p>
+                  {+n.toFixed(1)} / {goal} · {players.filter((p) => counts(p.steamId)[i] >= goal).length} of{" "}
+                  {players.length} earned
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      </details>
+      <details className="more-section">
+        <summary>{season ? "Season " + season : "Career"} awards</summary>
+        <button onClick={() => reveal(ceremony === 2 ? -1 : ceremony + 1)}>
+          {["Start awards reveal", "Next award →", "Final award →", "Show all awards"][ceremony + 1]}
+        </button>
+        <div className="hub-grid">
+          {(["wins", "stars", "xp"] as const).map((k, i) => {
+            if (ceremony >= 0 && ceremony !== i) return null;
+            const values = players.map((p) => ({ ...p, value: progress(pool, p.steamId)[k] }));
+            const max = Math.max(...values.map((v) => v.value));
+            return (
+              <div className="hub-card" key={k + ceremony} aria-live="polite">
+                {ceremony >= 0 &&
+                  max > 0 &&
+                  values
+                    .filter((p) => p.value === max)
+                    .map((p) => <img key={p.steamId} {...portrait(p)} width="135" alt="" />)}
+                <small>
+                  {["Most wins", "Most round MVPs", "Most XP"][i]} · {max}
+                </small>
+                <strong>
+                  {max
+                    ? values
+                        .filter((p) => p.value === max)
+                        .map((p) => p.name)
+                        .join(" · ")
+                    : "—"}
+                </strong>
+              </div>
+            );
+          })}
+        </div>
+      </details>
+      <details className="more-section">
+        <summary>Best highlights</summary>
+        <PlayerHighlights player={player.name} />
+      </details>
     </>
   );
 }
@@ -333,7 +345,6 @@ export function Wrapped({ games, player }: Props) {
               </button>
             ))}
           </div>
-          <Recap slides={slides} />
           <dialog
             className="wrapped-show"
             ref={dialog}
@@ -376,6 +387,7 @@ export function Wrapped({ games, player }: Props) {
               backgroundImage: "linear-gradient(90deg,#04121dfc,#04121d9c), url(" + mapPhoto(maps[0]?.m) + ")",
             }}
           >
+            <img className="recap-player" {...portrait(player)} alt="" />
             <small>
               {player.name} / {period} · {pool.length} matches
             </small>
@@ -390,6 +402,7 @@ export function Wrapped({ games, player }: Props) {
             <button onClick={save}>Save share card ↓</button>
             <span role="status">{message}</span>
           </div>
+          <Recap slides={slides} />
         </>
       ) : (
         <p>No recorded matches.</p>

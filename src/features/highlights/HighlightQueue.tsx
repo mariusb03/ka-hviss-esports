@@ -51,7 +51,7 @@ export default function HighlightQueue({
                 <time dateTime={clip.finishedAt}>{matchDate.format(new Date(clip.finishedAt))}</time>
               )}
             </button>
-            <ShareHighlight clip={clip} />
+            <ShareHighlight compact clip={clip} />
           </li>
         ))}
       </ol>

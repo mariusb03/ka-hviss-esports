@@ -38,7 +38,7 @@ function RosterRow({ player, stats, kast }: { kast?: string; player: Player; sta
   const leetify = stats?.overview?.recentLeetify;
 
   return (
-    <li className="roster-row">
+    <li className="roster-row" data-number={player.number}>
       <div className="roster-row__identity">
         <a className="roster-row__player" href={`#player/${player.steamId}`}>
           <img {...portrait(player)} alt="" width="56" height="56" />
@@ -63,7 +63,7 @@ function RosterRow({ player, stats, kast }: { kast?: string; player: Player; sta
           <dd>{premier && premier > 0 ? integer.format(premier) : "—"}</dd>
         </div>
         <div>
-          <dt>Last rating change</dt>
+          <dt>Change</dt>
           <dd className={change ? (change > 0 ? "roster-up" : "roster-down") : undefined}>
             {change === null ? (
               "—"
@@ -82,11 +82,11 @@ function RosterRow({ player, stats, kast }: { kast?: string; player: Player; sta
           </dd>
         </div>
         <div>
-          <dt>Profile aim</dt>
+          <dt>Aim</dt>
           <dd>{fixed(stats?.overview?.aim)}</dd>
         </div>
         <div>
-          <dt>Profile utility</dt>
+          <dt>Utility</dt>
           <dd>{fixed(stats?.overview?.utility)}</dd>
         </div>
         <div>
@@ -133,9 +133,12 @@ function RosterList() {
     return n ? Math.round((samples.reduce((n, k) => n + k.credited, 0) * 100) / n) + "% · " + n + " rounds" : "—";
   }
   const { data: stats = [], loading, error, retry } = useResource(loadRatings);
-  const [dense, compact] = useState(false),
-    [pair, pick] = useState<string[]>([]);
-  const [cards, showCards] = useState(false);
+  const [pair, pick] = useState<string[]>([]);
+  const modes = ["Squad", "Stats", "Compact", "Cards"] as const;
+  const [mode, setMode] = useState<(typeof modes)[number]>("Squad");
+  const dense = mode === "Compact",
+    full = mode === "Stats",
+    cards = mode === "Cards";
   const byPlayer = new Map(stats.map((item) => [item.steamId, item]));
   return (
     <>
@@ -152,44 +155,43 @@ function RosterList() {
           </button>
         </div>
       )}
-      <div className="view-tabs">
-        <button aria-pressed={!cards} onClick={() => showCards(false)}>
-          Stats
-        </button>
-        <button aria-pressed={cards} onClick={() => showCards(true)}>
-          Player cards
-        </button>
-      </div>
-      <details className="pair-picker">
-        <summary>Choose two players to compare · {pair.length}/2</summary>
-        <div className="pills">
-          {players.map((p) => (
-            <button
-              key={p.steamId}
-              aria-pressed={pair.includes(p.steamId)}
-              disabled={pair.length === 2 && !pair.includes(p.steamId)}
-              onClick={() =>
-                pick(pair.includes(p.steamId) ? pair.filter((id) => id !== p.steamId) : [...pair, p.steamId])
-              }
-            >
-              {p.name}
+      <div className="roster-tools">
+        <div className="view-tabs">
+          {modes.map((label) => (
+            <button key={label} aria-pressed={mode === label} onClick={() => setMode(label)}>
+              {label}
             </button>
           ))}
-          {pair.length === 2 && <a href={"#compare/" + pair.join("/")}>Compare pair →</a>}
         </div>
-      </details>
-      {!cards && (
-        <button className="surface-button" aria-pressed={dense} onClick={() => compact(!dense)}>
-          Compact roster
-        </button>
-      )}
+        <details className="pair-picker">
+          <summary>Compare players · {pair.length}/2</summary>
+          <div className="pills">
+            {players.map((p) => (
+              <button
+                key={p.steamId}
+                aria-pressed={pair.includes(p.steamId)}
+                disabled={pair.length === 2 && !pair.includes(p.steamId)}
+                onClick={() =>
+                  pick(pair.includes(p.steamId) ? pair.filter((id) => id !== p.steamId) : [...pair, p.steamId])
+                }
+              >
+                {p.name}
+              </button>
+            ))}
+            {pair.length === 2 && <a href={"#compare/" + pair.join("/")}>Compare pair →</a>}
+          </div>
+        </details>
+      </div>
       {cards ? (
         <>
           <Deck stats={stats} />
           <p>Roles compare profile aim and utility. Lines show up to ten Premier ratings.</p>
         </>
       ) : (
-        <ul className={"roster-list" + (dense ? " dense" : "")} aria-label="Roster player summaries">
+        <ul
+          className={"roster-list" + (dense ? " dense" : full ? " full" : "")}
+          aria-label="Roster player summaries"
+        >
           {players.map((player) => (
             <RosterRow
               kast={dense ? kast(player.steamId) : undefined}
@@ -200,30 +202,12 @@ function RosterList() {
           ))}
         </ul>
       )}
-      <p className="roster-note">
-        Recent Leetify and results use up to five rated Premier matches, newest result first. Aim and utility come
-        from the player’s Leetify profile.
-      </p>
-      <figure className="roster-team-photo">
-        <img
-          src="/players/nupix-team.webp"
-          srcSet="/players/nupix-team-small.webp 800w, /players/nupix-team.webp 1600w"
-          sizes="(max-width: 900px) 100vw, 85vw"
-          width="1600"
-          height="900"
-          loading="lazy"
-          decoding="async"
-          alt="The eight Nupix players lined up in their jerseys."
-        />
-        <figcaption>
-          <blockquote cite="https://www.gutenberg.org/files/132/132-h/132-h.htm">
-            <p>“He will win whose army is animated by the same spirit throughout all its ranks.”</p>
-          </blockquote>
-          <p>
-            Sun Tzu, <cite>The Art of War</cite>
-          </p>
-        </figcaption>
-      </figure>
+      {!cards && (full || dense) && (
+        <p className="roster-note">
+          Recent Leetify and results use up to five rated Premier matches, newest result first. Aim and utility
+          come from the player’s Leetify profile.
+        </p>
+      )}
     </>
   );
 }

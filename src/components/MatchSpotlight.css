@@ -380,3 +380,94 @@
 .fixture-info a {
   color: var(--accent);
 }
+main .matches .broadcast {
+  border-radius: 10px;
+  margin-bottom: 12px;
+}
+main .matches .broadcast-scene {
+  min-height: 0;
+  padding: 22px 3%;
+}
+main .matches .broadcast-scene:before {
+  background: linear-gradient(90deg, #04131afe, #04131a44);
+  mix-blend-mode: normal;
+}
+main .matches .broadcast-copy {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  gap: 8px 32px;
+}
+main .matches .broadcast-copy strong {
+  font-size: clamp(54px, 6vw, 86px);
+  grid-column: 1;
+}
+main .matches .broadcast-copy > .nupix-action {
+  grid-column: 2;
+  grid-row: 2;
+  min-height: 44px;
+}
+main .matches .broadcast-star img {
+  width: auto;
+  max-width: 56%;
+  aspect-ratio: 1;
+  left: 10%;
+  object-fit: cover;
+}
+main .matches .broadcast-star span {
+  font-size: clamp(22px, 3vw, 40px);
+}
+main .matches .round-index {
+  border-top: 1px solid var(--line);
+  padding: 0 16px;
+}
+main .matches .round-index summary {
+  font-size: 15px;
+  min-height: 44px;
+  color: var(--muted);
+}
+@media (max-width: 850px) {
+  main .matches .broadcast-copy {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+  main .matches .broadcast-copy > .nupix-action {
+    grid-column: 1;
+    grid-row: auto;
+    padding: 8px 14px;
+  }
+  main .matches .broadcast-scene {
+    padding: 14px;
+  }
+  main .matches .broadcast-star img {
+    max-width: 100%;
+    width: 100%;
+    left: 0;
+  }
+  main .matches .broadcast-star span {
+    background: linear-gradient(transparent, #04131a);
+    padding: 16px 8px 6px;
+    text-align: right;
+  }
+  main .matches .broadcast-star {
+    align-items: end;
+    padding: 0;
+  }
+  main .matches .broadcast-star small {
+    font-size: 12px;
+  }
+}
+main .matches .broadcast-star span {
+  background: var(--night);
+  padding: 5px 10px;
+  border-radius: 10px;
+  border: 2px solid var(--lilac);
+  transform: rotate(-3deg);
+  margin: 5px;
+}
+@media (max-width: 620px) {
+  main .matches .matches__header h1 {
+    font-size: 32px;
+    white-space: nowrap;
+  }
+}
