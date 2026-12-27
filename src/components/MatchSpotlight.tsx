@@ -193,7 +193,7 @@ export function MatchStrip({ match }: { match: TeamMatch }) {
         {publishedReview(match.id) ? (
           <a href={"#review-" + match.id + "/rounds"}>2D replay →</a>
         ) : (
-          <span>Replay pending</span>
+          <span>Replay not published</span>
         )}
         {clips.length > 0 && <a href={"#review-" + match.id + "/highlights"}>{clips.length} clips</a>}
       </div>
