@@ -160,11 +160,19 @@ export function History() {
       <button
         onClick={() => {
           try {
+            for (const key of Object.keys(localStorage))
+              if (key.startsWith("watch:/highlight-videos/")) localStorage.removeItem(key);
+              else if (key.startsWith("nupix:progress:")) {
+                localStorage.removeItem("watch:" + key.slice("nupix:progress:".length));
+                localStorage.removeItem(key);
+              }
             for (const src of recent) localStorage.removeItem("watch:" + src);
+            window.dispatchEvent(new CustomEvent("nupix:progress"));
             localStorage.removeItem("nupix:watched");
           } catch {
             /* blocked */
           }
+          window.dispatchEvent(new Event("nupix:history-cleared"));
           set([]);
         }}
       >

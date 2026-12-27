@@ -136,6 +136,8 @@ export default function HighlightFilters({
           Clear ·{" "}
           {[
             onlyFavorites && "Favorites",
+            browser.excludeSeen && "Unwatched",
+            order === "per-match" && "Best per match",
             player,
             map && mapLabel(map),
             match && "Match",
@@ -254,13 +256,22 @@ export default function HighlightFilters({
               <select
                 aria-labelledby="highlight-filter-sort"
                 value={order}
-                onChange={(event) => update({ order: event.target.value === "best" ? "best" : "latest" })}
+                onChange={(event) => update({ order: event.target.value as typeof order, selected: "" })}
                 disabled={mode === "reverse"}
               >
                 <option value="latest">Newest</option>
                 <option value="best">Best plays</option>
+                {mode === "highlights" && !embedded && <option value="per-match">Best per match</option>}
               </select>
             </label>
+            <button
+              type="button"
+              className="surface-button"
+              aria-pressed={!!browser.excludeSeen}
+              onClick={browser.toggleUnseen}
+            >
+              Unwatched
+            </button>
             <button
               type="button"
               className="surface-button"

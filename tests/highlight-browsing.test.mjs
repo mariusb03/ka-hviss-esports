@@ -90,6 +90,7 @@ test("a supplied playlist keeps its order and starting a mix clears filters with
   const filters = {
     ...initial({ initialMatch: "first", initialRound: 1 }),
     order: "best",
+    excludeSeen: [ace.src],
     onlyFavorites: true,
     player: "B",
   };
@@ -97,4 +98,13 @@ test("a supplied playlist keeps its order and starting a mix clears filters with
   const mix = mixHighlightFilters(filters, reverse);
   assert.deepEqual(mix, { ...initial(), order: "best", mode: "all", selected: reverse.src });
   assert.equal(browse(mix, { base: playlist }).active, reverse);
+});
+
+test("best per match ranks within the current filters and resets for reverse clips", () => {
+  const filters = { ...initial(), order: "per-match" };
+  assert.deepEqual(browse(filters).clips, [ace, other]);
+  assert.deepEqual(browse({ ...filters, kind: "one-tap" }).clips, [oneTap]);
+  const reverseOnly = changeHighlightMode(filters, "reverse", library);
+  assert.equal(reverseOnly.order, "latest");
+  assert.deepEqual(browse(reverseOnly).clips, [reverse]);
 });

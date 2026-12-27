@@ -309,3 +309,62 @@
     font-size: 0.88rem;
   }
 }
+
+.clip-speed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin: 6px 0;
+  font-size: 0.86rem;
+}
+.clip-speed select {
+  min-height: 36px;
+  padding: 4px 8px;
+  background: var(--panel);
+  color: inherit;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+.clip-progress {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+.highlight-filters button[aria-pressed="true"] {
+  color: var(--surface-deep);
+  background: var(--accent);
+}
+
+.play-ranking {
+  margin-block: 8px;
+  max-width: 42rem;
+  font-size: 0.86rem;
+}
+.play-ranking summary {
+  cursor: pointer;
+  color: var(--accent);
+  padding-block: 8px;
+  font-weight: 700;
+}
+.play-ranking dl {
+  display: grid;
+  gap: 6px;
+  margin: 6px 0;
+}
+.play-ranking dl div {
+  display: grid;
+  grid-template-columns: minmax(7rem, 1fr) minmax(40px, 2fr) 3rem;
+  align-items: center;
+  gap: 8px;
+}
+.play-ranking dd {
+  margin: 0;
+  display: contents;
+}
+.play-ranking i {
+  height: 6px;
+  background: linear-gradient(to right, var(--accent) var(--points), var(--line) var(--points));
+  border-radius: 6px;
+}

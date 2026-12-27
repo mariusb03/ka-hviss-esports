@@ -14,8 +14,8 @@ const rarity: Partial<Record<HighlightKind, number>> = {
 };
 
 // Editorial points, not a probability. Missing demo evidence uses a conservative fallback.
-export function highlightMerit(clip: ReplayVideo) {
-  if (isReverseClip(clip)) return 0;
+export function playBreakdown(clip: ReplayVideo) {
+  if (isReverseClip(clip)) return;
   const c = clip.context;
   const ninja = clip.kind === "ninja-defuse";
   const setup = clip.kind === "flash-setup";
@@ -49,7 +49,12 @@ export function highlightMerit(clip: ReplayVideo) {
       : (c?.trades ?? 0) * 4 + (c?.opening ? 2 : 0) + (c?.afterPlant ? 3 : 0) + (clip.clutch ? 5 : 0),
   );
   const uncommon = clip.kind ? (rarity[clip.kind as HighlightKind] ?? 0) : 0;
-  return swing + technique + difficulty + tactics + uncommon + (clip.personalBonus ?? 0);
+  return { swing, technique, difficulty, tactics, uncommon, personal: clip.personalBonus ?? 0 };
+}
+
+export function highlightMerit(clip: ReplayVideo) {
+  const parts = playBreakdown(clip);
+  return parts ? Object.values(parts).reduce((sum, value) => sum + value, 0) : 0;
 }
 
 // The library arrives newest first. Score a whole match before adding it to history.

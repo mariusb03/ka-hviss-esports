@@ -20,5 +20,6 @@ declare module "virtual:nupix-replay-stats" {
 
 declare module "virtual:nupix-clip-scores" {
   const scores: Readonly<Record<string, string | undefined>>;
+  export const runtimes: Readonly<Record<string, number | undefined>>;
   export default scores;
 }
