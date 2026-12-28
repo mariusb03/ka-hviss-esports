@@ -393,3 +393,71 @@ test("match story remembers the player and connects a shared game to review", as
   await story.locator(".story-run a").first().click();
   await expect(page).toHaveURL(new RegExp(replayId + "$"));
 });
+
+test("recap supports motion preferences, seeking, escape and the Arcade handoff", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const open = page.getByRole("button", { name: /Match recap/ });
+  await open.click();
+  const film = page.getByRole("dialog", { name: "Match recap" });
+  await expect(film.getByRole("button", { name: "Play", exact: true })).toBeVisible();
+  await film.getByRole("button", { name: "Next" }).click();
+  await expect(film).toContainText("Selnes");
+  await page.keyboard.press("ArrowLeft");
+  await expect(film).toContainText("Nuke");
+  await page.keyboard.press("Escape");
+  await expect(film).toHaveCount(0);
+  await open.click();
+  await film.getByRole("button", { name: "Skip" }).click();
+  await film.getByRole("link", { name: /Open Arcade/ }).click();
+  await expect(page.getByRole("heading", { name: "Badge locker" })).toBeVisible();
+});
+test("badge equipment persists by player and weekly missions can be revisited", async ({ page, mock }) => {
+  mock.respond("/api/matches", (r) =>
+    r.fulfill({
+      json: [
+        {
+          id: replayId,
+          key: replayId,
+          finishedAt: recentFeed[0].finished_at,
+          map: "de_nuke",
+          stats: recentFeed[0].stats.map((row) => ({ ...row, total_kills: 33 })),
+        },
+      ],
+    }),
+  );
+  await page.goto("/#hub?tab=arcade");
+  await page.getByRole("button", { name: "Heavy hitter · earned" }).click();
+  await page.getByRole("button", { name: "Equip badge", exact: true }).click();
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Unequip", exact: true })).toBeVisible();
+  const player = page.locator(".hub-line select").first();
+  await player.selectOption({ label: "Selnes" });
+  await expect(page.locator(".arc-banner")).toContainText("Selnes");
+  await expect(page.locator(".arc-banner")).not.toContainText("Heavy hitter");
+  await player.selectOption({ label: "Brotato" });
+  await expect(page.locator(".arc-banner")).toContainText("Heavy hitter");
+  await page.getByRole("button", { name: "Last week", exact: true }).click();
+  await expect(page.getByRole("button", { name: "This week", exact: true })).toBeVisible();
+  await expect(page.locator(".arc-records")).toContainText("33");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+});
+
+test("recap resumes from the remaining hold and stops after the final score", async ({ page }) => {
+  await page.clock.install();
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  await page.locator(".arc-launch").click();
+  const film = page.locator(".arc-film");
+  await page.clock.fastForward(2500);
+  await film.getByRole("button", { name: "Pause", exact: true }).click();
+  await page.clock.fastForward(6000);
+  await expect(film.locator("h2")).toHaveText("Nuke");
+  await film.getByRole("button", { name: "Play", exact: true }).click();
+  await page.clock.fastForward(2200);
+  await expect(film.locator("h2")).toHaveText("Selnes");
+  await page.clock.fastForward(5000);
+  await expect(film.getByRole("button", { name: "Replay", exact: true })).toBeVisible();
+  await page.clock.fastForward(5000);
+  await expect(film.locator("h2")).toHaveText("Win");
+});

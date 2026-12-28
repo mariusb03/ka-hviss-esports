@@ -1,0 +1,291 @@
+main .arc {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  --honey: #ffce78;
+  color: #f1fcff;
+}
+.arc > section,
+.arc-vault > section,
+.arc-detail {
+  border: 1px solid #45606b;
+  border-radius: 18px;
+  background: #0a202b;
+  padding: clamp(14px, 2vw, 26px);
+  min-width: 0;
+}
+main .arc h2,
+main .arc h3 {
+  font: italic 900 clamp(28px, 3vw, 46px)/1 var(--display);
+  margin: 4px 0 12px;
+  color: white;
+  text-transform: uppercase;
+}
+main .arc small {
+  color: #c0dcdf;
+  letter-spacing: 0.065em;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+main .arc a {
+  color: #92f6e3;
+  font-weight: 700;
+}
+main .arc-banner {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 3vw, 50px);
+  padding-block: 0;
+  min-height: 168px;
+  background-size: cover;
+  background-position: center;
+  overflow: hidden;
+  border-bottom: 4px solid var(--honey);
+}
+.arc-banner > img {
+  align-self: end;
+  width: 22%;
+  height: clamp(145px, 16vw, 235px);
+  object-fit: cover;
+  object-position: center top;
+}
+main .arc-banner h2 {
+  font-size: clamp(35px, 5vw, 80px);
+  overflow-wrap: anywhere;
+}
+.arc-banner > div {
+  min-width: 0;
+  padding-block: 14px;
+}
+.arc-banner b {
+  color: var(--honey);
+  font-size: 19px;
+}
+.arc-banner .arc-medal {
+  margin-left: auto;
+  font-size: clamp(62px, 11vw, 167px);
+  flex: none;
+}
+.arc-vault {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px;
+}
+.arc-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+main .arc-grid button {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 6px;
+  background: linear-gradient(130deg, #203b44, #07151b);
+  border: 1px solid #678993;
+  min-height: 122px;
+  color: #f2fcff;
+  font-size: 14px;
+  position: relative;
+  padding: 8px 2px;
+  overflow-wrap: anywhere;
+}
+main .arc-grid button[aria-pressed="true"] {
+  border: 2px solid var(--honey);
+  background: #3c3027;
+  color: #ffdea4;
+}
+.arc-grid button > svg {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  color: white;
+}
+.arc-medal {
+  display: inline-grid;
+  place-items: center;
+  width: 1em;
+  height: 1.1em;
+  font-size: clamp(48px, 5vw, 82px);
+  position: relative;
+  isolation: isolate;
+  filter: drop-shadow(0 5px 2px #0006);
+}
+.arc-medal:before,
+.arc-medal:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(50% 0, 97% 21%, 91% 77%, 50% 100%, 9% 77%, 3% 21%);
+  background:
+    linear-gradient(135deg, #fff 2%, currentColor 25%, #fff 49%, currentColor 51%, #0006 130%), currentColor;
+  z-index: -2;
+}
+.arc-medal:after {
+  inset: 9%;
+  z-index: -1;
+  background: repeating-linear-gradient(110deg, #fff1 0 2px, transparent 2px 6px), #101d29;
+}
+.arc-medal svg {
+  width: 0.57em;
+  height: 0.57em;
+  filter: drop-shadow(0 3px #000);
+}
+[data-earned="false"] .arc-medal {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+main .arc-detail {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  flex-direction: column;
+  gap: 10px;
+  background: radial-gradient(ellipse at top, #513739, #121921 75%);
+}
+.arc-detail .arc-medal {
+  font-size: 104px;
+}
+main .arc-detail h3 {
+  margin: 0;
+}
+main .arc-detail button,
+main .arc-goals button {
+  background: var(--honey);
+  color: #10212d;
+  border: 0;
+  min-height: 44px;
+  font-weight: 800;
+}
+main .arc-goals {
+  background: linear-gradient(111deg, #10433e, #081922);
+  border-color: #467c76;
+}
+.arc-goals header,
+.arc-goals footer {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.arc-goals > div,
+.arc-records > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+.arc-goals article,
+.arc-records article {
+  display: grid;
+  gap: 7px;
+  border-radius: 10px;
+  background: #05171f;
+  padding: 16px;
+  align-content: start;
+}
+.arc-goals strong {
+  font-size: 19px;
+}
+.arc-goals progress {
+  width: 100%;
+  height: 10px;
+  accent-color: #6ce6cf;
+}
+.arc-goals [data-clear="true"] {
+  border: 1px solid #77e7bd;
+  color: #86ffd2;
+}
+.arc-goals footer {
+  justify-content: start;
+  font-size: 14px;
+}
+.arc-goals footer img {
+  width: 42px;
+  height: 45px;
+  object-fit: cover;
+  object-position: center top;
+  border-bottom: 2px solid var(--honey);
+}
+.arc-records strong {
+  font: italic 900 48px/1 var(--display);
+  color: var(--honey);
+}
+@media (max-width: 940px) {
+  .arc-vault {
+    grid-template-columns: 100%;
+  }
+  .arc-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .arc-goals > div,
+  .arc-records > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 580px) {
+  .arc-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  main .arc-grid button {
+    min-height: 95px;
+    font-size: 13px;
+  }
+  .arc-goals > div {
+    grid-template-columns: 1fr;
+  }
+  .arc-records article {
+    padding: 10px;
+  }
+  .arc-records a {
+    font-size: 14px;
+  }
+  main .arc-banner {
+    flex-wrap: wrap;
+    gap: 8px;
+    position: relative;
+  }
+  .arc-banner > img {
+    width: 31%;
+    height: 130px;
+  }
+  .arc-banner > div {
+    flex: 1;
+  }
+  .arc-banner .arc-medal {
+    position: absolute;
+    left: 12px;
+    bottom: 5px;
+  }
+  main .arc-banner h2 {
+    font-size: 29px;
+  }
+}
+@keyframes medal-drop {
+  0% {
+    transform: perspective(500px) rotateY(-100deg) scale(0.55);
+  }
+  75% {
+    transform: perspective(500px) rotateY(15deg) scale(1.08);
+  }
+  100% {
+    transform: perspective(500px) rotateY(0) scale(1);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) .arc {
+    & .arc-detail .arc-medal,
+    & .arc-banner .arc-medal {
+      animation: medal-drop 0.53s ease-out;
+    }
+    & .arc-grid .arc-medal {
+      transition: transform 0.22s ease-out;
+    }
+    & .arc-grid button:is(:hover, :focus-visible) .arc-medal {
+      transform: translateY(-4px) rotate(6deg);
+    }
+  }
+}

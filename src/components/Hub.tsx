@@ -15,12 +15,14 @@ import type { ArchivedStatMatch as Game } from "../data/match-stat-history";
 import { Personal, Wrapped } from "./Personal";
 import Chemistry from "./Chemistry";
 
+const Arcade = lazy(() => import("../features/arcade/Arcade"));
 const Heat = lazy(() => import("./Heat"));
 const Studio = lazy(() => import("./Studio"));
 const Room = lazy(() => import("../features/team-room"));
 const TV = lazy(() => import("./Channel"));
 const Edition = lazy(() => import("./Edition"));
 const tabs = {
+  arcade: "Arcade",
   weekly: "Weekly magazine",
   awards: "Season awards",
   tv: "Nupix TV",
@@ -33,7 +35,7 @@ const tabs = {
   replays: "Replay desk",
 };
 const sections = [
-  ["Performance", ["overview", "weekly", "awards", "wrapped"]],
+  ["Performance", ["overview", "arcade", "weekly", "awards", "wrapped"]],
   ["Team", ["chemistry", "maps"]],
   ["Video", ["tv", "studio", "replays"]],
 ] as const;
@@ -329,7 +331,9 @@ export default function Hub({ tab }: { tab: string }) {
         )}
         {tab === "room" ? (
           <Room history={data} key={player.steamId} player={player.steamId} />
-        ) : !data ? null : tab === "weekly" || tab === "awards" ? (
+        ) : !data ? null : tab === "arcade" ? (
+          <Arcade key={player.steamId} games={games} player={player} />
+        ) : tab === "weekly" || tab === "awards" ? (
           <Edition key={tab} games={games} season={tab === "awards"} />
         ) : tab === "tv" ? (
           <TV />

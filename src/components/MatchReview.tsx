@@ -1,3 +1,4 @@
+import { RecapButton } from "../features/arcade";
 import { useState } from "react";
 import ScrollRow from "./ScrollRow";
 import { RoundChart } from "../features/matches";
@@ -234,6 +235,18 @@ export default function MatchReview({
             </a>
           ))}
       </ScrollRow>
+      {tab === "overview" && nupixPlayers.length > 0 && (
+        <div className="arc-strip">
+          <RecapButton
+            id={id}
+            map={map ?? undefined}
+            rows={nupixPlayers}
+            result={outcome ?? "Result pending"}
+            score={outcome ? mainScore + "–" + opponentScore : "—"}
+          />
+          <a href="#hub?tab=arcade">Arcade ↗</a>
+        </div>
+      )}
       {tab === "overview" && (
         <div className="match-review__body">
           {!demo && mode?.startsWith("matchmaking") && (

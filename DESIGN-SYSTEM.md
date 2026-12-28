@@ -72,3 +72,11 @@ Home uses the recent team feed. My Season uses merged history. Both use the play
 The kill race compares total kills in up to ten games both players appeared in. Positive margins favor the selected player. Each margin links to the original scoreboard. These comparisons do not measure kills against each other. The initial rival has the largest shared sample, breaking ties by the closest record. Next-round suggestions require recorded statistics and describe a practice idea, without inferring the cause of a result.
 
 Use brief, one-shot motion for score stamps, winning sparks, portraits, form, favorites, charts and a new high. Keep interaction available throughout. Respect both the operating system and the site's reduced-motion preference. Leave replay playback timing independent.
+
+## 6. Arcade and post-match playback
+
+Home and match overview open a voluntary fullscreen recap. Frames use the existing map and masked player photos. The 4.2-second holds, slanted curtain, portrait entrances and victory confetti respond to system and site motion preferences. Reduced motion starts with manual stepping. Arrow keys change scenes and Escape closes playback. No soundtrack or background video downloads are required.
+
+Team Hub → Arcade uses the merged archive and a player's stable roster ID. Six single-match badges unlock on reaching 25 kills, 100 ADR, 12 headshots, five round MVPs, four trade kills or three flash assists. Four career badges share the existing honors criteria. Equipment is a per-player device preference. Records show the first game to reach a best and the measured sample. The recap compares a match with earlier observations only and suppresses record claims when history is incomplete.
+
+Three squad goals rotate every Monday at 00:00 UTC. Each counts matches with at least two roster members on the same identified side. Split lineups are excluded. The previous week's goals and contributions remain accessible. Player XP and the existing individual weekly goals are separate.

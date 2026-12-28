@@ -1,3 +1,4 @@
+import { RecapButton } from "../features/arcade";
 import { HomeStory } from "../features/stories";
 import TeamPulse from "./TeamPulse";
 import { useState } from "react";
@@ -205,6 +206,19 @@ function Feature({ feed, story }: { feed: MatchFeed; story: React.ReactNode }) {
           })}
         </div>
       </section>
+      <div className="arc-strip">
+        <RecapButton
+          key={game.id}
+          id={game.id}
+          map={game.map_name}
+          rows={game.stats}
+          result={outcome === "Unknown" ? "Result pending" : outcome}
+          score={outcome === "Unknown" ? "—" : score}
+        />
+        <a href="#hub?tab=arcade">
+          Arcade <span> · Badges, challenges & records</span> ↗
+        </a>
+      </div>
       {story}
       <section className="recent-panel">
         <h2>
