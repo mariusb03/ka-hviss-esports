@@ -1,4 +1,4 @@
-import { portrait } from "../../data/stage";
+import { mapPhoto, portrait } from "../../data/stage";
 import { useRef, type RefObject } from "react";
 import { HeartIcon, MapTrifoldIcon, PictureInPictureIcon, MonitorPlayIcon } from "@phosphor-icons/react";
 import { Club } from "../../components/ClipClub";
@@ -17,6 +17,8 @@ import HighlightVideo from "./HighlightVideo";
 
 export default function HighlightStage({
   active,
+  related,
+  run,
   next,
   previous,
   activeIndex,
@@ -36,6 +38,8 @@ export default function HighlightStage({
   playlist,
 }: {
   active: PublishedHighlight;
+  related: PublishedHighlight[];
+  run: (others: PublishedHighlight[]) => void;
   next?: PublishedHighlight;
   previous?: PublishedHighlight;
   activeIndex: number;
@@ -111,41 +115,44 @@ export default function HighlightStage({
           </a>
         )}
       </div>
-      <div className="clip-view-options">
-        <button
-          className="cinema-toggle"
-          aria-pressed={cinema}
-          onClick={() => {
-            setCinema(!cinema);
-            requestAnimationFrame(() => panel.current?.scrollIntoView({ block: "start" }));
-          }}
-        >
-          <MonitorPlayIcon aria-hidden size={18} />
-          {cinema ? "Exit cinema" : "Cinema mode"}
-        </button>
-        <button
-          className="cinema-toggle"
-          onClick={() => {
-            const v = panel.current?.querySelector("video");
-            if (v) {
-              v.pause();
-              window.dispatchEvent(
-                new CustomEvent("mini-player", {
-                  detail: { src: v.currentSrc || v.src, time: v.currentTime },
-                }),
-              );
-            }
-          }}
-        >
-          <PictureInPictureIcon aria-hidden size={18} />
-          Pop out
-        </button>
-        {clipCount > 1 && (
-          <button className="cinema-toggle" aria-pressed={swipe} onClick={() => setSwipe(!swipe)}>
-            {swipe ? "Exit swipe" : "Swipe ↕"}
+      <details className="watch-menu">
+        <summary>Viewing options</summary>
+        <div className="clip-view-options">
+          <button
+            className="cinema-toggle"
+            aria-pressed={cinema}
+            onClick={() => {
+              setCinema(!cinema);
+              requestAnimationFrame(() => panel.current?.scrollIntoView({ block: "start" }));
+            }}
+          >
+            <MonitorPlayIcon aria-hidden size={18} />
+            {cinema ? "Exit cinema" : "Cinema mode"}
           </button>
-        )}
-      </div>{" "}
+          <button
+            className="cinema-toggle"
+            onClick={() => {
+              const v = panel.current?.querySelector("video");
+              if (v) {
+                v.pause();
+                window.dispatchEvent(
+                  new CustomEvent("mini-player", {
+                    detail: { src: v.currentSrc || v.src, time: v.currentTime },
+                  }),
+                );
+              }
+            }}
+          >
+            <PictureInPictureIcon aria-hidden size={18} />
+            Pop out
+          </button>
+          {clipCount > 1 && (
+            <button className="cinema-toggle" aria-pressed={swipe} onClick={() => setSwipe(!swipe)}>
+              {swipe ? "Exit swipe" : "Swipe ↕"}
+            </button>
+          )}
+        </div>
+      </details>{" "}
       <HighlightVideo
         canAdvance={autoplay && !!next}
         key={"video:" + active.src}
@@ -210,11 +217,41 @@ export default function HighlightStage({
           Next clip →
         </button>
       </div>
-      {next && (
-        <small className="next-tease">
-          Up next · {next.player} · {mapLabel(next.map ?? "")} · R{next.round}
-        </small>
-      )}
+      <div className="watch-next">
+        {next && (
+          <button className="poster-next" onClick={() => play(next)}>
+            <img
+              key={next.src}
+              alt=""
+              src={next.posterSrc || mapPhoto(next.map)}
+              width="64"
+              height="36"
+              onError={(e) => {
+                if (e.currentTarget.getAttribute("src") !== mapPhoto(next.map))
+                  e.currentTarget.src = mapPhoto(next.map);
+              }}
+            />
+            Up next · {next.player} · {mapLabel(next.map ?? "")} · R{next.round} ▶
+          </button>
+        )}
+        {!cinema && (
+          <button
+            className="surface-button"
+            onClick={() =>
+              panel.current?.parentElement
+                ?.querySelector<HTMLButtonElement>(".highlight-queue__clip[aria-pressed=true]")
+                ?.focus()
+            }
+          >
+            Queue
+          </button>
+        )}
+        {related.length > 0 && (
+          <button className="surface-button" onClick={() => run(related)}>
+            Play {active.player} run · {related.length + 1}
+          </button>
+        )}
+      </div>
       <details className="clip-social">
         <summary>Similar clips, reactions & voting</summary> <Club key={"club:" + active.src} clip={active} />
         <small className="shortcut-note">N / P · next or previous with the clip panel focused</small>

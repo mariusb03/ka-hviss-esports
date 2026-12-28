@@ -232,7 +232,4 @@
       opacity: 0.3;
     }
   }
-  .verdict {
-    animation: arrive 0.35s 0.45s backwards;
-  }
 }

@@ -98,7 +98,7 @@ export default function RoomView({ history, player }: { history?: TeamHistory; p
         </>
       ) : (
         <p>
-          Practice on this device as {name(me)}. <a href="#hub">Change player</a>{" "}
+          Practice on this device as {name(me)}. <a href="#hub?tab=overview">Change player</a>{" "}
           {room.enabled ? (
             <a href="/api/team?login=1">Sign in through Steam for team play ↗</a>
           ) : (

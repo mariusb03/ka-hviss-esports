@@ -155,10 +155,10 @@ main .cover-player:nth-child(2) span {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  html:not([data-reduce="true"]) .cover-score em[data-result="Win"] {
+  html:not([data-reduce="true"]) .match-cover[data-fresh="true"] .cover-score em[data-result="Win"] {
     position: relative;
   }
-  html:not([data-reduce="true"]) .cover-score em[data-result="Win"]:after {
+  html:not([data-reduce="true"]) .match-cover[data-fresh="true"] .cover-score em[data-result="Win"]:after {
     content: "";
     position: absolute;
     inset: 50% auto auto 50%;
@@ -189,5 +189,155 @@ main .cover-player:nth-child(2) span {
     scale: 1.8;
     opacity: 0;
     rotate: 18deg;
+  }
+}
+
+@keyframes stadium-light {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@keyframes roster-wipe {
+  from {
+    clip-path: polygon(-20% 0, 0 0, -20% 100%, -20% 100%);
+  }
+  to {
+    clip-path: polygon(0 0, 120% 0, 100% 100%, 0 100%);
+  }
+}
+@keyframes pulse-edge {
+  from {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  to {
+    box-shadow: inset 0 0 0 2px transparent;
+  }
+}
+@keyframes trace-stat {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes link-up {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes badge-light {
+  from {
+    filter: brightness(1.6);
+    opacity: 0.65;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) {
+    & .squad-lineup:before {
+      animation: stadium-light 3s ease-out;
+    }
+    & .squad-lineup img {
+      transition: transform 0.18s ease-out;
+    }
+    & .squad-lineup a:is(:hover, :focus-visible) img {
+      transform: translateY(-4px);
+    }
+    & :is(.duo-lead > span:before, .match-review__rounds ol, .navigation__links a[aria-current]:after) {
+      animation: link-up 0.32s ease-out;
+      transform-origin: left;
+    }
+    & .navigation__links a[aria-current] {
+      position: relative;
+      box-shadow: none;
+    }
+    & .navigation__links a[aria-current]:after {
+      content: "";
+      position: absolute;
+      inset: auto 10% 0;
+      height: 2px;
+      background: var(--accent);
+    }
+    & :is(.match-review .versus-art, .issue-cover, .clip-stage video, .form-tape) {
+      animation: roster-wipe 0.28s ease-out;
+    }
+    & :is(.match-performer, .round-map, .arc-goals [data-contributor="true"] img, .prep-study a) {
+      animation: badge-light 0.25s ease-out;
+    }
+    & :is(.player-baseline, #hits [aria-selected="true"], .round-playback__kills button:focus) {
+      animation: pulse-edge 0.25s ease-out;
+    }
+    & .rating-history__line[data-trace="true"] {
+      stroke-dasharray: 1;
+      animation: trace-stat 0.45s ease-out;
+    }
+  }
+}
+
+main .arc-goals article[data-clear="true"] strong:after {
+  content: " ★";
+  color: #ffcf68;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"])
+    :is(.arc-grid [data-new="true"] .arc-medal, .study-plan, .desk-rounds[open] div, .pair-dock img) {
+    animation: badge-light 0.4s ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) .story-copy h2 {
+    animation: pulse-edge 0.28s ease-out;
+  }
+  html:not([data-reduce="true"]) .squad-lineup a:is(:hover, :focus-visible) img {
+    filter: brightness(1.1);
+  }
+  html:not([data-reduce="true"]) .roster-row:is(:hover, :focus-within) .roster-row__player img {
+    translate: 0 -3px;
+    transition: translate 0.16s;
+  }
+  html:not([data-reduce="true"]) .desk-rounds[open] div {
+    animation: roster-wipe 0.24s ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) {
+    & .arc-goals [data-stamp="true"] strong:after {
+      display: inline-block;
+      animation: match-stamp 0.36s ease-out;
+    }
+    & main .fixture-block > .fixture {
+      animation: badge-light 0.16s ease-out;
+    }
+    & .rank-race b {
+      display: inline-block;
+      border-bottom: 2px solid currentColor;
+    }
+    & .rank-race[data-swap="true"] b {
+      animation: roster-wipe 0.25s ease-out;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html *,
+  html *::before,
+  html *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+html[data-reduce="true"] .reaction-pop {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reaction-pop {
+    display: none;
   }
 }

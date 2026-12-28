@@ -125,6 +125,8 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
     badge,
     query,
     filtersInitiallyOpen,
+    expanded,
+    expand,
     updateFilters,
     map,
     roster,
@@ -143,7 +145,6 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
     (v): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string"),
   );
   const columns = scoreboardStats.filter((c) => !hidden.includes(c.id));
-  const showHero = !compact && !filtered;
   const day = (match: TeamMatch) =>
     new Date(match.finished_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", weekday: "short" });
   const board = (match: TeamMatch) => (
@@ -291,17 +292,6 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
           </div>
         </details>
       </div>
-      {!loading && !error && showHero && visibleMatches[0] && (
-        <div
-          data-match-id={visibleMatches[0].id}
-          className="featured-game"
-          onClick={(event) => openReview(event, visibleMatches[0].id)}
-        >
-          <MatchSpotlight key={visibleMatches[0].id} match={visibleMatches[0]} />
-          {board(visibleMatches[0])}
-        </div>
-      )}
-
       {!loading && !error && filtered && (
         <div className="matches__count">
           <span role="status">
@@ -328,7 +318,7 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
       {!loading && !error && visibleMatches.length > 0 && (
         <>
           <div className="matches__list">
-            {visibleMatches.slice(showHero ? 1 : 0).map((match, i, list) => (
+            {visibleMatches.map((match, i, list) => (
               <Fragment key={match.id}>
                 {(i === 0 || day(list[i - 1]) !== day(match)) && <h2 className="match-day">{day(match)}</h2>}
                 <div
@@ -337,8 +327,13 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
                   className="fixture-block"
                   onClick={(event) => openReview(event, match.id)}
                 >
-                  <MatchStrip match={match} />
-                  {board(match)}
+                  <MatchStrip
+                    match={match}
+                    expanded={expanded === match.id}
+                    toggle={compact ? undefined : () => expand(expanded === match.id ? "" : match.id)}
+                  />
+                  {!compact && expanded === match.id && <MatchSpotlight match={match} />}
+                  {(compact || expanded === match.id) && board(match)}
                 </div>
               </Fragment>
             ))}

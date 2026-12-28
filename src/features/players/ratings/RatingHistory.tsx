@@ -26,13 +26,13 @@ export default function RatingHistory({
   const [second, pair] = useState("");
   const [selectedPlayer, handlePlayerFilter] = useState("ALL");
   useEffect(() => {
-    if (!comparing || !chartContainer.current) return;
+    if (!chartContainer.current) return;
     const observer = new ResizeObserver(([entry]) => setChartWidth(Math.floor(entry.contentRect.width)));
     observer.observe(chartContainer.current);
     return () => observer.disconnect();
   }, [comparing]);
 
-  const width = comparing ? Math.max(245, Math.min(1000, chartWidth - 18)) : 1000;
+  const width = Math.max(245, Math.min(1000, chartWidth - 18));
   const visiblePlayers = useMemo(
     () =>
       !comparing && second && selectedPlayer !== "ALL"
@@ -162,7 +162,7 @@ export default function RatingHistory({
       )}
       {!loading && !error && graph && (
         <>
-          <RatingChart graph={graph} key={[period, selectedPlayer, width].join("-")} />
+          <RatingChart graph={graph} key={[period, selectedPlayer, second, width].join("-")} />
           {comparing && visiblePlayers.length < data.length && (
             <p className="rating-history__missing">
               No rating points for{" "}

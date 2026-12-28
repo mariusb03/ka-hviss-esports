@@ -1,7 +1,8 @@
+import { weekOf } from "../data/edition";
 import { RecapButton } from "../features/arcade";
 import { HomeStory } from "../features/stories";
 import TeamPulse from "./TeamPulse";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Digest from "./Digest";
 import { Squad } from "./Squad";
 import { Count } from "./Experience";
@@ -81,9 +82,35 @@ function Clip({ clip }: { clip?: typeof highlights.latest }) {
   );
 }
 
-function Feature({ feed, story }: { feed: MatchFeed; story: React.ReactNode }) {
+function Feature(props: { feed: MatchFeed; story: React.ReactNode }) {
+  return <Result key={recentForm(props.feed.data ?? [])[0]?.id} {...props} />;
+}
+function Result({ feed, story }: { feed: MatchFeed; story: React.ReactNode }) {
   const form = recentForm(feed.data ?? []);
   const game = form[0];
+  const [progress] = useState(() => {
+    try {
+      const [day, value] = localStorage.getItem("nupix:week")?.split("/") ?? [];
+      if (day === weekOf(new Date().toISOString()) && /^[0-3]$/.test(value)) return value;
+    } catch {
+      /* optional */
+    }
+  });
+  const [fresh] = useState(() => {
+    try {
+      return localStorage.getItem("nupix:last-result") !== game?.id;
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    if (game)
+      try {
+        localStorage.setItem("nupix:last-result", game.id);
+      } catch {
+        /* Optional. */
+      }
+  }, [game]);
   if (!game)
     return feed.error ? (
       <div className="quiet">
@@ -117,7 +144,7 @@ function Feature({ feed, story }: { feed: MatchFeed; story: React.ReactNode }) {
   const moment = archive.moments[game.id];
   return (
     <div className="match-spread">
-      <section className="match-cover">
+      <section className="match-cover" data-fresh={fresh}>
         <div className="arena-photo" style={{ backgroundImage: "url(" + mapPhoto(game.map_name) + ")" }} />
         <a className="cover-score" href={"#review-" + game.id}>
           <small>Latest match · {formatDate(game.finished_at, "en-GB")}</small>
@@ -207,6 +234,11 @@ function Feature({ feed, story }: { feed: MatchFeed; story: React.ReactNode }) {
         </div>
       </section>
       <div className="arc-strip">
+        {form[1] && (
+          <a className="prior-result" href={"#review-" + form[1].id}>
+            Previous · {mapLabel(form[1].map_name)} {matchSummary(form[1]).score} ↗
+          </a>
+        )}
         <RecapButton
           key={game.id}
           id={game.id}
@@ -216,7 +248,7 @@ function Feature({ feed, story }: { feed: MatchFeed; story: React.ReactNode }) {
           score={outcome === "Unknown" ? "—" : score}
         />
         <a href="#hub?tab=arcade">
-          Arcade <span> · Badges, challenges & records</span> ↗
+          Arcade {progress ? <small> · Last seen {progress}/3</small> : <span> · Squad challenges</span>} ↗
         </a>
       </div>
       {story}

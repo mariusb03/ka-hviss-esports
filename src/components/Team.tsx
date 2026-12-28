@@ -1,3 +1,5 @@
+import { equippedBadge } from "../features/arcade";
+import { usePreference } from "./usePreference";
 import competition from "virtual:nupix-replay-competition";
 import { performance as form } from "../data/hub";
 import { loadTeamHistory } from "../data/team-history";
@@ -30,7 +32,20 @@ const leetifyFormat = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 1,
 });
 
-function RosterRow({ player, stats, kast }: { kast?: string; player: Player; stats?: RosterRating }) {
+function RosterRow({
+  player,
+  stats,
+  kast,
+  select,
+  slot,
+}: {
+  select?: () => void;
+  slot: number;
+  kast?: string;
+  player: Player;
+  stats?: RosterRating;
+}) {
+  const badge = equippedBadge(player.steamId);
   const lastGames = stats?.history.slice(-5).reverse() ?? [];
   const [latest, previous] = lastGames;
   const change = latest && previous ? latest.rating - previous.rating : null;
@@ -38,10 +53,16 @@ function RosterRow({ player, stats, kast }: { kast?: string; player: Player; sta
   const leetify = stats?.overview?.recentLeetify;
 
   return (
-    <li className="roster-row" data-number={player.number}>
+    <li className="roster-row" data-selected={slot >= 0} data-number={player.number}>
       <div className="roster-row__identity">
-        <a className="roster-row__player" href={`#player/${player.steamId}`}>
-          <img {...portrait(player)} alt="" width="56" height="56" />
+        <a tabIndex={select ? -1 : undefined} className="roster-row__player" href={`#player/${player.steamId}`}>
+          <img
+            {...portrait(player)}
+            style={{ ...portrait(player).style, viewTransitionName: "athlete-" + player.steamId }}
+            alt=""
+            width="56"
+            height="56"
+          />
           <span>
             <strong>{player.name}</strong>
             <span>
@@ -49,14 +70,18 @@ function RosterRow({ player, stats, kast }: { kast?: string; player: Player; sta
             </span>
           </span>
         </a>
-        <a
-          className="roster-compare-link"
-          href={`#compare/${player.steamId}`}
-          aria-label={`Compare ${player.name}`}
-        >
-          Compare
-        </a>
       </div>
+      {badge && <span className="player-pin">★ {badge}</span>}
+      {select && (
+        <button
+          className="select-player"
+          aria-pressed={slot >= 0}
+          aria-label={"Select " + player.name}
+          onClick={select}
+        >
+          {slot >= 0 ? "✓ " + (slot + 1) : "+"}
+        </button>
+      )}
       <dl className="roster-row__metrics">
         <div>
           <dt>Premier rating</dt>
@@ -133,7 +158,19 @@ function RosterList() {
     return n ? Math.round((samples.reduce((n, k) => n + k.credited, 0) * 100) / n) + "% · " + n + " rounds" : "—";
   }
   const { data: stats = [], loading, error, retry } = useResource(loadRatings);
-  const [pair, pick] = useState<string[]>([]);
+  const [pair, pick] = usePreference<string[]>(
+    "nupix:comparison",
+    [],
+    (v): v is string[] =>
+      Array.isArray(v) &&
+      v.length <= 2 &&
+      new Set(v).size === v.length &&
+      v.every((id) => players.some((p) => p.steamId === id)),
+  );
+  const [comparing, compare] = useState(pair.length > 0);
+  function toggle(id: string) {
+    pick(pair.includes(id) ? pair.filter((p) => p !== id) : [...pair.slice(0, 1), id]);
+  }
   const modes = ["Squad", "Stats", "Compact", "Cards"] as const;
   const [mode, setMode] = useState<(typeof modes)[number]>("Squad");
   const dense = mode === "Compact",
@@ -157,31 +194,67 @@ function RosterList() {
       )}
       <div className="roster-tools">
         <div className="view-tabs">
-          {modes.map((label) => (
+          {modes.slice(0, 2).map((label) => (
             <button key={label} aria-pressed={mode === label} onClick={() => setMode(label)}>
               {label}
             </button>
           ))}
+          <button
+            aria-pressed={comparing}
+            onClick={() => {
+              if (cards) setMode("Squad");
+              if (comparing) pick([]);
+              compare(!comparing);
+            }}
+          >
+            {comparing ? "Cancel" : "Compare"}
+          </button>
+          <details className="roster-layout">
+            <summary>More</summary>
+            <div>
+              {modes.slice(2).map((label) => (
+                <button
+                  key={label}
+                  aria-pressed={mode === label}
+                  onClick={() => {
+                    setMode(label);
+                    if (label === "Cards") compare(false);
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </details>
         </div>
-        <details className="pair-picker">
-          <summary>Compare players · {pair.length}/2</summary>
-          <div className="pills">
-            {players.map((p) => (
-              <button
-                key={p.steamId}
-                aria-pressed={pair.includes(p.steamId)}
-                disabled={pair.length === 2 && !pair.includes(p.steamId)}
-                onClick={() =>
-                  pick(pair.includes(p.steamId) ? pair.filter((id) => id !== p.steamId) : [...pair, p.steamId])
-                }
-              >
-                {p.name}
-              </button>
-            ))}
-            {pair.length === 2 && <a href={"#compare/" + pair.join("/")}>Compare pair →</a>}
-          </div>
-        </details>
       </div>
+      {comparing && (
+        <div className="pair-dock" aria-label="Selected players" role="group">
+          {[0, 1].map((i) => {
+            const person = players.find((p) => p.steamId === pair[i]);
+            return person ? (
+              <button
+                key={person.steamId}
+                onClick={() => toggle(person.steamId)}
+                aria-label={"Remove " + person.name}
+              >
+                <img {...portrait(person)} alt="" />
+                {person.name} ×
+              </button>
+            ) : (
+              <span key={i}>Pick {i + 1}</span>
+            );
+          })}
+          {pair.length === 2 && (
+            <>
+              <button onClick={() => pick([...pair].reverse())} aria-label="Swap players">
+                ⇄
+              </button>
+              <a href={"#compare/" + pair.join("/")}>Compare →</a>
+            </>
+          )}
+        </div>
+      )}
       {cards ? (
         <>
           <Deck stats={stats} />
@@ -194,6 +267,8 @@ function RosterList() {
         >
           {players.map((player) => (
             <RosterRow
+              select={comparing ? () => toggle(player.steamId) : undefined}
+              slot={comparing ? pair.indexOf(player.steamId) : -1}
               kast={dense ? kast(player.steamId) : undefined}
               key={player.steamId}
               player={player}
@@ -227,7 +302,7 @@ export default function Team({ ratings = false }: { ratings?: boolean }) {
           <a href="#ratings" aria-current={ratings ? "page" : undefined}>
             Premier history
           </a>
-          <a href="#compare">Compare players</a>
+          {ratings && <a href="#compare">Compare players</a>}
           <a href="#leaderboards">Leaderboards</a>
         </nav>
       </div>

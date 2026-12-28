@@ -48,23 +48,25 @@ export function Momentum({ rounds, base }: { rounds: ReviewRound[]; base: string
 export function Podium({
   rows,
   previous,
+  fresh,
   metric,
 }: {
   rows: StatLeader[];
   previous: StatLeader[];
+  fresh?: boolean;
   metric: ExtraMetric;
 }) {
   const leader = rows[0];
   if (!leader || leader.value <= 0) return null;
   return (
-    <div className="podium">
+    <div className="podium" data-fresh={fresh}>
       {rows.slice(0, 3).map((row) => {
         const member = players.find((p) => p.steamId === row.id);
         const before = previous.find((v) => v.id === row.id)?.rank;
         const move = before == null ? 0 : before - row.rank;
         const gap = Math.abs(row.value - leader.value);
         return (
-          <a key={row.id} data-rank={row.rank} href={"#player/" + row.id}>
+          <a key={row.id} data-moved={!!move} data-rank={row.rank} href={"#player/" + row.id}>
             {row.rank === 1 && <CrownIcon weight="fill" />}
             {member && (
               <span className="podium-photo">

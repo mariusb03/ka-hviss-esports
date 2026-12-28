@@ -92,7 +92,7 @@
   color: var(--medal);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .podium a {
+  html:not([data-reduce="true"]) .podium[data-fresh="true"] a[data-moved="true"] {
     animation: rise 0.45s ease-out backwards;
   }
   .podium a:first-child {

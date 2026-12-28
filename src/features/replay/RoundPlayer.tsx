@@ -120,6 +120,19 @@ export default function RoundPlayer({
   const shownFloor = effectiveFloor(nuke, !tools.blind && tools.director, follow, floorMode, followedPosition);
   function seek(target: number, at?: Position, bringMap = true) {
     playback.seek(target);
+    if (
+      at &&
+      !tools.blind &&
+      document.documentElement.dataset.reduce !== "true" &&
+      matchMedia("(prefers-reduced-motion:no-preference)").matches
+    )
+      mapPanel.current?.animate(
+        [
+          { outline: "3px solid var(--accent)", outlineOffset: "-6px" },
+          { outline: "1px solid transparent", outlineOffset: "0" },
+        ],
+        { duration: 300 },
+      );
     const floor = view.floorForSeek(at);
     if (bringMap && window.matchMedia("(max-width: 670px)").matches) {
       requestAnimationFrame(() => {
@@ -140,6 +153,7 @@ export default function RoundPlayer({
   return (
     <div
       className="round-playback"
+      data-playing={active}
       data-edge={aliveCT === aliveT ? "even" : aliveCT > aliveT ? "ct" : "t"}
       role="region"
       aria-label="2D map playback"
@@ -212,7 +226,12 @@ export default function RoundPlayer({
             <b>▶ Watch POV · {tools.pov.label}</b>
           </a>
         )}
-        {!tools.blind && <RoundEventFeed moments={moments} bomb={motion.bomb} nuke={nuke} ms={ms} seek={seek} />}
+        {!tools.blind && (
+          <details className="event-drawer" open={!matchMedia("(max-width:700px)").matches}>
+            <summary>Round events</summary>
+            <RoundEventFeed moments={moments} bomb={motion.bomb} nuke={nuke} ms={ms} seek={seek} />
+          </details>
+        )}
       </div>
       {!tools.blind && (
         <LiveOdds motion={motion} economy={economy} context={tools.odds} ms={ms} seek={playback.seek} />
@@ -295,18 +314,27 @@ export default function RoundPlayer({
         pauseForDrawing={() => playback.pause(true)}
       />
       {reportId && (
-        <div
-          className="review-actions round-save-actions"
-          role="group"
-          aria-label="Save the current replay moment"
-        >
-          <MomentActions panel={mapPanel} round={round} ms={ms} id={reportId} pause={() => playback.pause(true)} />
-          <ReplayEntryEditor
-            kind="note"
-            point={{ matchId: reportId, map, round, ms: Math.round(ms) }}
-            pause={() => playback.pause()}
-          />
-        </div>
+        <details className="moment-drawer" open={!matchMedia("(max-width:700px)").matches}>
+          <summary>Notes, sharing & map export</summary>
+          <div
+            className="review-actions round-save-actions"
+            role="group"
+            aria-label="Save the current replay moment"
+          >
+            <MomentActions
+              panel={mapPanel}
+              round={round}
+              ms={ms}
+              id={reportId}
+              pause={() => playback.pause(true)}
+            />
+            <ReplayEntryEditor
+              kind="note"
+              point={{ matchId: reportId, map, round, ms: Math.round(ms) }}
+              pause={() => playback.pause()}
+            />
+          </div>
+        </details>
       )}
       {!tools.blind && (
         <details className="replay-insights">

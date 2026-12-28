@@ -1230,3 +1230,25 @@ main .player-profile__image {
     height: 200px;
   }
 }
+
+.form-tape {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  align-items: center;
+  padding-block: 10px;
+}
+.form-tape strong {
+  margin-right: auto;
+}
+.form-tape a {
+  padding: 6px;
+  border-bottom: 2px solid var(--personal);
+  background: var(--panel);
+  font-size: 0.8rem;
+  color: var(--ink);
+}
+.form-tape b {
+  display: block;
+  color: var(--personal);
+}

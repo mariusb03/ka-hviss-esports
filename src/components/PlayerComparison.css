@@ -348,3 +348,18 @@ main .comparison-form .comparison-results li {
 main .comparison-form .comparison-results li:hover {
   background: var(--panel);
 }
+
+.pair-context {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding-block: 10px;
+  align-items: center;
+}
+.pair-context small {
+  color: var(--muted);
+}
+.pair-context a,
+.swap-rivals {
+  color: var(--accent);
+}

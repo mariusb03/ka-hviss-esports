@@ -432,3 +432,181 @@ main .team .roster-list:not(.dense, .full) .roster-row dt {
     padding: 0;
   }
 }
+main .team .roster-tools {
+  display: block;
+  margin-block: 8px 16px;
+}
+main .team .roster-tools .view-tabs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: visible;
+  flex-wrap: wrap;
+}
+.roster-layout summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: 10px;
+}
+.roster-layout[open] {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.roster-layout div {
+  display: flex;
+  gap: 5px;
+}
+main .team .roster-row {
+  position: relative;
+}
+main .team .roster-row[data-selected="true"] {
+  outline: 3px solid #ffcf78;
+  outline-offset: 2px;
+}
+main .team .roster-list:not(.dense, .full) .roster-row__player strong {
+  max-width: none;
+}
+main .team .roster-list:not(.dense, .full) .roster-row__metrics > div:nth-child(6) {
+  display: grid;
+  grid-column: 1/-1;
+}
+main .team .roster-list:not(.dense, .full) .roster-row__metrics {
+  height: auto;
+}
+main .select-player {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: start;
+  justify-content: end;
+  color: white;
+  border: 0;
+  cursor: pointer;
+  background: radial-gradient(circle at calc(100% - 25px) 25px, #071822 0 19px, transparent 20px);
+  padding: 10px 13px;
+  font:
+    bold 22px/30px Barlow,
+    sans-serif;
+}
+main .select-player[aria-pressed="true"] {
+  background: #ffce7622;
+  color: #08202a;
+}
+main .pair-dock {
+  position: fixed;
+  inset: auto 50% 16px auto;
+  translate: 50% 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: max-content;
+  max-width: 96vw;
+  background: #0c2730;
+  border: 1px solid #76dcd2;
+  padding: 7px;
+  border-radius: 14px;
+  z-index: 9;
+  box-shadow: 0 8px 24px #0009;
+}
+main .pair-dock :is(button, a, span) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 6px 10px;
+  background: #173c48;
+  border-radius: 9px;
+  border: 0;
+  color: white;
+  font:
+    700 15px Barlow,
+    sans-serif;
+  min-height: 44px;
+  cursor: pointer;
+}
+main .pair-dock a {
+  background: #ffce76;
+  color: #08171e;
+  text-decoration: none;
+}
+.pair-dock img {
+  width: 31px;
+  height: 34px;
+  object-fit: cover;
+  object-position: top;
+}
+.team:has(.pair-dock) {
+  padding-bottom: 120px;
+}
+.player-pin {
+  display: inline-block;
+  color: #ffda8c;
+  background: #312713;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 14px;
+  margin: 0 8px;
+}
+@media (max-width: 760px) {
+  main .pair-dock {
+    bottom: calc(74px + env(safe-area-inset-bottom));
+  }
+  main .pair-dock :is(button, a, span) {
+    font-size: 13px;
+    padding: 5px;
+  }
+  main .team .team__header {
+    gap: 6px;
+    padding-block: 4px;
+    margin: 0;
+  }
+  main .team .team__header h1 {
+    font-size: 30px;
+    margin: 0;
+  }
+  main .team .team__header .nupix-muted {
+    display: none;
+  }
+  main .team .team__header .view-tabs {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  main .team .team__header .view-tabs a,
+  main .team .roster-tools .view-tabs button {
+    flex: auto;
+    font-size: 13px;
+    min-height: 42px;
+    padding: 6px;
+  }
+  main .team .roster-tools .view-tabs {
+    padding: 0;
+    margin: 0;
+    gap: 4px;
+  }
+  main .team .roster-tools {
+    margin-block: 4px 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) .roster-list:not(.dense, .full) .roster-row:before {
+    transition:
+      rotate 0.22s,
+      translate 0.22s;
+  }
+  html:not([data-reduce="true"]) .roster-row:is(:hover, :focus-within):before {
+    rotate: -6deg;
+    translate: 3px 4px;
+  }
+  html:not([data-reduce="true"]) .pair-dock img {
+    animation: match-print 0.22s both;
+  }
+}

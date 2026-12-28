@@ -343,6 +343,12 @@ export default function PlayerComparison({ left, right }: { left: Player; right:
   const second = usePlayerData(right.steamId);
   const leftData = first.result?.data;
   const rightData = second.result?.data;
+  const shared = matchesAsTeammates(
+    leftData?.matches ?? [],
+    rightData?.matches ?? [],
+    left.steamId,
+    right.steamId,
+  );
   const pending = !first.result || !second.result;
   const maps = pairPlayerMaps(leftData?.maps.rows ?? [], rightData?.maps.rows ?? []);
   const pair = [left, right].map((player, index) => {
@@ -389,6 +395,9 @@ export default function PlayerComparison({ left, right }: { left: Player; right:
       </header>
 
       <div className="view-tabs" role="group" aria-label="Comparison scope">
+        <a className="swap-rivals" href={"#compare/" + right.steamId + "/" + left.steamId}>
+          ⇄ Swap
+        </a>
         <button type="button" aria-pressed={!togetherOnly} onClick={() => setTogetherOnly(false)}>
           Overall
         </button>
@@ -397,6 +406,17 @@ export default function PlayerComparison({ left, right }: { left: Player; right:
         </button>
       </div>
 
+      {leftData && rightData && (
+        <div className="pair-context">
+          {shared.length} shared {shared.length === 1 ? "game" : "games"}{" "}
+          {shared.length > 0 && (
+            <a href={"#review-" + shared[0].id}>
+              Latest · {mapName(shared[0].map)} · {matchDate.format(new Date(shared[0].date))} ↗
+            </a>
+          )}
+          <small>Stars mark higher stats · negative values extend left of center</small>
+        </div>
+      )}
       {togetherOnly ? (
         <TogetherMatches
           key={`${left.steamId}/${right.steamId}`}

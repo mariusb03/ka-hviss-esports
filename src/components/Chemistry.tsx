@@ -18,8 +18,11 @@ export default function Chemistry({ games, player }: { games: Game[]; player: Pl
     filtered = games.filter((g) => !map || g.map === map);
   const duos = groups(filtered, 2),
     full = groups(filtered, 5);
+  const best = duos.find((d) => d.list.length >= 5 && d.key.split("/").includes(id));
+  const suggested = best?.key.split("/").find((k) => k !== id);
   const partner =
-    players.find((p) => p.steamId === selected && p.steamId !== id) ?? players.find((p) => p.steamId !== id)!;
+    players.find((p) => p.steamId === (selected || suggested) && p.steamId !== id) ??
+    players.find((p) => p.steamId !== id)!;
   const pair = (a: string, b: string) => duos.find((d) => d.key === [a, b].sort().join("/"))?.list ?? [];
   const withP = pair(id, partner.steamId),
     without = filtered.filter((g) => row(g, id) && !row(g, partner.steamId));
@@ -81,6 +84,26 @@ export default function Chemistry({ games, player }: { games: Game[]; player: Pl
           ))}
         </select>
       </label>
+      <div className="duo-lead" key={id + partner.steamId}>
+        <span>
+          <img {...portrait(player)} alt={player.name} />
+          <img {...portrait(partner)} alt={partner.name} />
+        </span>
+        <div>
+          <small>
+            {partner.steamId === suggested
+              ? "Top partnership · 5+ games · adjusted for sample size"
+              : withP.length < 5
+                ? "Small sample · under 5 games"
+                : "Selected duo"}
+          </small>
+          <h3>
+            {player.name} + {partner.name}
+          </h3>
+          {rate(withP)} · {withP.length} shared games ·{" "}
+          <a href={"#compare/" + id + "/" + partner.steamId}>Compare ↗</a>
+        </div>
+      </div>
       <details className="hub-card">
         <summary>All pairings · win rate and games</summary>
         <ScrollRow subject="team matrix" className="hub-matrix">

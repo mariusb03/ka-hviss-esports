@@ -96,11 +96,31 @@ export function missions(games: Game[], now: Date) {
     { title: "Bullseye", unit: "headshots", value: sum("total_hs_kills"), target: 75 },
     { title: "Full send", unit: "squad kills", value: sum("total_kills"), target: 200 },
   ];
+  const scored = teams.flatMap(({ game }) => (game.teamScore ? [game.teamScore] : []));
   const rotation = Math.floor(start / week) % goals.length;
   return {
     start,
+    played: teams.length,
+    wins: scored.filter(([a, b]) => a > b).length,
+    losses: scored.filter(([a, b]) => a < b).length,
+    draws: scored.filter(([a, b]) => a === b).length,
     contributors: players.filter((p) => lines.some((l) => l.steam64_id === p.steamId)),
-    goals: [0, 2, 3].map((i) => goals[(rotation + i) % goals.length]),
+    goals: [0, 2, 3].map((i) => {
+      const index = (rotation + i) % goals.length;
+      const ids = new Set(
+        teams.flatMap(({ game, rows }) =>
+          rows
+            .filter(
+              (r) =>
+                [won(game), r.flash_assist, game.map, r.trade_kills_succeed, r.total_hs_kills, r.total_kills][
+                  index
+                ],
+            )
+            .map((r) => r.steam64_id),
+        ),
+      );
+      return { ...goals[index], ids };
+    }),
   };
 }
 

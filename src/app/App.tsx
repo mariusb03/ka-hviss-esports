@@ -1,4 +1,5 @@
 import "../season.css";
+import { flushSync } from "react-dom";
 import MiniPlayer from "../components/MiniPlayer";
 import { Loading } from "../components/Experience";
 
@@ -51,7 +52,20 @@ function App() {
     const onNavigate = () => {
       const next = currentView();
       position.current = nextPosition(position.current, parseRoute(next));
-      setView(next);
+      const destination = parseRoute(next);
+      const carry =
+        (destination.page === "player" && main.current?.querySelector(".roster-row")) ||
+        (destination.page === "compare" && main.current?.querySelector(".player-comparison"));
+      if (
+        carry &&
+        document.startViewTransition &&
+        document.documentElement.dataset.reduce !== "true" &&
+        matchMedia("(prefers-reduced-motion:no-preference)").matches
+      ) {
+        document.startViewTransition(() => {
+          if (currentView() === next) flushSync(() => setView(next));
+        });
+      } else setView(next);
     };
     window.addEventListener("hashchange", onNavigate);
     return () => window.removeEventListener("hashchange", onNavigate);

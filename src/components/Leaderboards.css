@@ -542,3 +542,22 @@ main .leaderboards-page .ranking-bar .period-picker summary {
     min-height: 40px;
   }
 }
+
+.rank-race {
+  display: grid;
+  gap: 5px;
+  padding: 10px 12px;
+  background: var(--surface-deep);
+  border-left: 3px solid var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.rank-race span {
+  color: var(--accent);
+}
+.rank-race small,
+.ranking-controls small {
+  color: var(--muted);
+}
+.ranking-controls[hidden] {
+  display: none;
+}

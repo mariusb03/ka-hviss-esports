@@ -50,13 +50,14 @@ function StatGroup({ title, stats }: { title: string; stats: Stat[] }) {
 function Baseline({ player, matchId }: { player: ScoreboardPlayer; matchId: string }) {
   const { data } = useResource(loadTeamHistory);
   const game = data?.matches.find((g) => ids(g).includes(matchId));
-  if (!data || data.incomplete || !game) return null;
+  if (!data || data.incomplete || !game) return <small>Personal baseline unavailable</small>;
   const { records } = form(
     data.matches.filter((g) => g.finishedAt < game.finishedAt),
     player.steam64_id,
     competition,
   );
   const latest = records.slice(0, 20);
+  if (latest.length < 3) return <small>Baseline unavailable · {latest.length} of 3 prior games</small>;
   const kast = (k?: { credited: number; rounds: number }) =>
     k?.rounds ? (100 * k.credited) / k.rounds : undefined;
   const diff = (label: string, value: number | undefined | null, values: number[], unit = "") => {
@@ -71,24 +72,34 @@ function Baseline({ player, matchId }: { player: ScoreboardPlayer; matchId: stri
       </p>
     );
   };
+  const changes = [
+    diff(
+      "ADR",
+      player.dpr,
+      latest.flatMap((r) => r.p.dpr ?? []),
+    ),
+    diff(
+      "KAST",
+      kast(player.competition?.kast),
+      latest.flatMap((r) => kast(r.demo?.kast) ?? []),
+      "%",
+    ),
+    diff(
+      "Opening wins",
+      player.competition?.openingWins,
+      latest.flatMap((r) => r.demo?.openingWins ?? []),
+    ),
+  ].filter(Boolean);
   return (
-    <div className="player-baseline">
+    <div key={player.steam64_id} className="player-baseline">
       <small>Personal baseline · last {latest.length} appearances · minimum 3 samples</small>
-      {diff(
-        "ADR",
-        player.dpr,
-        latest.flatMap((r) => r.p.dpr ?? []),
-      )}
-      {diff(
-        "KAST",
-        kast(player.competition?.kast),
-        latest.flatMap((r) => kast(r.demo?.kast) ?? []),
-        "%",
-      )}
-      {diff(
-        "Opening wins",
-        player.competition?.openingWins,
-        latest.flatMap((r) => r.demo?.openingWins ?? []),
+      {changes[0] ?? <p>Not enough comparable stats yet</p>}
+      {changes.length > 1 && (
+        <details>
+          <summary>More comparisons</summary>
+          {changes[1]}
+          {changes[2]}
+        </details>
       )}
     </div>
   );
@@ -137,19 +148,22 @@ export default function MatchReviewPlayer({
       <header className="match-review__section-heading">
         <h2 id="player-stats-title">Player stats</h2>
       </header>
-      <MatchPlayerButtons
-        selected={player.steam64_id}
-        onSelect={setSelected}
-        groups={[
-          { label: "Nupix players", options: options(rosterOptions) },
-          {
-            label: oriented ? "Other teammates" : "Other players",
-            options: options(main.filter((item) => !roster.has(item.steam64_id))),
-          },
-          { label: "Opponents", options: options(opponent.filter((item) => !roster.has(item.steam64_id))) },
-        ]}
-      />
-      <div className="match-performer">
+      <div className="sticky-players">
+        <MatchPlayerButtons
+          selected={player.steam64_id}
+          onSelect={setSelected}
+          groups={[
+            { label: "Nupix players", options: options(rosterOptions) },
+            {
+              label: oriented ? "Other teammates" : "Other players",
+              options: options(main.filter((item) => !roster.has(item.steam64_id))),
+            },
+            { label: "Opponents", options: options(opponent.filter((item) => !roster.has(item.steam64_id))) },
+          ]}
+        />
+      </div>
+      {member && <Baseline player={player} matchId={matchId} />}
+      <div key={player.steam64_id} className="match-performer">
         {member ? (
           <img {...portrait(member)} alt="" />
         ) : (
@@ -182,7 +196,7 @@ export default function MatchReviewPlayer({
       {player.form_matches ? (
         <small>Form compares the previous {player.form_matches} matches in this mode.</small>
       ) : null}
-      {member && <Baseline player={player} matchId={matchId} />}
+
       {reviewed && rounds && <PlayerEvidence player={reviewed} rounds={rounds} matchId={matchId} />}
       <div className="match-review__stat-grid">
         <StatGroup

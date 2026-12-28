@@ -301,7 +301,7 @@ main .hub > nav[aria-label="Team hub"] a {
 @media (min-width: 851px) {
   main .hub > nav[aria-label="Team hub"] {
     display: grid;
-    grid-template-columns: 1.5fr 1fr 1fr;
+    grid-template-columns: 1.1fr 1.45fr 0.85fr 1fr;
     align-items: start;
     gap: 12px;
     padding-bottom: 12px;
@@ -714,4 +714,105 @@ main .hub .hub-pass::before {
   main .hub .hub-pass::before {
     font-size: 46px;
   }
+}
+
+.squad-lineup,
+.duo-lead,
+.duo-lead > span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.squad-lineup {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  justify-content: center;
+  gap: 0;
+  border-radius: 14px;
+  background: linear-gradient(110deg, #062e32, #143340 60%, #392930);
+  border-bottom: 3px solid var(--accent);
+}
+.squad-lineup:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    repeating-linear-gradient(-56deg, transparent 0 17px, #acf9ef20 17px 19px),
+    radial-gradient(ellipse at bottom, #53e0cc77, transparent 72%);
+  background-size: 120% 100%;
+}
+.squad-lineup a {
+  width: min(14%, 150px);
+  align-self: end;
+}
+.squad-lineup img,
+.duo-lead img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  object-position: center top;
+}
+.squad-lineup a:nth-child(even) {
+  width: min(13%, 136px);
+}
+.duo-lead {
+  background: linear-gradient(115deg, #0d383e, var(--surface-deep));
+  padding: 12px;
+  border-radius: 12px;
+  flex-wrap: wrap;
+}
+.duo-lead > span {
+  gap: 35px;
+  position: relative;
+}
+.duo-lead > span:before {
+  content: "";
+  position: absolute;
+  inset: 53% 30% auto;
+  height: 2px;
+  background: var(--accent);
+}
+.duo-lead img {
+  width: 68px;
+  border-radius: 50%;
+  background: var(--panel-raised);
+}
+.desk-game img {
+  border-radius: 6px;
+  object-fit: cover;
+}
+.desk-game:focus-within {
+  border-color: var(--accent);
+}
+.week-fallback {
+  color: #ffd596;
+  border-left: 3px solid;
+  padding: 8px 14px;
+  background: #41291c;
+}
+@media (max-width: 700px) {
+  .squad-lineup img {
+    aspect-ratio: 0.86;
+  }
+}
+
+.desk-rounds {
+  max-width: 260px;
+}
+.desk-rounds summary {
+  cursor: pointer;
+}
+.desk-rounds div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.desk-rounds a {
+  padding: 6px;
+  min-width: 32px;
+  text-align: center;
+  background: var(--panel-raised);
 }

@@ -1,3 +1,4 @@
+import { SquadGoals } from "../features/arcade";
 import { useState } from "react";
 import type { ArchivedStatMatch as Game } from "../data/match-stat-history";
 import { issue, weekOf } from "../data/edition";
@@ -19,17 +20,20 @@ export default function Edition({ games, season }: { games: Game[]; season: bool
             const n = premierSeasonForMatch(g);
             return n ? [String(n)] : [];
           })
-        : [today, ...games.map((g) => weekOf(g.finishedAt)).filter(Boolean)],
+        : [
+            today,
+            new Date(Date.parse(today) - 7 * 86400000).toISOString().slice(0, 10),
+            ...games.map((g) => weekOf(g.finishedAt)).filter((w) => w && w <= today),
+          ],
     ),
   ].sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
   const [key, choose] = useState("");
-  const latestWeek =
-    !season && choices.find((week) => week !== today || games.some((game) => weekOf(game.finishedAt) === today));
+  const latestWeek = !season && choices.find((week) => games.some((game) => weekOf(game.finishedAt) === week));
   const current = key || latestWeek || choices[0];
   const pool = season
     ? filterLeaderboardMatches(games, "", Number(current))
     : games.filter((g) => weekOf(g.finishedAt) === current);
-  const { table, wins, scored, assists, squad } = issue(pool);
+  const { table, wins, scored } = issue(pool);
   const refs = new Set(pool.flatMap(ids));
   const clips = highlightLibrary
     .filter((c) => refs.has(c.matchId) && !isReverseClip(c))
@@ -62,13 +66,19 @@ export default function Edition({ games, season }: { games: Game[]; season: bool
         </select>
       </label>
       {!season && !key && current && current !== today && (
-        <p className="nupix-muted">No games this week. Showing the latest week with matches.</p>
+        <p className="week-fallback">No games this week. Showing the latest week with matches.</p>
+      )}
+      {!season && current && (
+        <div className="arc">
+          <SquadGoals key={current} edition={current} games={games} />
+        </div>
       )}
       {!pool.length ? (
         <p>No games yet. Choose another edition.</p>
       ) : (
         <>
           <header
+            key={current}
             className="issue-cover"
             style={{
               backgroundImage:
@@ -85,7 +95,13 @@ export default function Edition({ games, season }: { games: Game[]; season: bool
                 ))}
             </div>
             <small>
-              {season ? "SEASON " + current : "WEEK OF " + current} / {pool.length} matches
+              {season
+                ? "SEASON " + current
+                : current +
+                  " – " +
+                  new Date(Date.parse(current) + 6 * 86400000).toISOString().slice(0, 10) +
+                  " UTC"}{" "}
+              / {pool.length} matches
             </small>
             <h2>
               {wins} {wins === 1 ? "win" : "wins"} from {scored} scored {scored === 1 ? "game" : "games"}
@@ -96,25 +112,6 @@ export default function Edition({ games, season }: { games: Game[]; season: bool
               </a>
             )}
           </header>
-          {!season && (
-            <>
-              <h3>Weekly team challenges</h3>
-              <div className="missions">
-                {(
-                  [
-                    ["Wins", wins, 5],
-                    ["Flash assists", assists, 20],
-                    ["Full squad games", squad, 3],
-                  ] as const
-                ).map(([title, n, goal]) => (
-                  <label key={title}>
-                    {title} · {n} / {goal} {n >= goal ? "✓" : ""}
-                    <progress value={n} max={goal} />
-                  </label>
-                ))}
-              </div>
-            </>
-          )}
           <h3>{season ? "Season awards" : "Team of the week"}</h3>
           <p>
             Impact uses mean Leetify × 100 with at least {min} rated matches. Other awards count recorded totals.

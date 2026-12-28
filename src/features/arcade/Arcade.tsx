@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { SquadGoals } from "./SquadGoals";
+import { useEffect, useState } from "react";
 import {
   CrosshairIcon,
   LightningIcon,
@@ -16,7 +17,7 @@ import type { Player } from "../../data/players";
 import { mapLabel } from "../../data/match-format";
 import type { ArchivedStatMatch as Game } from "../../data/match-stat-history";
 import { portrait, mapPhoto } from "../../data/stage";
-import { collection, missions, week, display } from "./results";
+import { collection, display } from "./results";
 import "./arcade.css";
 
 const icons = [
@@ -53,55 +54,26 @@ function Medal({ index }: { index: number }) {
 }
 const date = (n: number | string) => new Date(n).toISOString().slice(0, 10);
 
-function SquadGoals({ games }: { games: Game[] }) {
-  const [now, tick] = useState(() => Date.now());
-  const [prior, previous] = useState(false);
-  useEffect(() => {
-    const timer = setInterval(() => tick(Date.now()), 30000);
-    return () => clearInterval(timer);
-  }, []);
-  const current = missions(games, new Date(now));
-  const { start, goals, contributors } = prior ? missions(games, new Date(current.start - 1)) : current;
-  return (
-    <section className="arc-goals">
-      <header>
-        <div>
-          <small>
-            Squad challenges · {date(start)} – {date(start + week - 1)} UTC
-          </small>
-          <h2>{goals.filter((g) => g.value >= g.target).length} / 3 cleared</h2>
-        </div>
-        <button aria-pressed={prior} onClick={() => previous(!prior)}>
-          {prior ? "This week" : "Last week"}
-        </button>
-      </header>
-      <div>
-        {goals.map((g) => (
-          <article key={start + g.title} data-clear={g.value >= g.target}>
-            <strong>{g.title}</strong>
-            <span>
-              {g.value >= g.target ? "✓ Complete" : g.value + " / " + g.target} · {g.unit}
-            </span>
-            <progress aria-label={g.title} value={Math.min(g.value, g.target)} max={g.target} />
-            {g.value >= g.target && (
-              <small>
-                {g.value} / {g.target}
-              </small>
-            )}
-          </article>
-        ))}
-      </div>
-      <footer>
-        {contributors.map((p) => (
-          <img key={p.steamId} {...portrait(p)} alt={p.name} title={p.name} />
-        ))}
-        <span>Play with at least one teammate. New goals every Monday at 00:00 UTC.</span>
-      </footer>
-    </section>
-  );
-}
 export default function Arcade({ player, games }: { player: Player; games: Game[] }) {
   const { records, badges } = collection(games, player.steamId);
+  const memory = "nupix:earned:" + player.steamId;
+  const [known] = useState<string[] | null>(() => {
+    try {
+      const list = JSON.parse(localStorage.getItem(memory) ?? "null");
+      return Array.isArray(list) ? list : null;
+    } catch {
+      return null;
+    }
+  });
+  const unlocked = JSON.stringify(badges.filter((b) => b.earned).map((b) => b.label));
+  useEffect(() => {
+    if (games.length)
+      try {
+        localStorage.setItem(memory, unlocked);
+      } catch {
+        /* optional */
+      }
+  }, [memory, unlocked, games.length]);
   const key = "nupix:pin:" + player.steamId;
   const [pin, setPin] = useState(() => {
     try {
@@ -121,6 +93,9 @@ export default function Arcade({ player, games }: { player: Player; games: Game[
         ),
   );
   const badge = badges[index];
+  const next = badges
+    .filter((b) => !b.earned && b.available)
+    .sort((a, b) => b.value / b.target - a.value / a.target)[0];
   const earned = badges.filter((b) => b.earned).length;
   return (
     <div className="arc">
@@ -146,11 +121,24 @@ export default function Arcade({ player, games }: { player: Player; games: Game[
       <div className="arc-vault">
         <section>
           <h2>Badge locker</h2>
+          {next && (
+            <button
+              onClick={() => {
+                select(badges.indexOf(next));
+                requestAnimationFrame(() =>
+                  document.querySelector(".arc-detail")?.scrollIntoView({ block: "nearest" }),
+                );
+              }}
+            >
+              Next up · {next.label} · {display(next.value, next.target)} / {next.target}
+            </button>
+          )}
           <div className="arc-grid">
             {badges.map((b, i) => (
               <button
                 key={b.label}
                 aria-pressed={i === index}
+                data-new={b.earned && known !== null && !known.includes(b.label)}
                 data-earned={b.earned}
                 onClick={() => {
                   select(i);

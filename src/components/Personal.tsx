@@ -180,7 +180,7 @@ export function Personal({ games, player }: Props) {
         </p>
       </details>
       <details className="more-section">
-        <summary>Weekly challenges</summary>
+        <summary>Individual weekly goals</summary>
         <p>Since Monday {start.slice(0, 10)} UTC · completions across the roster</p>
         <div className="hub-grid">
           {tasks.map(([title, goal], i) => {
