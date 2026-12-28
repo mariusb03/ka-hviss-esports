@@ -72,3 +72,12 @@ test("non-Premier aces do not supply season evidence and close records are disti
   assert.equal(display(99.99, 100), 99.99);
   assert.notEqual(display(90.01, 90.04), display(90.04, 90.01));
 });
+test("weekly record keeps draws, losses and unknown scores separate", () => {
+  const games = [game(monday, 3), game(monday + 1, 2), game(monday + 2, 1), game(monday + 3, 0)];
+  games[1].teamScore = [12, 12];
+  games[2].teamScore = [6, 13];
+  delete games[3].teamScore;
+  const { played, wins, draws, losses, goals } = missions(games, new Date(monday + 4));
+  assert.deepEqual([played, wins, draws, losses], [4, 1, 1, 1]);
+  for (const goal of goals) assert.equal(goal.ids.size, goal.value ? 2 : 0);
+});

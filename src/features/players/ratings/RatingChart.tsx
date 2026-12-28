@@ -59,6 +59,37 @@ export default function RatingChart({ graph }: { graph: RatingGraph }) {
   }
   return (
     <>
+      {chartSeries.length <= 2 &&
+        chartSeries.map(({ player, points }) => {
+          const selected =
+            pinned?.steamId === player.steamId
+              ? points.findIndex((p) => p.id === pinned.point.id)
+              : points.length - 1;
+          const p = points[selected] ?? points.at(-1);
+          return (
+            p && (
+              <label className="rating-cursor" key={player.steamId}>
+                {player.name} · {p.date.slice(0, 10)} · {formatRating(p.rating)}{" "}
+                {p.change != null && "(" + (p.change > 0 ? "+" : "") + p.change + ")"}
+                <input
+                  type="range"
+                  aria-label={player.name + " match date"}
+                  aria-valuetext={p.date + " · " + p.rating}
+                  min={0}
+                  max={points.length - 1}
+                  value={selected}
+                  onChange={(e) => {
+                    const point = points[+e.target.value];
+                    setPinned(
+                      interactionPoints.find((i) => i.steamId === player.steamId && i.point.id === point.id) ??
+                        null,
+                    );
+                  }}
+                />
+              </label>
+            )
+          );
+        })}
       <ScrollRow subject="rating chart" className="rating-history__chart">
         <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="CS Rating history">
           {yTicks.map((tick) => {
@@ -106,6 +137,8 @@ export default function RatingChart({ graph }: { graph: RatingGraph }) {
                 }`}
               >
                 <path
+                  pathLength={1}
+                  data-trace={chartSeries.length <= 2}
                   d={series.path}
                   fill="none"
                   stroke={series.color}

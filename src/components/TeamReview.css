@@ -378,3 +378,43 @@
     gap: 6px 10px;
   }
 }
+
+.arena-picks,
+.prep-study {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0;
+  align-items: center;
+}
+.arena-picks {
+  overflow: auto;
+}
+.arena-picks button {
+  background: var(--panel-raised);
+  flex: none;
+  color: var(--ink);
+  border: 2px solid transparent;
+  border-radius: 10px;
+  overflow: hidden;
+  padding: 0 0 5px;
+}
+.arena-picks img {
+  display: block;
+  object-fit: cover;
+  width: 105px;
+  height: 54px;
+  margin-bottom: 6px;
+}
+.arena-picks [aria-pressed="true"],
+.prep-study button[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+.prep-study {
+  flex-wrap: wrap;
+  background: var(--surface-deep);
+  padding: 12px;
+  border-radius: 10px;
+}
+.prep-study a {
+  color: var(--accent);
+}

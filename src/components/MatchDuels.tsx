@@ -48,6 +48,12 @@ export default function MatchDuels({
     contestants[0];
   const matchup = player?.opponents.find((entry) => entry.id === opponent) ?? player?.opponents[0];
 
+  let balance = 0;
+  const swing = matchup?.events.find((e) => {
+    balance += e.won ? 1 : -1;
+    return balance === 0;
+  });
+  const exchange = swing ?? matchup?.events[0];
   return (
     <section className="match-review__panel" aria-labelledby="match-duels-title">
       <header className="match-review__section-heading">
@@ -75,18 +81,28 @@ export default function MatchDuels({
       )}
       {player && matchup ? (
         <>
-          <Versus
-            key={player.id + matchup.id}
-            left={player.name}
-            right={matchup.name}
-            metrics={[["Duels won", matchup.wins, matchup.losses]]}
-          />
           <button
             className="surface-button"
             onClick={() => document.querySelector(".match-duels__moments")?.scrollIntoView({ block: "center" })}
           >
             {matchup.wins}–{matchup.losses} · Watch {matchup.events.length} duels ↓
           </button>
+          {exchange && (
+            <a
+              className="run-link"
+              href={base + "/rounds/" + exchange.round + "?at=" + Math.max(0, exchange.ms - 2500)}
+            >
+              {" "}
+              {swing ? "Duel tied" : "First duel"} · R{exchange.round} · {Math.floor(exchange.ms / 60000)}:
+              {String(Math.floor(exchange.ms / 1000) % 60).padStart(2, "0")} ↗
+            </a>
+          )}{" "}
+          <Versus
+            key={player.id + matchup.id}
+            left={player.name}
+            right={matchup.name}
+            metrics={[["Duels won", matchup.wins, matchup.losses]]}
+          />
           <p className="match-review__legend">Kills and deaths between opposing players, from the CS2 demo.</p>
           <div className="match-duels">
             <ScrollRow

@@ -9,9 +9,15 @@ import { publishedReview } from "../../replay/published";
 import { browseMatches, defaultMatchFilters, type MatchFilters } from "./match-browsing";
 
 // Keep the recent-list filters while its review and player routes are mounted.
+let lastBoard = "";
 let lastFilters = defaultMatchFilters;
 
 export function useMatchBrowser(matches: TeamMatch[]) {
+  const [expanded, setExpanded] = useState(lastBoard);
+  function expand(id: string) {
+    lastBoard = id;
+    setExpanded(id);
+  }
   const archive = useResource(loadTeamHistory);
   const [filtersInitiallyOpen] = useState(() => Object.values(lastFilters).some(Boolean));
   const [filters, setFilters] = useState(lastFilters);
@@ -32,6 +38,8 @@ export function useMatchBrowser(matches: TeamMatch[]) {
     [matches, predictions],
   );
   return {
+    expanded,
+    expand,
     badges,
     predictions,
     ...filters,

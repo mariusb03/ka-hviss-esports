@@ -32,7 +32,12 @@ export default function ClipReactions({ src }: { src: string }) {
           onClick={() => {
             const value = pick === label ? null : label;
             setPick(value);
-            animate(value ?? "");
+            animate(
+              document.documentElement.dataset.reduce === "true" ||
+                matchMedia("(prefers-reduced-motion: reduce)").matches
+                ? ""
+                : (value ?? ""),
+            );
             try {
               if (value) localStorage.setItem(key, value);
               else localStorage.removeItem(key);

@@ -755,3 +755,90 @@ main .highlight-watch .clip-commands button {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+.watch-menu {
+  order: 5;
+  color: var(--muted);
+}
+.watch-menu summary {
+  cursor: pointer;
+  padding: 10px;
+}
+.watch-next,
+.watch-next .poster-next {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.watch-next {
+  order: 4;
+  padding: 6px 0;
+}
+.watch-next .poster-next {
+  color: var(--ink);
+  flex: 1 1 190px;
+}
+.watch-next img {
+  object-fit: cover;
+  border-radius: 5px;
+}
+
+main .highlight-watch .watch-next {
+  order: -1;
+}
+main .highlight-watch .watch-menu {
+  order: 0;
+}
+main .highlight-watch .watch-next .poster-next {
+  font-size: 13px;
+  flex-wrap: nowrap;
+}
+main .highlight-watch .watch-next button {
+  min-height: 40px;
+}
+@media (max-width: 700px) {
+  main .highlight-watch .highlight-watch__info {
+    padding: 10px 0 3px;
+  }
+  main .highlight-watch .highlight-watch__info > div {
+    grid-template-columns: auto 1fr auto;
+    gap: 4px 8px;
+  }
+  main .highlight-watch .highlight-watch__info h2 strong {
+    grid-area: 1/3/3/4;
+    font-size: clamp(20px, 6vw, 30px);
+    margin: 0;
+    max-width: 32vw;
+    overflow-wrap: anywhere;
+  }
+  main .highlight-watch .highlight-watch__info .clip-avatar {
+    width: 56px;
+    height: 60px;
+  }
+  main .highlight-watch .highlight-watch__info p {
+    font-size: 12px;
+    margin: 0;
+  }
+  main .highlight-watch .highlight-context {
+    margin: 0;
+  }
+  main .highlight-watch .watch-next {
+    gap: 5px;
+  }
+  main .highlight-watch .watch-next .poster-next {
+    flex-basis: 175px;
+  }
+}
+
+main .highlight-watch .watch-next .poster-next {
+  padding: 3px 5px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  text-align: left;
+  min-width: 0;
+  border-radius: 7px;
+}
+main .highlight-watch .watch-next .poster-next:hover {
+  border-color: var(--accent);
+}

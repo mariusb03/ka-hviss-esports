@@ -63,6 +63,7 @@ export default function RoundReview({
   const [autoStart, start] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [fullscreenError, setFullscreenError] = useState(false);
+  const [focus, focusMode] = useState(false);
   const workspace = useRef<HTMLDivElement>(null);
   const roundRail = useRef<HTMLOListElement>(null);
   const saved = useTeamLibrary();
@@ -134,6 +135,7 @@ export default function RoundReview({
     <div
       className="replay-result"
       data-blind={blind}
+      data-focus={focus && view === "map"}
       ref={workspace}
       tabIndex={0}
       role="region"
@@ -161,6 +163,11 @@ export default function RoundReview({
           </h3>
         )}
         <div className="replay-workspace__tools">
+          {view === "map" && (
+            <button className="surface-button" aria-pressed={focus} onClick={() => focusMode(!focus)}>
+              {focus ? "Exit focus" : "Focus"}
+            </button>
+          )}
           <span>
             Round {round.number}
             {!blind && round.economy?.winner && ` · ${round.economy.winner} won`}

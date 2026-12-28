@@ -87,7 +87,7 @@ test("a partial recent feed leaves the match detail free to fetch a complete res
   const detail = "/api/matches?match=" + match.id;
   mock.respond(detail, (r) => r.fulfill({ json: match }));
   await page.goto("/#matches");
-  await expect(page.getByRole("link", { name: "Review match", exact: false }).first()).toBeVisible();
+  await expect(page.locator(".fixture-map").first()).toBeVisible();
   await page.goto("/#review-" + match.id);
   await expect(page.locator(".match-review__score")).toBeVisible();
   expect(mock.requests.filter((r) => r.path === detail)).toHaveLength(1);

@@ -20,7 +20,11 @@ export function Versus({ left, right, metrics }: { left: string; right: string; 
           return (
             <div key={i} data-leading={i === 0 ? first > second : second > first}>
               {p ? (
-                <img {...portrait(p)} alt="" />
+                <img
+                  {...portrait(p)}
+                  style={{ ...portrait(p).style, viewTransitionName: "rival-" + p.steamId }}
+                  alt=""
+                />
               ) : (
                 <strong className="opponent-initials">{name.slice(0, 2).toUpperCase()}</strong>
               )}

@@ -7,6 +7,8 @@ import { highlightClipKey, highlightTitle } from "../replay/video-format";
 type Item = { label: string; href: string };
 let previous = "";
 const tools = Object.entries({
+  squad: "Team Hub · squad challenges",
+  arcade: "Arcade",
   tv: "Nupix TV",
   weekly: "Weekly magazine",
   awards: "Season awards",
@@ -16,9 +18,19 @@ const tools = Object.entries({
   wrapped: "Wrapped",
   replays: "Replay desk",
 }).map(([id, title]) => ({ label: "Tool · " + title, href: "#hub?tab=" + id }));
-const people = players.map((p) => ({ label: "Player · " + p.name, href: "#player/" + p.steamId }));
+const people = players.map((p) => ({ image: p.image, label: "Player · " + p.name, href: "#player/" + p.steamId }));
 const clips = highlightLibrary.map((c) => ({
-  label: "Clip · " + c.player + " · " + highlightTitle(c) + " · " + formatMapName(c.map) + " R" + c.round,
+  image: players.find((p) => p.name === c.player)?.image,
+  label:
+    "Clip · " +
+    c.player +
+    " · " +
+    highlightTitle(c) +
+    " · " +
+    formatMapName(c.map) +
+    " R" +
+    c.round +
+    (c.finishedAt ? " · " + c.finishedAt.slice(0, 10) : ""),
   href: "#highlights/" + c.matchId + "/" + highlightClipKey(c),
 }));
 export default function FinderResults({ close }: { close: () => void }) {
@@ -114,7 +126,12 @@ export default function FinderResults({ close }: { close: () => void }) {
                 shown
               </small>
             )}
-            {item.label}
+            <span className="search-hit">
+              {"image" in item && typeof item.image === "string" && (
+                <img src={item.image} alt="" width="34" height="34" loading="lazy" />
+              )}
+              {item.label}
+            </span>
           </a>
         ))}
       </div>

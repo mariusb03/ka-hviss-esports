@@ -3,8 +3,9 @@ import ScrollRow from "./ScrollRow";
 import { Season } from "./Season";
 import { AwardShelf } from "./AwardShelf";
 import { Podium } from "./Competition";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
+  lookupReplayRow,
   buildExtraLeaders,
   formatExtraStat,
   isAverage,
@@ -43,7 +44,7 @@ type LeaderboardHistory = {
 function Rankings({ rows, metric, maximum }: { rows: StatLeader[]; metric: ExtraMetric; maximum: number }) {
   return (
     <ol className="leaderboard-positions" aria-label={`${metric.label} ranking`}>
-      {rows.map((row) => (
+      {rows.map((row, i) => (
         <li key={row.id} className={row.rank === 1 && row.value > 0 ? "leaderboard-position--first" : undefined}>
           <span className="leaderboard-place">
             <span className="sr-only">Rank </span>
@@ -54,6 +55,10 @@ function Rankings({ rows, metric, maximum }: { rows: StatLeader[]; metric: Extra
             <a href={`#player/${row.id}`}>{row.name}</a>
             <small>
               {row.matches} {row.matches === 1 ? "match" : "matches"}
+              {i > 0 &&
+                (rows[i - 1].rank === row.rank
+                  ? " · tied"
+                  : " · gap " + formatExtraStat(Math.abs(row.value - rows[i - 1].value), metric.unit))}
             </small>
           </div>
           <strong>{formatExtraStat(row.value, metric.unit)}</strong>
@@ -73,11 +78,17 @@ function Rankings({ rows, metric, maximum }: { rows: StatLeader[]; metric: Extra
 function StatCard({
   myId,
   compact,
+  featured,
+  fresh,
+  perMatch,
   metric,
   rows,
   previous,
 }: {
   compact?: boolean;
+  featured: boolean;
+  fresh: boolean;
+  perMatch: boolean;
   myId: string | null;
   metric: ExtraMetric;
   rows: StatLeader[];
@@ -89,7 +100,21 @@ function StatCard({
     metric.order !== "asc" && rows.every((row) => row.value >= 0)
       ? Math.max(0, ...rows.map((row) => row.value))
       : 0;
-  const measure = metric.order === "asc" ? "Fastest average" : isAverage(metric) ? "Match average" : "Total";
+  const measure =
+    metric.order === "asc"
+      ? "Fastest average"
+      : isAverage(metric)
+        ? "Match average"
+        : perMatch
+          ? "Per match"
+          : "Total";
+  const before = previous.find((r) => r.id === myId);
+  const duel = featured
+    ? rows
+        .slice(1)
+        .map((r, i) => ({ a: rows[i], b: r, gap: Math.abs(rows[i].value - r.value) }))
+        .sort((a, b) => a.gap - b.gap)[0]
+    : undefined;
   return (
     <article
       className={`leaderboard-card leaderboard-card--${metric.source}`}
@@ -103,12 +128,37 @@ function StatCard({
       </header>
       {rows.length ? (
         <>
-          {!compact && rows[0].value > 0 ? (
-            <Podium rows={rows} previous={previous} metric={metric} />
+          {featured && (
+            <div className="rank-race" data-swap={fresh}>
+              <strong>
+                #{rows[0].rank} {rows[0].name} · {formatExtraStat(rows[0].value, metric.unit)} · {rows[0].matches}{" "}
+                games
+              </strong>
+              {mine ? (
+                <span>
+                  You · {before && before.rank !== mine.rank ? <b>#{before.rank} → </b> : !before ? "New · " : ""}#
+                  {mine.rank} · {mine.matches} games{" "}
+                  {target
+                    ? " · gap " + formatExtraStat(Math.abs(target.value - mine.value), metric.unit)
+                    : " · leading"}
+                </span>
+              ) : (
+                duel && (
+                  <span>
+                    Closest · {duel.a.name} / {duel.b.name} ·{" "}
+                    {duel.gap ? formatExtraStat(duel.gap, metric.unit) + " apart" : "tied"}
+                  </span>
+                )
+              )}
+              <small>Since last eligible match · filters recalculate places</small>
+            </div>
+          )}
+          {featured && !compact && rows[0].value > 0 ? (
+            <Podium fresh={fresh} rows={rows} previous={previous} metric={metric} />
           ) : (
             <Rankings maximum={maximum} rows={rows.slice(0, 3)} metric={metric} />
           )}
-          {mine && (
+          {mine && !featured && (
             <a className="my-rank" href={"#player/" + mine.id}>
               You · #{mine.rank} · {formatExtraStat(mine.value, metric.unit)}{" "}
               {target &&
@@ -174,18 +224,55 @@ export default function Leaderboards() {
     const matches = filterLeaderboardMatches(history.matches, year, season).filter(
       (g) => (!from || g.finishedAt.slice(0, 10) >= from) && (!to || g.finishedAt.slice(0, 10) <= to),
     );
+    const previous = new Map<string, StatLeader[]>();
+    const baseline = new Map<number, ReturnType<typeof buildExtraLeaders>>();
+    for (const category of groups) {
+      for (const metric of category.metrics) {
+        const index = matches.findIndex((g) =>
+          g.stats.some((feed) => {
+            if (!roster.has(feed.steam64_id)) return false;
+            const value = metric.read({ feed, replay: lookupReplayRow(feed, history.replays.get(g.id)) });
+            return value != null && Number.isFinite(value) && (metric.unit !== "ms" || value > 0);
+          }),
+        );
+        if (index < 0) continue;
+        if (!baseline.has(index))
+          baseline.set(
+            index,
+            buildExtraLeaders(matches.slice(index + 1), history.replays, roster, perMatch, minimum),
+          );
+        previous.set(metric.id, baseline.get(index)?.rankings.get(metric.id) ?? []);
+      }
+    }
     const saved = matches.filter(({ key, id, previousIds }) =>
       [key, id, ...(previousIds ?? [])].some((match) => history.archived.has(match)),
     ).length;
     return {
       ...buildExtraLeaders(matches, history.replays, roster, perMatch, minimum),
       saved,
+      previous,
       matches,
-      previous: buildExtraLeaders(matches.slice(1), history.replays, roster, perMatch, minimum).rankings,
+
       maps: buildTeamMapRecord(matches),
     };
   }, [history, year, season, perMatch, minimum, from, to]);
 
+  const [seen] = useState(() => {
+    try {
+      return localStorage.getItem("nupix:rank-seen");
+    } catch {
+      return null;
+    }
+  });
+  const newest = history?.matches[0]?.id;
+  useEffect(() => {
+    if (newest && history?.live)
+      try {
+        localStorage.setItem("nupix:rank-seen", newest);
+      } catch {
+        /* optional */
+      }
+  }, [newest, history?.live]);
   function clearPeriod() {
     since("");
     until("");
@@ -317,7 +404,8 @@ export default function Leaderboards() {
                   </button>
                 </div>
               </details>
-              <div className="ranking-controls">
+              <div className="ranking-controls" hidden={group === "maps"}>
+                <small>Counting stats only</small>
                 <div className="view-tabs">
                   <button aria-pressed={!perMatch} onClick={() => setPerMatch(false)}>
                     Totals
@@ -369,8 +457,19 @@ export default function Leaderboards() {
                   >
                     <h2 id={`leaderboard-group-${item.id}`}>{item.name}</h2>
                     <div className={"leaderboard-grid" + (compact ? " is-short" : "")}>
-                      {item.metrics.map((metric) => (
+                      {item.metrics.map((metric, i) => (
                         <StatCard
+                          fresh={
+                            !!seen &&
+                            seen === history.matches[1]?.id &&
+                            history.live &&
+                            !filtering &&
+                            !perMatch &&
+                            minimum === 1 &&
+                            group === "performance"
+                          }
+                          featured={i === 0 && (group !== "all" || item.id === "performance")}
+                          perMatch={perMatch}
                           compact={compact}
                           myId={myId}
                           previous={result.previous.get(metric.id) ?? []}
@@ -389,8 +488,8 @@ export default function Leaderboards() {
                     Each stat uses only matches with a recorded value. Rates and averages stay unchanged.
                   </p>
                   <p className="leaderboards-note">
-                    Arrows show rank changes since the latest team match in this period. Gaps use the same units as
-                    each stat.
+                    Arrows show rank changes since the latest match with a measured value for that stat. Gaps use
+                    the same units as each stat.
                   </p>
                 </details>
                 <details className="leader-extras">

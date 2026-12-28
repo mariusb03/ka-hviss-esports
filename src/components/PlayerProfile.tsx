@@ -1,3 +1,4 @@
+import { equippedBadge } from "../features/arcade";
 import { nextRound } from "../features/stories";
 import ScrollRow from "./ScrollRow";
 import Cabinet from "./Cabinet";
@@ -21,6 +22,7 @@ import "./PlayerProfile.css";
 type RatingChange = PlayerReport["changes"][number];
 
 export default function PlayerProfile({ player }: { player: Player }) {
+  const badge = equippedBadge(player.steamId);
   const { data, loading, error, retry } = usePlayerQuery(player.steamId, "report");
   return (
     <div
@@ -36,11 +38,20 @@ export default function PlayerProfile({ player }: { player: Player }) {
       <div className="player-profile__top">
         <div className="player-profile__identity">
           <div className="player-profile__image">
-            <img {...portrait(player)} alt="" />
+            <img
+              {...portrait(player)}
+              style={{ ...portrait(player).style, viewTransitionName: "athlete-" + player.steamId }}
+              alt=""
+            />
           </div>
 
           <div className="player-profile__title">
             <h1>{player.name}</h1>
+            {badge && (
+              <a className="player-pin" href={"#hub?tab=arcade&film=" + player.steamId}>
+                ★ {badge}
+              </a>
+            )}
             <p>NUPIX / {player.number} · Player report</p>
           </div>
         </div>
@@ -123,9 +134,49 @@ function Report({ data, steamId }: { data: PlayerReport; steamId: string }) {
     detailedMatches,
   } = data;
   const latest = detailedMatches[0];
+  const recent = detailedMatches.slice(0, 5);
+  const changes = (
+    [
+      ["dpr", "ADR"],
+      ["total_kills", "Kills"],
+      ["flash_assist", "Flash assists"],
+      ["trade_kills_succeed", "Trade kills"],
+    ] as const
+  ).flatMap(([key, label]) => {
+    const value = latest?.stats[key];
+    const prior = recent.slice(1).flatMap((m) => m.stats[key] ?? []);
+    if (value == null || prior.length < 3) return [];
+    const mean = prior.reduce((a, b) => a + b, 0) / prior.length;
+    return [{ label, delta: value - mean, relative: (value - mean) / Math.max(mean, 1), n: prior.length }];
+  });
+  const best = changes.sort((a, b) => b.relative - a.relative)[0];
   const tip = latest && nextRound(latest.stats);
   return (
     <>
+      {recent.length > 0 && (
+        <div className="form-tape" aria-label="Recent matches by damage per round">
+          <strong>
+            {best
+              ? best.label +
+                " " +
+                (best.delta > 0 ? "+" : "") +
+                best.delta.toFixed(1) +
+                " vs prior " +
+                best.n +
+                " games"
+              : "Recent form · " + recent.length + " games"}
+            <small> · ADR by match</small>
+          </strong>
+          {recent
+            .slice()
+            .reverse()
+            .map((m) => (
+              <a key={m.id} href={"#review-" + m.id} title={formatMapName(m.map_name)}>
+                {formatMapName(m.map_name)} <b>{formatMetric(m.stats.dpr)}</b>
+              </a>
+            ))}
+        </div>
+      )}
       {tip && (
         <p className="round-tip">
           <b>Next round · {formatMapName(latest.map_name)}</b> {tip}

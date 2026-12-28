@@ -289,3 +289,134 @@ main .arc-goals {
     }
   }
 }
+.squad-home nav {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.squad-home nav a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  flex: 1 0 150px;
+  background: #112d38;
+  border-radius: 10px;
+  text-decoration: none;
+}
+.squad-record {
+  color: #a5f2de;
+  font-size: 15px;
+}
+main .arc-goals {
+  background:
+    linear-gradient(105deg, #061a21 3%, #0b332ef0 52%, #0a222ada),
+    url("/stage/nuke.webp") center/cover;
+}
+main .arc-goals footer img {
+  display: block;
+}
+main .arc-goals footer a:is(:hover, :focus-visible) img {
+  background: #ffcb82;
+}
+main .arc-goals footer span {
+  flex-basis: 100%;
+}
+main .arc-goals progress {
+  background: #335964;
+  border: none;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.arc-goals progress::-webkit-progress-bar {
+  background: #335964;
+}
+.arc-goals progress::-webkit-progress-value {
+  background: #76ebce;
+}
+@media (max-width: 700px) {
+  main .arc-goals header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px;
+  }
+  main .arc-goals header small {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+  main .arc-goals header h2 {
+    font-size: 27px;
+    margin: 6px 0;
+  }
+  main .arc-goals header button {
+    padding: 4px 9px;
+    font-size: 14px;
+  }
+  main .arc-goals article {
+    grid-template-columns: 1fr auto;
+    padding: 10px;
+    gap: 5px;
+  }
+  main .arc-goals article strong {
+    font-size: 15px;
+  }
+  main .arc-goals article span {
+    font-size: 13px;
+  }
+  main .arc-goals progress {
+    grid-column: 1/-1;
+  }
+  main .arc-goals article small {
+    grid-column: 1/-1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) .arc-goals progress {
+    transform-origin: left;
+    animation: mission-fill 0.48s ease-out;
+  }
+  @keyframes mission-fill {
+    from {
+      scale: 0 1;
+    }
+  }
+}
+
+main .arc-goals article .mission-pick {
+  padding: 0;
+  background: none;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  min-height: 26px;
+}
+.arc-goals article:has([aria-pressed="true"]) {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+main .arc-goals [data-contributor="true"] img {
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 0 16px #67f5cf66;
+}
+.arc-goals [data-contributor="false"] img {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+.goal-week {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 13px;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+.goal-week select {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  padding: 6px;
+  border-radius: 7px;
+}

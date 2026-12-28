@@ -1,3 +1,7 @@
+import calibration from "../replay/maps.json";
+import { nukeFloor } from "../replay/motion";
+import { mapPhoto } from "../data/stage";
+import ScrollRow from "./ScrollRow";
 import HistoryNotice from "./HistoryNotice";
 import { Draft } from "./Career";
 import { useState } from "react";
@@ -36,6 +40,25 @@ export default function MapPrep({ initialMap }: { initialMap?: string }) {
   const moments = covered
     .flatMap(({ id, game, moments }) => moments.map((moment) => ({ ...moment, id, game })))
     .sort((a, b) => b.priority - a.priority || b.game.finishedAt.localeCompare(a.game.finishedAt));
+  const sides = (["T", "CT"] as const)
+    .map((side) => ({
+      side,
+      ...covered.reduce(
+        (sum, r) => ({
+          wins: sum.wins + r.bySide[side].overall.wins,
+          rounds: sum.rounds + r.bySide[side].overall.rounds,
+        }),
+        { wins: 0, rounds: 0 },
+      ),
+    }))
+    .filter((s) => s.rounds)
+    .sort((a, b) => a.wins / a.rounds - b.wins / b.rounds);
+  const [choice, pick] = useState("");
+  const focus = sides.find((s) => s.side === choice) ?? sides[0];
+  const study =
+    moments.find((m) => m.side === focus?.side && !m.won) ?? moments.find((m) => m.side === focus?.side);
+  const plant = study && matchRounds[study.id]?.evidence.find((e) => e.number === study.round)?.plantAt;
+  const bounds = calibration[map as keyof typeof calibration];
   const first = moments[0];
   const second =
     first &&
@@ -64,10 +87,82 @@ export default function MapPrep({ initialMap }: { initialMap?: string }) {
         </div>
       )}
       {map && history && (
-        <details className="more-section">
-          <summary>{mapLabel(map)} · Change map or explore matchups</summary>
-          <Draft games={history} maps={maps} map={map} pick={setSelected} />
-        </details>
+        <>
+          <ScrollRow subject="map picks" className="arena-picks">
+            {maps.map((m) => (
+              <button
+                key={m}
+                aria-pressed={map === m}
+                onClick={() => {
+                  setSelected(m);
+                  pick("");
+                }}
+              >
+                <img src={mapPhoto(m)} alt="" loading="lazy" />
+                {mapLabel(m)}
+              </button>
+            ))}
+          </ScrollRow>
+          {focus && (
+            <div className="prep-study">
+              {plant && bounds && (
+                <svg
+                  key={study?.id + "-" + study?.round}
+                  className="study-plan"
+                  viewBox="0 0 1024 1024"
+                  width="96"
+                  height="96"
+                  role="img"
+                  aria-label={"Recorded plant location in round " + study?.round}
+                >
+                  <image
+                    href={
+                      "/replay-maps/" +
+                      (map === "de_nuke" && nukeFloor(plant) === "lower" ? "nuke-lower" : map.slice(3)) +
+                      ".png"
+                    }
+                    width="1024"
+                    height="1024"
+                  />
+                  <circle
+                    cx={(plant[0] - bounds.posX) / bounds.scale}
+                    cy={(bounds.posY - plant[1]) / bounds.scale}
+                    r="55"
+                    stroke="#081b22"
+                    strokeWidth="18"
+                    fill="#ffc460"
+                  />
+                </svg>
+              )}
+              {sides.map((s) => (
+                <button
+                  key={s.side}
+                  className="surface-button"
+                  aria-pressed={s === focus}
+                  onClick={() => pick(s.side)}
+                >
+                  {s.side} · {asPercent(s.wins, s.rounds)} · {s.rounds} rounds
+                </button>
+              ))}
+              <strong>
+                {sides.length < 2
+                  ? "One side recorded"
+                  : sides[0].wins * sides[1].rounds === sides[1].wins * sides[0].rounds
+                    ? "Even sides"
+                    : "Lower win rate · " + sides[0].side}
+              </strong>
+              {study && (
+                <a key={study.id + study.round} href={roundMomentLink(study.id, study.round, study.ms)}>
+                  Study {study.side} · R{study.round} · {study.title} ↗
+                </a>
+              )}
+            </div>
+          )}
+          <details className="more-section">
+            <summary>{mapLabel(map)} · Change map or explore matchups</summary>
+            <Draft games={history} maps={maps} map={map} pick={setSelected} />
+          </details>
+        </>
       )}
       {maps.length > 0 && (
         <div className="review-filters">

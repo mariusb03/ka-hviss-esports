@@ -28,7 +28,9 @@ export default function Finder() {
         ref={dialog}
         aria-label="Search Nupix"
         className="finder"
-        onClose={() => setOpen(false)}
+        onClose={(e) => {
+          if (!e.currentTarget.open) setOpen(false);
+        }}
         onClick={(e) => {
           if (e.target === dialog.current) dialog.current.close();
         }}

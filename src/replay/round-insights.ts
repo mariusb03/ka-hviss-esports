@@ -12,6 +12,7 @@ export type RoundEvidence = {
   pistol?: boolean;
   force?: Side[];
   plant?: number;
+  plantAt?: [number, number, number];
   equipment?: Record<Side, number>;
 };
 
@@ -106,6 +107,13 @@ export function roundEvidence(round: Round): RoundEvidence {
     number: round.number,
     equipment,
     ...purchases(round, equipment),
+    ...(round.motion?.bomb?.at?.length === 3 &&
+    round.motion.bomb.at.every(Number.isFinite) &&
+    planted != null &&
+    Number.isFinite(planted) &&
+    planted >= 0
+      ? { plantAt: round.motion.bomb.at }
+      : {}),
     plant: planted !== undefined && Number.isFinite(planted) && planted >= 0 ? planted : undefined,
     opening: firstDuel ? { side: firstDuel.attacker.side, ms: Math.round(firstDuel.seconds * 1000) } : undefined,
   };

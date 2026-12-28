@@ -20,7 +20,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .match-review__hero .match-review__radar {
-    animation: drift 22s ease-in-out infinite alternate;
+    animation: drift 3s ease-out both;
   }
 }
 .match-review .replay-result > header {
@@ -851,5 +851,102 @@ main .match-review .board-switch {
     font-weight: 700;
     text-decoration: underline;
     text-underline-offset: 3px;
+  }
+}
+
+.run-link {
+  display: block;
+  color: var(--accent);
+  padding-block: 6px;
+  font-weight: 750;
+}
+.sticky-players {
+  position: sticky;
+  top: 66px;
+  z-index: 3;
+  background: var(--surface-deep);
+  max-height: 26dvh;
+  overflow: auto;
+}
+.player-baseline p:first-of-type {
+  color: var(--accent);
+  font-weight: 750;
+}
+.match-review:has([data-focus="true"])
+  :is(.match-review__hero, .match-review__breadcrumbs, .match-review__tabs, .replay-switch, .replay-round-rail) {
+  display: none;
+}
+main .match-review:has(.match-review__replay) .match-review__radar {
+  animation: none;
+}
+main .event-drawer,
+main .moment-drawer {
+  min-width: 0;
+  width: 100%;
+}
+.event-drawer summary,
+.moment-drawer summary {
+  padding: 10px;
+  color: var(--accent);
+  cursor: pointer;
+  font-weight: 700;
+}
+@media (max-width: 700px) {
+  main .match-review:has(.match-review__replay) .match-review__hero {
+    display: none;
+  }
+  main .match-review:has(.match-review__replay) {
+    padding-block: 2px;
+  }
+
+  main .match-review .replay-workspace__tools {
+    flex-wrap: wrap;
+  }
+  main .match-review .replay-workspace__tools button {
+    padding: 6px;
+    font-size: 0.78rem;
+  }
+}
+
+@media (max-width: 999px) {
+  main .round-focus .event-drawer {
+    order: 1;
+  }
+  main .match-review .replay-result .round-playback .transport-dock .round-playback__controls > label {
+    order: -1;
+    align-self: center;
+  }
+}
+@media (max-width: 700px) {
+  main .match-review:has(.match-review__replay) .match-review__tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  main .match-review:has(.match-review__replay) .match-review__tabs > * {
+    white-space: nowrap;
+    flex: none;
+  }
+  main .match-review .replay-result > header .replay-workspace__tools {
+    display: flex;
+    gap: 4px;
+    width: 100%;
+  }
+}
+
+main .round-playback[data-playing="true"] .round-map {
+  animation: none;
+}
+@media (max-width: 700px) {
+  main .match-review .replay-result > header .replay-workspace__tools {
+    font-size: 12px;
+    justify-content: space-between;
+  }
+  main .match-review .replay-result > header .replay-workspace__tools button {
+    font-size: 12px;
+    min-height: 36px;
+    padding: 4px;
+  }
+  main .match-review .replay-result[data-focus="true"] .round-playback .round-map svg[data-floor] {
+    max-height: 44dvh;
   }
 }

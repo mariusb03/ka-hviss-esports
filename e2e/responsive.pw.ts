@@ -46,7 +46,9 @@ test("the embedded replay layout survives route ordering and landscape", async (
   await expect(layout).toHaveCSS("padding", mobile ? "2px" : "6px");
   const replayTab = main.getByRole("link", { name: "2D replay", exact: true });
   await nav.getByRole("link", { name: "Matches" }).click();
-  await main.getByRole("link", { name: "Review match", exact: true }).click();
+  const result = main.locator('[data-match-id="' + replayId + '"] .fixture-map');
+  await expect(result).toHaveAttribute("href", "#review-" + replayId);
+  await result.click();
   await replayTab.click();
   await expect(time).toBeVisible();
   await expect(layout).toHaveCSS("padding", mobile ? "2px" : "6px");
@@ -198,6 +200,7 @@ test("Home opens the featured round clip with sharing above the fold", async ({ 
   ).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   if (info.project.name === "mobile") {
+    await page.getByText("Viewing options", { exact: true }).click();
     await page.getByRole("button", { name: "Pop out" }).click();
     await expect(page.locator(".mini-player")).toBeVisible();
     const box = await page.locator(".mini-player").boundingBox();
@@ -224,6 +227,13 @@ test("round controls, visible radar and events stay separate", async ({ page }, 
   if (info.project.name === "mobile") {
     await expect(page.getByRole("button", { name: "Play", exact: true })).toBeInViewport();
   }
+  const focus = page.getByRole("button", { name: "Focus", exact: true });
+  const slider = page.getByRole("slider", { name: "Replay time" });
+  const initial = await slider.inputValue();
+  await focus.click();
+  await expect(radar).toBeVisible();
+  await page.getByRole("button", { name: "Exit focus" }).click();
+  await expect(slider).toHaveValue(initial);
   await page.getByRole("button", { name: "Hide round results" }).click();
   await expect(page.locator(".match-review__score")).toBeHidden();
   await expect(pov).toHaveCount(0);
@@ -234,7 +244,8 @@ test("round controls, visible radar and events stay separate", async ({ page }, 
 for (const [name, url, ready] of [
   ["home", "/", ".match-cover"],
   ["roster", "/#teams", ".roster-row"],
-  ["season", "/#hub", ".hub-pass"],
+  ["season", "/#hub?tab=overview", ".hub-pass"],
+  ["squad", "/#hub", ".arc-goals"],
   ["chemistry", "/#hub?tab=chemistry", ".duo-pick"],
   ["rankings", "/#leaderboards", ".leaderboard-card"],
   ["highlights", clipRoute + "?match=" + replayId, ".clip-commands"],
@@ -321,12 +332,12 @@ test("review keeps names and core numbers readable with the full sortable board 
 });
 test("empty match search can be reset without expanding filters", async ({ page }) => {
   await page.goto("/#matches");
-  await expect(page.locator(".featured-game")).toBeVisible();
+  await expect(page.locator(".fixture-map").first()).toBeVisible();
   const input = page.getByLabel("Search matches");
   await input.fill("no-such-map");
   await page.getByRole("button", { name: "Clear filters" }).click();
   await expect(input).toHaveValue("");
-  await expect(page.locator(".featured-game")).toBeVisible();
+  await expect(page.locator(".fixture-map").first()).toBeVisible();
 });
 test("the replay desk combines date and map search with ready-only and resets", async ({ page }) => {
   await page.goto("/#hub?tab=replays");
@@ -390,6 +401,7 @@ test("match story remembers the player and connects a shared game to review", as
   await expect(story.getByRole("button", { name: "Nuke only" })).toHaveAttribute("aria-pressed", "true");
   await page.reload();
   await expect(story).toContainText("Brotato · 0 ADR");
+  await story.locator(".story-more").click();
   await story.locator(".story-run a").first().click();
   await expect(page).toHaveURL(new RegExp(replayId + "$"));
 });
@@ -460,4 +472,112 @@ test("recap resumes from the remaining hold and stops after the final score", as
   await expect(film.getByRole("button", { name: "Replay", exact: true })).toBeVisible();
   await page.clock.fastForward(5000);
   await expect(film.locator("h2")).toHaveText("Win");
+});
+
+test("results and shared missions fit the first phone screen", async ({ page, mock }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const games = Array.from({ length: 5 }, (_, i) => ({
+    ...recentFeed[0],
+    id: i === 0 ? replayId : "12345678-1111-2222-3333-" + String(i).padStart(12, "0"),
+    finished_at: new Date(Date.UTC(2026, 11, 10 - i)).toISOString(),
+  }));
+  mock.respond("/api/matches?limit=18", (r) => r.fulfill({ json: games }));
+  await page.goto("/#matches");
+  const scores = page.locator(".fixture>b");
+  await expect(scores).toHaveCount(5);
+  await page.evaluate(() => document.fonts.ready);
+  const bottom = await page.locator(".navigation__links").evaluate((el) => el.getBoundingClientRect().top);
+  expect(await scores.nth(2).evaluate((el) => el.getBoundingClientRect().bottom)).toBeLessThan(bottom);
+  await page.goto("/#hub");
+  const goals = page.locator(".arc-goals progress");
+  await expect(goals).toHaveCount(3);
+  expect(await goals.last().evaluate((el) => el.getBoundingClientRect().bottom)).toBeLessThan(bottom);
+  const totals = await page.locator(".arc-goals article").allInnerTexts();
+  await page.goto("/#hub?tab=arcade");
+  await expect(page.locator(".arc-grid")).toBeVisible();
+  expect(await page.locator(".arc-goals article").allInnerTexts()).toEqual(totals);
+});
+
+test("a comparison pair survives a replacement, swap and Back", async ({ page }) => {
+  await page.goto("/#teams");
+  await page.getByRole("button", { name: "Compare", exact: true }).click();
+  for (const name of ["Brotato", "Selnes", "Toonga"])
+    await page.getByRole("button", { name: "Select " + name, exact: true }).click();
+  const dock = page.locator(".pair-dock");
+  await expect(dock.getByLabel("Remove Selnes")).toHaveCount(0);
+  await dock.getByLabel("Swap players").click();
+  await expect(dock.locator("button").first()).toHaveAccessibleName("Remove Toonga");
+  const link = dock.getByRole("link");
+  const href = await link.getAttribute("href");
+  await link.click();
+  await expect(page.locator("#comparison-title")).toBeVisible();
+  await page.goBack();
+  await expect(link).toHaveAttribute("href", href!);
+});
+test("weekly goals use the same UTC week in the squad, magazine and locker", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-11T12:00:00Z"));
+  await page.goto("/#hub");
+  const goals = page.locator(".arc-goals");
+  await expect(goals.locator("progress")).toHaveCount(3);
+  const values = () => goals.locator("article").allTextContents();
+  const expected = await values();
+  for (const tab of ["weekly", "arcade"]) {
+    await page.goto("/#hub?tab=" + tab);
+    await expect(page.locator(tab === "weekly" ? ".edition" : ".arc-banner")).toBeVisible();
+    await expect(goals).toContainText("2026-12-07");
+    expect(await values()).toEqual(expected);
+  }
+  await goals.getByText("Last week", { exact: true }).click();
+  await expect(goals).toContainText("2026-11-30");
+});
+
+test("keyboard search restores focus and retains a clip query on Back", async ({ page }) => {
+  await page.goto("/#teams");
+  const trigger = page.getByRole("button", { name: "Search Nupix" });
+  await trigger.focus();
+  await trigger.press("Enter");
+  const input = page.getByRole("combobox", { name: /Search players/ });
+  await input.fill("Clip Selnes");
+  const hit = page.locator("#hit-0");
+  await expect(hit).toContainText(/Selnes.*20\d\d-\d\d-\d\d/);
+  await input.press("Escape");
+  await expect(trigger).toBeFocused();
+  await trigger.press("Enter");
+  await expect(input).toHaveValue("Clip Selnes");
+  const href = await hit.getAttribute("href");
+  await input.press("Enter");
+  await expect(page.locator("#active-highlight")).toContainText("Selnes");
+  expect(new URL(page.url()).hash).toBe(href);
+  await page.goBack();
+  await trigger.click();
+  await expect(input).toHaveValue("Clip Selnes");
+});
+test("rating cursor supports one rival and keyboard movement", async ({ page }) => {
+  await page.goto("/#ratings");
+  const selectors = page.locator(".rating-history select");
+  await selectors.first().selectOption({ label: "Brotato" });
+  await selectors.last().selectOption({ label: "Selnes" });
+  const date = page.getByRole("slider", { name: "Brotato match date" });
+  await expect(date).toBeVisible();
+  const value = await date.getAttribute("aria-valuetext");
+  await date.press("ArrowLeft");
+  await expect(date).not.toHaveAttribute("aria-valuetext", value!);
+  await expect(page.getByRole("slider", { name: "Selnes match date" })).toBeVisible();
+});
+test("player stats and duel selections keep round evidence in reach", async ({ page }) => {
+  await page.goto(replayRoute + "/stats");
+  const buttons = page.locator(".match-review__player-buttons button:visible");
+  await expect(buttons.nth(1)).toBeVisible();
+  for (const n of [1, 0]) {
+    await buttons.nth(n).click();
+    await expect(buttons.nth(n)).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator(".match-performer h3")).toHaveText((await buttons.nth(n).innerText()).trim());
+  }
+  await page.goto(replayRoute + "/duels");
+  await page.locator(".match-duels__opponent").last().click();
+  const exchange = page.locator(".run-link");
+  const href = await exchange.getAttribute("href");
+  await exchange.click();
+  await expect(page.locator(".transport-play")).toBeVisible();
+  expect(new URL(page.url()).hash).toBe(href);
 });

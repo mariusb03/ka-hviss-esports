@@ -73,3 +73,15 @@
     font-size: clamp(0.75rem, 3.3vw, 0.875rem);
   }
 }
+
+.search-hit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.search-hit img {
+  object-fit: cover;
+  object-position: top;
+  border-radius: 50%;
+  background: var(--panel-raised);
+}

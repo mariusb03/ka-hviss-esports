@@ -246,21 +246,21 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .broadcast-scene .broadcast-map {
-    animation: drift 22s ease-in-out infinite alternate;
+    animation: drift 3s ease-out both;
   }
   .ticker a,
   .round-playback__kills button[data-reached="true"] {
     animation: arrival 0.32s ease-out;
   }
   .deck-item[data-hot="true"] .collectible {
-    animation: flare 3s ease-in-out alternate infinite;
+    animation: flare 2s ease-out;
   }
   .clip-stage[data-ace="true"],
   .broadcast-star[data-exceptional="true"] img {
     animation: flare 0.8s ease-out 2 alternate;
   }
   .shimmer:before {
-    animation: sweep 3s linear infinite;
+    animation: sweep 2s ease-out;
   }
 }
 @keyframes drift {

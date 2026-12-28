@@ -1,3 +1,4 @@
+import { story } from "../data/career";
 import { RecapButton } from "../features/arcade";
 import { useState } from "react";
 import ScrollRow from "./ScrollRow";
@@ -173,6 +174,7 @@ export default function MatchReview({
   const name = map ? mapLabel(map) : "Match review";
   const [fullBoard, setFullBoard] = useState(false);
   const base = `#review-${id}`;
+  const run = oriented && tab === "overview" && demoStatus !== "missing" ? story(rounds) : undefined;
   const lineupReady = mainPlayers.length > 0 || opponentPlayers.length > 0;
   const nupixPlayers = [...mainPlayers, ...opponentPlayers].filter((row) => rosterIds.has(row.steam64_id));
 
@@ -198,6 +200,11 @@ export default function MatchReview({
           <h1 id="match-review-title">{name}</h1>
           {finishedAt && Number.isFinite(Date.parse(finishedAt)) && (
             <time dateTime={finishedAt}>{dateTime.format(new Date(finishedAt))}</time>
+          )}
+          {run && run.longest >= 2 && (
+            <a className="run-link" href={base + "/rounds/" + run.end}>
+              Best run · {run.longest} straight wins · R{run.end} ↗
+            </a>
           )}
         </div>
         {!oriented && lineupReady && <p>Team result unknown. The lineup does not identify a clear Nupix side.</p>}

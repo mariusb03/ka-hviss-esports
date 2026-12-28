@@ -1,3 +1,6 @@
+import { matchRounds } from "virtual:nupix-replay-competition";
+import { mapPhoto, portrait } from "../data/stage";
+import { SquadGoals } from "../features/arcade";
 import { MatchStory } from "../features/stories";
 import HistoryNotice from "./HistoryNotice";
 import stats from "virtual:nupix-replay-stats";
@@ -22,6 +25,7 @@ const Room = lazy(() => import("../features/team-room"));
 const TV = lazy(() => import("./Channel"));
 const Edition = lazy(() => import("./Edition"));
 const tabs = {
+  squad: "Team HQ",
   arcade: "Arcade",
   weekly: "Weekly magazine",
   awards: "Season awards",
@@ -35,8 +39,9 @@ const tabs = {
   replays: "Replay desk",
 };
 const sections = [
-  ["Performance", ["overview", "arcade", "weekly", "awards", "wrapped"]],
-  ["Team", ["chemistry", "maps"]],
+  ["Squad", ["squad", "weekly", "room"]],
+  ["Progress", ["overview", "arcade", "awards", "wrapped"]],
+  ["Analysis", ["chemistry", "maps"]],
   ["Video", ["tv", "studio", "replays"]],
 ] as const;
 const key = "nupix:me";
@@ -64,7 +69,7 @@ function Desk({ games }: { games: Game[] }) {
     [games],
   );
   const missingStats = rows.filter((r) => r.replay && !stats[r.replay]?.length);
-  const [state, select] = useState("");
+  const [state, select] = useState(rows.some((r) => r.replay) ? "Replay ready" : "");
   const category = (r: (typeof rows)[number]) =>
     r.replay
       ? "Replay ready"
@@ -179,13 +184,32 @@ function Desk({ games }: { games: Game[] }) {
         {(query || gaps || state) && <button onClick={reset}>Clear filters</button>}
       </div>
       {list.slice(0, limit).map(({ g, replay, video, count, scanned }) => (
-        <div className="hub-line" key={g.id}>
+        <div className="hub-line desk-game" key={g.id}>
+          <img src={mapPhoto(g.map)} alt="" loading="lazy" width="80" height="48" />
           <a href={"#review-" + (replay ?? g.id)}>
             {mapLabel(g.map)} {g.teamScore?.join("–")} · {g.finishedAt.slice(0, 10)}
           </a>
           <span>
             {replay ? (
-              <a href={"#review-" + replay + "/rounds"}>Play replay →</a>
+              <>
+                <a href={"#review-" + replay + "/rounds"}>Play replay →</a>
+                {!!matchRounds[replay]?.results.length && (
+                  <details className="desk-rounds">
+                    <summary>Rounds</summary>
+                    <div>
+                      {matchRounds[replay]?.results.map((r) => (
+                        <a
+                          key={r.number}
+                          aria-label={"Open round " + r.number}
+                          href={"#review-" + replay + "/rounds/" + r.number}
+                        >
+                          {r.number}
+                        </a>
+                      ))}
+                    </div>
+                  </details>
+                )}
+              </>
             ) : (
               category({ g, replay, video, count, scanned })
             )}
@@ -279,7 +303,7 @@ export default function Hub({ tab }: { tab: string }) {
           </nav>
         </>
       )}
-      {!["tv", "weekly", "awards"].includes(tab) && tab !== "replays" && tab !== "maps" && (
+      {!["squad", "tv", "weekly", "awards"].includes(tab) && tab !== "replays" && tab !== "maps" && (
         <div className="hub-line">
           <label>
             {tab === "room" ? "Practice player" : "Player"}{" "}
@@ -331,7 +355,23 @@ export default function Hub({ tab }: { tab: string }) {
         )}
         {tab === "room" ? (
           <Room history={data} key={player.steamId} player={player.steamId} />
-        ) : !data ? null : tab === "arcade" ? (
+        ) : !data ? null : tab === "squad" ? (
+          <div className="arc squad-home">
+            <div className="squad-lineup">
+              {players.map((p) => (
+                <a href={"#player/" + p.steamId} key={p.steamId}>
+                  <img {...portrait(p)} alt={p.name} title={p.name} />
+                </a>
+              ))}
+            </div>
+            <SquadGoals games={games} />
+            <nav aria-label="Squad actions">
+              <a href="#hub?tab=weekly">Weekly report ↗</a>
+              <a href="#hub?tab=room">Team room ↗</a>
+              <a href="#hub?tab=overview">My season ↗</a>
+            </nav>
+          </div>
+        ) : tab === "arcade" ? (
           <Arcade key={player.steamId} games={games} player={player} />
         ) : tab === "weekly" || tab === "awards" ? (
           <Edition key={tab} games={games} season={tab === "awards"} />

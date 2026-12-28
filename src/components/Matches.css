@@ -326,3 +326,152 @@ main .matches .matches__header > div:first-child {
     white-space: nowrap;
   }
 }
+main .matches .matches__list {
+  gap: 9px;
+}
+main .matches .match-day {
+  font-size: 19px;
+  margin: 5px 0 0;
+  color: #bcd5dd;
+}
+main .matches .fixture {
+  grid-template-columns: 1.5fr auto auto 1fr auto auto;
+  gap: 16px;
+  padding: 10px 14px;
+  border-inline-start: 4px solid #97b6c6;
+}
+main .matches .fixture[data-outcome="Win"] {
+  border-color: var(--positive);
+}
+main .matches .fixture[data-outcome="Loss"] {
+  border-color: var(--negative);
+}
+.result-star,
+.result-plays,
+.result-plays > a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.result-star {
+  color: var(--ink);
+  font-size: 15px;
+}
+.result-star img {
+  width: 40px;
+  height: 44px;
+  object-fit: cover;
+  object-position: top;
+  background: #1a484d;
+}
+.result-expand {
+  color: var(--accent);
+  background: var(--night);
+  border: 1px solid #557d86;
+  border-radius: 8px;
+  font:
+    700 15px Barlow,
+    sans-serif;
+  min-height: 44px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+.result-expand[aria-expanded="true"] {
+  background: var(--accent);
+  color: var(--night);
+}
+main .matches .fixture-map {
+  min-height: 44px;
+}
+main .matches .fixture-map img {
+  width: 86px;
+  height: 54px;
+}
+main .matches .fixture b {
+  font: italic 900 34px var(--display);
+}
+main .matches .fixture-block .broadcast-scene:after {
+  animation-iteration-count: 1;
+  animation-duration: 3s;
+}
+@media (max-width: 960px) {
+  main .matches .fixture {
+    grid-template-columns: 1fr auto auto;
+    gap: 2px 8px;
+    padding: 6px 9px;
+  }
+  main .matches .result-star {
+    font-size: 13px;
+    gap: 5px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  main .matches .result-star img {
+    width: 30px;
+    height: 36px;
+  }
+  main .matches .fixture-map img {
+    width: 48px;
+    height: 42px;
+  }
+  main .matches .result-plays {
+    justify-self: end;
+    font-size: 13px;
+  }
+  main .matches .result-plays a {
+    font-size: 13px;
+    padding: 3px 6px;
+  }
+  main .matches .result-plays svg {
+    display: none;
+  }
+  main .matches .fixture b {
+    font-size: 27px;
+  }
+  main .matches .fixture-map small {
+    display: block;
+    font-size: 12px;
+  }
+  main .matches .result-expand {
+    justify-self: end;
+    font-size: 13px;
+    padding: 5px 7px;
+  }
+  main .matches .matches__list {
+    gap: 6px;
+  }
+  main .matches .match-day {
+    margin: 2px 0;
+    font-size: 16px;
+  }
+  main .matches .match-bar {
+    gap: 6px;
+  }
+  main .matches .matches__header {
+    gap: 6px;
+  }
+  main .matches .matches__header h1 {
+    font-size: 31px;
+  }
+}
+@media (max-width: 500px) {
+  .result-plays:has(a + a) a:first-child {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) main .matches .fixture-block .broadcast {
+    animation: result-open 0.18s ease-out;
+  }
+  @keyframes result-open {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+}

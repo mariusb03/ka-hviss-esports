@@ -20,6 +20,7 @@ test("a real local clip plays and its mini-player and favorite survive navigatio
     "aria-pressed",
     "true",
   );
+  await player.getByText("Viewing options", { exact: true }).click();
   await player.getByRole("button", { name: "Pop out" }).click();
   await page.getByRole("link", { name: "Collections", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Highlight collections" })).toBeVisible();
@@ -142,4 +143,23 @@ test("a failed queue poster falls back to the map without changing the selected 
   await thumb.scrollIntoViewIfNeeded();
   await expect(thumb).toHaveAttribute("src", "/stage/nuke.webp");
   await expect(page.locator(".highlight-watch video")).toHaveAttribute("src", videoPath);
+});
+
+test("a player run starts at the selected clip even after sorting by quality", async ({ page }) => {
+  await page.goto(scopedClip);
+  const sort = page.getByRole("combobox", { name: "Sort by" });
+  if (!(await sort.isVisible()))
+    await page.getByRole("button", { name: /Edit active filters|Filter clips/ }).click();
+  await sort.selectOption("best");
+  const video = page.locator(".highlight-watch video");
+  await expect(video).toHaveAttribute("src", videoPath);
+  await video.evaluate((v: HTMLVideoElement) => {
+    v.muted = true;
+    v.pause();
+  });
+  await page.getByRole("button", { name: /Play Toonga run/ }).click();
+  await expect(video).toHaveAttribute("src", videoPath);
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(false);
+  await expect(page.getByRole("button", { name: /Next clip/ })).toBeEnabled();
+  await expect(page.locator(".highlight-watch__transport")).toContainText(/^.*1 of /);
 });

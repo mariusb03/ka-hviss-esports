@@ -21,6 +21,7 @@ export function MatchStory({
   player: Player;
   choose?: (id: string) => void;
 }) {
+  const [open, setOpen] = useState(false);
   const [opponent, pick] = useState("");
   const [sameMap, filter] = useState(false);
   const recent = storyFor(games, player.steamId);
@@ -52,7 +53,7 @@ export function MatchStory({
   const peak = best && current !== undefined && current > best.value && previous.length >= 2;
   const name = player.name;
   return (
-    <section className="story" aria-label="Match story" data-peak={peak}>
+    <section className="story" aria-label="Match story" data-summary={!!choose && !open} data-peak={peak}>
       <div className="story-top">
         <strong>Match story</strong>
         {choose && (
@@ -158,6 +159,11 @@ export function MatchStory({
           </div>
         )}
       </div>
+      {choose && (
+        <button type="button" className="story-more" aria-expanded={open} onClick={() => setOpen(!open)}>
+          {open ? "Less detail −" : "Form, rivalry & next round +"}
+        </button>
+      )}
       {result.tip && (
         <p className="round-tip">
           <b>Next round</b> {result.tip}

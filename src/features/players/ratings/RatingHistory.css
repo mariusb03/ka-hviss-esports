@@ -569,3 +569,17 @@
     font-size: 0.78rem;
   }
 }
+
+.rating-history .rating-history__chart svg {
+  min-width: 0;
+}
+.rating-cursor {
+  display: grid;
+  gap: 4px;
+  font-weight: 700;
+  padding-block: 6px;
+}
+.rating-cursor input {
+  width: 100%;
+  accent-color: var(--accent);
+}

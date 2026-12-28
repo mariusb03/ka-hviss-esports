@@ -72,6 +72,7 @@ test("squad portraits keep full statistics and expandable reports reachable", as
   await expect(roster.getByRole("link", { name: "Brotato View report" })).toBeVisible();
   await expect(aim).toBeHidden();
   for (const name of ["Stats", "Compact", "Cards", "Squad"]) {
+    if (name === "Compact") await page.locator(".roster-layout summary").click();
     const button = page.getByRole("button", { name, exact: true });
     await button.click();
     await expect(button).toHaveAttribute("aria-pressed", "true");

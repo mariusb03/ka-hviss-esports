@@ -43,7 +43,11 @@ export function parseRoute(view: string) {
     case "favorites":
       return { page: "favorites", active: "highlights" } as const;
     case "hub":
-      return { page: "hub", active: "hub", tab: params.get("tab") ?? "overview" } as const;
+      return {
+        page: "hub",
+        active: "hub",
+        tab: params.get("tab") ?? (params.has("film") ? "overview" : "squad"),
+      } as const;
     case "":
     case "home":
       return { page: "home", active: "home" } as const;

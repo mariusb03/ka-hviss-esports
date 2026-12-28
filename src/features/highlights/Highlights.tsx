@@ -107,6 +107,19 @@ export default function Highlights({
       {active ? (
         <div className="highlight-layout" data-cinema={cinema}>
           <HighlightStage
+            related={
+              playlist || embedded ? [] : base.filter((c) => c.player === active.player && c.src !== active.src)
+            }
+            run={(others) => {
+              browser.startMix([active, ...others]);
+              browser.update({ order: "latest" });
+              void panel.current
+                ?.querySelector("video")
+                ?.play()
+                .catch(() => setPlaySrc(""));
+              setAutoplay(true);
+              setPlaySrc(active.src);
+            }}
             active={active}
             activeIndex={activeIndex}
             clipCount={clips.length}

@@ -68,6 +68,7 @@ test("match filters restore after a cached review and preserve zero and missing 
   mock,
 }) => {
   await page.goto("/#matches");
+  await page.getByRole("button", { name: /Scoreboard for Nuke/ }).click();
   const board = page.getByRole("article", { name: "NUKE 13–7 scoreboard" });
   await expect(
     board.getByRole("row", { name: /Brotato/ }).getByRole("cell", { name: "0", exact: true }),
@@ -79,6 +80,8 @@ test("match filters restore after a cached review and preserve zero and missing 
       .first(),
   ).toBeVisible();
   await expect(board.getByText(/Estimated odds/)).toBeVisible();
+  await page.getByRole("button", { name: /Scoreboard for Mirage/ }).click();
+  await expect(board).toHaveCount(0);
   await expect(page.getByRole("article", { name: /MIRAGE — scoreboard/ })).toBeVisible();
 
   await page.getByText(/Filters & tools/).click();
@@ -132,6 +135,7 @@ test("an unmatched review can render summary stats without detailed playback", a
 
 test("match surfaces open reviews without intercepting table controls", async ({ page }) => {
   await page.goto("/#matches");
+  await page.getByRole("button", { name: /Scoreboard for Nuke/ }).click();
   const board = page.getByRole("article", { name: "NUKE 13–7 scoreboard" });
   await board.locator("th button").first().click();
   await board.getByText("Match tools").click();
