@@ -185,6 +185,11 @@ export default function Cabinet({ id, data }: { id: string; data: PlayerReport }
   return (
     <section className="player-report-section">
       {history && <HistoryNotice coverage={history.coverage} retry={retry} />}
+      {history && (
+        <a className="back-link" href={"#hub?tab=arcade&film=" + id}>
+          Badge locker & personal records →
+        </a>
+      )}
       {history && <Career games={matches} id={id} earned={earned.map((m) => m.label)} />}
       {history && <PlayerForm key={id} matches={matches} id={id} />}
       <details className="insight-fold">
