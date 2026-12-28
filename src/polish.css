@@ -288,7 +288,8 @@ main .hub > h1 {
 .hub[data-hub="wrapped"] {
   --section: #d7adff;
 }
-main .hub > nav [aria-current="page"] {
+main .hub > nav a[aria-current="page"] {
+  color: #031721;
   background: var(--section, var(--accent));
 }
 .hub meter {
