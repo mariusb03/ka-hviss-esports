@@ -330,6 +330,11 @@ test("empty match search can be reset without expanding filters", async ({ page 
 });
 test("the replay desk combines date and map search with ready-only and resets", async ({ page }) => {
   await page.goto("/#hub?tab=replays");
+  const active = page.locator('.hub > nav a[aria-current="page"]');
+  if (test.info().project.name === "desktop") {
+    await active.hover();
+    await expect(active).toHaveCSS("color", "rgb(3, 23, 33)");
+  }
   const search = page.getByRole("searchbox", { name: "Find a match" });
   await search.fill("Nuke 2026-12");
   await page.getByRole("button", { name: /Replay ready/ }).click();
