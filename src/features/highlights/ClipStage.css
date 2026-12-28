@@ -686,11 +686,17 @@ main .highlight-watch .clip-commands button {
 /* Keep collection navigation above the potentially long queue on phones. */
 @media (max-width: 700px) {
   main .highlights-page:not(.highlights-page--embedded) .highlights-header:has(.clip-links) {
-    order: -4;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 5px;
-    margin: 0;
+    display: contents;
+  }
+  main .highlights-header:has(.clip-links) > div:first-child {
+    order: -5;
+    position: sticky;
+    top: 60px;
+    z-index: 4;
+    background: var(--color-bg);
+  }
+  main .highlights-page:has(.clip-links) :is(button, a, input, select, summary, [tabindex]) {
+    scroll-margin-top: 150px;
   }
   main .highlights-header:has(.clip-links) h1 {
     position: absolute;
@@ -714,6 +720,7 @@ main .highlight-watch .clip-commands button {
     border: 0;
   }
   main .highlights-header:has(.clip-links) .highlight-modes {
+    order: -4;
     display: flex;
     gap: 4px;
     flex-wrap: wrap;
