@@ -1,4 +1,3 @@
-import ScrollRow from "../../../components/ScrollRow";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { players as roster } from "../../../data/players";
 import type { RatingPlayer } from "../../../data/premier";
@@ -26,13 +25,13 @@ export default function RatingHistory({
   const [second, pair] = useState("");
   const [selectedPlayer, handlePlayerFilter] = useState("ALL");
   useEffect(() => {
-    if (!comparing || !chartContainer.current) return;
+    if (!chartContainer.current) return;
     const observer = new ResizeObserver(([entry]) => setChartWidth(Math.floor(entry.contentRect.width)));
     observer.observe(chartContainer.current);
     return () => observer.disconnect();
-  }, [comparing]);
+  }, []);
 
-  const width = comparing ? Math.max(245, Math.min(1000, chartWidth - 18)) : 1000;
+  const width = Math.max(245, Math.min(1000, chartWidth - (comparing ? 18 : 38)));
   const visiblePlayers = useMemo(
     () =>
       !comparing && second && selectedPlayer !== "ALL"
@@ -44,6 +43,12 @@ export default function RatingHistory({
         : visibleRatings(data, period, selectedPlayer),
     [data, period, selectedPlayer, second, comparing],
   );
+  const expected = comparing
+    ? data
+    : second
+      ? roster.filter((p) => p.steamId === selectedPlayer || p.steamId === second)
+      : [];
+  const missing = expected.filter((p) => !visiblePlayers.some((v) => v.steamId === p.steamId));
   const graph = useMemo(
     () => ratingGraph(data, visiblePlayers, width, comparing),
     [data, visiblePlayers, width, comparing],
@@ -62,36 +67,40 @@ export default function RatingHistory({
 
       <div className="rating-history__controls">
         {!comparing && (
-          <ScrollRow
-            subject="players"
-            className="rating-history__filters"
-            role="group"
-            aria-label="Players in rating history"
-          >
-            <button
-              type="button"
-              aria-pressed={selectedPlayer === "ALL"}
-              className={selectedPlayer === "ALL" ? "active" : ""}
-              onClick={() => handlePlayerFilter("ALL")}
-            >
-              ALL PLAYERS
-            </button>
-
-            {roster.map((player) => (
-              <button
-                type="button"
-                aria-pressed={selectedPlayer === player.steamId}
-                key={player.steamId}
-                className={selectedPlayer === player.steamId ? "active" : ""}
-                onClick={() => {
-                  handlePlayerFilter(player.steamId);
+          <div className="rating-picker">
+            <label>
+              Player{" "}
+              <select
+                value={selectedPlayer}
+                onChange={(e) => {
+                  handlePlayerFilter(e.target.value);
                   pair("");
                 }}
               >
-                {player.name}
-              </button>
-            ))}
-          </ScrollRow>
+                <option value="ALL">Everyone</option>
+                {roster.map((p) => (
+                  <option key={p.steamId} value={p.steamId}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {selectedPlayer !== "ALL" && (
+              <label>
+                Compare with{" "}
+                <select value={second} onChange={(e) => pair(e.target.value)}>
+                  <option value="">Solo</option>
+                  {roster
+                    .filter((p) => p.steamId !== selectedPlayer)
+                    .map((p) => (
+                      <option key={p.steamId} value={p.steamId}>
+                        {p.name}
+                      </option>
+                    ))}
+                </select>
+              </label>
+            )}
+          </div>
         )}
 
         <div className="rating-history__periods" role="group" aria-label="Rating history period">
@@ -124,53 +133,12 @@ export default function RatingHistory({
         </div>
       )}
 
-      {!comparing && (
-        <div className="pills">
-          <label>
-            Player{" "}
-            <select
-              value={selectedPlayer}
-              onChange={(e) => {
-                handlePlayerFilter(e.target.value);
-                pair("");
-              }}
-            >
-              <option value="ALL">Everyone</option>
-              {roster.map((p) => (
-                <option key={p.steamId} value={p.steamId}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          {selectedPlayer !== "ALL" && (
-            <label>
-              Compare with{" "}
-              <select value={second} onChange={(e) => pair(e.target.value)}>
-                <option value="">Solo</option>
-                {roster
-                  .filter((p) => p.steamId !== selectedPlayer)
-                  .map((p) => (
-                    <option key={p.steamId} value={p.steamId}>
-                      {p.name}
-                    </option>
-                  ))}
-              </select>
-            </label>
-          )}
-        </div>
-      )}
       {!loading && !error && graph && (
         <>
-          <RatingChart graph={graph} key={[period, selectedPlayer, width].join("-")} />
-          {comparing && visiblePlayers.length < data.length && (
+          <RatingChart graph={graph} key={[period, selectedPlayer, second].join("-")} />
+          {missing.length > 0 && (
             <p className="rating-history__missing">
-              No rating points for{" "}
-              {data
-                .filter((player) => !visiblePlayers.some((series) => series.steamId === player.steamId))
-                .map((player) => player.name)
-                .join(", ")}{" "}
-              in this period.
+              No rating points for {missing.map((player) => player.name).join(", ")} in this period.
             </p>
           )}
           <RatingDetails series={graph.chartSeries} />

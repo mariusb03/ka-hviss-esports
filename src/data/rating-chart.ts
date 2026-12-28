@@ -69,8 +69,8 @@ export function ratingGraph(
 ) {
   const compact = width < 550;
   const height = compact ? 280 : 440;
-  const paddingLeft = compact ? 39 : 72;
-  const paddingRight = compact ? 14 : 28;
+  const paddingLeft = compact ? 56 : 72;
+  const paddingRight = compact ? 14 : 158;
   const paddingTop = 30;
   const paddingBottom = 52;
   const points = visiblePlayers.flatMap((player) => player.history);
@@ -86,7 +86,9 @@ export function ratingGraph(
   const maxRating = Math.ceil((rawMax + padding) / 500) * 500;
   const getX = (timestamp: number) =>
     minTime === maxTime
-      ? width / 2
+      ? compact
+        ? width / 2
+        : (width - paddingRight + paddingLeft) / 2
       : paddingLeft + ((timestamp - minTime) / (maxTime - minTime)) * (width - paddingLeft - paddingRight);
   const getY = (rating: number) =>
     paddingTop + ((maxRating - rating) / (maxRating - minRating)) * (height - paddingTop - paddingBottom);
@@ -144,4 +146,20 @@ export function nearestPoint(points: TooltipPoint[], x: number, y: number) {
     }
   }
   return distance > HOVER_DISTANCE ? null : nearest;
+}
+
+export function endpointLabels(series: ChartSeries[], top: number, bottom: number) {
+  const sorted = series
+    .flatMap(({ player, points, color }) => {
+      const end = points.at(-1);
+      return end ? [{ player, end, color }] : [];
+    })
+    .sort((a, b) => a.end.y - b.end.y);
+  const gap = Math.min(24, (bottom - top) / Math.max(1, sorted.length - 1));
+  let last = top - gap;
+  return sorted.map((entry, i) => {
+    const y = Math.min(bottom - (sorted.length - 1 - i) * gap, Math.max(entry.end.y, last + gap));
+    last = y;
+    return { ...entry, y };
+  });
 }
