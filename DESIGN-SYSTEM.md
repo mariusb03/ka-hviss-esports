@@ -47,13 +47,13 @@ Use a 4 px base with 8, 12, 16, 20, 24 and 32 px steps. Separate related control
 
 | View | First decision | Supporting material and disclosure |
 | --- | --- | --- |
-| Home | Latest match and two player links occupy the wider left column. Team form occupies the right. | Recent matches and one playable clip below. Stack on mobile with one featured player. Show how many recent results have known scores. |
+| Home | Latest match and two player links occupy the wider left column. Team form occupies the right. | A full-width match story precedes recent matches and the latest clip. Stack on mobile with one featured player. Show how many recent results have known scores. |
 | Match list and review | Search, score, player summary and review entry | Collapse advanced filters, round history and comparison. Keep direct links to map prep and demo import. |
 | Replay | Radar, play and skip, round status | Keep timestamps separate from the map. Place POV portrait beside the source video and preserve hidden-result mode. |
 | Highlights, reverse, favorites and collections | Select a collection, play a clip and save it | Fit media without stretching. Keep the player cutout with the clip identity. Move recording help below the queue. |
 | Roster and profile | Portrait, Premier rating and change, recent form | Two cards per phone row where space permits. Keep detailed stats, historical chart and comparison reachable. |
 | Rankings and map prep | Group, sample, units and podium or map record | Secondary ranks, custom ranges, definitions and map drafting expand on request. |
-| My season | Player pass on the left, latest match and best ADR on the right | Form deltas, rating history, then XP rules, challenges and awards. |
+| My season | Match story for the selected player, followed by the player pass, latest match and best ADR | Form deltas, rating history, then XP rules, challenges and awards. |
 | Weekly, awards, Wrapped and chemistry | Recognizable players paired with a dated result or shared sample | Separate playback and exports. Preserve score eligibility and show low sample sizes. |
 | Heatmaps, TV and Studio | Canvas or video first | Group controls by the selected map, floor, player and period. Retain the sample and legend. |
 | Replay desk, import and setup | Find an archived match, choose a file or get an invite | Coverage diagnostics and recorder-only actions stay secondary. Keep the practice room separate from public navigation. |
@@ -63,3 +63,12 @@ Use the existing transparent portrait masks with top-center alignment, preserved
 ## 4. Verification boundaries
 
 Automated contrast checks cover only rendered states the browser can resolve. Text over imagery, native media controls, motion, seasonal themes, zoom, assistive technologies and real touch devices need further manual verification. A passing scan is not WCAG certification. Fixture captures are examples, not live performance claims.
+
+
+## 5. Match stories and motion
+
+Home uses the recent team feed. My Season uses merged history. Both use the player's most recent appearance, with the same mode and an optional same-map filter. A gold ticket header (#FFCB82 with #131C21 ink) identifies the story. A star marks a new high over at least two previous comparable games. ADR is preferred, with kills as the fallback when latest ADR is missing. Keep zero values, omit missing values and compare against up to five earlier observations. Selecting a player on Home updates the same device preference used by Team Hub and rankings.
+
+The kill race compares total kills in up to ten games both players appeared in. Positive margins favor the selected player. Each margin links to the original scoreboard. These comparisons do not measure kills against each other. The initial rival has the largest shared sample, breaking ties by the closest record. Next-round suggestions require recorded statistics and describe a practice idea, without inferring the cause of a result.
+
+Use brief, one-shot motion for score stamps, winning sparks, portraits, form, favorites, charts and a new high. Keep interaction available throughout. Respect both the operating system and the site's reduced-motion preference. Leave replay playback timing independent.

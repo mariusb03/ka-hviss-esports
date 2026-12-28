@@ -374,3 +374,22 @@ test("Home counts only scored matches and links the featured player to that game
   await player.click();
   await expect(page.locator(".match-performer h3")).toHaveText("Selnes");
 });
+
+test("match story remembers the player and connects a shared game to review", async ({ page }) => {
+  await page.goto("/");
+  const story = page.getByRole("region", { name: "Match story" });
+  await expect(story).toContainText("Selnes · 17 kills");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(page.locator(".story-bars i").first()).toHaveCSS("animation-name", "none");
+  await story.getByLabel("Story player").focus();
+  await story.getByLabel("Story player").selectOption({ label: "Brotato" });
+  await expect(story.getByLabel("Story player")).toBeFocused();
+  await expect(story).toContainText("Brotato · 0 ADR");
+  await expect(story).toContainText("trailed 1");
+  await story.getByRole("button", { name: "Nuke only" }).click();
+  await expect(story.getByRole("button", { name: "Nuke only" })).toHaveAttribute("aria-pressed", "true");
+  await page.reload();
+  await expect(story).toContainText("Brotato · 0 ADR");
+  await story.locator(".story-run a").first().click();
+  await expect(page).toHaveURL(new RegExp(replayId + "$"));
+});

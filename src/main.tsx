@@ -7,6 +7,7 @@ import "@fontsource/barlow/latin-800.css";
 import "./arena.css";
 import "./experience.css";
 import "./matchday.css";
+import "./motion.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
