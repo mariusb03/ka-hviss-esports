@@ -1,0 +1,214 @@
+import { useState } from "react";
+import { players, type Player } from "../../data/players";
+import { portrait } from "../../data/stage";
+import { formatDate, mapLabel } from "../../data/match-format";
+import type { ArchivedStatMatch } from "../../data/match-stat-history";
+import { storyFor } from "./story";
+import "./stories.css";
+
+type Games = ArchivedStatMatch[];
+const label = (game: Games[number]) =>
+  mapLabel(game.map || "Match") + " · " + formatDate(game.finishedAt, "en-GB");
+const stats = (game: Games[number], id: string) => "#review-" + game.id + "/stats?player=" + id;
+const show = (n: number) => Number(n.toFixed(1));
+
+export function MatchStory({
+  games,
+  player,
+  choose,
+}: {
+  games: Games;
+  player: Player;
+  choose?: (id: string) => void;
+}) {
+  const [opponent, pick] = useState("");
+  const [sameMap, filter] = useState(false);
+  const recent = storyFor(games, player.steamId);
+  if (!recent)
+    return (
+      <p className="story-empty">
+        No recent games for {player.name}. <a href={"#player/" + player.steamId}>Open player report →</a>
+      </p>
+    );
+  const map = recent.latest.map;
+  const result =
+    sameMap && map
+      ? (storyFor(
+          games.filter((g) => g.map === map),
+          player.steamId,
+        ) ?? recent)
+      : recent;
+  const { latest, current, unit, previous, average, delta, rivals } = result;
+  const rival = rivals.find((r) => r.player.steamId === opponent) ?? rivals[0];
+  const bars = current === undefined ? [] : [...previous].reverse().concat({ value: current, game: latest });
+  const max = Math.max(1, ...bars.map((b) => b.value));
+  const best = previous.reduce<(typeof previous)[number] | undefined>(
+    (b, s) => (!b || b.value < s.value ? s : b),
+    undefined,
+  );
+  const close = rival?.rounds[0];
+  const photoFinish = close?.game.key === latest.key && Math.abs(close.margin) <= 1;
+  const target = delta !== undefined && delta < 0 && best ? best.game : latest;
+  const peak = best && current !== undefined && current > best.value && previous.length >= 2;
+  const name = player.name;
+  return (
+    <section className="story" aria-label="Match story" data-peak={peak}>
+      <div className="story-top">
+        <strong>Match story</strong>
+        {choose && (
+          <select
+            aria-label="Story player"
+            value={player.steamId}
+            onChange={(e) => {
+              pick("");
+              filter(false);
+              choose(e.target.value);
+            }}
+          >
+            {players
+              .filter((p) => games.some((g) => g.stats.some((s) => s.steam64_id === p.steamId)))
+              .map((p) => (
+                <option key={p.steamId} value={p.steamId}>
+                  {p.name}
+                </option>
+              ))}
+          </select>
+        )}
+        {map && (
+          <button type="button" aria-pressed={sameMap} onClick={() => filter(!sameMap)}>
+            {mapLabel(map)} only
+          </button>
+        )}
+      </div>
+      <div className="story-body">
+        <div className="story-copy" key={player.steamId + String(sameMap) + latest.key}>
+          <a href={"#player/" + player.steamId} aria-label={name + " profile"}>
+            <img {...portrait(player)} alt="" />
+          </a>
+          <div aria-live="polite">
+            <small>
+              {peak ? "New " + (previous.length + 1) + "-game high · " : ""}
+              {label(latest)}
+            </small>
+            <h2>
+              {name} {current === undefined ? "· Stats pending" : "· " + show(current) + " " + unit}
+            </h2>
+            <p>
+              {delta === undefined || average === undefined
+                ? "No comparable baseline yet."
+                : (delta === 0 ? "Level with" : Math.abs(delta) + " " + unit + (delta > 0 ? " above" : " below")) +
+                  " the previous " +
+                  previous.length +
+                  "-game average (" +
+                  show(average) +
+                  ")."}
+            </p>
+          </div>
+        </div>
+        {bars.length > 0 && (
+          <div className="story-bars">
+            <small>{unit} · oldest to latest</small>
+            <div>
+              {bars.map(({ game, value }) => (
+                <a
+                  key={game.key}
+                  href={stats(game, player.steamId)}
+                  title={label(game)}
+                  aria-label={label(game) + " · " + show(value) + " " + unit}
+                >
+                  {show(value)}
+                  <i style={{ height: Math.max(2, (32 * value) / max) }} />
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
+        {rival && (
+          <div className="story-race">
+            <small>
+              Kill race · {rival.rounds.length} shared {rival.rounds.length === 1 ? "game" : "games"}
+            </small>
+            <div>
+              <img {...portrait(rival.player)} alt="" />
+              <select aria-label="Rival" value={rival.player.steamId} onChange={(e) => pick(e.target.value)}>
+                {rivals.map((r) => (
+                  <option value={r.player.steamId} key={r.player.steamId}>
+                    {r.player.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <p>
+              {name} led {rival.ahead} · trailed {rival.behind} · tied {rival.tied}
+            </p>
+            <div className="story-run">
+              {[...rival.rounds].reverse().map(({ game, margin }) => (
+                <a
+                  key={game.key}
+                  href={"#review-" + game.id}
+                  title={label(game)}
+                  aria-label={label(game) + " · " + name + " kill difference " + margin}
+                  data-side={Math.sign(margin)}
+                >
+                  {margin > 0 ? "+" : ""}
+                  {margin}
+                </a>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+      {result.tip && (
+        <p className="round-tip">
+          <b>Next round</b> {result.tip}
+        </p>
+      )}
+      <footer>
+        <a href={stats(target, player.steamId)}>
+          {target !== latest && best
+            ? "Revisit " +
+              mapLabel(target.map || "match") +
+              " · " +
+              show(best.value) +
+              " " +
+              unit +
+              ". Compare that performance with this game"
+            : delta !== undefined && delta > 0
+              ? "Review what worked on " + mapLabel(map || "this map")
+              : "Set a benchmark with the latest match stats"}{" "}
+          →
+        </a>
+        {photoFinish && rival && (
+          <a href={stats(latest, rival.player.steamId)}>
+            {close.margin === 0 ? "Dead heat" : "One kill apart"} · Compare with {rival.player.name} →
+          </a>
+        )}
+        {choose && <a href={"#hub?film=" + player.steamId}>Season report →</a>}
+      </footer>
+    </section>
+  );
+}
+
+export function HomeStory({ games, me, choose }: { games: Games; me?: Player; choose: (id: string) => void }) {
+  const active = players.filter((p) => games.some((g) => g.stats.some((s) => s.steam64_id === p.steamId)));
+  const latest = games
+    .filter((g) => Number.isFinite(Date.parse(g.finishedAt)))
+    .sort((a, b) => Date.parse(b.finishedAt) - Date.parse(a.finishedAt))[0];
+  const featured =
+    active.find((p) => p.steamId === me?.steamId) ??
+    active.sort((a, b) => {
+      const kills = (p: Player) => latest?.stats.find((s) => s.steam64_id === p.steamId)?.total_kills ?? -1;
+      return kills(b) - kills(a);
+    })[0];
+  if (!featured) return null;
+  return (
+    <div className="story-slot">
+      {me && featured !== me && (
+        <p>
+          No recent matches for {me.name}. <a href={"#hub?film=" + me.steamId}>See season report →</a>
+        </p>
+      )}
+      <MatchStory games={games} player={featured} choose={choose} />
+    </div>
+  );
+}

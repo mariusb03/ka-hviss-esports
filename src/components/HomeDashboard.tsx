@@ -1,3 +1,4 @@
+import { HomeStory } from "../features/stories";
 import TeamPulse from "./TeamPulse";
 import { useState } from "react";
 import Digest from "./Digest";
@@ -58,10 +59,18 @@ function RecentMatches({ data = [], loading, error }: MatchFeed) {
 }
 
 function Clip({ clip }: { clip?: typeof highlights.latest }) {
+  const [failed, setFailed] = useState<string>();
   if (!clip) return <p className="home-state">No clips yet.</p>;
   return (
     <figure className="home-clip">
-      {clip.posterSrc && <img src={clip.posterSrc} alt="" width="640" height="360" loading="lazy" />}
+      <img
+        src={clip.posterSrc && failed !== clip.posterSrc ? clip.posterSrc : mapPhoto(clip.map)}
+        onError={() => setFailed(clip.posterSrc)}
+        alt=""
+        width="640"
+        height="360"
+        loading="lazy"
+      />
       <span aria-hidden="true" />
       <figcaption>
         <strong>{clip.title}</strong>
@@ -71,7 +80,7 @@ function Clip({ clip }: { clip?: typeof highlights.latest }) {
   );
 }
 
-function Feature({ feed }: { feed: MatchFeed }) {
+function Feature({ feed, story }: { feed: MatchFeed; story: React.ReactNode }) {
   const form = recentForm(feed.data ?? []);
   const game = form[0];
   if (!game)
@@ -167,7 +176,7 @@ function Feature({ feed }: { feed: MatchFeed }) {
         </dl>
         <small>Last {form.length} · newest first</small>
         <div className="form-run">
-          {form.map((g) => {
+          {form.map((g, index) => {
             const r = matchSummary(g);
             const title =
               (g === game ? "Latest · " : "") +
@@ -182,6 +191,7 @@ function Feature({ feed }: { feed: MatchFeed }) {
               <a
                 key={g.id}
                 data-form={r.outcome}
+                style={{ "--beat": index } as React.CSSProperties}
                 data-latest={g === game}
                 data-finished={g.finished_at}
                 data-tip={title}
@@ -195,6 +205,7 @@ function Feature({ feed }: { feed: MatchFeed }) {
           })}
         </div>
       </section>
+      {story}
       <section className="recent-panel">
         <h2>
           <a href="#matches">Recent matches</a>
@@ -236,15 +247,37 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
     chemistry: "Chemistry",
     replays: "Replay desk",
   };
-  let me;
-  try {
-    me = players.find((p) => p.steamId === localStorage.getItem("nupix:me"));
-  } catch {
-    /* optional */
-  }
+  const [me, selectMe] = useState(() => {
+    try {
+      return players.find((p) => p.steamId === localStorage.getItem("nupix:me"));
+    } catch {
+      /* optional */
+    }
+  });
+  const story = feed.data?.length ? (
+    <HomeStory
+      me={me}
+      choose={(id) => {
+        selectMe(players.find((p) => p.steamId === id));
+        try {
+          localStorage.setItem("nupix:me", id);
+        } catch {
+          /* Session only. */
+        }
+      }}
+      games={feed.data.map((g) => ({
+        id: g.id,
+        key: g.data_source + ":" + g.id,
+        finishedAt: g.finished_at,
+        mode: g.data_source,
+        map: g.map_name,
+        stats: g.stats,
+      }))}
+    />
+  ) : null;
   return (
     <section id="home" className="home-dashboard" aria-labelledby="home-title">
-      {widgets.includes("first") && <Feature feed={feed} />}
+      {widgets.includes("first") ? <Feature feed={feed} story={story} /> : story}
       <header className="home-index">
         <h1 id="home-title">
           {me ? "Welcome back, " : "Welcome to "}
@@ -311,7 +344,7 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
       {!compact && <Digest />}
       {!compact && feed.data && <TeamPulse games={feed.data} />}
 
-      {!widgets.includes("first") && <Feature feed={feed} />}
+      {!widgets.includes("first") && <Feature feed={feed} story={null} />}
     </section>
   );
 }

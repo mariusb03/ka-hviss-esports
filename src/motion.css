@@ -1,0 +1,193 @@
+/* Screen-print details and short, finite transitions for matchday surfaces. */
+main .match-cover .arena-photo {
+  opacity: 0.65;
+  filter: saturate(0.92);
+}
+main .match-cover:before,
+main .player-profile__top,
+main .team__header,
+main .matches__header {
+  background-image:
+    radial-gradient(circle at 85% 20%, #69e7d820, transparent 45%), radial-gradient(#9dd5ff1c 1px, transparent 1px);
+  background-size:
+    auto,
+    8px 8px;
+}
+main .form-summary,
+main .hub-card,
+main .leaderboard-card {
+  --print: var(--accent);
+  background-image: repeating-linear-gradient(
+    115deg,
+    transparent 0 6px,
+    color-mix(in srgb, var(--print) 13%, transparent) 6px 9px
+  );
+  background-size: min(27%, 100px) 24px;
+  background-repeat: no-repeat;
+  background-position: right -12px top -6px;
+  border-top-color: color-mix(in srgb, var(--print) 55%, var(--panel));
+}
+main :is(.hub-card, .leaderboard-card):nth-child(3n + 2) {
+  --print: #ffba78;
+}
+main :is(.hub-card, .leaderboard-card):nth-child(3n) {
+  --print: #b8adff;
+}
+main .roster-row,
+main .match-row {
+  border-inline-start: 3px solid var(--accent);
+}
+main .roster-row:nth-child(even),
+main .match-row:nth-child(even) {
+  border-inline-start-color: #ffba78;
+}
+main .moment-panel {
+  background: linear-gradient(145deg, #39272a, var(--night) 76%);
+}
+main .recent-panel {
+  background: linear-gradient(125deg, #0d3433, var(--night));
+}
+main .form-summary {
+  background-color: #123036;
+}
+main .cover-player:nth-child(2) span {
+  border-top-color: #ffba78;
+}
+@keyframes match-print {
+  from {
+    translate: 0 9px;
+    opacity: 0.45;
+  }
+  to {
+    translate: 0;
+    opacity: 1;
+  }
+}
+@keyframes match-stamp {
+  from {
+    scale: 1.35;
+    rotate: -8deg;
+  }
+  60% {
+    scale: 0.94;
+    rotate: 2deg;
+  }
+  to {
+    scale: 1;
+    rotate: 0deg;
+  }
+}
+@keyframes match-grow {
+  from {
+    scale: 0 1;
+  }
+  to {
+    scale: 1 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) {
+    &
+      main
+      :is(
+        .cover-player img,
+        .player-profile__image img,
+        .story-copy,
+        .roster-row__player img,
+        .match-review__score
+      ) {
+      animation: match-print 0.38s ease-out backwards;
+    }
+    & .cover-player:nth-child(2) img {
+      animation-delay: 90ms;
+    }
+    & main :is(.cover-score em, .form-run a, .clip-commands .favorite[aria-pressed="true"] svg) {
+      animation: match-stamp 0.29s ease-out;
+    }
+    & .form-summary .form-run a {
+      animation-delay: calc(var(--beat) * 35ms);
+    }
+    & main :is(.leaderboard-meter, .story-bars i) {
+      transform-origin: left;
+      animation: match-grow 0.5s cubic-bezier(0.2, 0.75, 0.3, 1) backwards;
+    }
+    &
+      main
+      :is(
+        .cover-player img,
+        .cover-score b,
+        .roster-row__player img,
+        .home-results img,
+        .home-clip img,
+        .clip-thumb img,
+        .story-run a
+      ) {
+      transition:
+        scale 0.24s ease-out,
+        translate 0.24s ease-out;
+    }
+    @media (hover: hover) {
+      &
+        main
+        :is(.cover-player, .roster-row__player, .home-results a, .moment-panel, .clip-lineup a):is(
+          :hover,
+          :focus-visible
+        )
+        img {
+        scale: 1.045;
+      }
+      & main .cover-score:hover b {
+        translate: 4px 0;
+      }
+      & main .story-run a:hover {
+        translate: 0 -3px;
+      }
+    }
+  }
+}
+@media (max-width: 365px) {
+  main .form-summary .form-run {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  main .form-summary .form-run a {
+    max-width: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) .cover-score em[data-result="Win"] {
+    position: relative;
+  }
+  html:not([data-reduce="true"]) .cover-score em[data-result="Win"]:after {
+    content: "";
+    position: absolute;
+    inset: 50% auto auto 50%;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    pointer-events: none;
+    opacity: 0;
+    box-shadow:
+      -22px -16px #ffcb82,
+      5px -20px #aaffdc,
+      24px -12px #fff,
+      28px 8px #ffcb82,
+      -17px 18px #fff,
+      12px 19px #aaffdc;
+    animation: win-sparks 0.64s ease-out 0.16s;
+  }
+}
+@keyframes win-sparks {
+  0% {
+    scale: 0.45;
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    scale: 1.8;
+    opacity: 0;
+    rotate: 18deg;
+  }
+}

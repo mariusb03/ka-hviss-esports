@@ -1,3 +1,4 @@
+import { nextRound } from "../features/stories";
 import ScrollRow from "./ScrollRow";
 import Cabinet from "./Cabinet";
 import { portrait } from "../data/stage";
@@ -121,8 +122,15 @@ function Report({ data, steamId }: { data: PlayerReport; steamId: string }) {
     mapPerformance,
     detailedMatches,
   } = data;
+  const latest = detailedMatches[0];
+  const tip = latest && nextRound(latest.stats);
   return (
     <>
+      {tip && (
+        <p className="round-tip">
+          <b>Next round · {formatMapName(latest.map_name)}</b> {tip}
+        </p>
+      )}
       <div className="cs-rating">
         <div className="cs-rating__main">
           <span>CURRENT CS RATING</span>

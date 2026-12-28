@@ -1,3 +1,4 @@
+import { MatchStory } from "../features/stories";
 import HistoryNotice from "./HistoryNotice";
 import stats from "virtual:nupix-replay-stats";
 import "./Hub.css";
@@ -343,7 +344,10 @@ export default function Hub({ tab }: { tab: string }) {
         ) : tab === "wrapped" ? (
           <Wrapped key={player.steamId} games={mine} player={player} />
         ) : (
-          <Personal key={player.steamId} games={games} player={player} />
+          <>
+            <MatchStory key={"story-" + player.steamId} games={games} player={player} />
+            <Personal key={player.steamId} games={games} player={player} />
+          </>
         )}
       </Suspense>
     </section>
