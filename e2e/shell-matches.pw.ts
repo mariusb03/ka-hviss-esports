@@ -147,7 +147,7 @@ test("match surfaces open reviews without intercepting table controls", async ({
 test("an open review keeps its score when the recent feed expires", async ({ page, mock }) => {
   await page.clock.install();
   await page.goto("/");
-  await page.locator(".match-cover a").click();
+  await page.locator(".match-cover .cover-score").click();
   await expect(page.getByRole("heading", { name: "Nupix scoreboard" })).toBeVisible();
   await page.clock.fastForward(46000);
   await page.getByRole("link", { name: "Player stats", exact: true }).first().click();

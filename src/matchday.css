@@ -174,25 +174,62 @@ main .round-index > summary::-webkit-details-marker {
   display: none;
 }
 
-/* Match posters and squad stickers */
+/* Nupix • steel and ice */
 :root {
-  --color-bg: #121126;
-  --surface-deep: #181731;
-  --panel: #22203f;
-  --panel-raised: #34305b;
-  --line: #494570;
-  --ink: #fffaf4;
-  --muted: #cac7e3;
-  --accent-rgb: 212 255 83;
-  --on-accent: #16122a;
-  --accent-hover: #e6ff99;
-  --lilac: #b09aff;
-  --rose: #ff95c7;
-  --paper: #fff9e9;
-  --night: #141126;
-  --dots: radial-gradient(#19143633 1px, transparent 1.4px) 0 0/6px 6px;
-  --radius-md: 13px;
-  --radius-lg: 18px;
+  --color-bg: #000c15;
+  --night: #01141b;
+  --surface-deep: #041b24;
+  --panel: #09232e;
+  --panel-raised: #123440;
+  --line: #648795;
+  --rule: #254a59;
+  --steel: #396576;
+  --ink: #fdfdfd;
+  --paper: #e9f5fd;
+  --muted: #b6cdd6;
+  --accent-rgb: 105 231 216;
+  --accent-hover: #a1f6eb;
+  --on-accent: #01141b;
+  --ice: #9dd5ff;
+  --amber: #ffcb80;
+  --positive: #70e6ad;
+  --negative: #ff9c94;
+  --color-warning: var(--amber);
+  --focus: #ffda8d;
+  --dots: radial-gradient(#01141b24 1px, transparent 1.3px) 0 0/7px 7px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+}
+body {
+  font-variant-numeric: tabular-nums;
+}
+body .site-header {
+  backdrop-filter: none;
+}
+body :is(button, a, input, select, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--night);
+}
+body :is(input, select)::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+main .match-result--win {
+  background: var(--positive);
+  color: var(--night);
+}
+main .match-result--loss {
+  background: var(--negative);
+  color: var(--night);
 }
 body .site-header {
   background: var(--night);
@@ -201,31 +238,24 @@ body .site-header {
 body .site-header .navigation__links a[aria-current] {
   background: var(--accent);
   color: var(--night);
-  border-radius: 14px;
+  border-radius: var(--radius-md);
   box-shadow: none;
   border-color: transparent;
 }
-@media (min-width: 851px) {
-  body .site-header .navigation__links a[aria-current] {
-    transform: rotate(-3deg);
-    border-radius: 50px;
-  }
-}
 main :is(.view-tabs, .pills) :is(button, a),
 main .surface-button {
-  border-radius: 24px;
+  border-radius: var(--radius-md);
 }
 main :is(.team__header, .leaderboards-header, .matches__header, .hub) h1,
 main .highlights-page h1,
 main :is(.vault, .review-library__heading, .steam-setup, .replay-review) h1,
 main #comparison-title {
-  color: var(--night);
-  background: var(--lilac);
-  display: inline-block;
-  transform: rotate(-1deg);
-  padding: 0.05em 0.32em 0.12em;
-  border-radius: 8px;
-  box-shadow: 4px 4px var(--rose);
+  color: var(--paper);
+  display: block;
+  width: fit-content;
+  border-left: 5px solid var(--accent);
+  padding: 0 0.28em;
+  letter-spacing: -0.012em;
   margin: 5px 6px 10px 0;
   max-width: 98%;
   line-height: 1.1;
@@ -241,4 +271,16 @@ body .site-header .navigation__links a[aria-current]:after {
 }
 main .matches__header h1 {
   font-size: clamp(30px, 5vw, 62px);
+}
+main :is(.replay-review, .vault, .steam-setup) > .back-link,
+main .vault > a:first-child {
+  display: block;
+  width: fit-content;
+  margin-bottom: 12px;
+}
+@media (max-width: 850px) {
+  main input[type="search"],
+  main select {
+    font-size: 16px;
+  }
 }

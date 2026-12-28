@@ -539,25 +539,32 @@
   accent-color: var(--accent);
 }
 .round-seek__marks {
-  position: relative;
-  height: 22px;
   margin-inline: 8px;
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.event-ticks {
+  position: relative;
+  width: 100%;
+  height: 7px;
+}
+.event-ticks i {
+  position: absolute;
+  width: 2px;
+  height: 6px;
+  background: var(--muted);
 }
 .round-seek__marks button {
-  position: absolute;
-  z-index: 1;
-  transform: translateX(-50%);
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--muted);
-  font-size: 0.9rem;
-  line-height: 1;
+  position: static;
+  transform: none;
+  padding: 4px 6px;
+  min-height: 32px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  font-size: 13px;
+  color: var(--ink);
   cursor: pointer;
 }
 .round-seek__marks button[data-kind="objective"] {
@@ -1218,13 +1225,13 @@ main .round-playback .round-focus .round-pov {
   }
 }
 main .replay-result .round-playback {
-  border-top: 3px solid var(--lilac);
+  border-top: 3px solid var(--ice);
   background: var(--night);
   border-radius: 16px;
 }
 main .replay-result > header :is(h2, h3),
 main .replay-result .round-playback .round-focus h3 {
-  background: var(--lilac);
+  background: var(--ice);
   color: var(--night);
   padding: 3px 12px 5px;
   border-radius: 8px;
@@ -1247,7 +1254,7 @@ main .replay-result .replay-round-rail__round[aria-current="step"] * {
 main .round-playback .round-focus .round-pov {
   position: relative;
   isolation: isolate;
-  background: var(--lilac);
+  background: var(--ice);
   overflow: hidden;
   border-radius: 14px;
 }
@@ -1261,7 +1268,7 @@ main .round-playback .round-focus .round-pov b {
 .pov-cutout {
   position: absolute;
   inset: 0 0 0 49%;
-  background: linear-gradient(110deg, transparent 28%, var(--accent) 28% 32%, var(--lilac) 32%);
+  background: linear-gradient(110deg, transparent 28%, var(--accent) 28% 32%, var(--ice) 32%);
   pointer-events: none;
 }
 main .round-playback .round-focus .round-pov .pov-cutout img {
@@ -1289,7 +1296,7 @@ main .round-playback .round-map {
   border: 1px solid var(--line);
 }
 main .round-playback .round-event-heading {
-  color: var(--lilac);
+  color: var(--ice);
 }
 @media (max-width: 850px) {
   main .match-review:has(.replay-result) .match-review__breadcrumbs {

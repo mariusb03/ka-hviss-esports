@@ -96,17 +96,21 @@ export default function RoundTransport({
           />
           {timeline.length > 0 && (
             <div className="round-seek__marks" role="group" aria-label="Kills and bomb events on the timeline">
+              <div className="event-ticks" aria-hidden="true">
+                {timeline.map((event, index) => (
+                  <i key={index} style={{ left: (end ? (event.ms * 100) / end : 0) + "%" }} />
+                ))}
+              </div>
               {timeline.map((event, index) => (
                 <button
                   type="button"
                   key={index}
                   data-kind={event.kind}
-                  style={{ left: `clamp(11px, ${end ? (event.ms * 100) / end : 0}%, 100% - 11px)` }}
                   title={`${time(event.ms)} · ${event.label}`}
                   aria-label={`Jump to ${event.label} at ${time(event.ms)}`}
                   onClick={() => seek(event.ms, event.at, false)}
                 >
-                  {event.kind === "objective" ? "◆" : "×"}
+                  {event.kind === "objective" ? "◆" : "×"} {time(event.ms)}
                 </button>
               ))}
             </div>

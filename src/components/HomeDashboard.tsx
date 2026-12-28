@@ -8,7 +8,7 @@ import { mapPhoto, portrait } from "../data/stage";
 import archive from "virtual:nupix-dashboard-archive";
 import { recentForm } from "../data/dashboard";
 import type { MatchFeed } from "../data/feeds";
-import { formatDate, formatMapName, mapLabel } from "../data/match-format";
+import { formatDate, mapLabel } from "../data/match-format";
 import { players } from "../data/players";
 import { matchSummary } from "../data/team-match";
 import "./HomeDashboard.css";
@@ -94,32 +94,22 @@ function Feature({ feed }: { feed: MatchFeed }) {
   const { score, outcome } = matchSummary(game);
 
   const squad = players
-    .filter((p) => game.stats.some((s) => s.steam64_id === p.steamId))
-    .slice(0, 2)
-    .reverse();
+    .flatMap((player) => {
+      const line = game.stats.find((s) => s.steam64_id === player.steamId);
+      return line ? [{ player, line }] : [];
+    })
+    .sort((a, b) => (b.line.total_kills ?? -1) - (a.line.total_kills ?? -1))
+    .slice(0, 2);
+  const outcomes = form.map((g) => matchSummary(g).outcome);
+  const scored = outcomes.filter((o) => o !== "Unknown").length;
+  const wins = outcomes.filter((o) => o === "Win").length;
+  const losses = outcomes.filter((o) => o === "Loss").length;
   const moment = archive.moments[game.id];
   return (
-    <>
-      <section
-        className="match-cover"
-        style={{
-          backgroundImage:
-            "url(" +
-            (formatMapName(game.map_name).toLowerCase() === "nuke"
-              ? "/stage/nuke-hero.jpg"
-              : mapPhoto(game.map_name)) +
-            ")",
-        }}
-      >
-        {squad.map((p) => (
-          <div className="cover-player" key={p.steamId}>
-            <img {...portrait(p)} alt={p.name} />
-            <span aria-hidden="true">
-              {p.name} · {p.number}
-            </span>
-          </div>
-        ))}
-        <a href={"#review-" + game.id}>
+    <div className="match-spread">
+      <section className="match-cover">
+        <div className="arena-photo" style={{ backgroundImage: "url(" + mapPhoto(game.map_name) + ")" }} />
+        <a className="cover-score" href={"#review-" + game.id}>
           <small>Latest match · {formatDate(game.finished_at, "en-GB")}</small>
           <h2>{mapLabel(game.map_name)}</h2>
           <div>
@@ -127,51 +117,95 @@ function Feature({ feed }: { feed: MatchFeed }) {
           </div>
           <b>Review match →</b>
         </a>
+        <div className="match-lineup">
+          {squad.map(({ player: p, line }) => (
+            <a
+              key={p.steamId}
+              className="cover-player"
+              aria-label={
+                p.name +
+                " · " +
+                (line.total_kills ?? "—") +
+                " kills · " +
+                (line.total_deaths ?? "—") +
+                " deaths · Match stats"
+              }
+              href={"#review-" + game.id + "/stats?player=" + p.steamId}
+            >
+              <img {...portrait(p)} alt="" />
+              <span>
+                {p.name}
+                <small>
+                  {line.total_kills ?? "—"} K · {line.total_deaths ?? "—"} D
+                </small>
+              </span>
+            </a>
+          ))}
+        </div>
       </section>
-      <div className="match-spread">
-        <section>
-          <h2>
-            <a href="#matches">Recent matches</a>
-          </h2>
-          <RecentMatches {...feed} data={form} />
-          <div className="form-summary">
-            <small>Last {form.length} · newest first</small>
-            <div className="form-run">
-              {form.map((g) => {
-                const r = matchSummary(g);
-                const title =
-                  (g === game ? "Latest · " : "") +
-                  formatDate(g.finished_at, "en-GB") +
-                  " · " +
-                  mapLabel(g.map_name) +
-                  " " +
-                  r.score +
-                  " · " +
-                  r.outcome;
-                return (
-                  <a
-                    key={g.id}
-                    data-form={r.outcome}
-                    data-latest={g === game}
-                    data-finished={g.finished_at}
-                    data-tip={title}
-                    title={title}
-                    aria-label={title}
-                    href={"#review-" + g.id}
-                  >
-                    {r.outcome === "Unknown" ? "?" : r.outcome[0]}
-                  </a>
-                );
-              })}
+      <section className="form-summary">
+        <h2>Team form</h2>
+        <div className="form-rate">
+          <strong>{scored ? Math.round((100 * wins) / scored) + "%" : "—"}</strong>
+          <span>
+            Win rate
+            <br />
+            {scored} of {form.length} scored
+          </span>
+        </div>
+        <dl>
+          {[
+            ["Wins", wins],
+            ["Draws", scored - wins - losses],
+            ["Losses", losses],
+          ].map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
             </div>
-          </div>
-        </section>
-        <a href={moment?.href ?? "#highlights"}>
-          <h2>{moment ? "Moment of the match" : "Latest highlight"}</h2>
-          <Clip clip={moment ?? highlights.latest} />
-        </a>
-      </div>
-    </>
+          ))}
+        </dl>
+        <small>Last {form.length} · newest first</small>
+        <div className="form-run">
+          {form.map((g) => {
+            const r = matchSummary(g);
+            const title =
+              (g === game ? "Latest · " : "") +
+              formatDate(g.finished_at, "en-GB") +
+              " · " +
+              mapLabel(g.map_name) +
+              " " +
+              r.score +
+              " · " +
+              r.outcome;
+            return (
+              <a
+                key={g.id}
+                data-form={r.outcome}
+                data-latest={g === game}
+                data-finished={g.finished_at}
+                data-tip={title}
+                title={title}
+                aria-label={title}
+                href={"#review-" + g.id}
+              >
+                {r.outcome === "Unknown" ? "?" : r.outcome[0]}
+              </a>
+            );
+          })}
+        </div>
+      </section>
+      <section className="recent-panel">
+        <h2>
+          <a href="#matches">Recent matches</a>
+        </h2>
+        <RecentMatches {...feed} data={form} />
+      </section>
+      <a className="moment-panel" href={moment?.href ?? "#highlights"}>
+        <h2>{moment ? "Moment of the match" : "Latest highlight"}</h2>
+        <Clip clip={moment ?? highlights.latest} />
+      </a>
+    </div>
   );
 }
 export default function HomeDashboard({ feed }: { feed: MatchFeed }) {

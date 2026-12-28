@@ -71,19 +71,6 @@ export default function Story({
         </div>
       )}
       <div className="pills">{awards}</div>
-      <div className="phone-board">
-        {rows.map((p) => (
-          <details key={p.steam64_id}>
-            <summary>
-              {p.name} · {p.total_kills}/{p.total_deaths}/{p.total_assists} ·{" "}
-              {p.dpr == null ? "—" : Math.round(p.dpr)} ADR
-            </summary>
-            Premier {p.cs_rating_after ?? "—"} · Leetify{" "}
-            {p.leetify_rating == null ? "—" : (p.leetify_rating * 100).toFixed(2)} ·{" "}
-            <a href={"#review-" + id + "/stats?player=" + p.steam64_id}>All stats ↗</a>
-          </details>
-        ))}
-      </div>
       {metrics.length > 0 && (
         <details className="baseline">
           <summary>Team vs. usual form</summary>

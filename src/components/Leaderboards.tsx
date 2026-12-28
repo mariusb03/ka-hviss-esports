@@ -238,76 +238,67 @@ export default function Leaderboards() {
             </p>
           )}
           {history.matches.length > 0 && (
-            <details className="period-picker">
-              <summary>
-                Filters ·{" "}
-                {filtering
-                  ? [year, season ? "Season " + season : "", from && "From " + from, to && "Through " + to]
-                      .filter(Boolean)
-                      .join(" · ")
-                  : "All time"}{" "}
-                · {perMatch ? "Per match" : "Totals"} · {minimum}+ {minimum === 1 ? "game" : "games"}
-                {compact ? " · Compact" : ""}
-              </summary>
-              <div className="leaderboard-periods" role="group" aria-label="Match period">
-                <label>
-                  <span id="leaderboard-year-label">Year</span>
-                  <select
-                    aria-labelledby="leaderboard-year-label"
-                    value={year}
-                    onChange={(event) => setYear(event.target.value)}
-                  >
-                    <option value="">All-time</option>
-                    {years.map((value) => (
-                      <option key={value} value={value}>
-                        {value}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  <span id="leaderboard-season-label">Premier season</span>
-                  <select
-                    aria-labelledby="leaderboard-season-label"
-                    value={season ?? ""}
-                    onChange={(event) => setSeason(event.target.value ? Number(event.target.value) : undefined)}
-                  >
-                    <option value="">All seasons and modes</option>
-                    {premierSeasons.map((value) => (
-                      <option key={value} value={value}>
-                        Season {value}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <details className="custom-period">
-                  <summary>{from || to ? (from || "Start") + " → " + (to || "Today") : "Custom dates"}</summary>
-                  <div>
-                    <label>
-                      From UTC
-                      <input type="date" value={from} max={to} onChange={(e) => since(e.target.value)} />
-                    </label>
-                    <label>
-                      Through UTC
-                      <input type="date" value={to} min={from} onChange={(e) => until(e.target.value)} />
-                    </label>
-                    {from && to && from > to && <p role="alert">Start must precede end.</p>}
-                  </div>
-                </details>
-                <button className="surface-button" type="button" disabled={!filtering} onClick={clearPeriod}>
-                  Clear filters
-                </button>
-              </div>
-              <div className="ranking-controls">
-                <div className="view-tabs">
-                  <button aria-pressed={!perMatch} onClick={() => setPerMatch(false)}>
-                    Totals
-                  </button>
-                  <button aria-pressed={perMatch} onClick={() => setPerMatch(true)}>
-                    Per match
+            <div className="ranking-bar">
+              <details className="period-picker">
+                <summary>
+                  Filters ·{" "}
+                  {filtering
+                    ? [year, season ? "Season " + season : "", from && "From " + from, to && "Through " + to]
+                        .filter(Boolean)
+                        .join(" · ")
+                    : "All time"}{" "}
+                  · {perMatch ? "Per match" : "Totals"} · {minimum}+ {minimum === 1 ? "game" : "games"}
+                  {compact ? " · Compact" : ""}
+                </summary>
+                <div className="leaderboard-periods" role="group" aria-label="Match period">
+                  <label>
+                    <span id="leaderboard-year-label">Year</span>
+                    <select
+                      aria-labelledby="leaderboard-year-label"
+                      value={year}
+                      onChange={(event) => setYear(event.target.value)}
+                    >
+                      <option value="">All-time</option>
+                      {years.map((value) => (
+                        <option key={value} value={value}>
+                          {value}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    <span id="leaderboard-season-label">Premier season</span>
+                    <select
+                      aria-labelledby="leaderboard-season-label"
+                      value={season ?? ""}
+                      onChange={(event) => setSeason(event.target.value ? Number(event.target.value) : undefined)}
+                    >
+                      <option value="">All seasons and modes</option>
+                      {premierSeasons.map((value) => (
+                        <option key={value} value={value}>
+                          Season {value}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <details className="custom-period">
+                    <summary>{from || to ? (from || "Start") + " → " + (to || "Today") : "Custom dates"}</summary>
+                    <div>
+                      <label>
+                        From UTC
+                        <input type="date" value={from} max={to} onChange={(e) => since(e.target.value)} />
+                      </label>
+                      <label>
+                        Through UTC
+                        <input type="date" value={to} min={from} onChange={(e) => until(e.target.value)} />
+                      </label>
+                      {from && to && from > to && <p role="alert">Start must precede end.</p>}
+                    </div>
+                  </details>
+                  <button className="surface-button" type="button" disabled={!filtering} onClick={clearPeriod}>
+                    Clear filters
                   </button>
                 </div>
-
                 <div className="pills board-options">
                   <label>
                     Min. games{" "}
@@ -325,8 +316,18 @@ export default function Leaderboards() {
                     Compact top 3
                   </button>
                 </div>
+              </details>
+              <div className="ranking-controls">
+                <div className="view-tabs">
+                  <button aria-pressed={!perMatch} onClick={() => setPerMatch(false)}>
+                    Totals
+                  </button>
+                  <button aria-pressed={perMatch} onClick={() => setPerMatch(true)}>
+                    Per match
+                  </button>
+                </div>
               </div>
-            </details>
+            </div>
           )}
           {result.matchCount === 0 ? (
             <p className="leaderboard-status" role="status">

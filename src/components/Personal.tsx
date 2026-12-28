@@ -83,50 +83,52 @@ export function Personal({ games, player }: Props) {
         </select>
       </label>
       <Unlock key={season} level={stats.level} id={id + ":" + season} />
-      <article className="hub-card hub-pass" data-number={player.number}>
-        <img {...portrait(player)} alt="" />
-        <div>
-          <small>
-            {season ? "S" + season : "Career"} · Level {stats.level} / {stats.title}
-          </small>
-          <h2>{player.name}</h2>
-          <div className="pass-level">
-            <progress aria-label="Progress to next level" value={stats.xp % 100} max={100} /> <b>{stats.xp} XP</b>
-            <span>
-              {100 - (stats.xp % 100)} XP to level {stats.level + 1}
-            </span>
+      <div className="season-summary">
+        <article className="hub-card hub-pass" data-number={player.number}>
+          <img {...portrait(player)} alt="" />
+          <div>
+            <small>
+              {season ? "S" + season : "Career"} · Level {stats.level} / {stats.title}
+            </small>
+            <h2>{player.name}</h2>
+            <div className="pass-level">
+              <progress aria-label="Progress to next level" value={stats.xp % 100} max={100} />{" "}
+              <b>{stats.xp} XP</b>
+              <span>
+                {100 - (stats.xp % 100)} XP to level {stats.level + 1}
+              </span>
+            </div>
+            <p>
+              {mine.length} games · {stats.wins} wins · {stats.stars} MVPs
+            </p>
+            <a href={"#player/" + id}>Full player report →</a>
           </div>
-          <p>
-            {mine.length} games · {stats.wins} wins · {stats.stars} MVPs
-          </p>
-          <a href={"#player/" + id}>Full player report →</a>
-        </div>
-      </article>
-      <details className="more-section">
-        <summary>How XP works</summary>
-        <p>
-          10 XP per appearance, 10 per win and 2 per round MVP. Level up every 100 XP.{" "}
-          {stats.nextRank
-            ? `Next title · ${stats.nextRank[1]} at level ${stats.nextRank[0]}.`
-            : "All titles unlocked."}
-        </p>
-      </details>
-      {latest ? (
-        <div className="hub-line">
-          <a href={review(latest)}>
-            Latest · {mapLabel(latest.map)} {latest.teamScore?.join("–")} ↗
-          </a>
+        </article>
+        <div className="season-insights">
+          {latest ? (
+            <a href={review(latest)}>
+              <small>Latest match ↗</small>
+              <strong>
+                {mapLabel(latest.map)} · {latest.teamScore?.join("–") ?? "—"}
+              </strong>
+              <span>{latest.finishedAt.slice(0, 10)}</span>
+            </a>
+          ) : (
+            <p>No matches in this period.</p>
+          )}
           {record && (
             <a href={review(record)}>
-              Best ADR · {row(record, id)?.dpr?.toFixed(1)} · {record.finishedAt.slice(0, 10)} ↗
+              <small>Best ADR ↗</small>
+              <strong>{row(record, id)?.dpr?.toFixed(1)}</strong>
+              <span>
+                {mapLabel(record.map)} · {record.finishedAt.slice(0, 10)}
+              </span>
             </a>
           )}
         </div>
-      ) : (
-        <p>No matches in this period.</p>
-      )}
+      </div>
       <h2>Form · last five vs earlier games</h2>
-      <div className="hub-grid">
+      <div className="hub-grid season-form">
         {(["dpr", "mvps", "flash_assist", "total_hs_kills"] as const).map((metric, i) => {
           const avg = (list: Game[]) => mean(list.flatMap((g) => row(g, id)?.[metric] ?? []));
           const now = avg(mine.slice(0, 5)),
@@ -168,6 +170,15 @@ export function Personal({ games, player }: Props) {
           </p>
         </div>
       )}
+      <details className="more-section">
+        <summary>How XP works</summary>
+        <p>
+          10 XP per appearance, 10 per win and 2 per round MVP. Level up every 100 XP.{" "}
+          {stats.nextRank
+            ? `Next title · ${stats.nextRank[1]} at level ${stats.nextRank[0]}.`
+            : "All titles unlocked."}
+        </p>
+      </details>
       <details className="more-section">
         <summary>Weekly challenges</summary>
         <p>Since Monday {start.slice(0, 10)} UTC · completions across the roster</p>

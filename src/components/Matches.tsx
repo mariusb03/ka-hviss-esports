@@ -214,15 +214,6 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
                   />{" "}
                   Replays only
                 </label>
-                {filtered && (
-                  <button
-                    className="surface-button"
-                    type="button"
-                    onClick={() => updateFilters(defaultMatchFilters)}
-                  >
-                    Clear filters
-                  </button>
-                )}
               </>
             )}
             <a href="#hub?tab=replays">Replay coverage →</a>
@@ -311,10 +302,15 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
         </div>
       )}
 
-      {!loading && !error && filtered && visibleMatches.length > 0 && (
-        <p className="matches__count" role="status">
-          Showing {visibleMatches.length} of {matches.length} recent matches
-        </p>
+      {!loading && !error && filtered && (
+        <div className="matches__count">
+          <span role="status">
+            Showing {visibleMatches.length} of {matches.length} recent matches
+          </span>
+          <button type="button" className="surface-button" onClick={() => updateFilters(defaultMatchFilters)}>
+            Clear filters
+          </button>
+        </div>
       )}
       {loading && (
         <p className="matches__state" role="status">

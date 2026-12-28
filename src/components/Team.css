@@ -283,7 +283,7 @@ main .team .roster-list:not(.dense, .full) {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr));
   gap: 20px;
   .roster-row {
-    --card: var(--lilac);
+    --card: var(--ice);
     display: block;
     padding: 0;
     background: var(--panel);
@@ -297,7 +297,7 @@ main .team .roster-list:not(.dense, .full) {
     --card: var(--accent);
   }
   .roster-row:nth-child(4n + 3) {
-    --card: var(--rose);
+    --card: var(--amber);
   }
   .roster-row:nth-child(4n) {
     --card: #80e7ff;
@@ -305,10 +305,10 @@ main .team .roster-list:not(.dense, .full) {
   .roster-row:before {
     content: attr(data-number);
     position: absolute;
-    top: -15px;
+    top: 0;
     left: 10px;
-    font: italic 900 120px var(--display);
-    color: var(--paper);
+    font: italic 900 76px var(--display);
+    color: var(--night);
     pointer-events: none;
   }
   .roster-row__identity {
@@ -366,8 +366,8 @@ main .team .roster-list:not(.dense, .full) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px 10px;
     .roster-row:before {
-      font-size: 66px;
-      top: -9px;
+      font-size: 40px;
+      top: 0;
       left: 3px;
     }
     .roster-row__player img {

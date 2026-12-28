@@ -461,7 +461,7 @@ main .matches .broadcast-star span {
   background: var(--night);
   padding: 5px 10px;
   border-radius: 10px;
-  border: 2px solid var(--lilac);
+  border: 2px solid var(--ice);
   transform: rotate(-3deg);
   margin: 5px;
 }
