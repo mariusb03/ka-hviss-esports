@@ -189,7 +189,7 @@ test("compact matches remember columns and support a pinned player", async ({ pa
 
 test("Home opens the featured round clip with sharing above the fold", async ({ page }, info) => {
   await page.goto("/");
-  await expect(page.locator(".match-cover a")).toHaveAttribute("href", "#review-" + replayId);
+  await expect(page.locator(".match-cover .cover-score")).toHaveAttribute("href", "#review-" + replayId);
   await page.getByRole("link", { name: /Moment of the match/ }).click();
   await expect(page.locator(".highlight-watch video")).toBeInViewport();
   await expect(page.locator(".highlight-watch .clip-share__button")).toBeInViewport();
@@ -285,3 +285,83 @@ for (const [name, url, ready] of [
     });
   });
 }
+
+test("review keeps names and core numbers readable with the full sortable board available", async ({
+  page,
+}, info) => {
+  await page.goto(replayRoute);
+  const panel = page.getByRole("region", { name: "Nupix scoreboard", exact: true }).first();
+  const board = panel.locator("table.match-scoreboard");
+  if (info.project.name === "mobile") {
+    const compact = panel.locator(".phone-board");
+    await expect(compact.getByText("K / D / A")).toBeVisible();
+    await expect(compact.getByRole("link").first()).toBeVisible();
+    await expect(board).toBeHidden();
+    const player = compact.getByRole("link").first();
+    const href = await player.getAttribute("href");
+    const adr = await player.locator("span").last().innerText();
+    const toggle = panel.getByRole("button", { name: "Full scoreboard" });
+    await toggle.focus();
+    await page.keyboard.press("Space");
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    const col = await board
+      .locator("thead th")
+      .evaluateAll((cells) => cells.findIndex((cell) => cell.textContent?.includes("ADR")));
+    expect(col).toBeGreaterThan(0);
+    await expect(
+      board
+        .locator("tbody tr")
+        .filter({ has: page.locator('a[href="' + href + '"]') })
+        .locator("td")
+        .nth(col - 1),
+    ).toContainText(adr);
+    await expect(compact).toBeHidden();
+  }
+  await expect(board).toBeVisible();
+});
+test("empty match search can be reset without expanding filters", async ({ page }) => {
+  await page.goto("/#matches");
+  await expect(page.locator(".featured-game")).toBeVisible();
+  const input = page.getByLabel("Search matches");
+  await input.fill("no-such-map");
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(input).toHaveValue("");
+  await expect(page.locator(".featured-game")).toBeVisible();
+});
+test("the replay desk combines date and map search with ready-only and resets", async ({ page }) => {
+  await page.goto("/#hub?tab=replays");
+  const search = page.getByRole("searchbox", { name: "Find a match" });
+  await search.fill("Nuke 2026-12");
+  await page.getByRole("button", { name: /Replay ready/ }).click();
+  const play = page.getByRole("link", { name: "Play replay →" }).first();
+  await expect(play).toBeVisible();
+  await search.fill("not-a-map");
+  await expect(page.getByText("No matches found", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Clear filters" }).click();
+  await expect(search).toHaveValue("");
+  await search.fill("Nuke 2026-12");
+  await play.click();
+  await expect(page.getByRole("heading", { name: /Match replay/ })).toBeAttached();
+});
+
+test("a saved highlight is reachable without scrolling through the queue", async ({ page }) => {
+  await page.goto("/#highlights");
+  await page.getByRole("button", { name: "Favorite · this device", exact: true }).click();
+  const link = page
+    .getByRole("navigation", { name: "Highlight tools" })
+    .getByRole("link", { name: /Favorites \(1\)/ });
+  await expect(link).toBeInViewport();
+  await link.click();
+  await expect(page.getByRole("heading", { name: "Favorite clips" })).toBeVisible();
+});
+
+test("Home counts only scored matches and links the featured player to that game", async ({ page }) => {
+  await page.goto("/");
+  const form = page.locator(".form-summary");
+  await expect(form).toContainText("1 of 2 scored");
+  await expect(form.locator(".form-rate strong")).toHaveText("100%");
+  const player = page.getByRole("link", { name: /Selnes · 17 kills · 10 deaths/ });
+  await expect(player).toBeVisible();
+  await player.click();
+  await expect(page.locator(".match-performer h3")).toHaveText("Selnes");
+});

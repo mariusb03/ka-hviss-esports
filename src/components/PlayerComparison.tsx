@@ -407,6 +407,15 @@ export default function PlayerComparison({ left, right }: { left: Player; right:
         />
       ) : (
         <>
+          {pending && (
+            <p className="comparison-state" role="status">
+              Loading comparison for{" "}
+              {[!first.result && left.name, !second.result && right.name].filter(Boolean).join(" and ")}…
+            </p>
+          )}
+          {!pending && (first.result?.error || second.result?.error) && (
+            <p role="status">Some stats are unavailable. Retry in Recent form below.</p>
+          )}
           <Versus
             key={`versus/${left.steamId}/${right.steamId}`}
             left={left.name}

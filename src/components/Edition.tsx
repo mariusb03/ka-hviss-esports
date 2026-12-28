@@ -23,7 +23,9 @@ export default function Edition({ games, season }: { games: Game[]; season: bool
     ),
   ].sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
   const [key, choose] = useState("");
-  const current = key || choices[0];
+  const latestWeek =
+    !season && choices.find((week) => week !== today || games.some((game) => weekOf(game.finishedAt) === today));
+  const current = key || latestWeek || choices[0];
   const pool = season
     ? filterLeaderboardMatches(games, "", Number(current))
     : games.filter((g) => weekOf(g.finishedAt) === current);
@@ -59,6 +61,9 @@ export default function Edition({ games, season }: { games: Game[]; season: bool
           ))}
         </select>
       </label>
+      {!season && !key && current && current !== today && (
+        <p className="nupix-muted">No games this week. Showing the latest week with matches.</p>
+      )}
       {!pool.length ? (
         <p>No games yet. Choose another edition.</p>
       ) : (

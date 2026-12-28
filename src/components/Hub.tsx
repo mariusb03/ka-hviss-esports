@@ -1,7 +1,7 @@
 import HistoryNotice from "./HistoryNotice";
 import stats from "virtual:nupix-replay-stats";
 import "./Hub.css";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useMemo, useState } from "react";
 import { players } from "../data/players";
 import { loadTeamHistory } from "../data/team-history";
 import { useResource } from "../data/use-resource";
@@ -45,15 +45,20 @@ function identity() {
   }
 }
 function Desk({ games }: { games: Game[] }) {
+  const [query, search] = useState("");
   const [gaps, filter] = useState(false);
   const [limit, more] = useState(20);
-  const rows = games.map((g) =>
-    coverage(
-      g,
-      (k) => !!publishedReview(k),
-      (k) => replayVideos(k).length,
-      hasHighlightScan,
-    ),
+  const rows = useMemo(
+    () =>
+      games.map((g) =>
+        coverage(
+          g,
+          (k) => !!publishedReview(k),
+          (k) => replayVideos(k).length,
+          hasHighlightScan,
+        ),
+      ),
+    [games],
   );
   const missingStats = rows.filter((r) => r.replay && !stats[r.replay]?.length);
   const [state, select] = useState("");
@@ -67,14 +72,27 @@ function Desk({ games }: { games: Game[] }) {
           : !canRecordHighlight(r.g.finishedAt)
             ? "Before auto-recording"
             : "Check on PC";
-  const list = rows.filter((r) => (!gaps || !r.replay) && (!state || category(r) === state));
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const searched = rows.filter((r) => {
+    if (!terms.length) return true;
+    const game = r.g;
+    const names = players.filter((p) => row(game, p.steamId)).map((p) => p.name);
+    const text = [mapLabel(game.map), game.finishedAt.slice(0, 10), ...names].join(" ").toLowerCase();
+    return terms.every((term) => text.includes(term));
+  });
+  const list = searched.filter((r) => (!gaps || !r.replay) && (!state || category(r) === state));
+  function reset() {
+    filter(false);
+    select("");
+    search("");
+    more(20);
+  }
   return (
     <>
-      <div className="hub-card">
-        <small>Archive coverage</small>
-        <h2>
-          {rows.filter((r) => r.replay).length} / {games.length} replays
-        </h2>
+      <details className="hub-card desk-help">
+        <summary>
+          Archive coverage · {rows.filter((r) => r.replay).length} of {games.length} replays
+        </summary>
         <p>
           Steam coverage starts at each teammate’s first code. Downloads pause during CS2. Missing clips alone
           don’t mean a recording failed.
@@ -99,13 +117,26 @@ function Desk({ games }: { games: Game[] }) {
         )}
         <a href="nupix-recorder-status://open">Queue & failures on recorder PC ↗</a> ·{" "}
         <a href="#import">Import demo</a>
-      </div>
+      </details>
+      <label className="desk-search">
+        Find a match
+        <input
+          type="search"
+          placeholder="Map, player or YYYY-MM-DD"
+          value={query}
+          onChange={(e) => {
+            search(e.target.value);
+            more(20);
+          }}
+        />
+      </label>
       <div className="pills">
         <button
           aria-pressed={!state && !gaps}
           onClick={() => {
             filter(false);
             select("");
+            more(20);
           }}
         >
           All
@@ -120,11 +151,10 @@ function Desk({ games }: { games: Game[] }) {
               more(20);
             }}
           >
-            {k} · {rows.filter((r) => category(r) === k).length}
+            {k} · {searched.filter((r) => category(r) === k).length}
           </button>
         ))}
       </div>
-      <p>Older matches can still be imported. Check download progress and teammate access on the recorder PC.</p>
       <label>
         <input
           type="checkbox"
@@ -132,17 +162,30 @@ function Desk({ games }: { games: Game[] }) {
           onChange={(e) => {
             select("");
             filter(e.target.checked);
+            more(20);
           }}
         />{" "}
-        Missing replays only ({rows.filter((r) => !r.replay).length})
+        Missing replays only ({searched.filter((r) => !r.replay).length})
       </label>
+      <div className="desk-status">
+        <span role="status">
+          {list.length
+            ? "Showing " + Math.min(limit, list.length) + " of " + list.length + " matches"
+            : "No matches found"}
+        </span>
+        {(query || gaps || state) && <button onClick={reset}>Clear filters</button>}
+      </div>
       {list.slice(0, limit).map(({ g, replay, video, count, scanned }) => (
         <div className="hub-line" key={g.id}>
           <a href={"#review-" + (replay ?? g.id)}>
             {mapLabel(g.map)} {g.teamScore?.join("–")} · {g.finishedAt.slice(0, 10)}
           </a>
           <span>
-            {category({ g, replay, video, count, scanned })}
+            {replay ? (
+              <a href={"#review-" + replay + "/rounds"}>Play replay →</a>
+            ) : (
+              category({ g, replay, video, count, scanned })
+            )}
             {!replay && (
               <small>
                 {" "}

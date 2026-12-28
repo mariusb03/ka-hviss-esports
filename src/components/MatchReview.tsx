@@ -1,3 +1,4 @@
+import { useState } from "react";
 import ScrollRow from "./ScrollRow";
 import { RoundChart } from "../features/matches";
 import Story from "./Story";
@@ -169,6 +170,7 @@ export default function MatchReview({
   } = useMatchReviewData(id);
   const radar = mapPhoto(map);
   const name = map ? mapLabel(map) : "Match review";
+  const [fullBoard, setFullBoard] = useState(false);
   const base = `#review-${id}`;
   const lineupReady = mainPlayers.length > 0 || opponentPlayers.length > 0;
   const nupixPlayers = [...mainPlayers, ...opponentPlayers].filter((row) => rosterIds.has(row.steam64_id));
@@ -262,14 +264,39 @@ export default function MatchReview({
                   Explore player stats <span aria-hidden="true">→</span>
                 </a>
               </header>
-              <MatchScoreboard
-                players={nupixPlayers}
-                columns={reviewColumns}
-                map={name}
-                label="Nupix scoreboard"
-                rosterIds={rosterIds}
-                playerLink={(row) => playerUrl(base, row)}
-              />
+              <button
+                className="board-switch surface-button"
+                aria-pressed={fullBoard}
+                onClick={() => setFullBoard(!fullBoard)}
+              >
+                Full scoreboard
+              </button>
+              <div className="review-table">
+                <MatchScoreboard
+                  players={nupixPlayers}
+                  columns={reviewColumns}
+                  map={name}
+                  label="Nupix scoreboard"
+                  rosterIds={rosterIds}
+                  playerLink={(row) => playerUrl(base, row)}
+                />
+              </div>
+              <div className="phone-board">
+                <div>
+                  <span>Player</span>
+                  <span>K / D / A</span>
+                  <span>ADR</span>
+                </div>
+                {nupixPlayers.map((p) => (
+                  <a key={p.steam64_id} href={playerUrl(base, p)}>
+                    <span>{p.name}</span>
+                    <span>
+                      {p.total_kills ?? "—"} / {p.total_deaths ?? "—"} / {p.total_assists ?? "—"}
+                    </span>
+                    <span>{formatMetric(p.dpr, 1)}</span>
+                  </a>
+                ))}
+              </div>
               <Story rows={nupixPlayers} rounds={rounds} id={id} />
               <p className="match-review__legend">
                 {summary ? "Data provided by Leetify. " : ""}

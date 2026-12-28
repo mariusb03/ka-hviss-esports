@@ -1,8 +1,7 @@
 .career,
 .club,
 .baseline,
-.story-line,
-.phone-board details {
+.story-line {
   min-width: 0;
   margin: 12px 0;
   border: 1px solid var(--line);
@@ -18,8 +17,7 @@
 }
 .career summary,
 .club summary,
-.baseline summary,
-.phone-board summary {
+.baseline summary {
   font-weight: 750;
   cursor: pointer;
   color: var(--accent);
@@ -201,9 +199,7 @@
 .story-line b {
   font: italic 900 1.5rem var(--display);
 }
-.phone-board {
-  display: none;
-}
+
 .baseline meter {
   margin-inline: 12px;
 }
@@ -304,21 +300,6 @@
   padding-inline: 9px;
 }
 @media (max-width: 700px) {
-  .phone-board {
-    display: block;
-  }
-  .phone-board details {
-    padding: 7px 10px;
-    margin: 5px 0;
-    font-size: 0.86rem;
-  }
-  .match-review__panel:has(.phone-board) .scoreboard-scroll:before {
-    content: "Full scoreboard · swipe →";
-    display: block;
-    color: var(--muted);
-    font-size: 0.82rem;
-    padding: 6px;
-  }
   .match-review .match-review__tabs {
     display: flex;
     overflow: auto;

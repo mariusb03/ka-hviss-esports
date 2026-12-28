@@ -668,10 +668,10 @@ main .highlight-watch span.clip-avatar {
   display: block;
   overflow: hidden;
   border-radius: 14px;
-  background: var(--dots), var(--lilac);
+  background: var(--dots), var(--ice);
   height: 76px;
   width: 76px;
-  box-shadow: 3px 3px var(--rose);
+  box-shadow: 3px 3px var(--amber);
   transform: rotate(-3deg);
 }
 main .highlight-watch span.clip-avatar img {
@@ -682,4 +682,69 @@ main .highlight-watch span.clip-avatar img {
 }
 main .highlight-watch .clip-commands button {
   border-radius: 22px;
+}
+/* Keep collection navigation above the potentially long queue on phones. */
+@media (max-width: 700px) {
+  main .highlights-page:not(.highlights-page--embedded) .highlights-header:has(.clip-links) {
+    order: -4;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+    margin: 0;
+  }
+  main .highlights-header:has(.clip-links) h1 {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  main .highlights-header .clip-links {
+    margin: 0;
+    gap: 4px;
+    justify-content: space-between;
+  }
+  main .highlights-header .clip-links a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 40px;
+    padding: 4px 6px;
+    font-size: 13px;
+    border: 0;
+  }
+  main .highlights-header:has(.clip-links) .highlight-modes {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  main .highlights-header:has(.clip-links) .highlight-modes button {
+    flex: auto;
+    min-height: 40px;
+    padding: 4px 6px;
+    font-size: 13px;
+  }
+  main .highlights-page:not(.highlights-page--embedded) .clip-filter-toggle {
+    min-height: 40px;
+    margin: 0;
+  }
+  main .highlights-page:not(.highlights-page--embedded) > .clip-filter-toggle + button {
+    order: -2;
+    min-height: 40px;
+  }
+}
+@media (max-width: 370px) {
+  main .highlight-watch .clip-commands :is(button, a, .clip-share__button) {
+    padding-inline: 4px;
+    font-size: 13px;
+    word-break: normal;
+    white-space: nowrap;
+  }
+  main .highlight-watch .clip-commands :is(.favorite, .watch-map) svg {
+    display: none;
+  }
+  main .highlights-header .clip-links {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
 }

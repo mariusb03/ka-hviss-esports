@@ -431,7 +431,7 @@ main .leaderboards-page .leaderboard-card .podium {
   margin: 16px 0 10px;
 }
 main .leaderboard-card .podium a {
-  --medal: var(--rose);
+  --medal: var(--amber);
   padding: 0 0 10px;
   min-height: 0;
   background: var(--night);
@@ -442,7 +442,7 @@ main .leaderboard-card .podium a {
   align-content: start;
 }
 main .leaderboard-card .podium a[data-rank="2"] {
-  --medal: var(--lilac);
+  --medal: var(--ice);
 }
 main .leaderboard-card .podium a[data-rank="1"] {
   --medal: var(--accent);
@@ -506,4 +506,39 @@ main .leaderboards-page .period-picker[open] summary {
 main .leaderboards-page .leaderboard-section > h2 {
   font-size: clamp(24px, 2vw, 34px);
   margin-block: 10px;
+}
+.ranking-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.ranking-bar .period-picker[open] {
+  flex: 1 0 100%;
+}
+main .leaderboards-page .ranking-bar .ranking-controls {
+  display: flex;
+  gap: 8px;
+  margin: 4px 0;
+}
+main .leaderboards-page .ranking-bar .period-picker {
+  margin: 6px 0;
+}
+main .leaderboards-page .ranking-bar .period-picker summary {
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+@media (max-width: 700px) {
+  .ranking-bar {
+    gap: 0;
+  }
+  main .ranking-bar .ranking-controls {
+    font-size: 14px;
+  }
+  main .ranking-bar .ranking-controls button {
+    padding: 6px 9px;
+    font-size: 14px;
+    min-height: 40px;
+  }
 }

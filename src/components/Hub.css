@@ -383,7 +383,7 @@ main .room-feed form select {
 }
 main .hub .hub-label {
   letter-spacing: 3px;
-  color: var(--rose);
+  color: var(--amber);
 }
 main .hub h1 {
   width: fit-content;
@@ -395,9 +395,9 @@ main .hub .hub-pass {
   position: relative;
   isolation: isolate;
   border: 0;
-  background: var(--dots), linear-gradient(110deg, var(--lilac) 30%, var(--accent) 30% 33%, var(--night) 33%);
+  background: var(--dots), linear-gradient(110deg, var(--ice) 30%, var(--accent) 30% 33%, var(--night) 33%);
   border-radius: 20px;
-  box-shadow: 0 4px var(--lilac);
+  box-shadow: 0 4px var(--ice);
   padding: 0 3%;
   align-items: center;
   gap: 9%;
@@ -427,7 +427,7 @@ main .hub .hub-pass h2 {
   margin: 0;
 }
 main .hub .hub-pass small {
-  color: var(--rose);
+  color: var(--amber);
 }
 .pass-level {
   display: flex;
@@ -467,13 +467,13 @@ main .hub .issue-cover {
   isolation: isolate;
   overflow: hidden;
   padding-right: 41%;
-  background-color: #6852a5;
+  background-color: var(--surface-deep);
   background-blend-mode: luminosity;
 }
 .issue-lineup {
   position: absolute;
   inset: 0 0 0 56%;
-  background: var(--dots), linear-gradient(110deg, transparent 16%, var(--accent) 16% 21%, var(--lilac) 21%);
+  background: var(--dots), linear-gradient(110deg, transparent 16%, var(--accent) 16% 21%, var(--ice) 21%);
   z-index: -1;
 }
 .issue-lineup img {
@@ -494,16 +494,16 @@ main .hub .issue-cover {
   top: 1%;
 }
 main .hub .winners article {
-  background: linear-gradient(155deg, var(--panel-raised), var(--night));
+  background: var(--panel);
   border-radius: 16px;
-  border-top: 4px solid var(--lilac);
+  border-top: 4px solid var(--ice);
 }
 main .hub .winners article:nth-child(even) {
-  border-color: var(--rose);
+  border-color: var(--amber);
 }
 @media (max-width: 650px) {
   main .hub .hub-pass {
-    background: linear-gradient(100deg, var(--lilac) 30%, var(--accent) 30% 32%, var(--night) 32%);
+    background: linear-gradient(100deg, var(--ice) 30%, var(--accent) 30% 32%, var(--night) 32%);
     gap: 6%;
   }
   main .hub .hub-pass:before {
@@ -572,7 +572,7 @@ main .hub .recap {
   isolation: isolate;
   overflow: hidden;
   padding-right: 37%;
-  background-color: #7559be;
+  background-color: var(--surface-deep);
   background-blend-mode: luminosity;
   overflow-wrap: anywhere;
 }
@@ -586,4 +586,132 @@ main .hub .recap-player {
   right: 0;
   filter: drop-shadow(-3px 0 var(--paper));
   z-index: -1;
+}
+.desk-search {
+  display: grid;
+  gap: 8px;
+  font-weight: 700;
+}
+.desk-search input {
+  width: 100%;
+  min-width: 0;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font: inherit;
+  padding: 12px;
+}
+.desk-search input::placeholder {
+  color: var(--muted);
+}
+.desk-help > summary {
+  color: var(--accent);
+  cursor: pointer;
+  font-weight: 700;
+}
+.desk-help[open] > summary {
+  margin-bottom: 12px;
+}
+.desk-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+  color: var(--muted);
+}
+main .hub[data-hub="replays"] {
+  gap: 12px;
+}
+main .hub[data-hub="replays"] .hub-line {
+  gap: 8px;
+}
+@media (max-width: 700px) {
+  main .hub {
+    padding-inline: 0;
+    gap: 12px;
+  }
+  main .hub .hub-picker {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+  }
+  main .hub .hub-picker select {
+    min-width: 0;
+    width: 100%;
+  }
+  main .hub > .hub-line {
+    gap: 6px;
+  }
+  main .hub > .hub-line > span {
+    font-size: 14px;
+  }
+}
+.season-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr);
+  gap: 16px;
+}
+.season-insights {
+  display: grid;
+  gap: 12px;
+}
+.season-insights a {
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  background: var(--panel);
+  padding: 16px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  text-decoration: none;
+}
+.season-insights a:hover {
+  border-color: var(--accent);
+}
+.season-insights strong {
+  font: italic 900 clamp(24px, 2.2vw, 34px)/1.1 var(--display);
+  color: var(--paper);
+}
+.season-insights span {
+  font-size: 14px;
+  color: var(--muted);
+}
+main .hub .season-form {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+main .hub .season-form .hub-card {
+  background: var(--panel);
+  border-color: var(--rule);
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+main .hub .season-form strong {
+  font-size: 28px;
+}
+main .hub .hub-pass::before {
+  font-size: 60px;
+  top: 2px;
+  color: var(--night);
+}
+@media (max-width: 850px) {
+  .season-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .season-insights,
+  main .hub .season-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .season-insights a {
+    padding: 12px;
+  }
+  .season-insights strong {
+    font-size: 22px;
+  }
+  main .hub .hub-pass::before {
+    font-size: 46px;
+  }
 }

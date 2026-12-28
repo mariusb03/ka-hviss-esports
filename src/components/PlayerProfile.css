@@ -274,7 +274,7 @@ main .form-history h2 {
 .cs-rating__main p {
   margin-top: 12px;
 
-  color: #8995aa;
+  color: var(--muted);
 
   font-size: 0.78rem;
   font-weight: 700;
@@ -440,7 +440,7 @@ main .form-history h2 {
 }
 
 .player-profile__matches-toggle-copy strong {
-  color: #8995aa;
+  color: var(--muted);
 
   font-size: 0.78rem;
   font-weight: 700;
@@ -598,7 +598,7 @@ main .form-history h2 {
 }
 
 .profile-match__date {
-  color: #8995aa;
+  color: var(--muted);
 
   font-size: 0.78rem;
   font-weight: 700;
@@ -622,7 +622,7 @@ main .form-history h2 {
 
   margin-bottom: 6px;
 
-  color: #8995aa;
+  color: var(--muted);
 
   font-size: 0.78rem;
   font-weight: 700;
@@ -762,7 +762,7 @@ main .form-history h2 {
 }
 
 .profile-match__rating-change {
-  color: #8995aa;
+  color: var(--muted);
 
   font-size: 18px;
   font-weight: 800;
@@ -807,7 +807,7 @@ main .form-history h2 {
 }
 
 .player-profile__state p {
-  color: #8995aa;
+  color: var(--muted);
 
   font-size: 13px;
   line-height: 1.5;
@@ -816,7 +816,7 @@ main .form-history h2 {
 .player-profile__credit {
   margin-top: 18px;
 
-  color: #718095;
+  color: var(--muted);
 
   font-size: 0.78rem;
   font-weight: 600;
@@ -1213,7 +1213,7 @@ main .player-profile .player-profile__credit {
   }
 }
 main .player-profile__top {
-  background: var(--dots), linear-gradient(115deg, var(--rose) 24%, var(--lilac) 24% 72%, var(--accent) 72%);
+  background: var(--dots), linear-gradient(115deg, var(--amber) 24%, var(--ice) 24% 72%, var(--accent) 72%);
   border-radius: 18px;
   color: var(--night);
 }
