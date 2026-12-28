@@ -356,6 +356,10 @@ test("a saved highlight is reachable without scrolling through the queue", async
     .getByRole("navigation", { name: "Highlight tools" })
     .getByRole("link", { name: /Favorites \(1\)/ });
   await expect(link).toBeInViewport();
+  if (test.info().project.name === "mobile") {
+    await page.evaluate(() => window.scrollTo({ top: 500, behavior: "instant" }));
+    await expect(link).toBeInViewport();
+  }
   await link.click();
   await expect(page.getByRole("heading", { name: "Favorite clips" })).toBeVisible();
 });
