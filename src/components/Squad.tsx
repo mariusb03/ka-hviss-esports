@@ -2,7 +2,6 @@ import { useState, type PointerEvent } from "react";
 import { players } from "../data/players";
 import { portrait } from "../data/stage";
 import type { RosterRating } from "../data/premier";
-import type { TeamMatch } from "../data/team-match";
 
 import { Count } from "./Experience";
 
@@ -22,43 +21,6 @@ function move(e: PointerEvent<HTMLElement>) {
 function reset(e: PointerEvent<HTMLElement>) {
   e.currentTarget.style.removeProperty("--x");
   e.currentTarget.style.removeProperty("--y");
-}
-export function Squad({ matches }: { matches: TeamMatch[] }) {
-  return (
-    <section className="squad" aria-label="Full lineup">
-      <header>
-        <h2>Full lineup</h2>
-        <span>{matches.length ? "Mean ADR · last " + matches.length + " team matches" : "Nupix roster"}</span>
-        <a href="#teams">Roster ↗</a>
-      </header>
-      <div className="squad-stage" onPointerMove={move} onPointerLeave={reset}>
-        {players.map((p) => {
-          const lines = matches.flatMap((m) => m.stats.filter((s) => s.steam64_id === p.steamId));
-          const damage = lines.flatMap((l) =>
-            typeof l.dpr === "number" && Number.isFinite(l.dpr) ? [l.dpr] : [],
-          );
-          const mean = damage.length ? Math.round(damage.reduce((sum, x) => sum + x, 0) / damage.length) : null;
-          return (
-            <a key={p.steamId} href={"#player/" + p.steamId}>
-              <div>
-                <i aria-hidden="true">{p.number}</i>
-                <img {...portrait(p)} alt="" />
-              </div>
-              <strong>{p.name}</strong>
-              {!!matches.length && (
-                <small>
-                  {mean === null ? "—" : mean} ADR{" "}
-                  <span>
-                    · {lines.length} {lines.length === 1 ? "game" : "games"}
-                  </span>
-                </small>
-              )}
-            </a>
-          );
-        })}
-      </div>
-    </section>
-  );
 }
 export function Deck({ stats }: { stats: RosterRating[] }) {
   const [backs, setBacks] = useState<string[]>([]);

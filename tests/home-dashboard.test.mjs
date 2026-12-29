@@ -153,3 +153,42 @@ test("archive preview counts merged games, excludes missing metrics and includes
     },
   ]);
 });
+
+test("Home picks the best play for a selected match and keeps the latest fallback distinct", () => {
+  const clips = [
+    { round: 1, momentMs: 1200, name: "Lin", kills: 2 },
+    { round: 2, momentMs: 2300, name: "Ada", kills: 5, kind: "ace" },
+  ];
+  const { moments, fallback } = dashboardClips([
+    ["match", { version: 3, map: "de_mirage", finishedAt: "2026-12-13", clips }],
+  ]);
+  assert.equal(moments.match.round, 2);
+  assert.equal(fallback.round, 1);
+  assert.match(moments.match.src, /\.mp4$/);
+});
+
+import { tier, ratingSummary } from "../src/features/home/ratings.ts";
+test("Premier colors advance every 5000 and stop at gold", () => {
+  assert.deepEqual([1, 4999, 5000, 9999, 10000, 15000, 20000, 25000, 30000, 35000].map(tier), [
+    "gray",
+    "gray",
+    "light-blue",
+    "light-blue",
+    "blue",
+    "purple",
+    "fuchsia",
+    "red",
+    "gold",
+    "gold",
+  ]);
+});
+test("Premier range includes ties and excludes missing and invalid ratings", () => {
+  const rows = [10000, null, 0, NaN, 10000, 7000].map((currentRating, i) => ({
+    steamId: players[i].steamId,
+    currentRating,
+  }));
+  assert.equal(ratingSummary(rows.slice(1, 4)), undefined);
+  const { rated, ...summary } = ratingSummary(rows);
+  assert.equal(rated.length, 3);
+  assert.deepEqual(summary, { best: 10000, lowest: 7000, average: 9000, spread: 3000 });
+});

@@ -1,0 +1,217 @@
+#home [data-tier="gray"] {
+  --rating: #d1dce6;
+}
+#home [data-tier="light-blue"] {
+  --rating: #8cdaff;
+}
+#home [data-tier="blue"] {
+  --rating: #87aaff;
+}
+#home [data-tier="purple"] {
+  --rating: #c49aff;
+}
+#home [data-tier="fuchsia"] {
+  --rating: #ff92df;
+}
+#home [data-tier="red"] {
+  --rating: #ff8889;
+}
+#home [data-tier="gold"] {
+  --rating: #ffda76;
+}
+#home .squad-stage .premier-tag {
+  display: block;
+  font: italic 900 clamp(19px, 1.8vw, 27px)/1 var(--display);
+  color: var(--rating, #b2c7d1);
+  background: linear-gradient(
+    115deg,
+    color-mix(in srgb, var(--rating, #a7b8c1) 20%, transparent) 5%,
+    transparent 95%
+  );
+  border-left: 3px solid currentColor;
+  margin: auto 4px 6px;
+  padding: 3px 5px;
+  transform: skew(-7deg);
+  letter-spacing: 0.02em;
+}
+#home .squad-stage small {
+  margin: 0;
+}
+#home .tier-state {
+  padding: 15px 0 0;
+  color: var(--muted);
+}
+#home .tier-state button {
+  padding: 7px 12px;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+#home .tier-report {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 12px 24px;
+  margin-top: 18px;
+  padding-top: 15px;
+  border-top: 1px solid #35515c;
+}
+#home .tier-report header {
+  grid-column: 1/-1;
+  margin: 0;
+}
+#home .tier-report h3 {
+  font: italic 900 25px var(--display);
+  margin: 0;
+}
+#home .tier-report dl {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  grid-row: span 2;
+}
+#home .tier-report dl > div {
+  padding: 6px 9px;
+  border-left: 2px solid #314d5b;
+  overflow-wrap: anywhere;
+}
+.tier-report dt,
+.tier-report small,
+.tier-report p {
+  font:
+    600 13px/1.3 Barlow,
+    sans-serif;
+  color: #c1d7de;
+}
+#home .tier-report dd {
+  margin: 4px 0;
+  color: var(--rating, #effbff);
+  font: italic 900 clamp(24px, 2.4vw, 37px)/1 var(--display);
+}
+#home .tier-report p {
+  margin: 0;
+  text-align: right;
+  font-size: 12px;
+}
+.tier-chart {
+  display: flex;
+  position: relative;
+  gap: 4px;
+  height: 68px;
+  margin-bottom: 14px;
+}
+.tier-mean {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 2px dashed #fff;
+  pointer-events: none;
+  z-index: 1;
+  filter: drop-shadow(0 1px 1px #04151e);
+}
+#home .tier-chart a {
+  position: relative;
+  display: flex;
+  align-items: end;
+  flex: 1;
+  min-width: 0;
+  background: #061822;
+}
+#home .tier-chart i {
+  width: 100%;
+  border-top: 3px solid var(--rating);
+  background: linear-gradient(
+    0deg,
+    color-mix(in srgb, var(--rating) 22%, transparent),
+    color-mix(in srgb, var(--rating) 80%, transparent)
+  );
+  transform-origin: bottom;
+}
+#home .tier-chart a:is(:focus-visible, :hover) i {
+  background: var(--rating);
+}
+#home .tier-chart a span {
+  position: absolute;
+  top: 100%;
+  width: 100%;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  font:
+    700 12px/1.7 Barlow,
+    sans-serif;
+  text-align: center;
+  color: var(--ink);
+}
+@media (max-width: 1050px) {
+  #home .tier-report {
+    grid-template-columns: 100%;
+  }
+  #home .tier-report dl {
+    grid-row: auto;
+  }
+}
+@media (max-width: 580px) {
+  #home .tier-report header {
+    gap: 4px 10px;
+  }
+  #home .tier-report h3 {
+    font-size: 22px;
+  }
+  #home .tier-report header a {
+    font-size: 13px;
+  }
+  #home .tier-report dl {
+    grid-template-columns: 1fr 1fr;
+  }
+  #home .tier-report dl > div {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 2px;
+    padding: 4px 6px;
+  }
+  #home .tier-report dd {
+    font-size: 22px;
+  }
+  #home .tier-report small {
+    grid-column: 1/-1;
+  }
+  #home .tier-chart a span {
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) #home .tier-chart i {
+    animation: rating-rise 0.65s ease-out backwards;
+  }
+}
+@keyframes rating-rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+#home .tier-chart a span em {
+  display: none;
+}
+@media (max-width: 560px) {
+  #home .tier-chart a span em {
+    display: block;
+    font:
+      800 12px/1.7 Barlow,
+      sans-serif;
+  }
+  #home .tier-chart a span b {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  #home .tier-report dl > div {
+    grid-template-columns: 1fr;
+  }
+  #home .tier-report dd {
+    margin: 0;
+  }
+}

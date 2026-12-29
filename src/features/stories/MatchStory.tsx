@@ -67,7 +67,7 @@ export function MatchStory({
             }}
           >
             {players
-              .filter((p) => games.some((g) => g.stats.some((s) => s.steam64_id === p.steamId)))
+              .filter((p) => games[0]?.stats.some((s) => s.steam64_id === p.steamId))
               .map((p) => (
                 <option key={p.steamId} value={p.steamId}>
                   {p.name}
@@ -196,10 +196,8 @@ export function MatchStory({
 }
 
 export function HomeStory({ games, me, choose }: { games: Games; me?: Player; choose: (id: string) => void }) {
-  const active = players.filter((p) => games.some((g) => g.stats.some((s) => s.steam64_id === p.steamId)));
-  const latest = games
-    .filter((g) => Number.isFinite(Date.parse(g.finishedAt)))
-    .sort((a, b) => Date.parse(b.finishedAt) - Date.parse(a.finishedAt))[0];
+  const active = players.filter((p) => games[0]?.stats.some((s) => s.steam64_id === p.steamId));
+  const latest = games[0];
   const featured =
     active.find((p) => p.steamId === me?.steamId) ??
     active.sort((a, b) => {
@@ -211,7 +209,7 @@ export function HomeStory({ games, me, choose }: { games: Games; me?: Player; ch
     <div className="story-slot">
       {me && featured !== me && (
         <p>
-          No recent matches for {me.name}. <a href={"#hub?film=" + me.steamId}>See season report →</a>
+          {me.name} isn’t in this match. <a href={"#hub?film=" + me.steamId}>See season report →</a>
         </p>
       )}
       <MatchStory games={games} player={featured} choose={choose} />
