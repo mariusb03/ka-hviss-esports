@@ -212,7 +212,7 @@ main .matches .match-scoreboard__sort {
     left: 0;
     z-index: 1;
     background: var(--panel);
-    min-width: 75px;
+    min-width: 92px;
     max-width: 105px;
     white-space: normal;
     overflow-wrap: anywhere;

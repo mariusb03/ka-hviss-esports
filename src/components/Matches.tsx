@@ -1,10 +1,11 @@
 import HistoryNotice from "./HistoryNotice";
-import { Fragment } from "react";
+import { uniquePlayerRows } from "../../shared/players";
+import { Fragment, useMemo } from "react";
 import { isFlag, usePreference } from "./usePreference";
 import { tags } from "../features/matches/match-tags";
 import { scoreboardStats } from "../data/match-scoreboard";
 import { players } from "../data/players";
-import { forecast } from "../features/matches";
+import { forecast, MatchPulse, sessionHeaders } from "../features/matches";
 import { defaultMatchFilters } from "../features/matches/match-browsing";
 import { useMatchBrowser } from "../features/matches/useMatchBrowser";
 import competition from "virtual:nupix-replay-competition";
@@ -23,7 +24,8 @@ import MatchShareCode from "./MatchShareCode";
 import "./Matches.css";
 
 const coreStats = ["kills", "deaths", "assists", "adr", "leetify"];
-const priority = (id: string) => (coreStats.includes(id) ? coreStats.indexOf(id) : coreStats.length);
+const firstStats = [...coreStats, "personal-form", "change", "cs-rating"];
+const priority = (id: string) => (firstStats.includes(id) ? firstStats.indexOf(id) : firstStats.length);
 const matchColumns = scoreboardStats.toSorted((a, b) => priority(a.id) - priority(b.id));
 
 function openReview(event: React.MouseEvent<HTMLElement>, id: string) {
@@ -109,7 +111,14 @@ function MatchCard({
           </div>
         </details>
       </div>
-      <MatchScoreboard pinned={pinned} columns={columns} players={teammates} map={map} rosterIds={rosterIds} />
+      <MatchScoreboard
+        playerLink={(p) => "#review-" + match.id + "/stats?player=" + encodeURIComponent(p.steam64_id)}
+        pinned={pinned}
+        columns={columns}
+        players={teammates}
+        map={map}
+        rosterIds={rosterIds}
+      />
       <MoreMatchStats players={teammates} matchId={match.id} map={map} />
     </article>
   );
@@ -121,7 +130,11 @@ function focusMatchList(list: HTMLElement | null) {
 }
 
 function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
-  const { data: matches = [], loading, error, retry } = feed;
+  const { data, loading, error, retry } = feed;
+  const matches = useMemo(
+    () => (data ?? []).map((match) => ({ ...match, stats: uniquePlayerRows(match.stats) })),
+    [data],
+  );
   const {
     archive,
     predictions,
@@ -150,8 +163,14 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
     (v): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string"),
   );
   const columns = matchColumns.filter((c) => !hidden.includes(c.id));
+  const sessions = sessionHeaders(matches, visibleMatches);
   const day = (match: TeamMatch) =>
-    new Date(match.finished_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", weekday: "short" });
+    new Date(match.finished_at).toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      weekday: "short",
+      timeZone: "Europe/Oslo",
+    });
   const board = (match: TeamMatch) => (
     <MatchCard
       match={match}
@@ -342,26 +361,52 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
       {!loading && !error && visibleMatches.length > 0 && (
         <>
           <div className="matches__list">
-            {visibleMatches.map((match, i, list) => (
-              <Fragment key={match.id}>
-                {(i === 0 || day(list[i - 1]) !== day(match)) && <h2 className="match-day">{day(match)}</h2>}
-                <div
-                  key={match.id}
-                  data-match-id={match.id}
-                  className="fixture-block"
-                  onClick={(event) => openReview(event, match.id)}
-                >
-                  <MatchStrip
-                    match={match}
-                    expanded={expanded === match.id}
-                    compact={compact}
-                    toggle={() => expand(expanded === match.id ? "" : match.id)}
-                  />
-                  {expanded === match.id && <MatchSpotlight match={match} />}
-                  {(!compact || expanded === match.id) && board(match)}
-                </div>
-              </Fragment>
-            ))}
+            {visibleMatches.map((match) => {
+              const session = sessions.get(match.id);
+              return (
+                <Fragment key={match.id}>
+                  {session && (
+                    <h2 className="match-day game-session">
+                      {day(match)}
+                      <span>
+                        {session.count} {filtered ? "shown" : session.count === 1 ? "game" : "games"}
+                      </span>
+                      <b>{session.record.Win}W</b>
+                      <b>{session.record.Loss}L</b>
+                      {session.record.Draw > 0 && <span>{session.record.Draw}D</span>}
+                      {session.record.Unknown > 0 ? (
+                        <span>{session.record.Unknown} pending</span>
+                      ) : (
+                        <small>
+                          {session.margin > 0 ? "+" : ""}
+                          {session.margin} rounds
+                        </small>
+                      )}
+                    </h2>
+                  )}
+                  <div
+                    key={match.id}
+                    data-match-id={match.id}
+                    className="fixture-block"
+                    onClick={(event) => openReview(event, match.id)}
+                  >
+                    <MatchStrip
+                      match={match}
+                      expanded={expanded === match.id}
+                      compact={compact}
+                      toggle={() => expand(expanded === match.id ? "" : match.id)}
+                    />
+                    {expanded === match.id && <MatchSpotlight match={match} />}
+                    {(!compact || expanded === match.id) && (
+                      <>
+                        <MatchPulse match={match} />
+                        {board(match)}
+                      </>
+                    )}
+                  </div>
+                </Fragment>
+              );
+            })}
           </div>
         </>
       )}

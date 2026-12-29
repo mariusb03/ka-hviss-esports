@@ -800,3 +800,17 @@ test("Premier badges and squad range use only current ranked players across matc
   await expect(stats.locator("dd")).toHaveText(["20,001", "9,999", "13,333", "10,002"]);
   await expect(stats.locator(".tier-chart a")).toHaveCount(3);
 });
+
+test("session cards explain the award and link to the winning player's stats", async ({ page, mock }) => {
+  const match = structuredClone(recentFeed[0]);
+  Object.assign(match.stats[1], { form_delta: 0.02, form_matches: 6, cs_rating_change: 0 });
+  mock.respond("/api/matches?limit=18", (r) => r.fulfill({ json: [match] }));
+  await page.goto("/#matches");
+  await expect(page.locator(".game-session")).toContainText("+6 rounds");
+  const award = page.locator(".game-award");
+  await expect(award).toContainText("Top Leetify +19.0");
+  await expect(award).toContainText("+2.0 vs prior 6");
+  await expect(award).toContainText("CS Rating 0");
+  await award.getByRole("link").click();
+  await expect(page).toHaveURL(new RegExp("stats\\?player=" + match.stats[1].steam64_id));
+});
