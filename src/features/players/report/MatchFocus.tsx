@@ -1,7 +1,14 @@
 import { useState } from "react";
 import { portrait, mapPhoto } from "../../../data/stage";
 import type { Player } from "../../../data/players";
-import { formatDate, formatGameMode, formatMapName, formatMetric } from "../../../data/match-format";
+import {
+  formatLeetifyRating,
+  formatRatingChange,
+  formatDate,
+  formatGameMode,
+  formatMapName,
+  formatMetric,
+} from "../../../data/match-format";
 import { publishedReview } from "../../../replay/published";
 import { nextRound } from "../../stories";
 import { resultStory, comparison, metrics, type Games, type Metric } from "./form";
@@ -64,6 +71,14 @@ export default function MatchFocus({
                 {story && <b>{story} · </b>}
                 {formatMetric(game.stats.total_kills, 0)} K / {formatMetric(game.stats.total_deaths, 0)} D /{" "}
                 {formatMetric(game.stats.total_assists, 0)} A
+              </div>
+              <div className="focus-impact">
+                {game.stats.leetify_rating != null && (
+                  <span>Leetify {formatLeetifyRating(game.stats.leetify_rating)}</span>
+                )}
+                {game.data_source === "matchmaking" && game.ratingData?.change != null && (
+                  <span>Premier {formatRatingChange(game.ratingData.change)}</span>
+                )}
               </div>
             </div>
             {game.result !== "UNKNOWN" ? (

@@ -1,8 +1,7 @@
 import type { RosterRating } from "../../data/premier";
 import { players } from "../../data/players.ts";
 
-const bands = ["gray", "light-blue", "blue", "purple", "fuchsia", "red", "gold"];
-export const tier = (value: number) => bands[Math.min(6, Math.floor(value / 5000))];
+export { tier } from "../../data/premier-tier.ts";
 export const ratingText = (value: number) => Math.round(value).toLocaleString("en-US");
 export function ratingSummary(data: RosterRating[] = []) {
   const rated = players

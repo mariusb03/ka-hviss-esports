@@ -1,3 +1,8 @@
+import { CareerStage } from "../features/players/report/CareerStage";
+import { loadTeamHistory } from "../data/team-history";
+import { useResource } from "../data/use-resource";
+import { tier } from "../data/premier-tier";
+import "./ui/PremierTier.css";
 import { equippedBadge } from "../features/arcade";
 import MatchFocus from "../features/players/report/MatchFocus";
 import ScrollRow from "./ScrollRow";
@@ -24,6 +29,7 @@ type RatingChange = PlayerReport["changes"][number];
 export default function PlayerProfile({ player }: { player: Player }) {
   const badge = equippedBadge(player.steamId);
   const { data, loading, error, retry } = usePlayerQuery(player.steamId, "report");
+  const history = useResource(data ? loadTeamHistory : undefined);
   return (
     <div
       className="player-profile"
@@ -39,6 +45,7 @@ export default function PlayerProfile({ player }: { player: Player }) {
       {data && (
         <ScrollRow as="nav" subject="player sections" aria-label="Player sections" className="profile-jump">
           {[
+            ...(history.data ? [["Rivalry", "rivalry"]] : []),
             ["Recent form", "recent-form-title"],
             ["Skills", "profile-skills-title"],
             ["Maps", "map-performance-title"],
@@ -85,7 +92,13 @@ export default function PlayerProfile({ player }: { player: Player }) {
           </button>
         </div>
       )}
-      {data && <Report data={data} steamId={player.steamId} />}
+      {data && (
+        <Report
+          data={data}
+          steamId={player.steamId}
+          stage={history.data && <CareerStage key={player.steamId} player={player} history={history.data} />}
+        />
+      )}
       <details id="top-clips" className="more-section">
         <summary>Player highlights</summary>
         <PlayerHighlights player={player.name} />
@@ -93,13 +106,13 @@ export default function PlayerProfile({ player }: { player: Player }) {
       {data && (
         <details className="more-section" id="career-report">
           <summary>Career, coaching and awards</summary>
-          <Cabinet data={data} id={player.steamId} />
+          <Cabinet resource={history} data={data} id={player.steamId} />
         </details>
       )}
     </div>
   );
 }
-function Report({ data, steamId }: { data: PlayerReport; steamId: string }) {
+function Report({ data, steamId, stage }: { data: PlayerReport; steamId: string; stage: React.ReactNode }) {
   const {
     currentRating,
     peakRating,
@@ -115,7 +128,9 @@ function Report({ data, steamId }: { data: PlayerReport; steamId: string }) {
         <div className="cs-rating__main">
           <span>CURRENT CS RATING</span>
 
-          <strong>{formatCsRating(currentRating)}</strong>
+          <strong data-tier={currentRating && currentRating > 0 ? tier(currentRating) : undefined}>
+            {formatCsRating(currentRating)}
+          </strong>
 
           <p>PREMIER</p>
         </div>
@@ -134,6 +149,7 @@ function Report({ data, steamId }: { data: PlayerReport; steamId: string }) {
           </div>
         </div>
       </div>
+      {stage}
       <section className="player-report-section" aria-labelledby="recent-form-title">
         <h2 id="recent-form-title">Recent form</h2>
         <p>

@@ -1,0 +1,21 @@
+[data-tier="gray"] {
+  --rating: #d1dce6;
+}
+[data-tier="light-blue"] {
+  --rating: #8cdaff;
+}
+[data-tier="blue"] {
+  --rating: #87aaff;
+}
+[data-tier="purple"] {
+  --rating: #c49aff;
+}
+[data-tier="fuchsia"] {
+  --rating: #ff92df;
+}
+[data-tier="red"] {
+  --rating: #ff8889;
+}
+[data-tier="gold"] {
+  --rating: #ffda76;
+}

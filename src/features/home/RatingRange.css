@@ -1,24 +1,4 @@
-#home [data-tier="gray"] {
-  --rating: #d1dce6;
-}
-#home [data-tier="light-blue"] {
-  --rating: #8cdaff;
-}
-#home [data-tier="blue"] {
-  --rating: #87aaff;
-}
-#home [data-tier="purple"] {
-  --rating: #c49aff;
-}
-#home [data-tier="fuchsia"] {
-  --rating: #ff92df;
-}
-#home [data-tier="red"] {
-  --rating: #ff8889;
-}
-#home [data-tier="gold"] {
-  --rating: #ffda76;
-}
+@import "../../components/ui/PremierTier.css";
 #home .squad-stage .premier-tag {
   display: block;
   font: italic 900 clamp(19px, 1.8vw, 27px)/1 var(--display);

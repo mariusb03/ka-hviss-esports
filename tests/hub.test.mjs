@@ -48,3 +48,15 @@ test("performance uses a single demo even across aliases", () => {
   assert.deepEqual(p.ct, [2, 4]);
   assert.equal(p.avg, undefined);
 });
+test("career win XP follows a split roster player's own side", () => {
+  const split = { ...g, stats: [...team.slice(0, 2), { ...team[2], initial_team_number: 2 }] };
+  assert.equal(progress([split], team[0].steam64_id).wins, 1);
+  assert.equal(progress([split], team[2].steam64_id).wins, 0);
+  assert.equal(progress([{ ...split, teamScore: [11, 13] }], team[2].steam64_id).wins, 1);
+  assert.equal(progress([{ ...split, teamScore: [12, 12] }], team[2].steam64_id).wins, 0);
+});
+test("players without a known side cannot inherit the majority win", () => {
+  const mixed = { ...g, stats: [...team.slice(0, 2), { ...team[2], initial_team_number: 0 }] };
+  assert.equal(progress([mixed], team[2].steam64_id).wins, 0);
+  assert.equal(progress([mixed], team[0].steam64_id).wins, 1);
+});

@@ -1,0 +1,303 @@
+main .player-profile .cs-rating__main strong[data-tier] {
+  color: var(--rating);
+  font: italic 900 clamp(40px, 5vw, 76px)/0.95 var(--display);
+  letter-spacing: 0.01em;
+}
+main .player-profile .cs-rating__main {
+  padding: 14px 18px;
+}
+main .player-profile .cs-rating__main :is(p, span) {
+  margin: 2px 0;
+}
+.career-stage {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+  color: #effaff;
+}
+.career-stage > div {
+  border: 1px solid #345563;
+  border-radius: 14px;
+  overflow: hidden;
+  min-width: 0;
+  padding: 14px;
+  background: #071c26;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.career-stage .career-pass {
+  background:
+    linear-gradient(122deg, color-mix(in srgb, var(--personal) 12%, transparent), transparent 58%), #081922;
+}
+.career-stage :is(header, footer) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+main .career-stage :is(h2, h3) {
+  font: italic 900 26px/1.1 var(--display);
+  margin: 0;
+}
+main .career-stage h3 {
+  font-size: 20px;
+  margin-top: 5px;
+}
+.career-pass header b {
+  background: var(--personal);
+  color: #061521;
+  padding: 6px 12px;
+  font: italic 900 20px/1 var(--display);
+  clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%);
+}
+.career-pass header span {
+  margin-left: auto;
+  color: var(--personal);
+  font-weight: 800;
+}
+.xp-track {
+  height: 9px;
+  background: #244250;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.xp-track i {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(110deg, transparent 0 14px, #071c2666 14px 17px), var(--personal);
+  transform-origin: left;
+}
+main .career-stage :is(p, footer, small) {
+  margin: 0;
+  font:
+    700 12px/1.4 Barlow,
+    sans-serif;
+  color: #cae0e9;
+}
+.career-bests {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  flex: 1;
+}
+.career-bests a {
+  min-height: 120px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  border: 1px solid #416572;
+  border-radius: 8px;
+  text-decoration: none;
+  padding: 10px;
+  color: white;
+  background: #05141c;
+  font-size: 13px;
+  font-weight: 800;
+}
+.career-bests img,
+.career-bests a:after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+.career-bests a:after {
+  content: "";
+  background: linear-gradient(0deg, #02121afa 10%, #02121adb 62%, #04131d45);
+  z-index: -1;
+}
+.career-bests strong {
+  color: var(--personal);
+  font: italic 900 clamp(26px, 3vw, 40px)/1.12 var(--display);
+}
+.career-bests a:is(:hover, :focus-visible) {
+  border-color: var(--personal);
+}
+main .squad-rival select {
+  max-width: 100%;
+  padding: 6px 8px;
+  border: 1px solid #4e7180;
+  border-radius: 6px;
+  background: #102e3d;
+  color: #eefbff;
+  font-size: 14px;
+}
+.rival-tabs,
+.rival-series {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+main .rival-tabs button {
+  flex: 1;
+  border: 1px solid #385767;
+  border-radius: 5px;
+  min-height: 34px;
+  background: #112e3c;
+  color: #d9e9f1;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+main .rival-tabs button[aria-pressed="true"] {
+  background: var(--personal);
+  color: #061521;
+}
+.faceoff {
+  display: grid;
+  grid-template-columns: 1fr minmax(105px, 1.2fr) 1fr;
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(110deg, var(--personal) 0 23%, #061620 23% 77%, #ffbb79 77%);
+  border-radius: 8px;
+  overflow: hidden;
+  flex: 1;
+  min-height: 130px;
+}
+.faceoff > a {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  align-items: end;
+  text-decoration: none;
+}
+.faceoff > a:nth-child(2) {
+  grid-column: 3;
+}
+.faceoff img {
+  position: absolute;
+  width: 100%;
+  height: 95%;
+  bottom: 0;
+  object-fit: cover;
+  object-position: top;
+  max-width: 146px;
+}
+.faceoff a span {
+  padding: 5px 2px;
+  text-align: center;
+  position: relative;
+  color: #fff;
+  font-weight: 800;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  background: #061521eb;
+  width: 100%;
+}
+.faceoff > div {
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  align-content: center;
+  text-align: center;
+}
+.faceoff strong {
+  font: italic 900 clamp(38px, 4vw, 60px)/1.08 var(--display);
+}
+.faceoff em {
+  color: #7396a4;
+}
+.rival-series a {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  min-width: 24px;
+  min-height: 28px;
+  font:
+    800 11px/1 Barlow,
+    sans-serif;
+  border-radius: 4px;
+  text-decoration: none;
+  background: #b5c7d0;
+  color: #04141d;
+}
+.rival-series [data-lead="1"] {
+  background: var(--personal);
+}
+.rival-series [data-lead="-1"] {
+  background: #ffbb79;
+}
+.squad-rival footer a {
+  margin-left: auto;
+  color: var(--accent);
+  padding: 5px;
+}
+.rival-series a:hover {
+  outline: 2px solid white;
+}
+@media (max-width: 920px) {
+  .career-stage {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 520px) {
+  .career-stage > div {
+    padding: 10px;
+  }
+  .career-bests {
+    gap: 4px;
+  }
+  .career-bests a {
+    padding: 5px;
+    font-size: 12px;
+  }
+  main .career-bests small {
+    font-size: 11px;
+  }
+  .faceoff {
+    min-height: 118px;
+  }
+  .faceoff img {
+    object-fit: contain;
+    object-position: bottom;
+  }
+  main .career-stage h2 {
+    font-size: 22px;
+  }
+  .rival-series {
+    gap: 2px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) {
+    & .xp-track i {
+      animation: xp-fill 0.9s ease-out;
+    }
+    & .faceoff img {
+      animation: rival-arrival 0.54s cubic-bezier(0.16, 0.85, 0.25, 1) backwards;
+    }
+    & .faceoff > a:nth-child(2) img {
+      --entry: 38%;
+      animation-delay: 0.08s;
+    }
+    & .career-bests img {
+      transition: transform 0.5s ease-out;
+    }
+    & .career-bests a:is(:focus-visible, :hover) img {
+      transform: scale(1.13);
+    }
+    & .rival-series a {
+      animation: xp-fill 0.26s ease-out backwards;
+    }
+  }
+}
+@keyframes xp-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes rival-arrival {
+  from {
+    transform: translateX(var(--entry, -38%));
+    opacity: 0;
+  }
+}
