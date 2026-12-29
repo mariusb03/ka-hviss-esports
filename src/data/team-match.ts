@@ -7,9 +7,16 @@ export type TeamMatch = MatchInfo<ScoreboardPlayer>;
 export const rosterIds = playerIds;
 const recentMatches = new Map<string, TeamMatch>();
 let recentUntil = 0;
+let previewUntil = 0;
+// Only the most recent public list in this tab may supply a temporary review.
+// This never extends the fresh cache or suppresses a detail request.
+export function recentPreview(id: string) {
+  return Date.now() < previewUntil ? recentMatches.get(id) : undefined;
+}
 
 export function rememberRecentMatches(matches: TeamMatch[], until: number) {
   recentUntil = until;
+  previewUntil = Date.now() + 5 * 60_000;
   recentMatches.clear();
   for (const match of matches) recentMatches.set(match.id, match);
 }

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { players } from "../shared/players.ts";
 import { HttpError } from "../src/data/http.ts";
-import { rememberRecentMatches } from "../src/data/team-match.ts";
+import { recentPreview, rememberRecentMatches } from "../src/data/team-match.ts";
 import { browseMatches, defaultMatchFilters } from "../src/features/matches/match-browsing.ts";
 import { matchSummaryQuery, reviewDataState } from "../src/features/matches/review-data.ts";
 
@@ -109,4 +109,16 @@ test("story filters need verified results and search works on roster aliases", (
   assert.deepEqual(selected(first.name, "Comeback"), [g]);
   assert.deepEqual(selected("MIRAGE", "Lost lead"), []);
   assert.deepEqual(selected("mirage", "Close game"), [g]);
+});
+
+test("a temporary preview never suppresses a detail lookup or crosses match IDs", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 0 });
+  t.after(() => rememberRecentMatches([], 0));
+  const row = game("recent", "de_mirage", first, [11, 13]);
+  rememberRecentMatches([row], 0);
+  assert.equal(recentPreview("recent"), row);
+  assert.equal(recentPreview("other"), undefined);
+  assert.equal(matchSummaryQuery("recent").source, "/api/matches?match=recent");
+  t.mock.timers.tick(300000);
+  assert.equal(recentPreview("recent"), undefined);
 });

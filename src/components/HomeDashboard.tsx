@@ -1,3 +1,4 @@
+import Pulse from "./Pulse";
 import { weekOf } from "../data/edition";
 import { RecapButton } from "../features/arcade";
 import { HomeStory } from "../features/stories";
@@ -251,6 +252,7 @@ function Result({ feed, story }: { feed: MatchFeed; story: React.ReactNode }) {
           Arcade {progress ? <small> · Last seen {progress}/3</small> : <span> · Squad challenges</span>} ↗
         </a>
       </div>
+      <Pulse game={game} />
       {story}
       <section className="recent-panel">
         <h2>

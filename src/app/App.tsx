@@ -106,6 +106,11 @@ function App() {
       >
         Skip to content
       </a>
+      <div aria-hidden="true" className="radar-field" key={route.page}>
+        <i />
+        <i />
+        <i />
+      </div>
       <MiniPlayer />
       <Navigation active={route.active} />
 

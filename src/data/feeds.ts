@@ -10,10 +10,10 @@ export async function loadRatings(signal: AbortSignal) {
 }
 
 export async function loadMatches(signal: AbortSignal) {
-  const { data: matches, until } = await readJsonResult<TeamMatch[]>("/api/matches?limit=18", signal);
+  const { data: matches, until, blocked } = await readJsonResult<TeamMatch[]>("/api/matches?limit=18", signal);
   signal.throwIfAborted();
   if (!Array.isArray(matches)) throw new Error("Invalid match list");
-  rememberRecentMatches(matches, until);
+  rememberRecentMatches(blocked ? [] : matches, until);
   return matches;
 }
 

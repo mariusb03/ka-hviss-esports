@@ -203,7 +203,7 @@ test("partial, empty and no-store responses are immediately recoverable and comp
   const first = await readJsonResult(historyUrl, signal());
   assert.equal(first.partial, true);
   assert.equal(first.until, 0);
-  assert.deepEqual(await readJson(historyUrl, signal()), [{ id: "private" }]);
+  assert.equal((await readJsonResult(historyUrl, signal())).blocked, true);
   assert.deepEqual(await readJson(historyUrl, signal()), []);
   assert.deepEqual(await readJson(historyUrl, signal()), [{ id: "complete" }]);
   assert.deepEqual(await readJson(historyUrl, signal()), [{ id: "complete" }]);

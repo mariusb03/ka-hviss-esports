@@ -146,7 +146,17 @@ export function MatchStrip({
             {top.name}
             <small>
               {top.total_kills ?? "—"} K · {top.total_deaths ?? "—"} D
+              <span className="mobile-adr"> · {top.dpr == null ? "—" : Math.round(top.dpr)} ADR</span>
             </small>
+          </span>
+          <span className="fixture-impact">
+            <span>
+              ADR <strong>{top.dpr == null ? "—" : Math.round(top.dpr)}</strong>
+            </span>
+            <span>
+              Leetify{" "}
+              <strong data-down={(top.leetify_rating ?? 0) < 0}>{formatLeetifyRating(top.leetify_rating)}</strong>
+            </span>
           </span>
         </a>
       ) : (
