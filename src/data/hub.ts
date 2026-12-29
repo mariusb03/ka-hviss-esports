@@ -151,3 +151,13 @@ export function weekStart(now: Date) {
   date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7));
   return date.toISOString();
 }
+
+export function archiveLink(game: Game, ready: (id: string) => unknown) {
+  const local = ids(game).find(ready);
+  return local
+    ? { href: "#review-" + local, label: "Review match" }
+    : {
+        href: "https://leetify.com/app/match-details/" + encodeURIComponent(game.id) + "/overview",
+        label: "Leetify",
+      };
+}

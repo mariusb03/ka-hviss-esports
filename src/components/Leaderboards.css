@@ -637,3 +637,12 @@ main .leaderboard-card [data-rank="1"] .podium-photo:after {
     transform: translateX(110%);
   }
 }
+.leaderboards-header .cup-entry {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  color: #ffdb8b;
+  font-weight: 800;
+  font-size: 14px;
+  text-underline-offset: 4px;
+}

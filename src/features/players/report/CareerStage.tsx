@@ -1,11 +1,11 @@
 import { useState } from "react";
 import type { TeamHistory } from "../../../data/team-history";
 import type { Player } from "../../../data/players";
-import { progress } from "../../../data/hub";
+import { progress, archiveLink } from "../../../data/hub";
 import { formatDate, formatMapName, formatLeetifyRating, formatMetric } from "../../../data/match-format";
 import { portrait, mapPhoto } from "../../../data/stage";
 import { publishedReview } from "../../../replay/published";
-import { archiveLink, careerGames, events, personalBest, rivalries, type EventStat } from "./rivalry";
+import { careerGames, events, personalBest, rivalries, type EventStat } from "./rivalry";
 import "./CareerStage.css";
 
 const recordDate = new Intl.DateTimeFormat("en-GB", {

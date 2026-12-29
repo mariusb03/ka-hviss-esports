@@ -41,7 +41,7 @@ test("rivals use last ten eligible games, separating ties and skipping missing o
   assert.equal(pair.rounds.at(-1).game.id, "game-3");
   assert.equal(rivalries(games, id, "dpr")[0].rounds.length, 0);
 });
-import { archiveLink } from "../src/features/players/report/rivalry.ts";
+import { archiveLink } from "../src/data/hub.ts";
 test("record links prefer a published replay alias and fall back to Leetify", () => {
   const match = { id: "new", previousIds: ["old"] };
   assert.equal(archiveLink(match, (k) => k === "old").href, "#review-old");

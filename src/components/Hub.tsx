@@ -18,6 +18,7 @@ import type { ArchivedStatMatch as Game } from "../data/match-stat-history";
 import { Personal, Wrapped } from "./Personal";
 import Chemistry from "./Chemistry";
 
+const Cup = lazy(() => import("../features/arcade/Cup"));
 const Arcade = lazy(() => import("../features/arcade/Arcade"));
 const Heat = lazy(() => import("./Heat"));
 const Studio = lazy(() => import("./Studio"));
@@ -26,6 +27,7 @@ const TV = lazy(() => import("./Channel"));
 const Edition = lazy(() => import("./Edition"));
 const tabs = {
   squad: "Team HQ",
+  cup: "Squad Cup",
   arcade: "Arcade",
   weekly: "Weekly magazine",
   awards: "Season awards",
@@ -39,7 +41,7 @@ const tabs = {
   replays: "Replay desk",
 };
 const sections = [
-  ["Squad", ["squad", "weekly", "room"]],
+  ["Squad", ["squad", "cup", "weekly", "room"]],
   ["Progress", ["overview", "arcade", "awards", "wrapped"]],
   ["Analysis", ["chemistry", "maps"]],
   ["Video", ["tv", "studio", "replays"]],
@@ -303,7 +305,7 @@ export default function Hub({ tab }: { tab: string }) {
           </nav>
         </>
       )}
-      {!["squad", "tv", "weekly", "awards"].includes(tab) && tab !== "replays" && tab !== "maps" && (
+      {!["squad", "cup", "tv", "weekly", "awards"].includes(tab) && tab !== "replays" && tab !== "maps" && (
         <div className="hub-line">
           <label>
             {tab === "room" ? "Practice player" : "Player"}{" "}
@@ -366,11 +368,14 @@ export default function Hub({ tab }: { tab: string }) {
             </div>
             <SquadGoals games={games} />
             <nav aria-label="Squad actions">
+              <a href="#hub?tab=cup">Squad Cup ↗</a>
               <a href="#hub?tab=weekly">Weekly report ↗</a>
               <a href="#hub?tab=room">Team room ↗</a>
               <a href="#hub?tab=overview">My season ↗</a>
             </nav>
           </div>
+        ) : tab === "cup" ? (
+          <Cup games={games} partial={!data.live || data.incomplete} me={identity()?.steamId ?? ""} />
         ) : tab === "arcade" ? (
           <Arcade key={player.steamId} games={games} player={player} />
         ) : tab === "weekly" || tab === "awards" ? (

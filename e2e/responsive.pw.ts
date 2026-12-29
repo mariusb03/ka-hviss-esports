@@ -838,3 +838,51 @@ test("profile rivalry changes stat and teammate while retaining the right compar
   );
   await expect(stage.locator(".faceoff")).toContainText("Toonga");
 });
+
+test("Squad Cup opens from leaderboards and traces historical titles to counted matches", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2099-12-29T12:00:00Z"));
+  await page.goto("/#leaderboards");
+  await page.getByRole("link", { name: /Squad Cup · Weekly/ }).click();
+  await expect(page.getByRole("heading", { name: "This week’s standings" })).toBeVisible();
+  await page.locator(".cup-hall button").first().click();
+  await expect(page.getByRole("heading", { name: "Final standings" })).toBeVisible();
+  expect(
+    await page
+      .locator(".cup-row strong")
+      .evaluateAll((nodes) => nodes.every((node) => node.scrollWidth <= node.clientWidth + 1)),
+  ).toBe(true);
+  const other = page.locator(".cup-row[aria-pressed=false]").first();
+  const name = await other.locator("span").innerText();
+  await other.click();
+  await expect(page.locator(".cup-detail header")).toContainText(name.trim());
+  await expect(page.locator(".cup-game").first()).toHaveAttribute("href", /^(#review-|https:\/\/leetify\.com)/);
+  await page.getByRole("button", { name: "This week", exact: true }).click();
+  await expect(page.locator(".cup-empty")).toBeVisible();
+});
+
+test("Cup keeps a zero tie, saved identity and Sunday UTC finish together", async ({ page, mock }) => {
+  await page.clock.setFixedTime(new Date("2099-12-27T23:55:00Z"));
+  const stats = recentFeed[0].stats.map((row) => ({ ...row, total_kills: 0 }));
+  mock.respond("/api/matches?scope=leaderboards", (route) =>
+    route.fulfill({
+      json: [
+        {
+          key: "cup-zero",
+          id: "cup-zero",
+          map: "de_nuke",
+          finishedAt: "2099-12-27T23:30:00Z",
+          teamScore: [12, 12],
+          stats,
+        },
+      ],
+    }),
+  );
+  await page.addInitScript((id) => localStorage.setItem("nupix:me", id), brotato.steamId);
+  await page.goto("/#hub?tab=cup&film=" + stats[1].steam64_id);
+  const board = page.locator(".cup-board");
+  await expect(board.locator(".cup-row")).toHaveCount(2);
+  await expect(board.locator(".cup-row[aria-pressed=true]")).toContainText("Brotato");
+  await expect(board.locator(".cup-row[aria-pressed=true]")).toContainText("You");
+  await expect(board.locator(".cup-detail")).toContainText("No points yet");
+  await expect(board.locator(".cup-game")).toContainText("27 Dec, 23:30 UTC");
+});
