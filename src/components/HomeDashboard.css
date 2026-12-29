@@ -164,31 +164,6 @@
 .hub-door:hover {
   background: #154052;
 }
-.team-pulse {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--panel);
-  margin-block: 12px;
-}
-.team-pulse summary {
-  cursor: pointer;
-  padding: 13px;
-  font-weight: 750;
-}
-.team-pulse summary span {
-  display: inline-block;
-  margin-left: 8px;
-  color: var(--accent);
-  font-size: 0.86rem;
-}
-.team-pulse div {
-  padding: 0 14px 16px;
-}
-.team-pulse p {
-  margin: 0 0 8px;
-  color: var(--muted);
-}
-
 main .home-index {
   display: flex;
   align-items: center;
@@ -230,21 +205,6 @@ main .home-directory h2 {
 .home-directory a span {
   color: var(--muted);
   font-size: 14px;
-}
-#home > .home-pins,
-#home > .home-tools {
-  display: inline-flex;
-  vertical-align: top;
-  margin: 12px 12px 12px 0;
-}
-#home > .home-tools button,
-#home .home-pins summary {
-  background: none;
-  border: none;
-  color: var(--accent);
-  padding: 8px;
-  min-height: 44px;
-  cursor: pointer;
 }
 @media (max-width: 780px) {
   .home-directory {
@@ -675,12 +635,6 @@ main .match-spread .arc-strip {
   flex-wrap: wrap;
   padding: 5px 10px;
 }
-main .match-spread .prior-result {
-  color: #a7efeb;
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-}
 main .story-slot .story-more {
   display: block;
   margin: 0 12px 10px;
@@ -722,10 +676,6 @@ main .story-slot [data-summary="true"] .story-copy h2 {
     display: grid;
     grid-template-columns: 1fr auto;
     gap: 0 8px;
-  }
-  main .match-spread .prior-result {
-    grid-column: 1/-1;
-    justify-content: center;
   }
   main .match-spread .match-cover {
     min-height: 185px;
@@ -805,5 +755,226 @@ main .story-slot [data-summary="true"] .story-copy h2 {
     to {
       translate: 105% 0;
     }
+  }
+}
+
+/* Results, comparison and squad share one reading order at every width. */
+#home .match-spread .recent-panel {
+  padding: 14px 16px;
+  background: linear-gradient(135deg, #142e37, #061721);
+}
+#home .recent-panel h2 a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+#home .recent-panel h2 span {
+  color: var(--accent);
+}
+#home .home-results li {
+  padding: 6px 0;
+}
+#home .home-results li a {
+  gap: 10px;
+}
+#home .home-results img {
+  height: 54px;
+  width: 25%;
+  clip-path: polygon(0 0, 100% 0, 84% 100%, 0 100%);
+}
+#home .home-results b {
+  font: italic 900 28px var(--display);
+  white-space: nowrap;
+}
+#home .home-results time {
+  font-size: 13px;
+}
+#home .match-spread .squad,
+#home > .squad {
+  grid-column: 1/-1;
+  border-radius: 14px;
+  background: linear-gradient(110deg, #102833, #07161f);
+  padding: 14px;
+  border: 1px solid var(--rule);
+  overflow: hidden;
+}
+#home .squad header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin-bottom: 12px;
+}
+#home .squad header h2 {
+  margin: 0;
+  font: italic 900 28px/1 var(--display);
+}
+#home .squad header span {
+  font-size: 14px;
+  color: var(--muted);
+}
+#home .squad header a {
+  margin-left: auto;
+  color: var(--accent);
+  font-weight: 800;
+  min-height: 32px;
+  display: grid;
+  align-items: center;
+}
+.squad-stage {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+}
+.squad-stage a {
+  --kit: #80e5de;
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  color: var(--ink);
+  text-decoration: none;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #04141e;
+  border-bottom: 3px solid var(--kit);
+}
+.squad-stage a:nth-child(3n + 1) {
+  --kit: #9ad2ff;
+}
+.squad-stage a:nth-child(3n) {
+  --kit: #ffcc80;
+}
+.squad-stage a > div {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 1.12;
+  background:
+    radial-gradient(circle at 50% 72%, #fff, var(--kit) 51%, transparent 52%),
+    repeating-linear-gradient(117deg, transparent 0 6px, #02142425 7px 8px),
+    linear-gradient(128deg, var(--kit) 40%, #1b3444 40%);
+}
+.squad-stage i {
+  position: absolute;
+  left: 4%;
+  top: 2%;
+  font: italic 900 clamp(20px, 2.2vw, 34px)/1 var(--display);
+  color: #081a22;
+}
+.squad-stage img {
+  position: relative;
+  display: block;
+  width: 90%;
+  margin: 6% auto 0;
+  aspect-ratio: 1;
+  object-fit: cover;
+  object-position: top;
+}
+.squad-stage strong {
+  font: italic 900 clamp(17px, 1.45vw, 24px)/1.1 var(--display);
+  padding: 7px 2px;
+  overflow-wrap: anywhere;
+}
+.squad-stage small {
+  margin-top: auto;
+  color: var(--kit);
+  font:
+    800 14px Barlow,
+    sans-serif;
+  padding: 0 2px 9px;
+}
+.squad-stage small span {
+  color: var(--muted);
+  font-size: 12px;
+}
+#home .squad-stage a:is(:hover, :focus-visible) {
+  background: #163447;
+  color: var(--kit);
+}
+#home .form-run a {
+  max-width: 64px;
+  height: 54px;
+  gap: 0;
+  line-height: 1;
+  padding: 4px 0;
+}
+#home .form-run b {
+  font-size: 13px;
+}
+#home .form-run {
+  margin-top: 8px;
+}
+@media (max-width: 960px) {
+  .squad-stage {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #home .form-summary .form-run,
+  #home .form-summary small {
+    grid-column: 1/-1;
+  }
+  #home .home-results li a {
+    font-size: 17px;
+  }
+  #home .home-results img {
+    height: 42px;
+    max-width: 132px;
+  }
+}
+@media (max-width: 620px) {
+  #home .match-spread .arc-strip {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 8px;
+  }
+  #home .arc-strip a {
+    font-size: 13px;
+  }
+  #home .recent-panel h2 {
+    font-size: 22px;
+    margin-bottom: 4px;
+  }
+  #home .match-spread .recent-panel {
+    padding: 9px 12px;
+  }
+  #home .home-results li {
+    padding: 4px 0;
+  }
+  #home .home-results b {
+    font-size: 23px;
+  }
+  #home .home-results time {
+    font-size: 12px;
+  }
+  #home .match-spread .squad {
+    padding: 10px;
+  }
+  #home .squad header span {
+    order: 3;
+    width: 100%;
+  }
+  .squad-stage strong {
+    font-size: 16px;
+  }
+  .squad-stage small span {
+    display: block;
+  }
+  .squad-stage i {
+    font-size: 16px;
+  }
+  #home .form-run {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  #home .form-run a {
+    max-width: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) .squad-stage img {
+    transition: transform 0.3s;
+    animation: hero-walk 0.55s ease-out backwards;
+  }
+  html:not([data-reduce="true"]) .squad-stage a:nth-child(even) img {
+    animation-delay: 0.1s;
   }
 }

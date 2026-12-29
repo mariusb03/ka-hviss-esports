@@ -22,6 +22,10 @@ import MatchShareCode from "./MatchShareCode";
 
 import "./Matches.css";
 
+const coreStats = ["kills", "deaths", "assists", "adr", "leetify"];
+const priority = (id: string) => (coreStats.includes(id) ? coreStats.indexOf(id) : coreStats.length);
+const matchColumns = scoreboardStats.toSorted((a, b) => priority(a.id) - priority(b.id));
+
 function openReview(event: React.MouseEvent<HTMLElement>, id: string) {
   if (
     event.defaultPrevented ||
@@ -144,13 +148,13 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
     [],
     (v): v is string[] => Array.isArray(v) && v.every((x) => typeof x === "string"),
   );
-  const columns = scoreboardStats.filter((c) => !hidden.includes(c.id));
+  const columns = matchColumns.filter((c) => !hidden.includes(c.id));
   const day = (match: TeamMatch) =>
     new Date(match.finished_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", weekday: "short" });
   const board = (match: TeamMatch) => (
     <MatchCard
       match={match}
-      columns={columns.length ? columns : scoreboardStats}
+      columns={columns.length ? columns : matchColumns}
       pinned={pinned}
       badges={badges.get(match.id) ?? []}
       prediction={predictions.get(match.id)}
@@ -246,7 +250,14 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
             <option key={tag}>{tag}</option>
           ))}
         </select>
-        <button className="surface-button" aria-pressed={compact} onClick={() => setCompact(!compact)}>
+        <button
+          className="surface-button"
+          aria-pressed={compact}
+          onClick={() => {
+            expand("");
+            setCompact(!compact);
+          }}
+        >
           Compact
         </button>
         <details>
@@ -268,17 +279,11 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
             </button>
             <button
               className="surface-button"
-              onClick={() =>
-                hide(
-                  scoreboardStats
-                    .filter((c) => !["kills", "deaths", "assists", "adr", "leetify"].includes(c.id))
-                    .map((c) => c.id),
-                )
-              }
+              onClick={() => hide(scoreboardStats.filter((c) => !coreStats.includes(c.id)).map((c) => c.id))}
             >
               Core stats
             </button>
-            {scoreboardStats.map((c) => (
+            {matchColumns.map((c) => (
               <label key={c.id}>
                 <input
                   type="checkbox"
@@ -330,10 +335,11 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
                   <MatchStrip
                     match={match}
                     expanded={expanded === match.id}
-                    toggle={compact ? undefined : () => expand(expanded === match.id ? "" : match.id)}
+                    compact={compact}
+                    toggle={() => expand(expanded === match.id ? "" : match.id)}
                   />
-                  {!compact && expanded === match.id && <MatchSpotlight match={match} />}
-                  {(compact || expanded === match.id) && board(match)}
+                  {expanded === match.id && <MatchSpotlight match={match} />}
+                  {(!compact || expanded === match.id) && board(match)}
                 </div>
               </Fragment>
             ))}

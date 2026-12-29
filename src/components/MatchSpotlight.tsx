@@ -115,11 +115,13 @@ export function MatchSpotlight({ match }: { match: TeamMatch }) {
 export function MatchStrip({
   match,
   expanded,
+  compact,
   toggle,
 }: {
   match: TeamMatch;
   expanded: boolean;
-  toggle?: () => void;
+  compact: boolean;
+  toggle: () => void;
 }) {
   const { score, outcome } = matchSummary(match);
   const members = lineup(match);
@@ -127,15 +129,29 @@ export function MatchStrip({
   const [clip] = clips;
   const top = members[0] ?? match.stats.find((r) => rosterIds.has(r.steam64_id));
   const map = mapLabel(match.map_name);
+  const action = compact ? "Stats" : "Spotlight";
   return (
     <article className="fixture" data-open={expanded} data-outcome={outcome}>
+      {!compact && (
+        <div className="match-panorama" aria-hidden="true">
+          <img
+            style={{ viewTransitionName: "map-" + match.id }}
+            loading="lazy"
+            src={mapPhoto(match.map_name)}
+            alt=""
+          />
+          <i />
+        </div>
+      )}
       <a href={"#review-" + match.id} className="fixture-map">
-        <img
-          style={{ viewTransitionName: "map-" + match.id }}
-          src={mapPhoto(match.map_name)}
-          loading="lazy"
-          alt=""
-        />
+        {compact && (
+          <img
+            style={{ viewTransitionName: "map-" + match.id }}
+            src={mapPhoto(match.map_name)}
+            loading="lazy"
+            alt=""
+          />
+        )}
         <span>
           {map}
           <small>{formatDate(match.finished_at)}</small>
@@ -192,16 +208,14 @@ export function MatchStrip({
           </a>
         )}
       </div>
-      {toggle && (
-        <button
-          className="result-expand"
-          aria-expanded={expanded}
-          aria-label={(expanded ? "Close" : "Stats") + " · Scoreboard for " + map + " " + score}
-          onClick={toggle}
-        >
-          {expanded ? "Close" : "Stats"} {expanded ? "−" : "+"}
-        </button>
-      )}
+      <button
+        className="result-expand"
+        aria-expanded={expanded}
+        aria-label={(expanded ? "Close " : "") + action + " · " + map + " " + score}
+        onClick={toggle}
+      >
+        {expanded ? "Close" : action} {expanded ? "−" : "+"}
+      </button>
     </article>
   );
 }

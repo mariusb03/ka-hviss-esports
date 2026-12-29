@@ -5,6 +5,10 @@ test("Home renders its previews, defers large data, and navigates with keyboard 
   page,
   mock,
 }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("nupix:widgets", "[]");
+    localStorage.setItem("nupix:compact", "0");
+  });
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Welcome to Nupix." })).toBeVisible();
   const main = page.getByRole("main");
@@ -12,6 +16,10 @@ test("Home renders its previews, defers large data, and navigates with keyboard 
     await expect(main.getByRole("heading", { name: card, exact: true })).toBeVisible();
   }
   await expect(main.getByText(/Archived matches/)).toBeVisible();
+  await expect(main.locator("#home > :first-child .match-cover")).toBeVisible();
+  await expect(main.getByRole("region", { name: "Full lineup" }).locator(".squad-stage a")).toHaveCount(8);
+  await expect(main.getByText(/Customize Home|Show digest|Hide digest|Team updates|Team pulse/i)).toHaveCount(0);
+  await expect(main.locator(".form-run b")).toHaveText(["+6", "—"]);
   await expect(main.getByText(/Latest match ·/)).toBeVisible();
   expect(mock.requests.some(({ path }) => /\/videos-[^/]+\.js|worker-[^/]+\.js|\/replay-data\//.test(path))).toBe(
     false,
@@ -68,7 +76,7 @@ test("match filters restore after a cached review and preserve zero and missing 
   mock,
 }) => {
   await page.goto("/#matches");
-  await page.getByRole("button", { name: /Scoreboard for Nuke/ }).click();
+  await expect(page.locator(".matches .match-scoreboard")).toHaveCount(2);
   const board = page.getByRole("article", { name: "NUKE 13–7 scoreboard" });
   await expect(
     board.getByRole("row", { name: /Brotato/ }).getByRole("cell", { name: "0", exact: true }),
@@ -80,7 +88,11 @@ test("match filters restore after a cached review and preserve zero and missing 
       .first(),
   ).toBeVisible();
   await expect(board.getByText(/Estimated odds/)).toBeVisible();
-  await page.getByRole("button", { name: /Scoreboard for Mirage/ }).click();
+  await page.getByRole("button", { name: "Compact", exact: true }).click();
+  await expect(page.locator(".matches .match-scoreboard")).toHaveCount(0);
+  await page.getByRole("button", { name: /Stats · Nuke/ }).click();
+  await expect(board).toBeVisible();
+  await page.getByRole("button", { name: /Stats · Mirage/ }).click();
   await expect(board).toHaveCount(0);
   await expect(page.getByRole("article", { name: /MIRAGE — scoreboard/ })).toBeVisible();
 
@@ -135,7 +147,10 @@ test("an unmatched review can render summary stats without detailed playback", a
 
 test("match surfaces open reviews without intercepting table controls", async ({ page }) => {
   await page.goto("/#matches");
-  await page.getByRole("button", { name: /Scoreboard for Nuke/ }).click();
+  await page.getByRole("button", { name: /Spotlight · Nuke/ }).click();
+  await expect(page.locator(".broadcast-scene")).toBeVisible();
+  await expect(page.locator(".matches .match-scoreboard")).toHaveCount(2);
+  await page.getByRole("button", { name: /Close Spotlight · Nuke/ }).click();
   const board = page.getByRole("article", { name: "NUKE 13–7 scoreboard" });
   await board.locator("th button").first().click();
   await board.getByText("Match tools").click();

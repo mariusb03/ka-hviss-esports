@@ -174,55 +174,34 @@ main .matches .match-day {
     margin-bottom: 14px;
   }
 }
-main .matches[data-compact="true"] .fixture {
-  padding: 6px 12px;
-  gap: 8px;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
-}
-main .matches[data-compact="true"] .fixture :is(.fixture-line, .fixture-info) {
-  display: none;
-}
-main .matches[data-compact="true"] .fixture-map img {
-  height: 42px;
-  width: 72px;
-}
-main .matches[data-compact="true"] .match-row {
+main .matches .match-row {
   padding: 8px;
   gap: 8px;
 }
-main .matches[data-compact="true"] .match-row__info {
+main .matches .match-row__info {
   gap: 4px;
 }
-main .matches[data-compact="true"] .match-scoreboard :is(th, td) {
+main .matches .match-scoreboard :is(th, td) {
   padding-block: 4px;
 }
-main .matches[data-compact="true"] .match-scoreboard__sort {
+main .matches .match-scoreboard__sort {
   min-height: 32px;
 }
 @media (max-width: 790px) {
-  main .matches[data-compact="true"] .fixture {
-    grid-template-columns: minmax(0, 1fr) auto auto;
-  }
-  main .matches[data-compact="true"] .fixture .surface-button {
-    display: none;
-  }
-  main .matches[data-compact="true"] .fixture-map img {
-    display: none;
-  }
-  main .matches[data-compact="true"] .match-row__info {
+  main .matches .match-row__info {
     flex-flow: row wrap;
     align-items: center;
     gap: 6px 12px;
   }
-  main .matches[data-compact="true"] .forecast {
+  main .matches .forecast {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
   }
-  main .matches[data-compact="true"] .forecast strong + small {
+  main .matches .forecast strong + small {
     display: none;
   }
-  main .matches[data-compact="true"] .match-row > .scroll-frame {
+  main .matches .match-row > .scroll-frame {
     grid-row: 1;
   }
   main .matches .match-scoreboard .roster-tag {
@@ -472,6 +451,168 @@ main .matches .fixture-block .broadcast-scene:after {
     }
     to {
       clip-path: inset(0);
+    }
+  }
+}
+
+/* Wide result banners belong to the open-board layout only. */
+main .matches[data-compact="false"] .fixture {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding-block: 12px;
+  border-bottom: 1px solid color-mix(in srgb, var(--result) 52%, transparent);
+}
+.match-panorama {
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(105deg, #031219 15%, #071b26 70%, #051822), var(--night);
+}
+.match-panorama img {
+  width: clamp(280px, 40%, 540px);
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 44%;
+  opacity: 0.88;
+  mask-image: linear-gradient(90deg, black 40%, transparent 85%);
+}
+.match-panorama:before,
+.match-panorama:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(95deg, #020e17e0, #04131b38 17%, #04131b88 28%, transparent 44%);
+}
+.match-panorama:after {
+  background: repeating-linear-gradient(114deg, var(--result) 0 4px, transparent 4px 10px);
+  clip-path: polygon(18% 0, 22% 0, 18% 100%, 14% 100%);
+  opacity: 0.32;
+}
+.match-panorama i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 36%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--result), white, transparent);
+  box-shadow: 0 0 14px var(--result);
+}
+main .matches[data-compact="false"] .fixture-map span {
+  font: italic 900 clamp(27px, 2.5vw, 39px)/1 var(--display);
+  text-transform: uppercase;
+  text-shadow: 0 2px 6px #000;
+}
+main .matches[data-compact="false"] .fixture-map small {
+  font:
+    800 13px/1.4 Barlow,
+    sans-serif;
+  text-transform: none;
+  color: #f3faff;
+}
+main .matches[data-compact="false"] .fixture .result-star img {
+  width: 60px;
+  height: 68px;
+  margin-block: -8px;
+  background: linear-gradient(118deg, #0c232d 0 24%, var(--result) 24% 75%, #0c232d 75%);
+}
+main .matches[data-compact="false"] .fixture .result-star {
+  font-size: 17px;
+}
+main .matches[data-compact="false"] .fixture b {
+  font-size: 40px;
+}
+main .matches .match-scoreboard td[data-best="true"] {
+  background: linear-gradient(0deg, #ffcf7021, transparent 85%);
+  box-shadow: inset 0 -2px #ffcf7066;
+}
+main .matches .match-scoreboard tbody tr:hover td {
+  background-color: #16404a;
+}
+main .matches .match-scoreboard tbody tr[data-pinned] th {
+  box-shadow: inset 3px 0 var(--accent);
+}
+main .matches .fixture-block:has(.match-row) {
+  border-radius: 14px;
+  box-shadow: 0 8px 20px #01091044;
+}
+main .matches .fixture-block .match-row {
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+}
+@media (max-width: 1100px) {
+  main .matches[data-compact="false"] .fixture .result-star {
+    font-size: 14px;
+  }
+  main .matches[data-compact="false"] .fixture .result-star img {
+    width: 44px;
+    height: 52px;
+    margin: 0;
+  }
+}
+@media (max-width: 960px) {
+  main .matches[data-compact="false"] .fixture {
+    padding: 8px 10px;
+    gap: 5px 7px;
+  }
+  main .matches[data-compact="false"] .fixture b {
+    font-size: 32px;
+  }
+  main .matches[data-compact="false"] .fixture .result-star img {
+    width: 32px;
+    height: 40px;
+  }
+  .match-panorama img {
+    width: 100%;
+    mask-image: linear-gradient(160deg, black, transparent 60%);
+  }
+  .match-panorama:after {
+    clip-path: polygon(52% 0, 59% 0, 48% 48%, 41% 48%);
+  }
+}
+@media (max-width: 410px) {
+  main .matches[data-compact="false"] .fixture .result-star {
+    font-size: 13px;
+  }
+  main .matches[data-compact="false"] .result-expand {
+    font-size: 12px;
+    padding: 4px;
+  }
+  main .matches[data-compact="false"] .fixture .result-star img {
+    width: 27px;
+  }
+}
+@keyframes score-tracer {
+  from {
+    translate: -100% 0;
+  }
+  to {
+    translate: 290% 0;
+  }
+}
+@keyframes banner-in {
+  from {
+    scale: 1.14;
+    opacity: 0.18;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) {
+    & .match-panorama img {
+      animation: banner-in 1.15s ease-out;
+      transition: scale 0.45s ease-out;
+    }
+    & .match-panorama i {
+      animation: score-tracer 1.3s ease-out both;
+    }
+    & .fixture:is(:hover, :focus-within) .match-panorama img {
+      scale: 1.08;
+    }
+    & .fixture:is(:hover, :focus-within) .match-panorama i {
+      animation: score-tracer 1s ease-in-out reverse both;
     }
   }
 }

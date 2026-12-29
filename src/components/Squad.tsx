@@ -1,15 +1,19 @@
-import { isFlag, usePreference } from "./usePreference";
-import { useEffect, useState, type PointerEvent } from "react";
+import { useState, type PointerEvent } from "react";
 import { players } from "../data/players";
-import { portrait, mapPhoto } from "../data/stage";
+import { portrait } from "../data/stage";
 import type { RosterRating } from "../data/premier";
-import { matchSummary, type TeamMatch } from "../data/team-match";
-import { formatLeetifyRating, mapLabel } from "../data/match-format";
+import type { TeamMatch } from "../data/team-match";
+
 import { Count } from "./Experience";
-import { TrophyIcon } from "@phosphor-icons/react";
+
 import "./Squad.css";
 function move(e: PointerEvent<HTMLElement>) {
-  if (e.pointerType !== "mouse" || matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  if (
+    document.documentElement.dataset.reduce === "true" ||
+    e.pointerType !== "mouse" ||
+    matchMedia("(prefers-reduced-motion:reduce)").matches
+  )
+    return;
   const el = e.currentTarget,
     r = el.getBoundingClientRect();
   el.style.setProperty("--x", String((e.clientX - r.left) / r.width - 0.5));
@@ -20,124 +24,35 @@ function reset(e: PointerEvent<HTMLElement>) {
   e.currentTarget.style.removeProperty("--y");
 }
 export function Squad({ matches }: { matches: TeamMatch[] }) {
-  const [secret, reveal] = useState(0);
-  const [index, rotate] = useState(0),
-    [paused, pause] = usePreference("nupix:pause-results", false, isFlag);
-  const latest = matches[0];
-  const loss = matches.findIndex((m) => matchSummary(m).outcome !== "Win");
-  const wins = loss < 0 ? matches.length : loss;
-  const [now] = useState(Date.now);
-  const week = matches.filter((m) => Date.parse(m.finished_at) >= now - 7 * 86400000);
-  const board = players
-    .flatMap((p) => {
-      const scores = week.flatMap((m) => {
-        const v = m.stats.find((r) => r.steam64_id === p.steamId)?.leetify_rating;
-        return v == null ? [] : [v];
-      });
-      return scores.length
-        ? [{ ...p, avg: scores.reduce((a, b) => a + b, 0) / scores.length, count: scores.length }]
-        : [];
-    })
-    .sort((a, b) => b.avg - a.avg);
-  const star = board[0];
-  const tier = matches.flatMap((m) =>
-    m.stats.flatMap((r) => {
-      const p = players.find((p) => p.steamId === r.steam64_id);
-      return p &&
-        r.cs_rating_after != null &&
-        r.cs_rating_before != null &&
-        r.cs_rating_before > 0 &&
-        Math.floor(r.cs_rating_after / 5000) > Math.floor(r.cs_rating_before / 5000)
-        ? [{ name: p.name, rating: r.cs_rating_after, id: m.id }]
-        : [];
-    }),
-  )[0];
-  const headlines = matches.slice(0, 5);
-  useEffect(() => {
-    if (
-      document.documentElement.dataset.reduce === "true" ||
-      paused ||
-      headlines.length < 2 ||
-      matchMedia("(prefers-reduced-motion: reduce)").matches
-    )
-      return;
-    const id = setInterval(
-      () => document.documentElement.dataset.reduce !== "true" && rotate((i) => (i + 1) % headlines.length),
-      6000,
-    );
-    return () => clearInterval(id);
-  }, [paused, headlines.length]);
-  const current = headlines[index] ?? latest;
   return (
-    <section aria-label="Team activity" className="squad">
-      <div
-        className="squad-stage"
-        onPointerMove={move}
-        onPointerLeave={reset}
-        style={{
-          backgroundImage:
-            'linear-gradient(0deg,#03141e 1%,transparent 72%),url("' +
-            (latest ? mapPhoto(latest.map_name) : "/burst.webp") +
-            '")',
-        }}
-      >
-        {players.map((p) => (
-          <a href={"#player/" + p.steamId} key={p.steamId}>
-            <img {...portrait(p)} alt="" />
-            <span>{p.name}</span>
-          </a>
-        ))}
-      </div>
-      {current && (
-        <div className="ticker">
-          <b>Recent results</b>
-          <a key={current.id} href={"#review-" + current.id} onFocus={() => pause(true)}>
-            {mapLabel(current.map_name)} · {matchSummary(current).score} · {matchSummary(current).outcome}
-          </a>
-          <button onClick={() => pause(!paused)}>{paused ? "Resume" : "Pause"}</button>
-          <button onClick={() => rotate((i) => (i + 1) % headlines.length)}>Next →</button>
-        </div>
-      )}
-      <div className="activity">
-        <button onClick={() => reveal((v) => (v + 1) % 4)} className={wins >= 3 ? "hot" : ""}>
-          {secret === 3
-            ? "Eight online. Still need one."
-            : latest
-              ? wins
-                ? wins === 1
-                  ? "Won last match"
-                  : wins + " straight wins"
-                : week.filter((m) => matchSummary(m).outcome === "Win").length +
-                  " wins in " +
-                  week.length +
-                  " recent games"
-              : "Nupix · Norway"}
-        </button>
-        {star && (
-          <a href={"#player/" + star.steamId}>
-            <TrophyIcon weight="fill" /> Seven-day leader · {star.name} {formatLeetifyRating(star.avg)}{" "}
-            <small>
-              Mean Leetify · {star.count} of {week.length} recent matches
-            </small>
-          </a>
-        )}
-        {tier && (
-          <a href={"#review-" + tier.id}>
-            {tier.name} · Rank up<small>{tier.rating.toLocaleString("en-US")} Premier</small>
-          </a>
-        )}
-        {matches.slice(1, tier ? 2 : 3).map((m) => {
-          const top = m.stats
-            .filter((r) => players.some((p) => p.steamId === r.steam64_id) && r.cs_rating_change != null)
-            .sort((a, b) => b.cs_rating_change! - a.cs_rating_change!)[0];
+    <section className="squad" aria-label="Full lineup">
+      <header>
+        <h2>Full lineup</h2>
+        <span>{matches.length ? "Mean ADR · last " + matches.length + " team matches" : "Nupix roster"}</span>
+        <a href="#teams">Roster ↗</a>
+      </header>
+      <div className="squad-stage" onPointerMove={move} onPointerLeave={reset}>
+        {players.map((p) => {
+          const lines = matches.flatMap((m) => m.stats.filter((s) => s.steam64_id === p.steamId));
+          const damage = lines.flatMap((l) =>
+            typeof l.dpr === "number" && Number.isFinite(l.dpr) ? [l.dpr] : [],
+          );
+          const mean = damage.length ? Math.round(damage.reduce((sum, x) => sum + x, 0) / damage.length) : null;
           return (
-            <a key={m.id} href={"#review-" + m.id}>
-              {mapLabel(m.map_name)} · {matchSummary(m).score}
-              <small>
-                {top && top.cs_rating_change! > 0
-                  ? top.name + " +" + top.cs_rating_change + " Premier"
-                  : matchSummary(m).outcome}
-              </small>
+            <a key={p.steamId} href={"#player/" + p.steamId}>
+              <div>
+                <i aria-hidden="true">{p.number}</i>
+                <img {...portrait(p)} alt="" />
+              </div>
+              <strong>{p.name}</strong>
+              {!!matches.length && (
+                <small>
+                  {mean === null ? "—" : mean} ADR{" "}
+                  <span>
+                    · {lines.length} {lines.length === 1 ? "game" : "games"}
+                  </span>
+                </small>
+              )}
             </a>
           );
         })}

@@ -125,18 +125,6 @@
 .club [data-grade="Mythic"] {
   color: #ff8392;
 }
-.career .week-star {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-weight: 700;
-}
-.week-star img {
-  width: 72px;
-  height: 76px;
-  object-fit: cover;
-  object-position: top;
-}
 .calendar {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));

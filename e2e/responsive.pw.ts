@@ -180,6 +180,8 @@ test("horizontal arrows page through matches without changing the clip", async (
 test("compact matches remember columns and support a pinned player", async ({ page }) => {
   await page.goto("/#matches");
   await page.getByRole("button", { name: "Compact", exact: true }).click();
+  await expect(page.locator(".matches tbody")).toHaveCount(0);
+  await page.getByRole("button", { name: /Stats · Nuke/ }).click();
   await page.locator(".match-bar summary").click();
   await page.getByRole("button", { name: "Core stats" }).click();
   await page.getByLabel("Pin player").selectOption({ label: "Brotato" });
@@ -187,7 +189,13 @@ test("compact matches remember columns and support a pinned player", async ({ pa
   await expect(first).toHaveAttribute("data-pinned", "true");
   await page.reload();
   await expect(page.locator(".matches")).toHaveAttribute("data-compact", "true");
+  await expect(page.locator(".matches tbody")).toHaveCount(0);
+  await page.getByRole("button", { name: /Stats · Nuke/ }).click();
   await expect(first.locator("td")).toHaveCount(5);
+  await expect(first).toHaveAttribute("data-pinned", "true");
+  await page.getByRole("button", { name: "Compact", exact: true }).click();
+  await expect(page.locator(".matches .match-scoreboard")).toHaveCount(2);
+  await expect(page.locator(".broadcast-scene")).toHaveCount(0);
   await page.getByRole("searchbox", { name: "Search matches" }).fill("missing map");
   await expect(page.getByText("No matches fit those filters.")).toBeVisible();
 });
@@ -486,6 +494,9 @@ test("results and shared missions fit the first phone screen", async ({ page, mo
   }));
   mock.respond("/api/matches?limit=18", (r) => r.fulfill({ json: games }));
   await page.goto("/#matches");
+  await expect(page.locator(".matches .match-scoreboard")).toHaveCount(5);
+  await expect(page.locator(".matches .match-scoreboard").first()).toBeInViewport();
+  await page.getByRole("button", { name: "Compact", exact: true }).click();
   const scores = page.locator(".fixture>b");
   await expect(scores).toHaveCount(5);
   await page.evaluate(() => document.fonts.ready);

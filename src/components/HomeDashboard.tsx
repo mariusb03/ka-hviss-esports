@@ -1,11 +1,11 @@
 import { ArenaLights, FinalScore } from "./ResultScene";
-import Pulse from "./Pulse";
+import MatchLineup from "./MatchLineup";
 import { weekOf } from "../data/edition";
 import { RecapButton } from "../features/arcade";
 import { HomeStory } from "../features/stories";
-import TeamPulse from "./TeamPulse";
+
 import { useEffect, useState } from "react";
-import Digest from "./Digest";
+
 import { Squad } from "./Squad";
 import { Count } from "./Experience";
 import { mapPhoto, portrait } from "../data/stage";
@@ -15,7 +15,7 @@ import { recentForm } from "../data/dashboard";
 import type { MatchFeed } from "../data/feeds";
 import { formatDate, mapLabel } from "../data/match-format";
 import { players } from "../data/players";
-import { matchSummary } from "../data/team-match";
+import { matchSummary, matchTeams } from "../data/team-match";
 import "./HomeDashboard.css";
 
 const { highlights, reverse } = archive;
@@ -183,6 +183,31 @@ function Result({ feed, story }: { feed: MatchFeed; story: React.ReactNode }) {
           ))}
         </div>
       </section>
+      <section className="recent-panel">
+        <h2>
+          <a href="#matches">
+            Recent matches <span aria-hidden="true">↗</span>
+          </a>
+        </h2>
+        <RecentMatches {...feed} data={form} />
+      </section>
+      <MatchLineup game={game} />
+      <div className="arc-strip">
+        <a href={"#review-" + game.id + "/stats"}>Full scoreboard ↗</a>
+        <RecapButton
+          key={game.id}
+          id={game.id}
+          map={game.map_name}
+          rows={game.stats}
+          result={outcome === "Unknown" ? "Result pending" : outcome}
+          score={outcome === "Unknown" ? "—" : score}
+        />
+        <a href="#hub?tab=arcade">
+          Arcade {progress ? <small> · Last seen {progress}/3</small> : <span> · Squad challenges</span>} ↗
+        </a>
+      </div>
+      <Squad matches={form} />
+      {story}
       <section className="form-summary">
         <h2>Team form</h2>
         <div className="form-rate">
@@ -205,10 +230,13 @@ function Result({ feed, story }: { feed: MatchFeed; story: React.ReactNode }) {
             </div>
           ))}
         </dl>
-        <small>Last {form.length} · newest first</small>
+        <small>Round margin · last {form.length}, newest first</small>
         <div className="form-run">
           {form.map((g, index) => {
             const r = matchSummary(g);
+            const { main, opponent } = matchTeams(g);
+            const margin = main && opponent ? main.score - opponent.score : null;
+            const delta = margin === null ? "—" : (margin > 0 ? "+" : "") + margin;
             const title =
               (g === game ? "Latest · " : "") +
               formatDate(g.finished_at, "en-GB") +
@@ -227,40 +255,15 @@ function Result({ feed, story }: { feed: MatchFeed; story: React.ReactNode }) {
                 data-finished={g.finished_at}
                 data-tip={title}
                 title={title}
-                aria-label={title}
+                aria-label={title + " · Round margin " + delta}
                 href={"#review-" + g.id}
               >
-                {r.outcome === "Unknown" ? "?" : r.outcome[0]}
+                <span>{r.outcome === "Unknown" ? "?" : r.outcome[0]}</span>
+                <b>{delta}</b>
               </a>
             );
           })}
         </div>
-      </section>
-      <div className="arc-strip">
-        {form[1] && (
-          <a className="prior-result" href={"#review-" + form[1].id}>
-            Previous · {mapLabel(form[1].map_name)} {matchSummary(form[1]).score} ↗
-          </a>
-        )}
-        <RecapButton
-          key={game.id}
-          id={game.id}
-          map={game.map_name}
-          rows={game.stats}
-          result={outcome === "Unknown" ? "Result pending" : outcome}
-          score={outcome === "Unknown" ? "—" : score}
-        />
-        <a href="#hub?tab=arcade">
-          Arcade {progress ? <small> · Last seen {progress}/3</small> : <span> · Squad challenges</span>} ↗
-        </a>
-      </div>
-      <Pulse game={game} />
-      {story}
-      <section className="recent-panel">
-        <h2>
-          <a href="#matches">Recent matches</a>
-        </h2>
-        <RecentMatches {...feed} data={form} />
       </section>
       <a className="moment-panel" href={moment?.href ?? "#highlights"}>
         <h2>{moment ? "Moment of the match" : "Latest highlight"}</h2>
@@ -270,33 +273,6 @@ function Result({ feed, story }: { feed: MatchFeed; story: React.ReactNode }) {
   );
 }
 export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
-  const [compact, toggle] = useState(() => {
-    try {
-      return localStorage.getItem("nupix:compact") !== "0";
-    } catch {
-      return false;
-    }
-  });
-  const [widgets, update] = useState<string[]>(() => {
-    try {
-      const v = JSON.parse(localStorage.getItem("nupix:widgets") ?? "null");
-      if (Array.isArray(v)) return v;
-    } catch {
-      /* optional */
-    }
-    return ["first"];
-  });
-  const options = {
-    lineup: "Full lineup",
-    first: "Latest result first",
-    tv: "Nupix TV",
-    weekly: "Weekly magazine",
-    awards: "Season awards",
-    maps: "Heatmaps",
-    studio: "Studio",
-    chemistry: "Chemistry",
-    replays: "Replay desk",
-  };
   const [me, selectMe] = useState(() => {
     try {
       return players.find((p) => p.steamId === localStorage.getItem("nupix:me"));
@@ -327,7 +303,8 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
   ) : null;
   return (
     <section id="home" className="home-dashboard" aria-labelledby="home-title">
-      {widgets.includes("first") ? <Feature feed={feed} story={story} /> : story}
+      <Feature feed={feed} story={story} />
+      {!recentForm(feed.data ?? []).length && <Squad matches={[]} />}
       <header className="home-index">
         <h1 id="home-title">
           {me ? "Welcome back, " : "Welcome to "}
@@ -345,56 +322,6 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
           </a>
         ))}
       </nav>
-      {widgets.includes("lineup") && <Squad matches={feed.data ?? []} />}
-      <div className="pills home-pins">
-        {Object.entries(options)
-          .filter(([k]) => widgets.includes(k) && !["first", "lineup"].includes(k))
-          .map(([k, v]) => (
-            <a key={k} href={"#hub?tab=" + k}>
-              {v} ↗
-            </a>
-          ))}
-        <details>
-          <summary>Customize Home</summary>
-          {Object.entries(options).map(([k, v]) => (
-            <label key={k}>
-              <input
-                type="checkbox"
-                checked={widgets.includes(k)}
-                onChange={() => {
-                  const a = widgets.includes(k) ? widgets.filter((x) => x !== k) : [...widgets, k];
-                  update(a);
-                  try {
-                    localStorage.setItem("nupix:widgets", JSON.stringify(a));
-                  } catch {
-                    /*session*/
-                  }
-                }}
-              />
-              {v}
-            </label>
-          ))}
-        </details>
-      </div>
-      <div className="home-tools">
-        <button
-          aria-pressed={compact}
-          onClick={() => {
-            toggle(!compact);
-            try {
-              localStorage.setItem("nupix:compact", compact ? "0" : "1");
-            } catch {
-              /* session */
-            }
-          }}
-        >
-          {compact ? "Show digest" : "Hide digest"}
-        </button>
-      </div>
-      {!compact && <Digest />}
-      {!compact && feed.data && <TeamPulse games={feed.data} />}
-
-      {!widgets.includes("first") && <Feature feed={feed} story={null} />}
     </section>
   );
 }
