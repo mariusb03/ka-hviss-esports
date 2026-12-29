@@ -7,19 +7,6 @@ export function clipPreview(library: readonly PublishedHighlight[], reverse: boo
   return { count: clips.length, latest: clips.at(0) };
 }
 
-export type DigestClip = { file: string; key: string; title: string };
-export type DigestClips = [matchId: string, clips: DigestClip[]][];
-
-export function digestLinks(groups: DigestClips) {
-  return groups.flatMap(([matchId, clips]) =>
-    clips.map(({ file, key, title }) => ({
-      src: "/highlight-videos/" + matchId + file,
-      href: "#highlights/" + matchId + "/" + key,
-      title,
-    })),
-  );
-}
-
 export function recentForm<T extends { finished_at: string }>(games: readonly T[]) {
   return games
     .filter((g) => Number.isFinite(Date.parse(g.finished_at)))

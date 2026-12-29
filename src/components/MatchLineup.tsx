@@ -8,7 +8,7 @@ const metrics = { total_kills: "Kills", dpr: "ADR", leetify_rating: "Leetify" };
 type Metric = keyof typeof metrics;
 const keys = Object.keys(metrics) as Metric[];
 
-export default function Pulse({ game }: { game: ExtraStatMatch }) {
+export default function MatchLineup({ game }: { game: ExtraStatMatch }) {
   const [metric, select] = useState<Metric>("total_kills");
   const rows = players
     .flatMap((player) => {

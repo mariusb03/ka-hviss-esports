@@ -2,7 +2,7 @@ import { verifiedScores } from "../src/replay/verified-scores.ts";
 import { readdirSync, readFileSync } from "node:fs";
 import { posix } from "node:path";
 import { normalizePath, type Plugin } from "vite";
-import { clipPreview, type DigestClip, type DigestClips } from "../src/data/dashboard.ts";
+import { clipPreview } from "../src/data/dashboard.ts";
 import { buildExtraLeaders, formatExtraStat, performanceMetrics } from "../src/data/extra-match-stats.ts";
 import { mergeStatHistory, type ArchivedStatMatch } from "../src/data/match-stat-history.ts";
 import { players } from "../src/data/players.ts";
@@ -47,8 +47,6 @@ export function dashboardClips(manifests: [string, ReplayVideo | VideoManifest][
       },
     };
   }
-  // The library keeps clips from each manifest together, including ties between matches.
-  const matches = new Map<string, DigestClip[]>();
   const moments: Record<
     string,
     { posterSrc: string | undefined; title: string; map: string | undefined; round: number; href: string }
@@ -62,17 +60,8 @@ export function dashboardClips(manifests: [string, ReplayVideo | VideoManifest][
         round: clip.round,
         href: "#highlights/" + clip.matchId + "/" + highlightClipKey(clip) + "?match=" + clip.matchId,
       };
-    const entries = matches.get(clip.matchId) ?? [];
-    const prefix = "/highlight-videos/" + clip.matchId;
-    entries.push({
-      file: clip.src.slice(prefix.length),
-      key: highlightClipKey(clip),
-      title: clip.player + " · " + highlightTitle(clip),
-    });
-    matches.set(clip.matchId, entries);
   }
-  const digestClips: DigestClips = [...matches];
-  return { moments, highlights: preview(false), reverse: preview(true), digestClips };
+  return { moments, highlights: preview(false), reverse: preview(true) };
 }
 
 export type DashboardPreview = ReturnType<typeof archivePreview> & ReturnType<typeof dashboardClips>;

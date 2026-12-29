@@ -474,22 +474,6 @@ main .medals .crest {
   .site-header .navigation__links {
     gap: 1px;
   }
-  main .squad .activity {
-    gap: 9px;
-    padding: 10px;
-  }
-  main .squad .activity > * {
-    font-size: 0.84rem;
-  }
-  main .squad .activity button {
-    font-size: 1.1rem;
-  }
-  main .squad .activity small {
-    font-size: 0.74rem;
-  }
-  main .squad .activity > a:nth-of-type(n + 2) {
-    font-size: 0.8rem;
-  }
   main .home-feature {
     gap: 14px;
   }

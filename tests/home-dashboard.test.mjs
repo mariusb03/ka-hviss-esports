@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createServer } from "vite";
 import { archivePreview, dashboardArchivePlugin, dashboardClips } from "../scripts/dashboard-archive-plugin.ts";
-import { clipPreview, digestLinks } from "../src/data/dashboard.ts";
+import { clipPreview } from "../src/data/dashboard.ts";
 import { formatDate, formatMapName, mapRadar } from "../src/data/match-format.ts";
 import { players } from "../src/data/players.ts";
 import { matchSummary } from "../src/data/team-match.ts";
@@ -76,7 +76,7 @@ test("clip previews follow the gallery's latest order and handle an absent poste
   assert.deepEqual(clipPreview([regular], true), { count: 0, latest: undefined });
 });
 
-test("the build-time dashboard keeps current clip counts, order and stored digest identities", () => {
+test("the build-time dashboard keeps current clip counts, order and match links without a digest payload", () => {
   const clip = { round: 1, momentMs: 9000, poster: true, name: "Ada", kills: 2 };
   const reverse = { ...clip, kind: "whiff", name: "Lin", sequence: 2, poster: false };
   const preview = dashboardClips([
@@ -109,28 +109,10 @@ test("the build-time dashboard keeps current clip counts, order and stored diges
     count: 1,
     latest: { title: "Lin · Big whiff", map: "de_nuke", round: 1, posterSrc: undefined },
   });
-  assert.deepEqual(digestLinks(preview.digestClips), [
-    {
-      src: "/highlight-videos/newer/v3/round-1-9000.mp4",
-      href: "#highlights/newer/1-9000",
-      title: "Ada · 2 kills",
-    },
-    {
-      src: "/highlight-videos/newer/v3/round-1-9000-2.mp4",
-      href: "#highlights/newer/1-9000-2",
-      title: "Lin · Big whiff",
-    },
-    {
-      src: "/highlight-videos/older/v2/round-1.mp4",
-      href: "#highlights/older/1-9000",
-      title: "Ada · 2 kills",
-    },
-    {
-      src: "/highlight-videos/legacy.mp4",
-      href: "#highlights/legacy/1-9000",
-      title: "Ada · 2 kills",
-    },
-  ]);
+  assert.equal("digestClips" in preview, false);
+  assert.equal(preview.moments.newer.href, "#highlights/newer/1-9000?match=newer");
+  assert.equal(preview.moments.older.href, "#highlights/older/1-9000?match=older");
+  assert.equal(preview.moments.legacy.href, "#highlights/legacy/1-9000?match=legacy");
 });
 
 test("the summary keeps zero scores, team orientation and unknown results", () => {

@@ -4,13 +4,6 @@
 main .hub-picker {
   display: none;
 }
-main .home-pins {
-  align-items: center;
-  padding: 8px 0;
-  gap: 8px;
-}
-main .home-pins a,
-.home-pins summary,
 .pair-picker summary,
 .clip-social summary,
 .edition summary,
@@ -23,10 +16,6 @@ main .home-pins a,
   padding: 11px 15px;
   background: var(--panel);
 }
-.home-pins details[open] {
-  flex: 1 0 100%;
-}
-.home-pins label,
 .recap-options label {
   display: inline-flex;
   align-items: center;
@@ -373,7 +362,6 @@ main .channel .rail button {
   white-space: normal;
 }
 main .profile-jump button,
-main .home-pins label,
 main .slide-dots button {
   min-height: 34px;
 }
