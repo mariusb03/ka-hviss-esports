@@ -61,6 +61,7 @@ function RosterRow({
   return (
     <li className="roster-row" data-selected={slot >= 0} data-number={player.number}>
       <div className="roster-row__identity">
+        <span className="kit-light" aria-hidden="true" />
         <a tabIndex={select ? -1 : undefined} className="roster-row__player" href={`#player/${player.steamId}`}>
           <img
             {...portrait(player)}

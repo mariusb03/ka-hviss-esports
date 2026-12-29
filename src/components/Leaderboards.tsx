@@ -128,6 +128,11 @@ function StatCard({
       </header>
       {rows.length ? (
         <>
+          {!compact ? (
+            <Podium fresh={fresh} rows={rows} previous={previous} metric={metric} />
+          ) : (
+            <Rankings maximum={maximum} rows={rows.slice(0, 3)} metric={metric} />
+          )}
           {featured && (
             <div className="rank-race" data-swap={fresh}>
               <strong>
@@ -152,11 +157,6 @@ function StatCard({
               )}
               <small>Since last eligible match · filters recalculate places</small>
             </div>
-          )}
-          {featured && !compact && rows[0].value > 0 ? (
-            <Podium fresh={fresh} rows={rows} previous={previous} metric={metric} />
-          ) : (
-            <Rankings maximum={maximum} rows={rows.slice(0, 3)} metric={metric} />
           )}
           {mine && !featured && (
             <a className="my-rank" href={"#player/" + mine.id}>

@@ -98,12 +98,21 @@ test("ranking filters stay visible in the summary across category changes", asyn
   await page.goto("/#leaderboards");
   const filters = page.locator(".period-picker > summary");
   await expect(page.locator(".podium-photo").first()).toBeVisible();
+  const cards = page.locator(".leaderboard-card:has(.podium,ol)");
+  await expect(page.locator(".leaderboard-card .podium").nth(1)).toBeVisible();
+  await expect(cards.locator(".podium")).toHaveCount(await cards.count());
   await filters.click();
+  const compact = page.getByRole("button", { name: "Compact top 3" });
+  await compact.click();
+  await expect(page.locator(".podium")).toHaveCount(0);
+  await compact.click();
   await page.getByRole("button", { name: "Per match", exact: true }).click();
   await page.getByLabel("Minimum recorded matches").selectOption("3");
   await filters.click();
   await page.getByRole("button", { name: "Teamplay", exact: true }).click();
   await expect(filters).toContainText("Per match · 3+ games");
+  await expect(page.locator(".leaderboard-card .podium").nth(1)).toBeVisible();
+  await expect(cards.locator(".podium")).toHaveCount(await cards.count());
   await expect(page.getByRole("heading", { name: "Teamplay", exact: true })).toBeVisible();
 });
 

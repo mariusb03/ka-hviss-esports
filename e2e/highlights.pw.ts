@@ -10,11 +10,13 @@ test("a real local clip plays and its mini-player and favorite survive navigatio
   const player = page.getByRole("article", { name: "Toonga · 3 kills" });
   const video = player.locator("video");
   await expect(video).toHaveAttribute("src", videoPath);
+  await expect(player.locator(".clip-hero img")).toBeVisible();
   await video.evaluate(async (element: HTMLVideoElement) => {
     element.muted = true;
     await element.play();
   });
   await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.currentTime)).toBeGreaterThan(0.1);
+  await expect(player.locator(".clip-hero")).toHaveCount(0);
   await player.getByRole("button", { name: "Favorite · this device" }).click();
   await expect(player.getByRole("button", { name: "Favorited · this device" })).toHaveAttribute(
     "aria-pressed",

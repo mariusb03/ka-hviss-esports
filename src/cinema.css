@@ -1,0 +1,413 @@
+/* The result colour belongs to Nupix's side. Opponents keep a neutral score. */
+:is(.match-cover, .broadcast-scene, .fixture)[data-outcome] {
+  --result: #ffcf76;
+}
+:is(.match-cover, .broadcast-scene, .fixture)[data-outcome="Win"] {
+  --result: #74f7d4;
+}
+:is(.match-cover, .broadcast-scene, .fixture)[data-outcome="Loss"] {
+  --result: #ff9982;
+}
+.final-score {
+  display: inline-block;
+  white-space: nowrap;
+  color: #e7f3f9;
+  font: inherit;
+  letter-spacing: 0.01em;
+}
+.final-score > span {
+  display: inline-block;
+  transform-origin: center bottom;
+}
+.final-score > span:first-child {
+  color: var(--result);
+  text-shadow: 0 1px 14px color-mix(in srgb, var(--result) 23%, transparent);
+}
+main .match-spread .match-cover {
+  border-color: color-mix(in srgb, var(--result) 58%, #142532);
+}
+main .match-spread .match-cover:after {
+  background: linear-gradient(180deg, var(--result), #fff, var(--result));
+}
+main .match-spread .match-cover:before {
+  background:
+    radial-gradient(ellipse at left bottom, color-mix(in srgb, var(--result) 14%, transparent), transparent 60%),
+    repeating-linear-gradient(115deg, #ffffff07 0 1px, transparent 1px 9px), #04151e;
+}
+.arena-lights {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    linear-gradient(0deg, #04111e99, transparent 55%),
+    radial-gradient(ellipse at 80% 110%, var(--result), transparent 43%);
+}
+.match-cover .arena-lights {
+  clip-path: polygon(52% 0, 100% 0, 100% 100%, 37% 100%);
+}
+.arena-lights i {
+  position: absolute;
+  top: -8%;
+  left: 56%;
+  height: 145%;
+  width: 24%;
+  transform-origin: 50% 0;
+  rotate: 23deg;
+  background: linear-gradient(#fff9, #fff0);
+  clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%);
+}
+.arena-lights i:nth-child(2) {
+  left: 84%;
+  rotate: -14deg;
+}
+.arena-lights i:nth-child(3) {
+  left: 73%;
+  width: 3%;
+  rotate: 28deg;
+  background: linear-gradient(var(--result), transparent);
+}
+.arena-lights svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke: var(--result);
+  stroke-width: 2;
+  opacity: 0.85;
+}
+main .match-cover .cover-player span {
+  border-color: var(--result);
+  background: linear-gradient(115deg, #142b39, #030e18);
+  box-shadow: 0 -10px 28px #03121c77;
+}
+main .match-cover .cover-player img,
+main .broadcast-star img {
+  filter: drop-shadow(0 0 8px #08151c80) contrast(1.06);
+}
+main .matches .fixture-map {
+  isolation: isolate;
+  position: relative;
+  width: 100%;
+}
+main .matches .fixture-map:before {
+  content: "";
+  position: absolute;
+  left: -14px;
+  width: 96%;
+  height: calc(100% + 20px);
+  background: linear-gradient(105deg, color-mix(in srgb, var(--result) 15%, transparent), transparent);
+  z-index: -1;
+  pointer-events: none;
+}
+main .matches .fixture-map img {
+  clip-path: polygon(0 0, 100% 0, 84% 100%, 0 100%);
+  border-radius: 4px;
+}
+main .matches .fixture .result-star img {
+  background: linear-gradient(115deg, var(--result), #223842);
+  border-radius: 5px;
+}
+main .matches .fixture[data-open="true"] {
+  box-shadow: inset 0 -2px var(--result);
+}
+main .matches .fixture .match-result {
+  position: relative;
+  overflow: hidden;
+}
+main .matches .fixture .match-result:before,
+.kit-light:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 34%, #fff9 48%, transparent 60%);
+  translate: -130% 0;
+}
+/* Roster trading-card art stays behind the cutout and its text. */
+.kit-light {
+  display: none;
+}
+main .team .roster-list:not(.dense, .full) .roster-row:before {
+  z-index: 2;
+  pointer-events: none;
+}
+main .team .roster-list:not(.dense, .full) .kit-light {
+  display: block;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.kit-light:before {
+  content: "";
+  position: absolute;
+  width: 81%;
+  aspect-ratio: 1;
+  left: 9.5%;
+  top: 1%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 25deg, #fff9 0 1deg, transparent 1deg 5deg);
+  mask: radial-gradient(circle, transparent 58%, black 59% 65%, transparent 66%);
+}
+main .team .roster-list:not(.dense, .full) .roster-row__player > span {
+  background: linear-gradient(110deg, #112832, #07151f);
+  border-top: 2px solid var(--card);
+  z-index: 1;
+}
+main .team .roster-list:not(.dense, .full) .roster-row__player img {
+  filter: drop-shadow(0 3px 8px #03152099);
+}
+main .highlight-watch .highlight-watch__info {
+  --spot: #79f8dc;
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  padding: 14px;
+  margin: 10px 0;
+  border-left: 4px solid var(--spot);
+  border-radius: 6px;
+  background: #061621;
+}
+main .highlight-watch .highlight-watch__info[data-reverse="true"] {
+  --spot: #ffbe84;
+}
+.clip-scenery {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  opacity: 0.38;
+  mask-image: linear-gradient(90deg, transparent 28%, #000);
+  z-index: -1;
+}
+main .highlight-watch .highlight-watch__info .clip-avatar {
+  background: linear-gradient(118deg, var(--spot) 50%, #fff 50% 54%, #1c4856 54%);
+  border-radius: 6px;
+  transform: none;
+  box-shadow: none;
+}
+main .highlight-watch .highlight-watch__info h2 strong {
+  color: var(--spot);
+  text-shadow: 0 1px 6px #00131e;
+}
+main .highlight-watch .highlight-watch__info p {
+  color: #f1f9ff;
+  text-shadow: 0 1px 3px #03111b;
+}
+@media (min-width: 701px) {
+  main .highlight-watch .highlight-watch__info .clip-avatar {
+    width: 126px;
+    height: 130px;
+    grid-row: 1/4;
+  }
+  main .highlight-watch .highlight-watch__info h2 strong {
+    grid-area: 3/2;
+    margin: 0;
+    font-size: clamp(32px, 3.5vw, 54px);
+  }
+  main .highlight-watch .highlight-watch__info h2 span {
+    font: italic 900 31px/1 var(--display);
+  }
+}
+@media (max-width: 700px) {
+  main .highlight-watch .highlight-watch__info {
+    padding: 9px 6px;
+  }
+  main .highlight-watch .highlight-watch__info h2 span {
+    overflow-wrap: anywhere;
+  }
+  .clip-scenery {
+    opacity: 0.19;
+  }
+}
+@keyframes side-lock {
+  0% {
+    translate: var(--from) 0;
+    scale: 0.7;
+    opacity: 0.4;
+  }
+  68% {
+    translate: 0 0;
+    scale: 1.1;
+  }
+  100% {
+    translate: 0 0;
+    scale: 1;
+  }
+}
+@keyframes follow-spot {
+  to {
+    transform: rotate(-23deg);
+    opacity: 0.45;
+  }
+}
+@keyframes victory-sparks {
+  from {
+    transform: translate(0, 65px);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(70px, -120px);
+    opacity: 0;
+  }
+}
+@keyframes losing-embers {
+  from {
+    transform: translate(25px, -35px);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(-60px, 115px);
+    opacity: 0;
+  }
+}
+@keyframes hero-walk {
+  from {
+    translate: 12% 4%;
+    scale: 1.14;
+    opacity: 0.25;
+  }
+  to {
+    translate: 0;
+    scale: 1;
+    opacity: 1;
+  }
+}
+@keyframes foil {
+  to {
+    translate: 130% 0;
+  }
+}
+@keyframes ring-spin {
+  to {
+    rotate: 60deg;
+  }
+}
+@keyframes camera-push {
+  from {
+    scale: 1.2;
+  }
+  to {
+    scale: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) {
+    & .final-score > span {
+      --from: -0.28em;
+      animation: side-lock 0.52s ease-out both;
+    }
+    & .final-score > span + span {
+      --from: 0.28em;
+      animation-delay: 0.08s;
+    }
+    & .arena-lights i {
+      animation: follow-spot 6s ease-in-out infinite alternate;
+    }
+    & .arena-lights i:nth-child(2) {
+      animation-direction: alternate-reverse;
+      animation-duration: 8s;
+    }
+    & .arena-lights path {
+      animation: victory-sparks 2.4s ease-out both;
+    }
+    & [data-outcome="Loss"] .arena-lights path {
+      animation-name: losing-embers;
+    }
+    & main .match-cover .cover-player img,
+    & main .broadcast-star img,
+    & .clip-avatar img,
+    & main .team .roster-list:not(.dense, .full) .roster-row__player img {
+      animation: hero-walk 0.66s cubic-bezier(0.16, 0.8, 0.3, 1) both;
+      transform-origin: bottom;
+    }
+    & main .match-cover .cover-player:nth-child(2) img,
+    & .roster-row:nth-child(even) .roster-row__player img {
+      animation-delay: 0.11s;
+    }
+    & .kit-light:before {
+      animation: ring-spin 9s linear infinite;
+    }
+    & .kit-light:after,
+    & main .matches .fixture .match-result:before {
+      animation: foil 0.9s ease-out 0.28s both;
+    }
+    & .roster-row:is(:hover, :focus-within) .kit-light:after,
+    & main .matches .fixture:is(:hover, :focus-within) .match-result:before {
+      animation: foil 0.65s ease-in-out reverse both;
+    }
+    & .clip-scenery {
+      animation: camera-push 2s ease-out;
+    }
+    & .podium-photo img {
+      transition: scale 0.25s;
+      transform-origin: bottom;
+    }
+    & .podium a:is(:hover, :focus-visible) img {
+      scale: 1.09;
+    }
+  }
+}
+
+main .highlight-watch > .highlight-watch__info {
+  padding-inline: 12px;
+}
+.clip-hero {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, transparent 55%, #04141dc9), linear-gradient(0deg, #04141d 0%, transparent 55%);
+  overflow: hidden;
+}
+.clip-hero:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, #ffcb7d, #6de8d6);
+  clip-path: polygon(85% 0, 87% 0, 64% 100%, 62% 100%);
+}
+.clip-hero img {
+  position: absolute;
+  right: 1%;
+  top: 6%;
+  width: 41%;
+  height: 96%;
+  object-fit: cover;
+  object-position: center top;
+  filter: drop-shadow(0 0 12px #04141d);
+}
+main .clip-stage .clip-intro {
+  max-width: 55%;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 700px) {
+  main .highlight-watch > .highlight-watch__info {
+    padding-inline: 6px;
+  }
+  .clip-hero {
+    mask-image: linear-gradient(black 50%, transparent 90%);
+  }
+  .clip-hero img {
+    width: 34%;
+    height: 82%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) .clip-hero img {
+    animation: hero-walk 0.7s cubic-bezier(0.16, 0.8, 0.3, 1) both;
+  }
+  html:not([data-reduce="true"]) .clip-hero:before {
+    animation: clip-in 0.45s ease-out;
+  }
+}

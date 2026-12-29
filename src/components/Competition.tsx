@@ -57,7 +57,7 @@ export function Podium({
   metric: ExtraMetric;
 }) {
   const leader = rows[0];
-  if (!leader || leader.value <= 0) return null;
+  if (!leader) return null;
   return (
     <div className="podium" data-fresh={fresh}>
       {rows.slice(0, 3).map((row) => {
