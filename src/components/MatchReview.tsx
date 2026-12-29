@@ -155,6 +155,7 @@ export default function MatchReview({
     demo,
     clips,
     summaryStatus,
+    provisional,
     demoStatus,
     retrySummary,
     retryDemo,
@@ -228,6 +229,20 @@ export default function MatchReview({
           </div>
         )}
       </header>
+      {provisional && (
+        <div className="review-preview" role="status">
+          {summaryStatus === "loading" ? (
+            "Showing recent result while full stats load…"
+          ) : (
+            <>
+              Showing the recent feed. Full match stats are temporarily unavailable.{" "}
+              <button type="button" className="surface-button" onClick={retrySummary}>
+                Retry match stats
+              </button>
+            </>
+          )}
+        </div>
+      )}
       <ScrollRow as="nav" subject="review tabs" className="match-review__tabs" aria-label="Match review sections">
         {tabs
           .filter(({ path }) => path !== "duels" || demoStatus !== "missing" || tab === "duels")

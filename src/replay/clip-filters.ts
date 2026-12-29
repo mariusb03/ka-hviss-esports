@@ -28,9 +28,12 @@ export function filterClips(
     (a, b) => a - b,
   );
   const byScope = byMatch.filter((clip) => !round || clip.round === round);
-  const playerOptions = [
-    ...new Set(byScope.filter((clip) => !kind || clipMatchesKind(clip, kind)).map((clip) => clip.player)),
-  ].sort((a, b) => a.localeCompare(b));
+  const playerCounts = new Map<string, number>();
+  for (const clip of byScope) {
+    if (!kind || clipMatchesKind(clip, kind))
+      playerCounts.set(clip.player, (playerCounts.get(clip.player) ?? 0) + 1);
+  }
+  const playerOptions = [...playerCounts.keys()].sort((a, b) => a.localeCompare(b));
   if (player && !playerOptions.includes(player)) playerOptions.unshift(player);
   const byPlayer = byScope.filter((clip) => !player || clip.player === player);
   const clips = byPlayer.filter((clip) => !kind || clipMatchesKind(clip, kind));
@@ -44,6 +47,7 @@ export function filterClips(
     mapOptions,
     roundOptions,
     playerOptions,
+    playerCounts,
     byPlayer,
     clips,
     active,

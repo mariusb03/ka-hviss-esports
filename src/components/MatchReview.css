@@ -950,3 +950,14 @@ main .round-playback[data-playing="true"] .round-map {
     max-height: 44dvh;
   }
 }
+
+.review-preview {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  background: var(--panel-raised);
+  border-inline-start: 3px solid var(--color-warning);
+  margin-block: 8px;
+  padding: 8px 12px;
+}

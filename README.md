@@ -123,7 +123,7 @@ Match odds are retrospective estimates from up to 40 decisive results in the sam
 The browser shares concurrent reads of the same public match, rating or player URL. Each viewer
 can cancel separately. The last cancellation stops the request. Complete reusable results stay in a
 40-entry memory cache for 45 seconds, with the original expiry also applied to recent match details.
-Partial, empty and no-store results do not populate the cache. Team Room reads and writes stay separate.
+Partial, empty and no-store results do not populate the cache. A review opened within five minutes of a public feed can show its matching result as provisional during loading or a temporary failure. This never skips a detail request, and excludes no-store and no-cache feeds. A missing match clears the preview. Team Room reads and writes stay separate.
 
 A public read has one 15-second deadline including JSON decoding, backoff and any retry. A fast network
 error or eligible 5xx in the first two seconds can retry once after 700 ms. Timeouts, 504s and responses

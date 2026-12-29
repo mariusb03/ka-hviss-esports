@@ -106,3 +106,69 @@ test("ranking filters stay visible in the summary across category changes", asyn
   await expect(filters).toContainText("Per match · 3+ games");
   await expect(page.getByRole("heading", { name: "Teamplay", exact: true })).toBeVisible();
 });
+
+test("a transient match failure keeps the recent score until a successful retry", async ({ page, mock }) => {
+  const match = { ...recentFeed[0], id: recentFeed[1].id };
+  mock.respond("/api/matches?limit=18", (route) =>
+    route.fulfill({ json: [match], headers: { "X-Nupix-Partial": "1" } }),
+  );
+  let failed = true;
+  mock.respond("/api/matches?match=" + match.id, (route) =>
+    failed
+      ? route.fulfill({ status: 502, headers: { "Retry-After": "1" } })
+      : route.fulfill({
+          json: {
+            ...match,
+            team_scores: [
+              { team_number: 2, score: 13 },
+              { team_number: 3, score: 9 },
+            ],
+          },
+        }),
+  );
+  await page.goto("/#home");
+  await page.locator(".cover-score").click();
+  await expect(page.locator(".review-preview")).toContainText("Full match stats are temporarily unavailable");
+  await expect(page.locator("#match-scoreboards-title")).toBeVisible();
+  await expect(page.locator(".match-review__score")).toHaveAttribute("aria-label", "Nupix side 13, opponents 7");
+  failed = false;
+  await page.getByRole("button", { name: "Retry match stats" }).click();
+  await expect(page.locator(".review-preview")).toHaveCount(0);
+  await expect(page.locator(".match-review__score")).toHaveAttribute("aria-label", "Nupix side 13, opponents 9");
+  await expect(page.locator("#match-scoreboards-title")).toBeVisible();
+});
+test("a missing match does not resurrect the provisional scoreboard", async ({ page, mock }) => {
+  const match = { ...recentFeed[0], id: recentFeed[1].id };
+  mock.respond("/api/matches?limit=18", (route) =>
+    route.fulfill({ json: [match], headers: { "X-Nupix-Partial": "1" } }),
+  );
+  mock.respond("/api/matches?match=" + match.id, (route) => route.fulfill({ status: 404 }));
+  await page.goto("/#home");
+  await page.locator(".cover-score").click();
+  await expect(page.locator(".match-review__message").filter({ hasText: "current history" })).toBeVisible();
+  await expect(page.locator("#match-scoreboards-title")).toHaveCount(0);
+});
+
+test("lineup compares actual values and opens the selected player's review", async ({ page, mock }) => {
+  mock.respond("/api/matches?limit=18", (r) => r.fulfill({ json: [recentFeed[0]] }));
+  await page.goto("/");
+  const board = page.getByRole("region", { name: "Squad comparison" });
+  await expect(board).toContainText("Squad avg 8.5");
+  await board.getByRole("button", { name: "ADR" }).click();
+  await expect(board).toContainText("Squad avg 0");
+  await expect(board.getByRole("link", { name: /Selnes/ })).toContainText("—");
+  await board.getByRole("button", { name: "Leetify" }).click();
+  await board.getByRole("link", { name: /Selnes/ }).click();
+  await expect(page).toHaveURL(/stats\?player=/);
+});
+test("player shortcuts filter the clip queue on phones", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#highlights");
+  const row = page.getByRole("group", { name: "Clips by player" });
+  await expect(row).toBeInViewport();
+  const first = row.getByRole("button").nth(1);
+  const count = await first.locator("b").textContent();
+  await first.click();
+  await expect(first).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".highlight-queue__clip")).toHaveCount(Number(count));
+});

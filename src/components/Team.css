@@ -357,7 +357,7 @@ main .team .roster-list:not(.dense, .full) {
     border: 0;
     padding: 0;
   }
-  .roster-row__metrics > div:nth-child(n + 3) {
+  .roster-row__metrics > div:nth-child(n + 4) {
     display: none;
   }
 }

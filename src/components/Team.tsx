@@ -47,6 +47,12 @@ function RosterRow({
 }) {
   const badge = equippedBadge(player.steamId);
   const lastGames = stats?.history.slice(-5).reverse() ?? [];
+  const trend = lastGames
+    .slice()
+    .reverse()
+    .map((g) => g.rating);
+  const bottom = Math.min(...trend);
+  const range = Math.max(...trend) - bottom;
   const [latest, previous] = lastGames;
   const change = latest && previous ? latest.rating - previous.rating : null;
   const premier = stats?.currentRating;
@@ -116,6 +122,22 @@ function RosterRow({
         </div>
         <div>
           <dt>Last 5 results</dt>
+          {trend.length > 1 && (
+            <dd className="rating-trace">
+              <svg viewBox="0 0 120 26" role="img" aria-label={"Premier, oldest first: " + trend.join(", ")}>
+                <polyline
+                  pathLength="1"
+                  points={trend
+                    .map((n, i) =>
+                      [2 + (116 * i) / (trend.length - 1), range ? 23 - (20 * (n - bottom)) / range : 13].join(
+                        ",",
+                      ),
+                    )
+                    .join(" ")}
+                />
+              </svg>
+            </dd>
+          )}
           <dd>
             {lastGames.length ? (
               <ul className="roster-form" aria-label="Newest result first">
@@ -180,7 +202,7 @@ function RosterList() {
   return (
     <>
       {loading && (
-        <p className="roster-status" role="status">
+        <p className="sr-only" role="status">
           Loading roster stats…
         </p>
       )}

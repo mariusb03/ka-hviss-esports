@@ -3,7 +3,8 @@ import ScrollRow from "../../components/ScrollRow";
 import { History, Mixes } from "../../components/ClipClub";
 import { Tile } from "../../components/ClipGallery";
 import ClipLineup from "../../components/ClipLineup";
-import { mapPhoto } from "../../data/stage";
+import { players } from "../../data/players";
+import { mapPhoto, portrait } from "../../data/stage";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { mapLabel } from "../../data/match-format";
 import { hasHighlightScan, sharedHighlight, type PublishedHighlight } from "../../replay/videos";
@@ -98,6 +99,26 @@ export default function Highlights({
       aria-labelledby="highlights-title"
     >
       <HighlightFilters browser={browser} embedded={embedded} playlist={!!playlist} matchId={matchId} />
+      {showDiscovery && !cinema && !browser.mix && browser.playerOptions.length > 0 && (
+        <ScrollRow subject="players" role="group" aria-label="Clips by player" className="clip-scout">
+          <button aria-pressed={!browser.player} onClick={() => browser.update({ player: "" })}>
+            All <b>{[...browser.playerCounts.values()].reduce((sum, n) => sum + n, 0)}</b>
+          </button>
+          {browser.playerOptions.map((name) => {
+            const p = players.find((p) => p.name === name);
+            return (
+              <button
+                key={name}
+                aria-pressed={browser.player === name}
+                onClick={() => browser.update({ player: browser.player === name ? "" : name })}
+              >
+                {p && <img {...portrait(p)} alt="" />}
+                {name} <b>{browser.playerCounts.get(name) ?? 0}</b>
+              </button>
+            );
+          })}
+        </ScrollRow>
+      )}
       {sharedClip === null && (
         <p className="highlight-empty highlight-unavailable" role="status">
           That shared highlight is unavailable.

@@ -8,7 +8,7 @@ export class HttpError extends Error {
 
 export const historyUrl = "/api/matches?scope=leaderboards";
 const publicApi = /^\/api\/(matches|ratings|player)(\?|$)/;
-type ReadResult<T> = { data: T; until: number; partial: boolean };
+type ReadResult<T> = { data: T; until: number; blocked?: boolean; partial: boolean };
 type Flight = {
   controller: AbortController;
   readers: number;
@@ -57,7 +57,7 @@ async function fetchPublic(url: string, controller: AbortController): Promise<Re
             "players" in data &&
             Array.isArray(data.players) &&
             data.players.length > 0));
-      const entry = { data, partial, until: reusable ? Date.now() + 45_000 : 0 };
+      const entry = { data, partial, ...(blocked ? { blocked } : {}), until: reusable ? Date.now() + 45_000 : 0 };
       if (reusable) {
         if (cache.size >= 40) cache.delete(cache.keys().next().value!);
         cache.set(url, entry);
