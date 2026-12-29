@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { players } from "../data/players";
 import { highlightLibrary, type PublishedHighlight as Clip } from "../replay/videos";
-import { highlightClipKey, highlightTitle, isReverseClip } from "../replay/video-format";
+import { highlightClipKey, highlightTitle } from "../replay/video-format";
 import { mapLabel } from "../data/match-format";
 function key(c: Clip) {
   return c.matchId + "/" + highlightClipKey(c);
@@ -171,25 +171,5 @@ export function History() {
         Clear history
       </button>
     </details>
-  );
-}
-export function Mixes({ pick }: { pick: (list: Clip[]) => void }) {
-  const mixes: [string, (c: Clip) => boolean][] = [
-    ["Clutch collection", (c) => c.kind === "clutch"],
-    ["One tap wonders", (c) => c.kind === "one-tap" && !!c.singleShot],
-    ["Absolute disasters", isReverseClip],
-    ["Five down", (c) => c.kills >= 5],
-  ];
-  return (
-    <div className="pills">
-      {mixes.map(([name, test]) => {
-        const list = highlightLibrary.filter(test);
-        return list.length ? (
-          <button key={name} onClick={() => pick(list)}>
-            {name} · {list.length}
-          </button>
-        ) : null;
-      })}
-    </div>
   );
 }

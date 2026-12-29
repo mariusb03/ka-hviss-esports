@@ -599,16 +599,8 @@ main .highlight-watch .clip-social {
     font-size: 14px;
     padding: 6px;
   }
-  main
-    .highlight-watch
-    .highlight-watch__transport:has(button:first-child:disabled):has(button:last-child:disabled) {
-    display: none;
-  }
   main .highlight-watch .highlight-watch__actions > * {
     font-size: 14px;
-  }
-  main .highlight-watch .clip-stage .clip-intro {
-    display: none;
   }
 }
 main .highlight-queue .clip-share {

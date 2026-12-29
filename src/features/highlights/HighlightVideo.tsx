@@ -1,9 +1,10 @@
 import { players } from "../../data/players";
 import { portrait } from "../../data/stage";
-import { scoreLabel } from "../../replay/verified-scores";
-import { useEffect, useEffectEvent, useState } from "react";
+import { PlayIcon } from "@phosphor-icons/react";
+import { mapLabel } from "../../data/match-format";
+import { useRef, useCallback, useEffect, useEffectEvent, useState } from "react";
 import { restoreVolume, rememberVolume } from "../../replay/volume";
-import { highlightTitle } from "../../replay/video-format";
+import { highlightTitle, isReverseClip } from "../../replay/video-format";
 import type { PublishedHighlight } from "../../replay/videos";
 
 const lightBuffers = new WeakMap<HTMLVideoElement, HTMLCanvasElement>();
@@ -32,16 +33,25 @@ export default function HighlightVideo({
   clip,
   advance,
   canAdvance,
+  onSpeed,
   play,
 }: {
   clip: PublishedHighlight;
   advance: () => void;
   canAdvance: boolean;
+  onSpeed?: (rate: number) => void;
   play: boolean;
 }) {
+  const video = useRef<HTMLVideoElement>(null);
+  const bind = useCallback((node: HTMLVideoElement | null) => {
+    video.current = node;
+    if (node) restoreVolume(node);
+  }, []);
+  const syncRate = useEffectEvent(() => onSpeed?.(video.current?.playbackRate ?? 1));
   const [count, setCount] = useState(0);
   const advanceClip = useEffectEvent(advance);
   useEffect(() => {
+    syncRate();
     window.dispatchEvent(new Event("highlight-selected"));
   }, [clip.src]);
   useEffect(() => {
@@ -58,13 +68,17 @@ export default function HighlightVideo({
     }, 1000);
     return () => clearTimeout(timer);
   }, [count, canAdvance]);
-  const member = players.find((p) => p.name === clip.player);
+  const member = players.find((p) => p.name.toLowerCase() === clip.player.toLowerCase());
   const [started, setStarted] = useState(false);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   return (
     <>
-      <div className="clip-stage" data-ace={clip.kind === "ace"}>
+      <div
+        className="clip-stage"
+        data-ace={clip.kind === "ace"}
+        data-cut={isReverseClip(clip) ? "reverse" : clip.kind === "ace" ? "ace" : "play"}
+      >
         <video
           onLoadedMetadata={(e) => {
             try {
@@ -89,9 +103,11 @@ export default function HighlightVideo({
           src={clip.src}
           poster={clip.posterSrc}
           autoPlay={play}
-          ref={restoreVolume}
+          ref={bind}
+          onRateChange={(e) => onSpeed?.(e.currentTarget.playbackRate)}
           onVolumeChange={(e) => rememberVolume(e.currentTarget)}
-          onEnded={() => {
+          onEnded={(event) => {
+            event.currentTarget.playbackRate = 1;
             if (canAdvance) setCount((current) => current || 3);
           }}
           controls
@@ -130,12 +146,28 @@ export default function HighlightVideo({
                 <img {...portrait(member)} alt="" />
               </div>
             )}
-            <div className="clip-intro">
+            <div className="clip-intro" aria-hidden="true">
               <small>
-                {clip.score && scoreLabel(clip.score) + " · "}Round {clip.round} · {highlightTitle(clip)}
+                {clip.map && mapLabel(clip.map) + " · "}R{clip.round}
               </small>
               <b>{clip.player}</b>
+              <em>{highlightTitle(clip)}</em>
             </div>
+            <button
+              type="button"
+              className="premiere-play"
+              aria-label={"Play clip · " + clip.player + " · " + highlightTitle(clip)}
+              onClick={() => {
+                const node = video.current;
+                if (!node) return;
+                node.focus({ preventScroll: true });
+                void node.play().catch(() => {
+                  if (node.error) setFailed(true);
+                });
+              }}
+            >
+              <PlayIcon weight="fill" aria-hidden="true" />
+            </button>
           </>
         )}
       </div>
@@ -147,6 +179,8 @@ export default function HighlightVideo({
             className="surface-button"
             onClick={() => {
               setFailed(false);
+              setStarted(false);
+              onSpeed?.(1);
               setAttempt((value) => value + 1);
             }}
           >

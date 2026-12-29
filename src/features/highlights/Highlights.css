@@ -135,26 +135,6 @@
 .highlight-watch__actions .surface-button {
   margin: 0;
 }
-.highlight-watch__transport {
-  display: flex;
-  gap: 5px;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  padding: 9px clamp(12px, 2vw, 24px);
-  border-bottom: 1px solid var(--line);
-  font-size: 0.82rem;
-  color: var(--muted);
-}
-.highlight-watch__transport .surface-button {
-  margin: 0;
-  font-size: 0.82rem;
-  padding-inline: 8px;
-}
-.highlight-watch__transport button:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
 .highlight-context,
 .highlight-source-segments ul {
   display: flex;
