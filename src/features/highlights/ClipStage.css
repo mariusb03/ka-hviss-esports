@@ -549,7 +549,6 @@ main .highlight-watch .clip-social {
     width: 100%;
   }
   main .highlights-page:not(.highlights-page--embedded) .clip-filter-toggle {
-    order: -3;
     align-self: end;
     min-height: 36px;
     padding: 4px 12px;
@@ -735,7 +734,7 @@ main .highlight-watch .clip-commands button {
     min-height: 40px;
     margin: 0;
   }
-  main .highlights-page:not(.highlights-page--embedded) > .clip-filter-toggle + button {
+  main .highlights-page:not(.highlights-page--embedded) > .reel-tools + button {
     order: -2;
     min-height: 40px;
   }

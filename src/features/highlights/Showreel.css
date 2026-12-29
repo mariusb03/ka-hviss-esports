@@ -1,0 +1,342 @@
+.highlights-page {
+  --reel: #74f5d8;
+  --flare: #ffcb76;
+}
+.highlights-page[data-reverse="true"] {
+  --reel: #ffb380;
+  --flare: #ffdf91;
+}
+.reel-tools,
+.reel-tools > div,
+.reel-tools button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.reel-tools {
+  order: -3;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.reel-tools > div {
+  border-radius: 8px;
+  background: #06141d;
+  padding: 3px;
+  border: 1px solid #43606b;
+  gap: 2px;
+}
+.reel-tools button {
+  cursor: pointer;
+  justify-content: center;
+  min-height: 38px;
+  color: #e1eff4;
+  background: transparent;
+  border: none;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font:
+    800 15px Barlow,
+    sans-serif;
+}
+.reel-tools button[aria-pressed="true"] {
+  background: var(--reel);
+  color: #04141e;
+}
+.reel-tools .shuffle-clip {
+  color: var(--flare);
+  border: 1px solid #816542;
+}
+.shuffle-clip svg {
+  font-size: 20px;
+}
+main .highlights-page .reel-tools .clip-filter-toggle {
+  order: 0;
+  margin: 0 0 0 auto;
+  padding: 6px 12px;
+  border: 1px solid #557480;
+  background: #102934;
+}
+
+main .highlights-page .clip-scout {
+  gap: 7px;
+  padding-bottom: 12px;
+}
+main .clip-scout button {
+  min-width: max-content;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(116deg, #25505b, #0a1c29 55%);
+  border-color: #3c5b69;
+  min-height: 54px;
+  padding: 0 9px;
+}
+main .clip-scout button:has(img):before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(108deg, var(--reel) 26%, transparent 26% 28%, var(--reel) 28% 30%, transparent 30%);
+  opacity: 0.42;
+  z-index: -1;
+}
+main .clip-scout button[aria-pressed="true"] {
+  color: #031720;
+  background: var(--reel);
+}
+main .clip-scout img {
+  height: 52px;
+  width: 44px;
+  margin-left: -6px;
+}
+main .clip-scout button b {
+  font-size: 13px;
+}
+main .highlights-page .clip-stage {
+  border-radius: 12px;
+  outline: 1px solid #54737c;
+}
+main .clip-stage .clip-hero {
+  background:
+    radial-gradient(ellipse at 86% 72%, color-mix(in srgb, var(--reel) 40%, transparent), transparent 34%),
+    linear-gradient(103deg, transparent 48%, #03131adb 76%), linear-gradient(0deg, #04141d 0%, transparent 57%);
+}
+main .clip-hero:before {
+  background: linear-gradient(145deg, var(--reel), var(--flare));
+  clip-path: polygon(79% 0, 81% 0, 59% 100%, 57% 100%);
+}
+main .clip-hero img {
+  z-index: 1;
+  filter: drop-shadow(0 4px 15px #0009) contrast(1.07);
+}
+.reel-number {
+  position: absolute;
+  right: 1%;
+  top: 0;
+  font: italic 900 clamp(84px, 14vw, 222px)/0.96 var(--display);
+  color: transparent;
+  -webkit-text-stroke: 2px var(--reel);
+  opacity: 0.64;
+}
+.clip-hero i {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  clip-path: polygon(86% 0, 100% 0, 76% 100%, 62% 100%);
+  background: linear-gradient(#ffffff65, transparent);
+}
+.clip-hero i:nth-of-type(2) {
+  translate: 12% 0;
+  opacity: 0.45;
+}
+.clip-hero i:last-of-type {
+  translate: -8% 0;
+  opacity: 0.65;
+}
+main .clip-intro b {
+  font: italic 900 clamp(36px, 5vw, 80px)/1.03 var(--display);
+  text-transform: uppercase;
+  text-shadow: 0 2px 9px #000;
+}
+main .clip-intro small {
+  color: #04151b;
+  background: var(--reel);
+  margin-bottom: 5px;
+}
+main .highlights-page .highlight-queue .highlight-queue__clip > span {
+  position: relative;
+}
+.queue-index {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  background: #02131af2;
+  color: #fff;
+  font:
+    800 12px Barlow,
+    sans-serif;
+  border-radius: 4px;
+  padding: 3px 5px;
+}
+.queue-index i {
+  display: block;
+  width: 13px;
+  height: 12px;
+  background: repeating-linear-gradient(90deg, var(--reel) 0 2px, transparent 2px 4px);
+}
+.queue-score {
+  color: var(--flare);
+  font-style: normal;
+  white-space: nowrap;
+}
+main .highlight-queue .highlight-queue__clip[aria-pressed="true"] {
+  background: linear-gradient(115deg, #163342, #10222b);
+  border-color: var(--reel);
+  box-shadow: inset 3px 0 var(--reel);
+}
+main .highlight-queue .highlight-queue__clip[aria-pressed="true"] strong {
+  color: var(--reel);
+}
+@media (max-width: 700px) {
+  .reel-tools {
+    gap: 4px;
+    margin: 0;
+  }
+  .reel-tools button,
+  main .highlights-page .reel-tools .clip-filter-toggle {
+    font-size: 13px;
+    padding: 5px 7px;
+  }
+  .reel-tools .shuffle-clip {
+    width: 39px;
+    height: 40px;
+  }
+  .shuffle-clip span {
+    display: none;
+  }
+  main .highlights-page .clip-scout {
+    padding-block: 2px;
+  }
+  main .clip-scout button {
+    min-height: 46px;
+  }
+  main .clip-scout img {
+    height: 44px;
+    width: 35px;
+  }
+  main .clip-hero .reel-number {
+    font-size: 22vw;
+  }
+}
+@media (max-width: 365px) {
+  .reel-tools button,
+  main .highlights-page .reel-tools .clip-filter-toggle {
+    font-size: 12px;
+    padding: 4px;
+  }
+  .reel-tools {
+    gap: 3px;
+  }
+  .reel-tools .shuffle-clip {
+    width: 32px;
+  }
+}
+@keyframes reel-light {
+  0% {
+    transform: translateX(-22%);
+    opacity: 0;
+  }
+  50% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateX(25%);
+    opacity: 0;
+  }
+}
+@keyframes reel-title {
+  from {
+    clip-path: inset(0 100% 0 0);
+    translate: -12px 0;
+  }
+}
+@keyframes reel-mark {
+  from {
+    translate: 24% 0;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) {
+    & .clip-hero i {
+      animation: reel-light 1.4s ease-out both;
+    }
+    & .clip-hero i:nth-of-type(2) {
+      animation-delay: 0.15s;
+    }
+    & .clip-hero i:last-of-type {
+      animation-delay: 0.32s;
+    }
+    & .clip-hero .reel-number {
+      animation: reel-mark 0.65s ease-out;
+    }
+    & .clip-intro b {
+      animation: reel-title 0.42s ease-out;
+    }
+    & .highlights-page:has(.clip-stage video:playing) .queue-index i {
+      animation: clip-wave 0.72s ease-in-out infinite;
+    }
+    & .shuffle-clip svg {
+      transition: rotate 0.4s;
+    }
+    & .shuffle-clip:is(:hover, :focus-visible) svg {
+      rotate: 180deg;
+    }
+    & .clip-scout button:is(:hover, :focus-visible) img {
+      scale: 1.16;
+    }
+  }
+}
+@media (min-width: 701px) {
+  main .highlights-page:not(.highlights-page--embedded) .highlights-header:has(.clip-links) {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 14px;
+    padding: 16px 20px;
+    margin-bottom: 12px;
+    background: linear-gradient(105deg, #061723 10%, #08141a30 53%, #061824 82%), #071b26;
+    border-left: 4px solid var(--reel);
+  }
+  main .highlights-header:has(.clip-links):before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: repeating-linear-gradient(113deg, transparent 0 8px, var(--reel) 8px 11px);
+    clip-path: polygon(44% 0, 50% 0, 45% 100%, 39% 100%);
+    opacity: 0.64;
+  }
+  main .highlights-header:has(.clip-links) .clip-links a {
+    background: #04131df2;
+    color: #fff;
+  }
+}
+main .highlights-page .reel-tools button:is(:hover, :focus-visible) {
+  box-shadow: inset 0 0 0 2px var(--reel);
+}
+@media (max-width: 700px) {
+  main .highlights-page .reel-tools .clip-filter-toggle {
+    order: 0;
+    align-self: center;
+  }
+  main .highlights-page .clip-scout button {
+    scroll-snap-align: start;
+  }
+  main .highlights-page .clip-scout {
+    scroll-snap-type: x proximity;
+  }
+}
+.reel-map {
+  display: none;
+}
+@media (min-width: 701px) {
+  .reel-map {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 46%;
+    opacity: 0.67;
+    mask-image: linear-gradient(105deg, transparent 12%, black 50%, transparent 82%);
+    pointer-events: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) .reel-map {
+    animation: camera-push 0.85s ease-out;
+  }
+}

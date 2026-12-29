@@ -19,6 +19,7 @@ import { useClipReturn } from "./useClipReturn";
 import { useHighlightBrowser } from "./useHighlightBrowser";
 import "./Highlights.css";
 import "./ClipStage.css";
+import "./Showreel.css";
 
 export default function Highlights({
   shared,
@@ -113,7 +114,7 @@ export default function Highlights({
                 onClick={() => browser.update({ player: browser.player === name ? "" : name })}
               >
                 {p && <img {...portrait(p)} alt="" />}
-                {name} <b>{browser.playerCounts.get(name) ?? 0}</b>
+                <span>{name}</span> <b>{browser.playerCounts.get(name) ?? 0}</b>
               </button>
             );
           })}

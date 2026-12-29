@@ -1,10 +1,14 @@
+import { publishedReview } from "../replay/published";
 import { equippedBadge } from "../features/arcade";
 import { usePreference } from "./usePreference";
 import competition from "virtual:nupix-replay-competition";
 import { performance as form } from "../data/hub";
 import { loadTeamHistory } from "../data/team-history";
 import { Count } from "./Experience";
-import { portrait } from "../data/stage";
+import { useRosterOrder } from "./useRosterOrder";
+import { orderRoster, orders, type Order } from "./roster-order";
+import { mapLabel } from "../data/match-format";
+import { mapPhoto, portrait } from "../data/stage";
 import { useState } from "react";
 import { Deck } from "./Squad";
 import { useResource } from "../data/use-resource";
@@ -38,7 +42,9 @@ function RosterRow({
   kast,
   select,
   slot,
+  ranking,
 }: {
+  ranking?: { order: Order; rank: number | null; value: number | null };
   select?: () => void;
   slot: number;
   kast?: string;
@@ -54,13 +60,22 @@ function RosterRow({
   const bottom = Math.min(...trend);
   const range = Math.max(...trend) - bottom;
   const [latest, previous] = lastGames;
+  const hasReview = latest && !!publishedReview(latest.id);
   const change = latest && previous ? latest.rating - previous.rating : null;
   const premier = stats?.currentRating;
   const leetify = stats?.overview?.recentLeetify;
 
   return (
-    <li className="roster-row" data-selected={slot >= 0} data-number={player.number}>
+    <li className="roster-row" data-order={ranking?.order} data-selected={slot >= 0} data-number={player.number}>
       <div className="roster-row__identity">
+        {ranking && (
+          <div className="athlete-scene" aria-hidden="true">
+            {latest?.mapName && <img alt="" loading="lazy" src={mapPhoto(latest.mapName)} />}
+            <i />
+            <i />
+            <i />
+          </div>
+        )}
         <span className="kit-light" aria-hidden="true" />
         <a tabIndex={select ? -1 : undefined} className="roster-row__player" href={`#player/${player.steamId}`}>
           <img
@@ -78,6 +93,21 @@ function RosterRow({
           </span>
         </a>
       </div>
+      {ranking && ranking.order !== "number" && (
+        <div className="roster-place" key={ranking.order} data-first={ranking.rank === 1}>
+          <b>{ranking.rank ? "#" + ranking.rank : "—"}</b>
+          <span>{orders[ranking.order]}</span>
+          <strong>
+            {ranking.value === null
+              ? "—"
+              : ranking.order === "premier"
+                ? integer.format(ranking.value)
+                : ranking.order === "recentLeetify"
+                  ? leetifyFormat.format(ranking.value * 100)
+                  : fixed(ranking.value)}
+          </strong>
+        </div>
+      )}
       {badge && <span className="player-pin">★ {badge}</span>}
       {select && (
         <button
@@ -167,6 +197,30 @@ function RosterRow({
           </div>
         )}
       </dl>
+      {ranking && latest?.id && !select && (
+        <a
+          className="last-map"
+          href={
+            hasReview
+              ? "#review-" + latest.id
+              : "https://leetify.com/app/match-details/" + encodeURIComponent(latest.id) + "/overview"
+          }
+          aria-label={
+            "Latest Premier match for " +
+            player.name +
+            " on " +
+            mapLabel(latest.mapName) +
+            (hasReview ? "" : " on Leetify")
+          }
+        >
+          <img loading="lazy" alt="" src={mapPhoto(latest.mapName)} />
+          <span>
+            Latest · {mapLabel(latest.mapName)}
+            {!hasReview && " · Leetify"}
+          </span>
+          <b aria-hidden="true">↗</b>
+        </a>
+      )}
     </li>
   );
 }
@@ -199,7 +253,9 @@ function RosterList() {
   const dense = mode === "Compact",
     full = mode === "Stats",
     cards = mode === "Cards";
-  const byPlayer = new Map(stats.map((item) => [item.steamId, item]));
+  const { order, sort, list } = useRosterOrder();
+  const squad = mode === "Squad";
+  const ordered = orderRoster(stats, squad ? order : "number");
   return (
     <>
       {loading && (
@@ -251,6 +307,25 @@ function RosterList() {
           </details>
         </div>
       </div>
+      {squad && (
+        <div className="rank-switch" role="group" aria-label="Order squad by">
+          <strong>Order by</strong>
+          {(Object.keys(orders) as Order[]).map((key) => (
+            <button key={key} onClick={() => sort(key)} aria-pressed={order === key}>
+              {orders[key]}
+            </button>
+          ))}
+          <span aria-live="polite">
+            {order === "number"
+              ? "Squad numbers"
+              : order === "recentLeetify"
+                ? "Last 5 Premier matches"
+                : order === "premier"
+                  ? "Highest rating first"
+                  : "Leetify profile · highest first"}
+          </span>
+        </div>
+      )}
       {comparing && (
         <div className="pair-dock" aria-label="Selected players" role="group">
           {[0, 1].map((i) => {
@@ -285,17 +360,19 @@ function RosterList() {
         </>
       ) : (
         <ul
+          ref={list}
           className={"roster-list" + (dense ? " dense" : full ? " full" : "")}
           aria-label="Roster player summaries"
         >
-          {players.map((player) => (
+          {ordered.map(({ player, data, rank, value }) => (
             <RosterRow
+              ranking={squad ? { order, rank, value } : undefined}
               select={comparing ? () => toggle(player.steamId) : undefined}
               slot={comparing ? pair.indexOf(player.steamId) : -1}
               kast={dense ? kast(player.steamId) : undefined}
               key={player.steamId}
               player={player}
-              stats={byPlayer.get(player.steamId)}
+              stats={data}
             />
           ))}
         </ul>

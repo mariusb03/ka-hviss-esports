@@ -614,3 +614,271 @@ main .pair-dock a {
     animation: match-print 0.22s both;
   }
 }
+
+/* Squad comparison uses the same slots for every sort key. */
+.rank-switch,
+.roster-place,
+.last-map {
+  display: flex;
+  align-items: center;
+}
+.rank-switch {
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 7px;
+  margin-bottom: 16px;
+  border-radius: 11px;
+  background: #0d222c;
+  border: 1px solid #375765;
+}
+.rank-switch strong,
+.rank-switch > span {
+  font:
+    800 14px Barlow,
+    sans-serif;
+  padding: 0 10px;
+  color: var(--muted);
+}
+.rank-switch > span {
+  margin-left: auto;
+}
+.rank-switch button {
+  cursor: pointer;
+  border: none;
+  border-radius: 7px;
+  background: #193644;
+  color: #ddedf4;
+  min-height: 38px;
+  padding: 6px 17px;
+  font:
+    800 15px Barlow,
+    sans-serif;
+}
+.rank-switch button[aria-pressed="true"] {
+  color: #061923;
+  background: var(--amber);
+}
+.rank-switch button:hover {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.athlete-scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.athlete-scene img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.48;
+  mask-image: linear-gradient(132deg, transparent 40%, black 41%, transparent 94%);
+}
+.athlete-scene i {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(84% 0, 92% 0, 38% 100%, 30% 100%);
+  background: linear-gradient(var(--card), #fff0);
+  opacity: 0.85;
+}
+.athlete-scene i:nth-of-type(2) {
+  translate: 11% 0;
+  opacity: 0.48;
+}
+.athlete-scene i:last-child {
+  translate: 22% 0;
+  opacity: 0.24;
+}
+main .team .roster-list:not(.dense, .full) .roster-row__player > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px;
+  flex-wrap: wrap;
+  padding: 9px 12px;
+  background: linear-gradient(110deg, #112832, #07151f);
+}
+main .team .roster-list:not(.dense, .full) .roster-row__player > span > span {
+  line-height: 1.25;
+}
+main .team .roster-list:not(.dense, .full) .roster-row__player strong {
+  overflow-wrap: anywhere;
+}
+main .team .roster-list:not(.dense, .full) .roster-row__metrics {
+  gap: 7px;
+  padding-block: 8px;
+}
+.roster-place {
+  padding: 6px 12px;
+  gap: 8px;
+  color: var(--card);
+  font:
+    800 14px Barlow,
+    sans-serif;
+  background: #04151e;
+}
+.roster-place strong {
+  margin-left: auto;
+  font: italic 900 23px var(--display);
+}
+.roster-place[data-first="true"] {
+  color: #04151b;
+  background: linear-gradient(105deg, #ffcf75, #ffebba);
+}
+main .team .roster-list:not(.dense, .full) .roster-row:has([data-first="true"]) {
+  border-color: var(--amber);
+  box-shadow:
+    0 4px var(--amber),
+    0 0 24px #ffba462b;
+}
+main .team .last-map {
+  position: relative;
+  isolation: isolate;
+  min-height: 44px;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 6px 12px;
+  text-decoration: none;
+  font:
+    800 14px Barlow,
+    sans-serif;
+  color: #f6fbff;
+  background: #03131a;
+  border-top: 1px solid #38515c;
+  overflow: hidden;
+}
+.last-map img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -1;
+  opacity: 0.35;
+  mask-image: linear-gradient(90deg, transparent, #000);
+}
+.last-map b {
+  color: var(--card);
+  font-size: 18px;
+}
+main .team .last-map:is(:hover, :focus-visible) {
+  color: var(--card);
+  outline-offset: -3px;
+}
+@media (max-width: 760px) {
+  .rank-switch {
+    gap: 3px;
+    padding: 4px;
+    margin-bottom: 10px;
+  }
+  .rank-switch button {
+    padding: 4px;
+    flex: auto;
+    font-size: 13px;
+    min-height: 40px;
+  }
+  .rank-switch strong,
+  .rank-switch > span {
+    display: none;
+  }
+  .roster-place {
+    padding: 5px 7px;
+    gap: 4px;
+    font-size: 12px;
+    flex-wrap: wrap;
+  }
+  .roster-place strong {
+    font-size: 18px;
+  }
+  main .team .last-map {
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+  main .team .roster-list:not(.dense, .full) .roster-row__player > span {
+    padding: 6px 8px;
+  }
+}
+@keyframes place-lock {
+  from {
+    clip-path: inset(0 75% 0 0);
+  }
+}
+@keyframes entrance-beam {
+  from {
+    translate: 55% 0;
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) {
+    & .roster-place {
+      animation: place-lock 0.36s ease-out;
+    }
+    & .athlete-scene i {
+      animation: entrance-beam 0.8s ease-out;
+    }
+    & .athlete-scene img,
+    & .last-map img {
+      transition:
+        scale 0.55s ease-out,
+        opacity 0.35s;
+    }
+    & .roster-row:is(:hover, :focus-within) .athlete-scene img {
+      scale: 1.18;
+      opacity: 0.68;
+    }
+    & .last-map:hover img {
+      scale: 1.13;
+    }
+    & .roster-row:is(:hover, :focus-within) .kit-light:before {
+      animation-duration: 2.5s;
+    }
+  }
+}
+main .team .roster-list:not(.dense, .full) .roster-row {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  flex-direction: column;
+}
+main .team .roster-list:not(.dense, .full) .roster-row__identity {
+  flex: none;
+}
+main .team .roster-list:not(.dense, .full) .last-map {
+  margin-top: auto;
+}
+main
+  .team
+  .roster-list:not(.dense, .full)
+  .roster-row[data-order="recentLeetify"]
+  .roster-row__metrics
+  > div:nth-child(3) {
+  display: none;
+}
+main
+  .team
+  .roster-list:not(.dense, .full)
+  .roster-row[data-order="premier"]
+  .roster-row__metrics
+  > div:first-child {
+  display: none;
+}
+main
+  .team
+  .roster-list:not(.dense, .full)
+  .roster-row[data-order="premier"]
+  .roster-row__metrics
+  > div:nth-child(3) {
+  display: grid;
+  grid-column: auto;
+}
+@media (min-width: 761px) {
+  main .team .team__header:has(a[href="#teams"][aria-current="page"]) {
+    background:
+      linear-gradient(107deg, #071724 14%, #00121b40 49%, #03131d 83%),
+      url("/stage/ancient.webp") center 53% / cover;
+    padding: 18px;
+    border-radius: 12px;
+    border-left: 4px solid var(--accent);
+  }
+}

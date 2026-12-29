@@ -1,3 +1,5 @@
+import { useEffect, useRef } from "react";
+import { scoreLabel } from "../../replay/verified-scores";
 import ClipPreview from "../../components/ClipPreview";
 import ShareHighlight from "../../components/ShareHighlight";
 import { mapLabel } from "../../data/match-format";
@@ -19,6 +21,18 @@ export default function HighlightQueue({
   onAutoplayChange: (value: boolean) => void;
   select: (clip: PublishedHighlight) => void;
 }) {
+  const queue = useRef<HTMLOListElement>(null);
+  // Keep transport and random selections in view without scrolling the page.
+  const position = clips.indexOf(active);
+  useEffect(() => {
+    const list = queue.current;
+    const current = list?.children[position];
+    if (!list || !current) return;
+    const bounds = list.getBoundingClientRect(),
+      item = current.getBoundingClientRect();
+    if (item.top < bounds.top) list.scrollTop += item.top - bounds.top;
+    else if (item.bottom > bounds.bottom) list.scrollTop += item.bottom - bounds.bottom;
+  }, [position, active.src]);
   return (
     <section className="highlight-queue" aria-labelledby="highlight-queue-title">
       <header>
@@ -31,8 +45,8 @@ export default function HighlightQueue({
           {clips.length} {clips.length === 1 ? "clip" : "clips"}
         </span>
       </header>
-      <ol>
-        {clips.map((clip) => (
+      <ol ref={queue}>
+        {clips.map((clip, index) => (
           <li key={clip.src}>
             <button
               className="highlight-queue__clip"
@@ -42,9 +56,13 @@ export default function HighlightQueue({
             >
               <span>
                 <ClipPreview clip={clip} />
+                <b className="queue-index" aria-hidden="true">
+                  {active.src === clip.src ? <i /> : String(index + 1).padStart(2, "0")}
+                </b>
                 <strong>{clipName(clip)}</strong>
                 <span>
                   {clip.map && `${mapLabel(clip.map)} · `}Round {clip.round}
+                  {clip.score && <em className="queue-score"> · {scoreLabel(clip.score)}</em>}
                 </span>
               </span>
               {clip.finishedAt && (
