@@ -1,5 +1,5 @@
 import { expect, test } from "./helpers/browser.ts";
-import { clipRoute, replayRoute, replayId, ratings, recentFeed } from "./fixtures/data.ts";
+import { brotato, playerFixture, clipRoute, replayRoute, replayId, ratings, recentFeed } from "./fixtures/data.ts";
 
 test("theme, reduced motion and keyboard search work across the shell", async ({ page }) => {
   await page.goto("/");
@@ -643,4 +643,54 @@ test("highlight quick order and random choice respect player selection", async (
   await expect(pick).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".highlight-queue__clip[aria-pressed=true]")).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("profile comparisons use only older games and keep score and replay in sync", async ({ page, mock }) => {
+  const report = playerFixture(brotato.steamId, "report");
+  if (!("detailedMatches" in report)) throw Error("Expected report");
+  const [first, second] = report.detailedMatches;
+  const games = [
+    first,
+    second,
+    ...[10, 0, 20].map((dpr, i) => ({
+      ...first,
+      id: "older-" + i,
+      finished_at: new Date(Date.UTC(2026, 11, 8 - i)).toISOString(),
+      stats: { ...first.stats, dpr },
+    })),
+  ];
+  mock.respond("/api/player?steamId=" + brotato.steamId + "&view=report", (route) =>
+    route.fulfill({
+      json: {
+        ...report,
+        detailedMatches: games.map((g, i) =>
+          i === 2
+            ? {
+                ...g,
+                result: "LOSS",
+                playerScore: 7,
+                opponentScore: 13,
+                stats: { ...g.stats, total_kills: 5, total_deaths: null },
+              }
+            : i === 1
+              ? { ...g, stats: { ...g.stats, dpr: 30 } }
+              : g,
+        ),
+      },
+    }),
+  );
+  await page.goto("/#player/" + brotato.steamId);
+  const focus = page.getByRole("region", { name: "Player spotlight" });
+  await expect(focus.locator(".focus-caption")).toContainText("-15 vs prior 4 games");
+  await expect(focus.getByRole("link", { name: /Review match/ })).toHaveAttribute("href", "#review-" + first.id);
+  await focus.getByRole("button", { name: /MIRAGE/ }).click();
+  await expect(focus.locator(".focus-caption")).toContainText("+20 vs prior 3 games");
+  await expect(focus.getByText("Score unavailable")).toBeVisible();
+  await expect(focus.getByRole("link", { name: /Leetify/ })).toHaveAttribute("href", new RegExp(second.id));
+  await focus.getByRole("button", { name: /Flash assists/ }).click();
+  await expect(focus.locator(".focus-caption")).toContainText("No data");
+  const column = focus.getByRole("group", { name: /Flash assists by match/ });
+  await column.getByRole("button").nth(2).click();
+  await expect(focus.locator(".focus-line")).toContainText("Lost by 6 rounds · 5 K / — D / 3 A");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
 });
