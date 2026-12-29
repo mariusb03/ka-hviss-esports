@@ -738,6 +738,7 @@ test("round review opens the economy, 2D highlights and a timed duel without lea
   await view.selectOption("highlights");
   await expect(page.locator(".replay-highlights button").first()).toBeVisible();
   await view.selectOption("log");
+  await expect(page.locator(".duel-log .replay-timeline li").first()).toHaveCSS("display", "grid");
   await page
     .getByRole("button", { name: /Watch duel at/ })
     .first()

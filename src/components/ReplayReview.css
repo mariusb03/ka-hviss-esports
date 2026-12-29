@@ -59,41 +59,10 @@
   text-transform: capitalize;
   font-size: 1.5rem;
 }
-.replay-result h3 small,
-.replay-timeline small {
+.replay-result h3 small {
   font-weight: 400;
   color: #b7c4d6;
 }
-.replay-timeline {
-  list-style: none;
-}
-.replay-timeline li {
-  display: grid;
-  grid-template-columns: 3em minmax(0, 1fr) auto;
-  gap: 12px;
-  padding: 14px 0;
-  border-top: 1px solid var(--line);
-  overflow-wrap: anywhere;
-}
-.replay-timeline time {
-  font-variant-numeric: tabular-nums;
-  color: #a8bed3;
-}
-.replay-opening,
-.replay-trade {
-  display: block;
-  color: var(--accent);
-  font-size: 0.9rem;
-}
 .replay-review .replay-error {
   color: #ffb4ab;
-}
-@media (max-width: 540px) {
-  .replay-timeline li {
-    grid-template-columns: 2.7em minmax(0, 1fr);
-    gap: 5px 10px;
-  }
-  .replay-timeline small {
-    grid-column: 2;
-  }
 }
