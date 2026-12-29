@@ -748,3 +748,55 @@ test("round review opens the economy, 2D highlights and a timed duel without lea
   await page.getByRole("button", { name: "Hide round results" }).click();
   await expect(page.locator(".replay-round-rail [data-clip]")).toHaveCount(0);
 });
+
+test("Home changes the score, story, lineup and clip together without borrowing future stats", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const board = page.getByRole("region", { name: "Squad comparison" });
+  const results = page.getByRole("region", { name: "Recent results" });
+  await expect(board.locator(".squad-stage a")).toHaveCount(8);
+  await expect(page.locator(".moment-panel")).toContainText("Moment of the match");
+  await board.getByRole("button", { name: "K/D" }).click();
+  await expect(board.locator(".squad-stage a").first()).toContainText("1.7 K/D");
+  await results.locator(".result-picks button").nth(1).click();
+  await expect(page.locator(".cover-score")).toHaveAttribute("href", "#review-" + recentFeed[1].id);
+  await expect(page.locator(".cover-score")).toContainText("Unknown");
+  await expect(page.getByRole("region", { name: "Match story" })).toContainText("Brotato");
+  await expect(page.getByLabel("Story player").locator("option")).toHaveCount(1);
+  await expect(page.locator(".moment-panel")).toContainText("another match");
+  await expect(board.getByRole("button", { name: "K/D" })).toHaveAttribute("aria-pressed", "true");
+  await board.getByRole("button", { name: "Recent form" }).click();
+  await expect(board).toContainText("No recent ADR data");
+  await expect(page.locator(".arc-strip a[href$='/stats']")).toHaveAttribute(
+    "href",
+    "#review-" + recentFeed[1].id + "/stats",
+  );
+  await results.locator(".form-run button").first().click();
+  await expect(page.locator(".cover-score")).toContainText("13–7");
+  await expect(board).toContainText("Squad avg 0");
+  await expect(page.locator(".moment-panel")).toContainText("Moment of the match");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+});
+
+test("Premier badges and squad range use only current ranked players across match selections", async ({
+  page,
+  mock,
+}) => {
+  const values = [9999, 10000, 20001];
+  mock.respond("/api/ratings", (route) =>
+    route.fulfill({ json: { players: ratings.map((p, i) => ({ ...p, currentRating: values[i] })) } }),
+  );
+  await page.goto("/");
+  const stats = page.getByRole("region", { name: "Current Premier ratings" });
+  await expect(stats).toContainText("3 of 8 rated");
+  await expect(stats.locator("dd")).toHaveText(["20,001", "9,999", "13,333", "10,002"]);
+  const badges = page.locator(".premier-tag");
+  await expect(badges).toHaveCount(8);
+  await expect(badges.filter({ hasText: "9,999" })).toHaveAttribute("data-tier", "light-blue");
+  await expect(badges.filter({ hasText: "10,000" })).toHaveAttribute("data-tier", "blue");
+  await expect(badges.filter({ hasText: "20,001" })).toHaveAttribute("data-tier", "fuchsia");
+  await page.locator(".form-run button").nth(1).click();
+  await expect(stats.locator("dd")).toHaveText(["20,001", "9,999", "13,333", "10,002"]);
+  await expect(stats.locator(".tier-chart a")).toHaveCount(3);
+});

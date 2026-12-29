@@ -6,6 +6,7 @@ import { clipPreview } from "../src/data/dashboard.ts";
 import { buildExtraLeaders, formatExtraStat, performanceMetrics } from "../src/data/extra-match-stats.ts";
 import { mergeStatHistory, type ArchivedStatMatch } from "../src/data/match-stat-history.ts";
 import { players } from "../src/data/players.ts";
+import { compareHighlightQuality } from "../src/replay/highlight-quality.ts";
 import { orderedHighlights } from "../src/replay/video-library.ts";
 import {
   isReverseClip,
@@ -47,21 +48,22 @@ export function dashboardClips(manifests: [string, ReplayVideo | VideoManifest][
       },
     };
   }
-  const moments: Record<
-    string,
-    { posterSrc: string | undefined; title: string; map: string | undefined; round: number; href: string }
-  > = {};
-  for (const clip of library) {
-    if (!moments[clip.matchId] && !isReverseClip(clip))
-      moments[clip.matchId] = {
-        posterSrc: clip.posterSrc,
-        title: (clip.player || clip.name) + " · " + highlightTitle(clip),
-        map: clip.map,
-        round: clip.round,
-        href: "#highlights/" + clip.matchId + "/" + highlightClipKey(clip) + "?match=" + clip.matchId,
-      };
+  const moment = (clip: (typeof library)[number]) => ({
+    src: clip.src,
+    player: clip.player,
+    posterSrc: clip.posterSrc,
+    title: (clip.player || clip.name) + " · " + highlightTitle(clip),
+    map: clip.map,
+    round: clip.round,
+    href: "#highlights/" + clip.matchId + "/" + highlightClipKey(clip) + "?match=" + clip.matchId,
+  });
+  const regular = library.filter((clip) => !isReverseClip(clip));
+  const moments: Record<string, ReturnType<typeof moment>> = {};
+  for (const clip of regular.toSorted(compareHighlightQuality)) {
+    moments[clip.matchId] ??= moment(clip);
   }
-  return { moments, highlights: preview(false), reverse: preview(true) };
+  const fallback = regular[0] && moment(regular[0]);
+  return { moments, fallback, highlights: preview(false), reverse: preview(true) };
 }
 
 export type DashboardPreview = ReturnType<typeof archivePreview> & ReturnType<typeof dashboardClips>;
