@@ -7,6 +7,7 @@ export default function Footer() {
         Nupix
       </a>
       <Preferences />
+      <a href="#hub?tab=overview">Change player</a>
       <a href="#steam-setup">Steam match sync</a>
       <small>
         Minimaps by <a href="https://setpos.gg">setpos.gg</a>

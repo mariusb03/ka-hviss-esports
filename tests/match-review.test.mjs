@@ -114,3 +114,34 @@ test("head-to-head records invert across players and keep their identity after a
     [false, true],
   );
 });
+
+test("details keep distinct sides and unnamed players without claiming a Nupix result", () => {
+  const match = {
+    ...summary,
+    stats: [
+      rosterPlayer,
+      rosterPlayer,
+      { ...rosterPlayer, steam64_id: "other", name: null, initial_team_number: 2 },
+      { ...rosterPlayer, steam64_id: "unknown", name: "", initial_team_number: null },
+    ],
+  };
+  const review = buildMatchReview(id, match);
+  assert.equal(review.outcome, undefined);
+  assert.deepEqual(
+    review.detailTeams.map((t) => [t.name, t.rows.map((p) => p.name)]),
+    [
+      ["Team 1", ["Player 3"]],
+      ["Team 2", ["Brotato"]],
+      ["Side unknown", ["Player 4"]],
+    ],
+  );
+  const oriented = buildMatchReview(id, { ...match, stats: match.stats.concat(summary.stats[1]) });
+  assert.deepEqual(
+    oriented.detailTeams.map((t) => [t.name, t.rows.length]),
+    [
+      ["Nupix side", 2],
+      ["Opponents", 1],
+      ["Side unknown", 1],
+    ],
+  );
+});

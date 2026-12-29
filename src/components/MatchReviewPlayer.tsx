@@ -1,3 +1,4 @@
+import { identity } from "../data/identity";
 import { PlayerEvidence } from "./PlayerEvidence";
 import { portrait } from "../data/stage";
 import competition from "virtual:nupix-replay-competition";
@@ -5,55 +6,13 @@ import { performance as form, ids, mean } from "../data/hub";
 import { loadTeamHistory } from "../data/team-history";
 import { useResource } from "../data/use-resource";
 import { useState } from "react";
-import {
-  formatExtraStat,
-  lookupReplayRow,
-  teamplayMetrics,
-  utilityMetrics,
-  type ExtraMetric,
-  type StatRow,
-} from "../data/extra-match-stats";
-import { formatCsRating, formatLeetifyRating, formatMetric, formatRatingChange } from "../data/match-format";
+import { formatExtraStat as count, lookupReplayRow } from "../data/extra-match-stats";
+import { formatMetric, formatLeetifyRating } from "../data/match-format";
 import type { ScoreboardPlayer } from "../data/match-scoreboard";
+import { MatchMatrix } from "../features/match-details";
 import { players } from "../data/players";
 import type { ReplayPlayerStats, Round } from "../replay/review";
-import MatchPlayerButtons from "./MatchPlayerButtons";
-
 const roster = new Map(players.map((player) => [player.steamId, player]));
-type Stat = [label: string, value: string];
-const percent = (value?: number | null) => formatExtraStat(value, "percent");
-const count = (value?: number | null) => formatExtraStat(value);
-
-function extraStats(metrics: ExtraMetric[], row: StatRow): Stat[] {
-  return metrics.map((metric) => [
-    metric.label,
-    formatExtraStat(metric.read(row) ?? metric.fallback?.(row.feed), metric.unit),
-  ]);
-}
-
-function StatGroup({ title, stats }: { title: string; stats: Stat[] }) {
-  return (
-    <section className="match-review__stat-group">
-      <h3>{title}</h3>
-      <dl>
-        {stats.map(([label, value]) => (
-          <div key={label} className={value === "—" ? "no-reading" : undefined}>
-            {/^\d+(\.\d+)?%$/.test(value) && (
-              <i
-                className="stat-fill"
-                aria-hidden="true"
-                style={{ width: Math.min(100, parseFloat(value)) + "%" }}
-              />
-            )}
-            <dt>{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
-    </section>
-  );
-}
-
 function Baseline({ player, matchId }: { player: ScoreboardPlayer; matchId: string }) {
   const { data } = useResource(loadTeamHistory);
   const game = data?.matches.find((g) => ids(g).includes(matchId));
@@ -114,67 +73,48 @@ function Baseline({ player, matchId }: { player: ScoreboardPlayer; matchId: stri
 export default function MatchReviewPlayer({
   rounds,
   matchId,
-  oriented,
-  main,
-  opponent,
+  teams,
   replayStats,
   recovered,
   initialPlayer,
 }: {
   rounds?: Round[];
   matchId: string;
-  oriented: boolean;
-  main: ScoreboardPlayer[];
-  opponent: ScoreboardPlayer[];
+  teams: { name: string; rows: ScoreboardPlayer[] }[];
   replayStats?: ReplayPlayerStats[];
   recovered: ReadonlySet<string>;
   initialPlayer?: string;
 }) {
-  const [selected, setSelected] = useState(initialPlayer ?? "");
-  const player = [...main, ...opponent].find((row) => row.steam64_id === selected) ?? main[0] ?? opponent[0];
+  const [selected, setSelected] = useState(() => initialPlayer ?? identity()?.steamId ?? "");
+  const field = teams.flatMap((team) => team.rows);
+  const player = field.find((row) => row.steam64_id === selected) ?? field[0];
   if (!player)
     return (
       <div className="match-review__message">
-        <p>Player stats aren’t available for this match yet.</p>
+        <p>Match details aren’t available for this match yet.</p>
       </div>
     );
 
   const member = roster.get(player.steam64_id);
   const reviewed = lookupReplayRow(player, competition[matchId]);
-  const row = { feed: player, replay: lookupReplayRow(player, replayStats) };
   const fromDemo = recovered.has(player.steam64_id);
-  const rosterOptions = [...main, ...opponent].filter((item) => roster.has(item.steam64_id));
-  const options = (rows: ScoreboardPlayer[]) =>
-    rows.map((item) => ({
-      id: item.steam64_id,
-      name: item.name,
-      image: roster.get(item.steam64_id)?.image,
-    }));
+
   return (
     <section className="match-review__panel" aria-labelledby="player-stats-title">
       <header className="match-review__section-heading">
-        <h2 id="player-stats-title">Player stats</h2>
+        <h2 id="player-stats-title">Match details</h2>
+        <small>Select a name for player details</small>
       </header>
-      <div className="sticky-players">
-        <MatchPlayerButtons
-          selected={player.steam64_id}
-          onSelect={setSelected}
-          groups={[
-            { label: "Nupix players", options: options(rosterOptions) },
-            {
-              label: oriented ? "Other teammates" : "Other players",
-              options: options(main.filter((item) => !roster.has(item.steam64_id))),
-            },
-            { label: "Opponents", options: options(opponent.filter((item) => !roster.has(item.steam64_id))) },
-          ]}
-        />
-      </div>
-
-      <div key={player.steam64_id} className="match-performer">
+      <MatchMatrix teams={teams} replayStats={replayStats} selected={player.steam64_id} choose={setSelected} />
+      <p className="match-review__legend">
+        — means the stat is unavailable. Opening duels and clutches come from the CS2 demo when its round data can
+        be verified.
+      </p>
+      <div key={player.steam64_id} className="match-performer" id="player-breakdown" tabIndex={-1}>
         {member ? (
           <img {...portrait(member)} alt="" />
         ) : (
-          <strong aria-hidden="true">{player.name.slice(0, 2).toUpperCase()}</strong>
+          <strong aria-hidden="true">{Array.from(player.name).slice(0, 2).join("").toUpperCase()}</strong>
         )}
         <div>
           <small>{fromDemo ? "CS2 demo" : "Leetify"} · Match performance</small>
@@ -184,7 +124,9 @@ export default function MatchReviewPlayer({
         <dl>
           <div>
             <dt>K / D / A</dt>
-            <dd>{[player.total_kills, player.total_deaths, player.total_assists].map(count).join(" / ")}</dd>
+            <dd>
+              {[player.total_kills, player.total_deaths, player.total_assists].map((v) => count(v)).join(" / ")}
+            </dd>
           </div>
           <div>
             <dt title="Average damage per round">ADR</dt>
@@ -206,79 +148,6 @@ export default function MatchReviewPlayer({
       ) : null}
 
       {reviewed && rounds && <PlayerEvidence player={reviewed} rounds={rounds} matchId={matchId} />}
-      <div className="match-review__stat-grid">
-        <StatGroup
-          title="Performance"
-          stats={[
-            ["K/D ratio", formatMetric(player.kd_ratio, 2)],
-            ["Total damage", count(player.total_damage)],
-            ["Rounds survived", percent(player.rounds_survived_percentage)],
-            ["3 / 4 / 5-kill rounds", [player.multi3k, player.multi4k, player.multi5k].map(count).join(" / ")],
-            ["Personal form", formatLeetifyRating(player.form_delta)],
-            ["CT rating", formatLeetifyRating(player.ct_leetify_rating)],
-            ["T rating", formatLeetifyRating(player.t_leetify_rating)],
-            ["Premier rating after match", formatCsRating(player.cs_rating_after)],
-            ["Premier rating change", formatRatingChange(player.cs_rating_change)],
-          ]}
-        />
-        <div className="match-review__stat-stack">
-          <StatGroup
-            title="Aim"
-            stats={[
-              ["Accuracy", percent(player.accuracy)],
-              ["Accuracy on spotted enemies", percent(player.accuracy_enemy_spotted)],
-              ["Spray accuracy", percent(player.spray_accuracy)],
-              ["Good counter-strafes", percent(player.counter_strafing_shots_good_ratio)],
-              [
-                "Time to damage",
-                formatExtraStat(
-                  player.reaction_time && player.reaction_time > 0 ? player.reaction_time : undefined,
-                  "ms",
-                ),
-              ],
-              ["Headshot kills", count(player.total_hs_kills)],
-              ["Pre-aim error", formatMetric(player.preaim, 1, "°")],
-            ]}
-          />
-          <StatGroup
-            title="Opening duels & clutches"
-            stats={[
-              ["Opening duels won", count(player.competition?.openingWins)],
-              ["Opening duels lost", count(player.competition?.openingLosses)],
-              ["Clutch wins", count(player.competition?.clutchWins)],
-            ]}
-          />
-        </div>
-        <StatGroup
-          title="Utility"
-          stats={[
-            ["Flash assists", count(player.flash_assist)],
-            ["Flashes leading to a kill", count(player.flashbang_leading_to_kill)],
-            ["Avg. enemy flash duration", formatMetric(player.flashbang_hit_foe_avg_duration, 2, " s")],
-            ["Avg. HE damage to enemies", formatMetric(player.he_foes_damage_avg)],
-            ...extraStats(
-              utilityMetrics.filter(
-                (metric) => !["headshot-kills", "spray-accuracy", "time-to-damage", "mvps"].includes(metric.id),
-              ),
-              row,
-            ),
-          ]}
-        />
-        <StatGroup
-          title="Teamplay & incidents"
-          stats={[
-            ["Trade kill opportunities", count(player.trade_kill_opportunities)],
-            ...extraStats(
-              teamplayMetrics.filter((metric) => metric.id !== "flash-assists"),
-              row,
-            ),
-          ]}
-        />
-      </div>
-      <p className="match-review__legend">
-        — means the stat is unavailable. Opening duels and clutches come from the CS2 demo when its round data can
-        be verified.
-      </p>
     </section>
   );
 }

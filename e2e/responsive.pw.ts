@@ -124,7 +124,7 @@ test("browser Back and Recent matches return to the same filtered card", async (
     await expect(page.getByRole("heading", { name: "Nupix scoreboard" })).toBeVisible();
     if (back === "browser") await page.goBack();
     else {
-      await page.getByRole("link", { name: "Player stats", exact: true }).first().click();
+      await page.getByRole("link", { name: "Match details", exact: true }).first().click();
       await page.getByRole("link", { name: /Recent matches/ }).click();
     }
     await expect(map).toHaveValue("de_nuke");
@@ -406,6 +406,7 @@ test("match story remembers the player and connects a shared game to review", as
   await story.getByLabel("Story player").focus();
   await story.getByLabel("Story player").selectOption({ label: "Brotato" });
   await expect(story.getByLabel("Story player")).toBeFocused();
+  expect(await page.evaluate(() => localStorage.getItem("nupix:me"))).toBe("spectator");
   await expect(story).toContainText("Brotato · 0 ADR");
   await expect(story).toContainText("trailed 1");
   await story.getByRole("button", { name: "Nuke only" }).click();
@@ -580,12 +581,14 @@ test("rating cursor supports one rival and keyboard movement", async ({ page }) 
 });
 test("player stats and duel selections keep round evidence in reach", async ({ page }) => {
   await page.goto(replayRoute + "/stats");
-  const buttons = page.locator(".match-review__player-buttons button:visible");
+  const buttons = page.locator(".match-matrix tbody button:visible");
   await expect(buttons.nth(1)).toBeVisible();
   for (const n of [1, 0]) {
     await buttons.nth(n).click();
     await expect(buttons.nth(n)).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator(".match-performer h3")).toHaveText((await buttons.nth(n).innerText()).trim());
+    await expect(page.locator(".match-performer h3")).toHaveText(
+      (await buttons.nth(n).locator("span").innerText()).trim(),
+    );
   }
   await page.goto(replayRoute + "/duels");
   await page.locator(".match-duels__opponent").last().click();
@@ -926,4 +929,62 @@ test("cinematic collections open a filtered run and reduced motion suppresses th
   await expect(page.locator(".highlight-queue__clip").first()).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".auto-next input")).toBeChecked();
   await expect(page.locator(".clip-stage video")).toBeInViewport();
+});
+
+test.describe("player setup", () => {
+  test.use({ previewPlayer: true });
+  test("preview requires a choice and remembers the real Brotato on the same deep link", async ({ page }) => {
+    await page.goto(replayRoute + "/stats");
+    const dialog = page.getByRole("dialog", { name: "Who are you?" });
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Brotato" }).click();
+    await expect(page.getByRole("table", { name: "Performance" })).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem("nupix:me"))).toBe(brotato.steamId);
+    await page.reload();
+    await expect(page.getByRole("table", { name: "Performance" })).toBeVisible();
+    await expect(dialog).toHaveCount(0);
+  });
+  test("spectators can browse without claiming a player", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "I'm a spectator" }).click();
+    await page.reload();
+    await expect(page.locator(".match-cover")).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+});
+test("match details keep both teams across every category", async ({ page }) => {
+  await page.goto(replayRoute + "/stats");
+  const matrix = page.locator(".match-matrix");
+  await expect(matrix.locator("tbody")).toHaveCount(2);
+  const names = await matrix.locator("tbody button span").allTextContents();
+  expect(names.length).toBeGreaterThanOrEqual(10);
+  for (const [tab, stat] of [
+    ["Performance", "Total damage"],
+    ["Aim", "Pre-aim error"],
+    ["Utility", "Unused utility / death"],
+    ["Opening duels & clutches", "Clutch wins"],
+    ["Teamplay & incidents", "Deaths traded"],
+  ]) {
+    await matrix.getByRole("tab", { name: tab }).click();
+    await expect(matrix.getByRole("columnheader", { name: stat })).toBeVisible();
+    await expect(matrix.locator("tbody button span")).toHaveText(names);
+  }
+  await page.keyboard.press("Home");
+  await expect(matrix.getByRole("tab", { name: "Performance" })).toHaveAttribute("aria-selected", "true");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
+test("match details preserve real zeros, missing stats and saved player priority", async ({ page, mock }) => {
+  const game = recentFeed[0];
+  mock.respond("/api/matches?match=" + replayId, (route) => route.fulfill({ json: game }));
+  await page.addInitScript((id) => localStorage.setItem("nupix:me", id), brotato.steamId);
+  await page.goto(replayRoute + "/stats");
+  const matrix = page.locator(".match-matrix");
+  const mine = matrix.getByRole("row").filter({ hasText: "Brotato" });
+  await expect(mine.getByRole("button")).toHaveAttribute("aria-pressed", "true");
+  await expect(mine.locator("td").nth(1)).toHaveText("0.0");
+  await expect(matrix.getByRole("row").filter({ hasText: "Selnes" }).locator("td").nth(1)).toHaveText("—");
+  await matrix.getByRole("tab", { name: "Aim" }).click();
+  await expect(mine.locator("td").nth(5)).toHaveText("0");
 });

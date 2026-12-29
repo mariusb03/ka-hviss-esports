@@ -1,0 +1,99 @@
+.pick-player::backdrop {
+  background: #010b12ed;
+}
+dialog.pick-player {
+  margin: auto;
+  inset: 0;
+  color: #f5fcff;
+  background: #071e28;
+  border: 1px solid #426775;
+  border-radius: 18px;
+  width: min(94vw, 700px);
+  max-height: 92dvh;
+  padding: clamp(14px, 3vw, 26px);
+  text-align: center;
+  overscroll-behavior: contain;
+}
+.pick-player small {
+  color: #70edda;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  font-weight: 800;
+}
+.pick-player h1 {
+  margin: 5px 0;
+  font-size: clamp(28px, 5vw, 42px);
+}
+.pick-player p {
+  color: #c7dce4;
+  margin: 0 auto 16px;
+  line-height: 1.5;
+  font-size: 14px;
+}
+.pick-player > div {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.pick-player button {
+  border: 1px solid #507380;
+  border-radius: 9px;
+  color: white;
+  background: #12303c;
+  min-height: 44px;
+  cursor: pointer;
+}
+.pick-player > button {
+  margin-top: 14px;
+  padding: 0 18px;
+}
+.pick-player div button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 0;
+  background: linear-gradient(115deg, #12414a 45%, #256169 45% 48%, #0f313c 48%);
+}
+.pick-player span {
+  position: absolute;
+  left: 4%;
+  top: 0;
+  color: #68d8cc88;
+  font: italic 900 36px sans-serif;
+  z-index: -1;
+}
+.pick-player img {
+  display: block;
+  width: 100%;
+  height: clamp(82px, 16dvh, 150px);
+  object-fit: cover;
+  object-position: center top;
+}
+.pick-player b {
+  display: block;
+  background: #041822;
+  padding: 6px 1px;
+  font-size: clamp(11px, 2vw, 14px);
+  overflow-wrap: anywhere;
+}
+.pick-player button:is(:hover, :focus-visible) {
+  outline: 2px solid #6af3df;
+  outline-offset: 1px;
+}
+@media (max-width: 560px) {
+  .pick-player > div {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pick-player img {
+    height: clamp(65px, 11dvh, 100px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) .pick-player img {
+    transition: transform 0.28s;
+  }
+  .pick-player button:is(:hover, :focus-visible) img {
+    transform: scale(1.06);
+    transform-origin: bottom;
+  }
+}

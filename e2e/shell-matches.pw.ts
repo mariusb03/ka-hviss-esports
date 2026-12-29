@@ -169,7 +169,7 @@ test("an open review keeps its score when the recent feed expires", async ({ pag
   await page.locator(".match-cover .cover-score").click();
   await expect(page.getByRole("heading", { name: "Nupix scoreboard" })).toBeVisible();
   await page.clock.fastForward(46000);
-  await page.getByRole("link", { name: "Player stats", exact: true }).first().click();
+  await page.getByRole("link", { name: "Match details", exact: true }).first().click();
   await expect(page.locator(".match-review__score")).toHaveAttribute("aria-label", "Nupix side 13, opponents 7");
   expect(mock.requests.filter(({ path }) => path === "/api/matches?match=" + replayId)).toEqual([]);
 });

@@ -1,3 +1,6 @@
+import PlayerPicker from "./PlayerPicker";
+import { identity, preference } from "../data/identity";
+
 import "../season.css";
 import { flushSync } from "react-dom";
 import MiniPlayer from "../components/MiniPlayer";
@@ -37,6 +40,11 @@ class PageBoundary extends Component<{ children: ReactNode }, { failed: boolean 
       </section>
     );
   }
+}
+
+function Entry() {
+  const [ready, setReady] = useState(() => Boolean(identity()) || preference() === "spectator");
+  return ready ? <App /> : <PlayerPicker done={() => setReady(true)} />;
 }
 
 function App() {
@@ -127,7 +135,7 @@ function App() {
   );
 }
 
-export default App;
+export default Entry;
 
 if (import.meta.env.PROD && "serviceWorker" in navigator)
   void navigator.serviceWorker.register("/sw.js").catch(() => {});

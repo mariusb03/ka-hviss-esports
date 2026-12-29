@@ -1,3 +1,4 @@
+import { identity } from "../data/identity";
 import HistoryNotice from "./HistoryNotice";
 import ScrollRow from "./ScrollRow";
 import { Season } from "./Season";
@@ -214,13 +215,7 @@ async function loadLeaderboard(signal: AbortSignal): Promise<LeaderboardHistory>
 }
 
 export default function Leaderboards() {
-  const [myId] = useState(() => {
-    try {
-      return localStorage.getItem("nupix:me");
-    } catch {
-      return null;
-    }
-  });
+  const [myId] = useState(() => identity()?.steamId ?? null);
   const { data: history, error, retry } = useResource(loadLeaderboard);
   const [group, setGroup] = useState<(typeof groups)[number]["id"] | "all" | "maps">("performance");
   const [minimum, min] = useState(1),

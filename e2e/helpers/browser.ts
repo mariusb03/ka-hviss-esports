@@ -10,10 +10,15 @@ type Mock = {
   expectedNetworkFailures: RegExp[];
 };
 
-export const test = base.extend<{ mock: Mock }>({
+export const test = base.extend<{ mock: Mock; previewPlayer: boolean }>({
+  previewPlayer: [false, { option: true }],
   mock: [
-    async ({ context, page, baseURL }, use) => {
+    async ({ context, page, baseURL, previewPlayer }, use) => {
       if (!baseURL) throw new Error("Browser tests require a loopback base URL");
+      if (!previewPlayer)
+        await context.addInitScript(() => {
+          if (!localStorage.getItem("nupix:me")) localStorage.setItem("nupix:me", "spectator");
+        });
       const origin = new URL(baseURL).origin;
       const requests: Requests = [];
       const responses = new Map<string, Handler>();

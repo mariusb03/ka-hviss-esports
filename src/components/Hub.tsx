@@ -1,3 +1,4 @@
+import { identity, rememberPlayer } from "../data/identity";
 import { matchRounds } from "virtual:nupix-replay-competition";
 import { mapPhoto, portrait } from "../data/stage";
 import { SquadGoals } from "../features/arcade";
@@ -46,14 +47,6 @@ const sections = [
   ["Analysis", ["chemistry", "maps"]],
   ["Video", ["tv", "studio", "replays"]],
 ] as const;
-const key = "nupix:me";
-function identity() {
-  try {
-    return players.find((p) => p.steamId === localStorage.getItem(key));
-  } catch {
-    return undefined;
-  }
-}
 function Desk({ games }: { games: Game[] }) {
   const [query, search] = useState("");
   const [gaps, filter] = useState(false);
@@ -313,12 +306,7 @@ export default function Hub({ tab }: { tab: string }) {
               value={chosen}
               onChange={(e) => {
                 choose(e.target.value);
-                try {
-                  if (e.target.value) localStorage.setItem(key, e.target.value);
-                  else localStorage.removeItem(key);
-                } catch {
-                  warn(true);
-                }
+                warn(!rememberPlayer(e.target.value));
               }}
             >
               <option value="">Preview · {players[0].name}</option>
