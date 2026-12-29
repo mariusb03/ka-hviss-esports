@@ -814,3 +814,27 @@ test("session cards explain the award and link to the winning player's stats", a
   await award.getByRole("link").click();
   await expect(page).toHaveURL(new RegExp("stats\\?player=" + match.stats[1].steam64_id));
 });
+
+test("profile rivalry changes stat and teammate while retaining the right comparison link", async ({ page }) => {
+  await page.goto("/#player/" + brotato.steamId);
+  await page.getByRole("button", { name: "Rivalry", exact: true }).click();
+  const stage = page.getByRole("region", { name: "Career and rivalry" });
+  await expect(stage.locator(".career-bests a").first()).toHaveAttribute(
+    "href",
+    /^(#review-|https:\/\/leetify\.com\/app\/match-details\/)/,
+  );
+  const rival = stage.getByLabel("Choose teammate");
+  await rival.selectOption({ label: "Selnes" });
+  await stage.getByRole("button", { name: "Kills", exact: true }).click();
+  await expect(stage.locator(".faceoff")).toContainText("Higher Kills");
+  await expect(stage.locator(".rival-series a").first()).toHaveAttribute(
+    "href",
+    /^(#review-|https:\/\/leetify\.com\/app\/match-details\/)/,
+  );
+  await rival.selectOption({ label: "Toonga" });
+  await expect(stage.getByRole("link", { name: "Compare ↗" })).toHaveAttribute(
+    "href",
+    "#compare/" + brotato.steamId + "/" + (await rival.inputValue()),
+  );
+  await expect(stage.locator(".faceoff")).toContainText("Toonga");
+});

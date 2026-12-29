@@ -1,3 +1,4 @@
+import { uniquePlayerRows } from "../../shared/players.ts";
 import type { ArchivedStatMatch as Game } from "./match-stat-history.ts";
 import { players, playerIds } from "./players.ts";
 import { lookupReplayRow } from "./extra-match-stats.ts";
@@ -112,9 +113,26 @@ export const ranks = [
   [75, "Immortal"],
   [100, "Centurion"],
 ] as const;
+// Archived scores put the roster majority first. Reverse that perspective for a minority player.
+function wonByPlayer(game: Game, id: string) {
+  if (!game.teamScore) return false;
+  const roster = uniquePlayerRows(members(game));
+  const sides = new Set(roster.map((p) => p.initial_team_number).filter((n) => n > 0));
+  // Legacy summaries without any side fields store only the team result.
+  if (roster.every((p) => p.initial_team_number == null)) return won(game);
+  const side = row(game, id)?.initial_team_number;
+  if (!side || side <= 0 || !Number.isInteger(side)) return false;
+  if (sides.size === 1) return won(game);
+  if (sides.size !== 2 || roster.some((p) => !(p.initial_team_number > 0))) return false;
+  const own = roster.filter((p) => p.initial_team_number === side).length;
+  const other = roster.length - own;
+  if (own === other) return false;
+  return own > other ? won(game) : game.teamScore[1] > game.teamScore[0];
+}
+
 export function progress(games: Game[], id: string) {
   const played = games.filter((g) => row(g, id)),
-    wins = played.filter(won).length;
+    wins = played.filter((game) => wonByPlayer(game, id)).length;
   const stars = played.reduce((n, g) => n + (row(g, id)?.mvps ?? 0), 0);
   const xp = played.length * 10 + wins * 10 + stars * 2,
     level = 1 + Math.floor(xp / 100);

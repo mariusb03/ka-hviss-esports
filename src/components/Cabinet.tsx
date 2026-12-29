@@ -48,8 +48,8 @@ function Crest({ label }: { label: string }) {
   );
 }
 import type { PlayerReport } from "../../server/application/playerService";
-import { loadTeamHistory } from "../data/team-history";
-import { useResource } from "../data/use-resource";
+import type { TeamHistory } from "../data/team-history";
+import type { useResource } from "../data/use-resource";
 import { players } from "../data/players";
 import { highlightLibrary } from "../replay/videos";
 import { mapLabel } from "../data/match-format";
@@ -86,8 +86,16 @@ function Unlock({ id, earned }: { id: string; earned: string }) {
     </aside>
   ) : null;
 }
-export default function Cabinet({ id, data }: { id: string; data: PlayerReport }) {
-  const { data: history, error, retry } = useResource(loadTeamHistory);
+export default function Cabinet({
+  id,
+  data,
+  resource,
+}: {
+  id: string;
+  data: PlayerReport;
+  resource: ReturnType<typeof useResource<TeamHistory>>;
+}) {
+  const { data: history, error, retry } = resource;
   const name = players.find((p) => p.steamId === id)?.name;
   const clips = highlightLibrary.filter((c) => c.player.toLowerCase() === name?.toLowerCase());
   const skills = Object.entries(data.profile.rating).filter(

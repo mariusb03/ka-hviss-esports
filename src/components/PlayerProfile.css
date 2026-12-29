@@ -1024,7 +1024,7 @@ main .player-profile :is(.form-history, .player-profile__section) h2 {
   font: italic 900 clamp(28px, 3vw, 40px)/1.12 var(--display);
 }
 main .player-profile [id] {
-  scroll-margin-top: 92px;
+  scroll-margin-top: 136px;
 }
 main .player-profile {
   padding: 0;
@@ -1032,7 +1032,18 @@ main .player-profile {
   background: transparent;
   border: none;
 }
+@media (min-height: 581px) {
+  main .player-profile .scroll-frame:has(> .profile-jump) {
+    top: 74px;
+  }
+}
+main .player-profile .scroll-frame:has(> .profile-jump) {
+  background: #091b25;
+}
 main .player-profile .profile-jump {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
   padding: 0;
   margin-bottom: 12px;
 }

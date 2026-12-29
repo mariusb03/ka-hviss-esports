@@ -366,3 +366,13 @@ main .focus-report footer a {
 .focus-line b {
   color: var(--result, #ffe3a2);
 }
+.focus-impact {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  color: var(--personal);
+  font:
+    800 13px/1.45 Barlow,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
