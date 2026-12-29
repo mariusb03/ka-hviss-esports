@@ -171,6 +171,7 @@ export default function MatchReview({
     finishedAt,
     mode,
     oriented,
+    detailTeams,
     mainPlayers,
     opponentPlayers,
     recovered,
@@ -329,7 +330,7 @@ export default function MatchReview({
               <header className="match-review__section-heading">
                 <h2 id="match-scoreboards-title">Nupix scoreboard</h2>
                 <a href={`${base}/stats`}>
-                  Explore player stats <span aria-hidden="true">→</span>
+                  See match details <span aria-hidden="true">→</span>
                 </a>
               </header>
               <button
@@ -452,11 +453,11 @@ export default function MatchReview({
         <div className="match-review__body">
           {!lineupReady && (summaryStatus === "loading" || demoStatus === "loading") ? (
             <div className="match-review__message" role="status">
-              <p>Loading player stats…</p>
+              <p>Loading match details…</p>
             </div>
           ) : !lineupReady && summaryStatus === "error" ? (
             <div className="match-review__message">
-              <p>Player stats couldn’t load right now.</p>
+              <p>Match details couldn’t load right now.</p>
               <button type="button" className="surface-button" onClick={retrySummary}>
                 Retry match stats
               </button>
@@ -465,10 +466,8 @@ export default function MatchReview({
             <MatchReviewPlayer
               rounds={demo?.rounds}
               matchId={id}
-              key={player}
-              oriented={oriented}
-              main={mainPlayers}
-              opponent={opponentPlayers}
+              key={id + ":" + player}
+              teams={detailTeams}
               replayStats={demo?.matchStats}
               recovered={recovered}
               initialPlayer={player}

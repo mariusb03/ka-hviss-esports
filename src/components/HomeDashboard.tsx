@@ -1,3 +1,4 @@
+import { identity } from "../data/identity";
 import { ArenaLights, FinalScore } from "./ResultScene";
 import { Lineup, Results, Moment } from "../features/home";
 import { weekOf } from "../data/edition";
@@ -174,11 +175,14 @@ function Result({
   );
 }
 export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
-  const [me, selectMe] = useState(() => {
+  const [me] = useState(identity);
+  const storyKey = "nupix:story-player:" + (me?.steamId ?? "guest");
+  const [storyPlayer, selectMe] = useState(() => {
     try {
-      return players.find((p) => p.steamId === localStorage.getItem("nupix:me"));
+      const id = sessionStorage.getItem(storyKey);
+      return players.find((p) => p.steamId === id) ?? me;
     } catch {
-      /* optional */
+      return me;
     }
   });
   const [selected, select] = useState("");
@@ -187,13 +191,13 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
   const story = game ? (
     <HomeStory
       key={game.id}
-      me={me}
+      me={storyPlayer}
       choose={(id) => {
         selectMe(players.find((p) => p.steamId === id));
         try {
-          localStorage.setItem("nupix:me", id);
+          sessionStorage.setItem(storyKey, id);
         } catch {
-          /* Session only. */
+          /* Keep local selection when storage is blocked. */
         }
       }}
       games={[

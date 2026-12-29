@@ -128,7 +128,7 @@ function Film({ game, exit }: { game: Match; exit: () => void }) {
           {last && (
             <div>
               <a href={"#review-" + game.id + "/stats"} onClick={exit}>
-                Player stats ↗
+                Match details ↗
               </a>
               <a href="#hub?tab=arcade" onClick={exit}>
                 Open Arcade ↗

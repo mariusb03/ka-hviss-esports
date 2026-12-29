@@ -2,7 +2,7 @@ import { players } from "./data/players.ts";
 
 export const reviewTabs = [
   { path: "overview", label: "Overview" },
-  { path: "stats", label: "Player stats" },
+  { path: "stats", label: "Match details" },
   { path: "duels", label: "Head to head" },
   { path: "rounds", label: "2D replay" },
   { path: "highlights", label: "Highlights" },

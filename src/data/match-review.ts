@@ -1,3 +1,4 @@
+import { uniquePlayerRows } from "../../shared/players.ts";
 import { validTeamScores } from "../../shared/match-scores.ts";
 import type { CompetitionPlayer } from "../replay/competition.ts";
 import { normalizeDemoName, type Combatant, type Review, type Round } from "../replay/review.ts";
@@ -130,7 +131,11 @@ export function buildMatchReview(
   demo?: Review,
   competition?: readonly CompetitionPlayer[],
 ) {
-  const official = summary?.stats ?? [];
+  const official = (summary?.stats ?? []).map((player, index) => ({
+    ...player,
+    name:
+      player.name?.trim() || players.find((p) => p.steamId === player.steam64_id)?.name || "Player " + (index + 1),
+  }));
   const officialScores = validTeamScores(summary?.team_scores);
   const officialRounds = officialScores ? officialScores[0].score + officialScores[1].score : undefined;
   const recovered = demoLineup(demo, officialRounds).filter(
@@ -146,7 +151,7 @@ export function buildMatchReview(
     ...player,
     competition: lookupReplayRow(player, competition),
   }));
-  const match: TeamMatch = {
+  const match = {
     id,
     stats,
     map_name: summary?.map_name ?? demo?.map ?? "",
@@ -157,12 +162,23 @@ export function buildMatchReview(
       { team_number: 2, score: 0 },
       { team_number: 3, score: 0 },
     ],
-  };
+  } satisfies TeamMatch;
   // Recovered demo names may complete the lineup but must not override official side evidence.
   const { main, opponent } = matchTeams(summary ? { ...match, stats: official } : match);
   const oriented = !!main;
   const mainPlayers = oriented ? teamPlayers(match, main.team_number) : stats;
   const opponentPlayers = opponent ? teamPlayers(match, opponent.team_number) : [];
+  // Keep the full field in Details without guessing a winner or a roster side.
+  const sides = match.team_scores;
+  const field = { ...match, stats: uniquePlayerRows(stats) };
+  const detailTeams = (main && opponent ? [main, opponent] : sides).map((side, index) => ({
+    name: oriented ? (index === 0 ? "Nupix side" : "Opponents") : "Team " + (index + 1),
+    rows: teamPlayers(field, side.team_number),
+  }));
+  detailTeams.push({
+    name: "Side unknown",
+    rows: field.stats.filter((row) => !sides.some((side) => side.team_number === row.initial_team_number)),
+  });
   const rounds: ReviewRound[] = (demo?.rounds ?? []).map((round) => {
     const side = oriented ? roundSide(round, mainPlayers, opponentPlayers) : undefined;
     const winner =
@@ -191,6 +207,7 @@ export function buildMatchReview(
           : "Draw";
   return {
     oriented,
+    detailTeams: detailTeams.filter((t) => t.rows.length),
     mainPlayers,
     opponentPlayers,
     recovered: new Set(recovered.map((player) => player.steam64_id)),
