@@ -1,0 +1,333 @@
+.cup {
+  display: grid;
+  gap: 14px;
+  color: #ecfaff;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  --gold: #ffd37e;
+}
+.cup-tools,
+.cup-tools label,
+.cup header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cup-tools {
+  scroll-margin-top: 70px;
+}
+.cup-tools label {
+  font-weight: 800;
+  font-size: 14px;
+}
+.cup-tools label select {
+  min-width: 0;
+}
+.cup-top,
+.cup-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 14px;
+}
+.cup section,
+.cup details {
+  border: 1px solid #31505e;
+  border-radius: 14px;
+  background: #061a24;
+  padding: 16px;
+  min-width: 0;
+}
+.cup h2,
+.cup-detail header a {
+  font: italic 900 clamp(24px, 2.4vw, 34px)/1.1 var(--display);
+  color: #f4faff;
+}
+.cup p,
+.cup header span,
+.cup-mission div {
+  font-size: 14px;
+  color: #c7dce5;
+}
+.cup .cup-banner {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(115deg, #111e24 58%, var(--gold) 58% 61%, #cb773e 61%);
+  border-color: #a37f40;
+  display: flex;
+  align-items: center;
+  min-height: 187px;
+}
+.cup-map,
+.cup-athlete,
+.cup-banner:before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  z-index: -1;
+}
+.cup-map {
+  mix-blend-mode: luminosity;
+  opacity: 0.45;
+  z-index: -3;
+}
+.cup-banner:before {
+  content: "";
+  background:
+    linear-gradient(95deg, #03121bf7, #06151fbb 49%, transparent 76%),
+    repeating-linear-gradient(115deg, transparent 0 9px, #52270d40 9px 11px);
+  z-index: -2;
+}
+.cup-athlete {
+  width: 40%;
+  max-width: 210px;
+  left: auto;
+  right: 3%;
+  top: 5%;
+  object-position: top;
+}
+.cup-banner > div {
+  width: 62%;
+  overflow-wrap: anywhere;
+}
+.cup-banner h2 a {
+  display: block;
+  color: var(--gold);
+  text-decoration: none;
+  font-size: clamp(34px, 4vw, 58px);
+  margin: 5px 0;
+  line-height: 1;
+}
+.cup small {
+  color: var(--gold);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+.cup svg {
+  display: inline-block;
+  vertical-align: middle;
+  color: var(--gold);
+}
+.cup .cup-mission {
+  display: grid;
+  align-content: center;
+  gap: 7px;
+  background: linear-gradient(120deg, #09212d 50%, #163f46 50% 53%, #0e313a 53%);
+}
+.cup-mission small,
+.cup-mission h2 {
+  color: #84f3df;
+}
+.cup-mission div {
+  border-top: 1px solid #51727d;
+  padding-top: 8px;
+}
+.cup-board > section:only-child {
+  grid-column: 1/-1;
+}
+.cup-board p {
+  margin: 5px 0 10px;
+}
+.cup .cup-row {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 32px 48px minmax(0, 1fr) 42px minmax(66px, max-content);
+  gap: 10px;
+  text-align: left;
+  padding: 0 10px;
+  border-radius: 6px;
+  width: 100%;
+  margin-top: 5px;
+  background: #0e2734;
+  min-height: 54px;
+}
+.cup-row img,
+.cup-hall img {
+  width: 100%;
+  height: 52px;
+  object-fit: cover;
+  object-position: top;
+  align-self: end;
+}
+.cup-row b,
+.cup-row em {
+  font-size: 14px;
+  color: #bcd1dc;
+  font-style: normal;
+}
+.cup .cup-row strong {
+  margin: 0;
+  font-size: 15px;
+  text-align: right;
+  white-space: nowrap;
+}
+.cup-row span,
+.cup-hall span {
+  overflow-wrap: anywhere;
+}
+.cup-row i {
+  display: block;
+  height: 4px;
+  background: #67e3d4;
+  margin-top: 5px;
+  border-radius: 3px;
+  transform-origin: left;
+}
+.cup-row em[data-rise="1"] {
+  color: #81faba;
+}
+.cup-row em[data-rise="-1"] {
+  color: #ffac95;
+}
+main .hub .cup-row[aria-pressed="true"] {
+  border-color: var(--gold);
+  background: #273337;
+  color: #fff1cf;
+  box-shadow: inset 3px 0 var(--gold);
+}
+.cup-row[aria-pressed="true"] i {
+  background: var(--gold);
+}
+.cup-detail header a {
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+.cup-detail header strong {
+  color: var(--gold);
+  font-size: 20px;
+}
+.cup .cup-game {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  color: #cbe1ed;
+  padding: 12px;
+  border-radius: 8px;
+  margin-top: 8px;
+  background: #102c39;
+  border-left: 3px solid #78dccc;
+  text-decoration: none;
+}
+.cup .cup-game strong {
+  margin-top: 0;
+  font-size: 16px;
+  color: #95f6ea;
+}
+.cup-game:hover {
+  background: #1b4251;
+}
+.cup summary {
+  font-weight: 800;
+  cursor: pointer;
+}
+.cup details p {
+  margin-top: 8px;
+}
+.cup-hall > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(225px, 100%), 1fr));
+  gap: 7px;
+  margin-top: 12px;
+}
+.cup-hall button {
+  display: grid;
+  text-align: left;
+  grid-template-columns: 48px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 6px;
+}
+.cup-hall small {
+  display: block;
+  text-transform: none;
+  letter-spacing: 0;
+  color: #c3d5e0;
+}
+.cup-hall b {
+  font: italic 900 26px var(--display);
+  color: var(--gold);
+}
+@media (max-width: 760px) {
+  .cup-top,
+  .cup-board {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .cup .cup-banner {
+    min-height: 152px;
+  }
+  .cup section {
+    padding: 11px;
+  }
+  .cup .cup-row {
+    grid-template-columns: 22px 34px minmax(0, 1fr) 35px minmax(48px, max-content);
+    font-size: 13px;
+    gap: 6px;
+    padding: 0 5px;
+  }
+  .cup .cup-row strong {
+    font-size: 12px;
+  }
+  .cup-detail {
+    scroll-margin-block: 76px 95px;
+  }
+  .cup-row img {
+    height: 43px;
+  }
+  .cup-row em,
+  .cup-row b {
+    font-size: 12px;
+  }
+  .cup-tools label {
+    min-width: 0;
+  }
+  .cup-tools label select {
+    padding: 8px;
+  }
+  .cup-banner h2 a {
+    font-size: 31px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) {
+    & .cup-athlete {
+      animation: cup-reveal 0.65s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    & .cup-row i {
+      animation: cup-score 0.6s ease-out;
+    }
+    & .cup-detail {
+      animation: cup-reveal 0.3s ease-out;
+    }
+    & .cup-map {
+      animation: cup-pan 4s ease-out;
+    }
+    & .cup-row img {
+      transition: transform 0.25s;
+    }
+    & .cup-row:hover img {
+      transform: translateY(-3px);
+    }
+  }
+}
+@keyframes cup-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes cup-score {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes cup-pan {
+  from {
+    transform: scale(1.12);
+  }
+}

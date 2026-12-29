@@ -1,6 +1,6 @@
 import type { ArchivedStatMatch as Game } from "../../../data/match-stat-history.ts";
 import { players } from "../../../data/players.ts";
-import { row, ids } from "../../../data/hub.ts";
+import { row } from "../../../data/hub.ts";
 
 export const events = { leetify_rating: "Leetify", total_kills: "Kills", dpr: "ADR" };
 export type EventStat = keyof typeof events;
@@ -49,14 +49,4 @@ export function rivalries(games: Game[], id: string, key: EventStat) {
     .sort(
       (a, b) => b.rounds.length - a.rounds.length || Math.abs(a.ahead - a.behind) - Math.abs(b.ahead - b.behind),
     );
-}
-
-export function archiveLink(game: Game, ready: (id: string) => unknown) {
-  const local = ids(game).find(ready);
-  return local
-    ? { href: "#review-" + local, label: "Review match" }
-    : {
-        href: "https://leetify.com/app/match-details/" + encodeURIComponent(game.id) + "/overview",
-        label: "Leetify",
-      };
 }
