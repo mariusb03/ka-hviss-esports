@@ -1,6 +1,7 @@
 import { scoreLabel } from "../../replay/verified-scores";
 import ScrollRow from "../../components/ScrollRow";
-import { History, Mixes } from "../../components/ClipClub";
+import { Mixes } from "./Mixes";
+import { History } from "../../components/ClipClub";
 import { Tile } from "../../components/ClipGallery";
 import ClipLineup from "../../components/ClipLineup";
 import { players } from "../../data/players";
@@ -10,7 +11,7 @@ import { mapLabel } from "../../data/match-format";
 import { hasHighlightScan, sharedHighlight, type PublishedHighlight } from "../../replay/videos";
 import { canRecordHighlight } from "../../replay/video-format";
 import { compareHighlightQuality } from "../../replay/highlight-quality";
-import { clipName, matchTime } from "./clip-display";
+import { matchTime } from "./clip-display";
 import HighlightFilters from "./HighlightFilters";
 import HighlightStage from "./HighlightStage";
 import HighlightQueue from "./HighlightQueue";
@@ -20,6 +21,7 @@ import { useHighlightBrowser } from "./useHighlightBrowser";
 import "./Highlights.css";
 import "./ClipStage.css";
 import "./Showreel.css";
+import "./Premiere.css";
 
 export default function Highlights({
   shared,
@@ -85,7 +87,9 @@ export default function Highlights({
   const weekly =
     showDiscovery && !hasFilters && mode === "highlights"
       ? clips
-          .filter((c) => c.finishedAt && Date.parse(c.finishedAt) >= now - 604800000)
+          .filter(
+            (c) => c.finishedAt && Date.parse(c.finishedAt) <= now && Date.parse(c.finishedAt) >= now - 604800000,
+          )
           .sort(compareHighlightQuality)[0]
       : undefined;
   const finishedAt = matchFinishedAt ?? base[0]?.finishedAt;
@@ -201,6 +205,31 @@ export default function Highlights({
         </p>
       )}
 
+      {showDiscovery && !cinema && (
+        <Mixes
+          weekly={weekly}
+          pick={(list) => {
+            if (list.length === 1 && list[0] === weekly) {
+              play(list[0]);
+            } else {
+              browser.startMix(list);
+              browser.update({ order: "latest" });
+              setPlaySrc(list[0].src);
+              setAutoplay(true);
+            }
+            const node = panel.current;
+            if (node?.querySelector("video")?.getAttribute("src") === list[0].src)
+              void node
+                .querySelector("video")
+                ?.play()
+                .catch(() => setPlaySrc(""));
+            requestAnimationFrame(() => {
+              panel.current?.scrollIntoView({ block: "start" });
+              panel.current?.focus({ preventScroll: true });
+            });
+          }}
+        />
+      )}
       {showDiscovery && matchOptions.length > 1 && (
         <ScrollRow subject="matches" className="clip-strip" role="group" aria-label="Browse clips by match">
           <button type="button" aria-pressed={!match} onClick={() => changeScope(map, "")}>
@@ -222,33 +251,7 @@ export default function Highlights({
           ))}
         </ScrollRow>
       )}
-      {showDiscovery && (
-        <>
-          <History />
-          <Mixes
-            pick={(list) => {
-              browser.startMix(list);
-              setPlaySrc(list[0].src);
-              setAutoplay(true);
-              panel.current?.scrollIntoView({ block: "start" });
-            }}
-          />
-        </>
-      )}
-      {weekly && (
-        <button
-          className="weekly"
-          style={{
-            backgroundImage: "linear-gradient(90deg,#031822fa,#03182255),url(" + mapPhoto(weekly.map) + ")",
-          }}
-          onClick={() => {
-            browser.select(weekly.src);
-            panel.current?.scrollIntoView({ block: "center" });
-          }}
-        >
-          Clip of the week · {clipName(weekly)} · Round {weekly.round}
-        </button>
-      )}
+      {showDiscovery && !cinema && <History />}
       {active && showDiscovery && !cinema && clips.length > 1 && (
         <ScrollRow as="section" subject="featured clips" className="reel-row" aria-label="Featured clips">
           {clips.slice(0, 8).map((c) => (
@@ -267,7 +270,7 @@ export default function Highlights({
           ))}
         </ScrollRow>
       )}
-      {active && showDiscovery && <ClipLineup key={active.matchId} clip={active} />}
+      {active && showDiscovery && !cinema && <ClipLineup key={active.matchId} clip={active} />}
       {!playlist && (!matchId || canRecordHighlight(finishedAt)) && (
         <details className="more-section">
           <summary>Recorder tools</summary>

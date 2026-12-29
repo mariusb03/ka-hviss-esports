@@ -163,5 +163,5 @@ test("a player run starts at the selected clip even after sorting by quality", a
   await expect(video).toHaveAttribute("src", videoPath);
   await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(false);
   await expect(page.getByRole("button", { name: /Next clip/ })).toBeEnabled();
-  await expect(page.locator(".highlight-watch__transport")).toContainText(/^.*1 of /);
+  await expect(page.getByRole("group", { name: "Navigate clips" }).getByRole("status")).toHaveText(/^1 \/ \d+$/);
 });

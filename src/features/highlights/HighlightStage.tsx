@@ -1,6 +1,14 @@
 import { mapPhoto, portrait } from "../../data/stage";
-import { useRef, type RefObject } from "react";
-import { HeartIcon, MapTrifoldIcon, PictureInPictureIcon, MonitorPlayIcon } from "@phosphor-icons/react";
+import { useState, useRef, type RefObject } from "react";
+import {
+  ArrowCounterClockwiseIcon,
+  CaretLeftIcon,
+  CaretRightIcon,
+  HeartIcon,
+  MapTrifoldIcon,
+  PictureInPictureIcon,
+  MonitorPlayIcon,
+} from "@phosphor-icons/react";
 import { Club } from "../../components/ClipClub";
 import ClipReactions from "../../components/ClipReactions";
 import ShareHighlight from "../../components/ShareHighlight";
@@ -58,7 +66,22 @@ export default function HighlightStage({
   embedded?: boolean;
   playlist: boolean;
 }) {
-  const touch = useRef(0);
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const [slowClip, markSlow] = useState("");
+  const slow = slowClip === active.src;
+  function replay() {
+    const node = panel.current?.querySelector("video");
+    if (!node || node.error) return;
+    if (node.playbackRate === 0.5) {
+      node.playbackRate = 1;
+      return;
+    }
+    node.currentTime = 0;
+    node.playbackRate = 0.5;
+    void node.play().catch(() => {
+      node.playbackRate = 1;
+    });
+  }
   function step(direction: number) {
     const clip = direction < 0 ? previous : next;
     if (clip) play(clip);
@@ -75,13 +98,27 @@ export default function HighlightStage({
       className="highlight-watch"
       ref={panel}
       data-swipe={swipe}
-      onTouchStart={(e) =>
-        (touch.current =
-          e.target instanceof Element && e.target.closest(".clip-stage") ? e.touches[0].clientY : NaN)
-      }
+      onTouchStart={(e) => {
+        const point = e.touches[0];
+        touch.current =
+          swipe &&
+          e.touches.length === 1 &&
+          e.target instanceof Element &&
+          e.target.closest(".clip-stage") &&
+          !e.target.closest("button")
+            ? { x: point.clientX, y: point.clientY }
+            : null;
+      }}
+      onTouchCancel={() => {
+        touch.current = null;
+      }}
       onTouchEnd={(e) => {
-        const d = touch.current - e.changedTouches[0].clientY;
-        if (swipe && Math.abs(d) > 65) step(Math.sign(d));
+        const start = touch.current;
+        touch.current = null;
+        if (!swipe || !start) return;
+        const point = e.changedTouches[0];
+        const dy = start.y - point.clientY;
+        if (Math.abs(dy) > 65 && Math.abs(dy) > Math.abs(start.x - point.clientX) * 1.5) step(Math.sign(dy));
       }}
       onKeyDown={(e) => {
         if (
@@ -120,17 +157,6 @@ export default function HighlightStage({
         <div className="clip-view-options">
           <button
             className="cinema-toggle"
-            aria-pressed={cinema}
-            onClick={() => {
-              setCinema(!cinema);
-              requestAnimationFrame(() => panel.current?.scrollIntoView({ block: "start" }));
-            }}
-          >
-            <MonitorPlayIcon aria-hidden size={18} />
-            {cinema ? "Exit cinema" : "Cinema mode"}
-          </button>
-          <button
-            className="cinema-toggle"
             onClick={() => {
               const v = panel.current?.querySelector("video");
               if (v) {
@@ -154,6 +180,7 @@ export default function HighlightStage({
         </div>
       </details>{" "}
       <HighlightVideo
+        onSpeed={(rate) => markSlow(rate === 0.5 ? active.src : "")}
         canAdvance={autoplay && !!next}
         key={"video:" + active.src}
         clip={active}
@@ -162,6 +189,38 @@ export default function HighlightStage({
           if (autoplay && next) play(next);
         }}
       />
+      <div className="cut-controls" role="group" aria-label="Navigate clips">
+        <button aria-label="Previous clip" disabled={!previous} onClick={() => step(-1)}>
+          <CaretLeftIcon weight="bold" />
+        </button>
+        <span className="clip-counter" role="status">
+          {activeIndex + 1} / {clipCount}
+        </span>
+        <button aria-label="Next clip" disabled={!next} onClick={() => step(1)}>
+          <CaretRightIcon weight="bold" />
+        </button>
+        <button
+          className="slow-cut"
+          aria-pressed={slow}
+          aria-label={slow ? "Normal speed" : "Replay at half speed"}
+          onClick={replay}
+        >
+          <ArrowCounterClockwiseIcon weight="bold" />
+          {slow ? "1×" : "0.5×"}
+        </button>
+        <button
+          className="screen-size"
+          aria-label={cinema ? "Exit cinema" : "Cinema mode"}
+          aria-pressed={cinema}
+          onClick={() => {
+            setCinema(!cinema);
+            requestAnimationFrame(() => panel.current?.scrollIntoView({ block: "start" }));
+          }}
+        >
+          <MonitorPlayIcon aria-hidden size={18} />
+          {cinema ? "Exit" : "Cinema"}
+        </button>
+      </div>
       <div className="highlight-watch__info" key={active.src} data-reverse={isReverseClip(active)}>
         <img className="clip-scenery" src={mapPhoto(active.map)} alt="" />
         <div>
@@ -177,9 +236,6 @@ export default function HighlightStage({
             <span>{active.player}</span> <strong>{highlightTitle(active)}</strong>
           </h2>
           <p>
-            <b className="clip-counter">
-              {activeIndex + 1} / {clipCount}
-            </b>{" "}
             {active.map && `${mapLabel(active.map)} · `}Round {active.round}
             {active.finishedAt && (
               <>
@@ -202,27 +258,6 @@ export default function HighlightStage({
         </div>
       </div>{" "}
       {temporary && <small role="status">Storage unavailable. Saved for this session only.</small>}
-      <div className="highlight-watch__transport" role="group" aria-label="Navigate clips">
-        <button
-          className="surface-button"
-          type="button"
-          disabled={activeIndex <= 0}
-          onClick={() => previous && play(previous)}
-        >
-          ← Previous clip
-        </button>
-        <span role="status">
-          {activeIndex + 1} of {clipCount}
-        </span>
-        <button
-          className="surface-button"
-          type="button"
-          disabled={activeIndex >= clipCount - 1}
-          onClick={() => next && play(next)}
-        >
-          Next clip →
-        </button>
-      </div>
       <div className="watch-next">
         {next && (
           <button className="poster-next" onClick={() => play(next)}>

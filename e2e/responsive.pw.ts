@@ -886,3 +886,44 @@ test("Cup keeps a zero tie, saved identity and Sunday UTC finish together", asyn
   await expect(board.locator(".cup-detail")).toContainText("No points yet");
   await expect(board.locator(".cup-game")).toContainText("27 Dec, 23:30 UTC");
 });
+
+test("cinematic titles yield to playback and replay speed resets between clips", async ({ page }) => {
+  const match = "a2a53451-d514-46ab-a5f2-074f7a96f714";
+  await page.goto("/#highlights/" + match + "/15-18516?match=" + match);
+  const watch = page.locator(".highlight-watch");
+  const video = watch.locator("video");
+  const intro = watch.locator(".clip-intro");
+  await expect(intro).toBeVisible();
+  await expect(watch.getByRole("button", { name: "Cinema mode" })).toBeVisible();
+  await video.evaluate((v: HTMLVideoElement) => {
+    v.muted = true;
+  });
+  await watch.locator(".premiere-play").click();
+  await expect(intro).toHaveCount(0);
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0.05);
+  await watch.getByRole("button", { name: "Replay at half speed" }).click();
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.playbackRate)).toBe(0.5);
+  await watch.getByRole("button", { name: "Normal speed" }).click();
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.playbackRate)).toBe(1);
+  await watch.getByRole("button", { name: "Cinema mode" }).click();
+  await expect(page.locator(".highlight-queue")).toBeHidden();
+  await watch.getByRole("button", { name: "Replay at half speed" }).click();
+  await expect(watch.locator(".slow-cut")).toHaveAttribute("aria-pressed", "true");
+  const first = await video.getAttribute("src");
+  await watch.getByRole("button", { name: "Next clip" }).click();
+  await expect(video).not.toHaveAttribute("src", first!);
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.playbackRate)).toBe(1);
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".highlight-queue")).toBeVisible();
+});
+test("cinematic collections open a filtered run and reduced motion suppresses the intro", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/#highlights");
+  const shelf = page.getByRole("region", { name: "Watch collections" });
+  await expect(page.locator(".clip-hero img")).toHaveCSS("animation-name", "none");
+  await page.getByRole("group", { name: "Clip order" }).getByRole("button", { name: "Best plays" }).click();
+  await shelf.getByRole("button", { name: /Five down/ }).click();
+  await expect(page.locator(".highlight-queue__clip").first()).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".auto-next input")).toBeChecked();
+  await expect(page.locator(".clip-stage video")).toBeInViewport();
+});
