@@ -7,7 +7,10 @@ test("theme, reduced motion and keyboard search work across the shell", async ({
   const theme = page.getByRole("combobox", { name: "Theme" });
   await theme.selectOption("Winter");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "Winter");
+  await expect(page.locator(".match-cover .final-score")).toHaveText("13–7");
   await page.getByRole("button", { name: "Reduce motion off" }).click();
+  await expect(page.locator(".arena-lights i").first()).toHaveCSS("animation-name", "none");
+  await expect(page.locator(".final-score span").first()).toHaveCSS("animation-name", "none");
   await expect(page.locator("html")).toHaveAttribute("data-reduce", "true");
   await page.getByRole("button", { name: "Search Nupix" }).focus();
   await page.keyboard.press("Control+k");

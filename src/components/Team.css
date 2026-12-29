@@ -313,9 +313,13 @@ main .team .roster-list:not(.dense, .full) {
   }
   .roster-row__identity {
     display: block;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
     background:
-      var(--dots), linear-gradient(120deg, var(--card) 68%, #ffffff80 68% 70%, var(--card) 70% 72%, #ffffff80 72%),
-      var(--card);
+      radial-gradient(circle at 52% 42%, #fff 0%, var(--card) 37%, transparent 38%),
+      repeating-linear-gradient(116deg, transparent 0 8px, #05162222 9px 10px),
+      linear-gradient(132deg, var(--card) 36%, #122d3e 36% 85%, var(--card) 85%);
   }
   .roster-row__player {
     display: flex;

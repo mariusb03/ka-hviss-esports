@@ -1,3 +1,4 @@
+import { ArenaLights, FinalScore } from "./ResultScene";
 import ScrollRow from "./ScrollRow";
 
 import { useEffect, useState } from "react";
@@ -40,8 +41,9 @@ export function MatchSpotlight({ match }: { match: TeamMatch }) {
   }, [match]);
   return (
     <div className="broadcast">
-      <div className="broadcast-scene" data-map={match.map_name}>
+      <div className="broadcast-scene" data-outcome={outcome} data-map={match.map_name}>
         <img className="broadcast-map" src={mapPhoto(match.map_name)} alt="" />
+        <ArenaLights />
         <div className="broadcast-copy">
           <div>
             <span className={"match-result match-result--" + outcome.toLowerCase()}>{outcome}</span>{" "}
@@ -50,7 +52,9 @@ export function MatchSpotlight({ match }: { match: TeamMatch }) {
           <b>
             {mapLabel(match.map_name)} · {formatDate(match.finished_at)}
           </b>
-          <strong>{score}</strong>
+          <strong>
+            <FinalScore score={score} />
+          </strong>
           <a className="nupix-action" href={base}>
             Review match <ArrowRightIcon weight="bold" />
           </a>
@@ -124,7 +128,7 @@ export function MatchStrip({
   const top = members[0] ?? match.stats.find((r) => rosterIds.has(r.steam64_id));
   const map = mapLabel(match.map_name);
   return (
-    <article className="fixture" data-outcome={outcome}>
+    <article className="fixture" data-open={expanded} data-outcome={outcome}>
       <a href={"#review-" + match.id} className="fixture-map">
         <img
           style={{ viewTransitionName: "map-" + match.id }}
@@ -138,7 +142,9 @@ export function MatchStrip({
         </span>
       </a>
       <span className={"match-result match-result--" + outcome.toLowerCase()}>{outcome}</span>
-      <b>{score}</b>
+      <b>
+        <FinalScore score={score} />
+      </b>
       {top ? (
         <a className="result-star" href={"#review-" + match.id + "/stats?player=" + top.steam64_id}>
           <img {...portrait(players.find((p) => p.steamId === top.steam64_id)!)} alt="" />

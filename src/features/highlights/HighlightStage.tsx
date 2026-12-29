@@ -162,7 +162,8 @@ export default function HighlightStage({
           if (autoplay && next) play(next);
         }}
       />
-      <div className="highlight-watch__info" key={active.src}>
+      <div className="highlight-watch__info" key={active.src} data-reverse={isReverseClip(active)}>
+        <img className="clip-scenery" src={mapPhoto(active.map)} alt="" />
         <div>
           {isReverseClip(active) && <span className="reverse-clip-label">Reverse highlight</span>}
           {avatar && (

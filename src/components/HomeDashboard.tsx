@@ -1,3 +1,4 @@
+import { ArenaLights, FinalScore } from "./ResultScene";
 import Pulse from "./Pulse";
 import { weekOf } from "../data/edition";
 import { RecapButton } from "../features/arcade";
@@ -145,13 +146,14 @@ function Result({ feed, story }: { feed: MatchFeed; story: React.ReactNode }) {
   const moment = archive.moments[game.id];
   return (
     <div className="match-spread">
-      <section className="match-cover" data-fresh={fresh}>
+      <section className="match-cover" data-outcome={outcome} data-fresh={fresh}>
         <div className="arena-photo" style={{ backgroundImage: "url(" + mapPhoto(game.map_name) + ")" }} />
+        <ArenaLights />
         <a className="cover-score" href={"#review-" + game.id}>
           <small>Latest match · {formatDate(game.finished_at, "en-GB")}</small>
           <h2>{mapLabel(game.map_name)}</h2>
           <div>
-            {score} <em data-result={outcome}>{outcome}</em>
+            <FinalScore score={score} /> <em data-result={outcome}>{outcome}</em>
           </div>
           <b>Review match →</b>
         </a>

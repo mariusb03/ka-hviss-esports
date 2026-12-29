@@ -1,3 +1,5 @@
+import { players } from "../../data/players";
+import { portrait } from "../../data/stage";
 import { scoreLabel } from "../../replay/verified-scores";
 import { useEffect, useEffectEvent, useState } from "react";
 import { restoreVolume, rememberVolume } from "../../replay/volume";
@@ -56,6 +58,7 @@ export default function HighlightVideo({
     }, 1000);
     return () => clearTimeout(timer);
   }, [count, canAdvance]);
+  const member = players.find((p) => p.name === clip.player);
   const [started, setStarted] = useState(false);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -117,12 +120,19 @@ export default function HighlightVideo({
           </button>
         )}
         {!started && !failed && (
-          <div className="clip-intro">
-            <small>
-              {clip.score && scoreLabel(clip.score) + " · "}Round {clip.round} · {highlightTitle(clip)}
-            </small>
-            <b>{clip.player}</b>
-          </div>
+          <>
+            {member && (
+              <div className="clip-hero" aria-hidden="true">
+                <img {...portrait(member)} alt="" />
+              </div>
+            )}
+            <div className="clip-intro">
+              <small>
+                {clip.score && scoreLabel(clip.score) + " · "}Round {clip.round} · {highlightTitle(clip)}
+              </small>
+              <b>{clip.player}</b>
+            </div>
+          </>
         )}
       </div>
       {failed && (
