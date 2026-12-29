@@ -168,13 +168,18 @@ export default function HighlightStage({
           {isReverseClip(active) && <span className="reverse-clip-label">Reverse highlight</span>}
           {avatar && (
             <span className="clip-avatar">
-              <img {...portrait(avatar)} alt="" />
+              <a href={"#player/" + avatar.steamId} aria-label={"View " + avatar.name + " player report"}>
+                <img {...portrait(avatar)} alt="" />
+              </a>
             </span>
           )}
           <h2 id="active-highlight" aria-label={clipName(active)}>
             <span>{active.player}</span> <strong>{highlightTitle(active)}</strong>
           </h2>
           <p>
+            <b className="clip-counter">
+              {activeIndex + 1} / {clipCount}
+            </b>{" "}
             {active.map && `${mapLabel(active.map)} · `}Round {active.round}
             {active.finishedAt && (
               <>

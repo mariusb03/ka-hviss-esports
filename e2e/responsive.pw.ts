@@ -694,3 +694,56 @@ test("profile comparisons use only older games and keep score and replay in sync
   await expect(focus.locator(".focus-line")).toContainText("Lost by 6 rounds · 5 K / — D / 3 A");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
 });
+
+test("quick results retain other filters and link to the match cast", async ({ page }) => {
+  await page.goto("/#matches");
+  const filters = page.getByRole("group", { name: "Filter by result" });
+  await expect(filters.getByRole("button", { name: "All 2" })).toBeVisible();
+  await expect(filters.getByRole("button", { name: "Losses 0" })).toBeVisible();
+  await filters.getByRole("button", { name: "Wins 1" }).click();
+  await expect(page.locator(".fixture")).toHaveCount(1);
+  await page.getByLabel("Search matches").fill("mirage");
+  await expect(filters.getByRole("button", { name: "Wins 0" })).toHaveAttribute("aria-pressed", "true");
+  await filters.getByRole("button", { name: "All 1" }).click();
+  await expect(page.locator(".fixture")).toContainText("Mirage");
+  await page.goto("/#review-" + replayId);
+  await expect(page.getByRole("heading", { name: "Nupix standouts" })).toBeVisible();
+  await expect(page.locator(".match-review__standout a").first()).toHaveAttribute("href", /stats\?player=/);
+});
+test("queue jump follows the selected clip and podium links compare the leading players", async ({ page }) => {
+  await page.goto("/#highlights");
+  const jump = page.getByRole("combobox", { name: "Jump to clip" });
+  const [src] = await jump.selectOption({ index: 1 });
+  await expect(page.locator(".clip-stage video")).toHaveAttribute("src", src);
+  await expect(page.locator(".clip-counter")).toContainText("2 /");
+  await page.goto("/#leaderboards");
+  const directory = page.getByRole("combobox", { name: "Jump to Performance stat" });
+  const metric = await directory.locator("option").nth(2).getAttribute("value");
+  await directory.selectOption({ index: 2 });
+  await expect(page.locator("#leaderboard-" + metric)).toBeFocused();
+  const compare = page.locator(".podium-chase").first();
+  await expect(compare).toHaveAttribute("href", /^#compare\/\d+\/\d+$/);
+  const hash = await compare.getAttribute("href");
+  await compare.click();
+  await expect.poll(() => new URL(page.url()).hash).toBe(hash);
+});
+
+test("round review opens the economy, 2D highlights and a timed duel without leaking markers in blind mode", async ({
+  page,
+}) => {
+  await page.goto(replayRoute + "/rounds/13");
+  const view = page.getByRole("combobox", { name: "Round view" });
+  await view.selectOption("economy");
+  await expect(page.locator(".round-economy")).toBeVisible();
+  await view.selectOption("highlights");
+  await expect(page.locator(".replay-highlights button").first()).toBeVisible();
+  await view.selectOption("log");
+  await page
+    .getByRole("button", { name: /Watch duel at/ })
+    .first()
+    .click();
+  await expect(view).toHaveValue("map");
+  await expect(page.locator(".replay-round-rail [data-clip]").first()).toBeAttached();
+  await page.getByRole("button", { name: "Hide round results" }).click();
+  await expect(page.locator(".replay-round-rail [data-clip]")).toHaveCount(0);
+});

@@ -341,3 +341,53 @@ html[data-reduce="true"] .reaction-pop {
     display: none;
   }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) {
+    & :is(.result-split i, .round-spend b, .stat-fill) {
+      animation: matchday-fill 0.55s ease-out;
+      transition: width 0.35s ease;
+    }
+    & .queue-jump i {
+      transition: width 0.32s ease;
+    }
+    & :is(.review-cast img, .duel-tape a, .podium-chase, .home-streak a, .clip-counter, .match-review__standout) {
+      animation: matchday-arrive 0.45s cubic-bezier(0.2, 0.8, 0.25, 1) backwards;
+      transition: translate 0.2s ease;
+    }
+    & :is(.review-cast a, .duel-tape a, .home-streak a, .match-review__standout):nth-child(2n) {
+      animation-delay: 0.07s;
+    }
+    & :is(.review-cast a:hover img, .duel-tape a:hover, .home-streak a:hover, .podium-chase:hover) {
+      translate: 0 -3px;
+    }
+    & .match-review__tabs [aria-current] svg {
+      animation: matchday-strike 0.42s ease-out;
+    }
+  }
+}
+@keyframes matchday-arrive {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+@keyframes matchday-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes matchday-strike {
+  from {
+    transform: scale(0.4) rotate(-25deg);
+  }
+}
+
+.stat-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, #62eadd0a, #62eadd26);
+  border-right: 2px solid #71e9cf88;
+  z-index: -1;
+  transform-origin: left;
+}

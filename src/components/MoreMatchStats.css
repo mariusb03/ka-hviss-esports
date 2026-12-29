@@ -32,3 +32,7 @@
 .replay-review > .more-stats {
   margin-block: 16px;
 }
+.more-stats__table td {
+  position: relative;
+  isolation: isolate;
+}

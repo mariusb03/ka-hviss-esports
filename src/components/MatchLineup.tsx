@@ -43,7 +43,11 @@ export default function MatchLineup({ game }: { game: ExtraStatMatch }) {
       </header>
       <div className="pulse-rows" key={metric} data-stat={metric}>
         {rows.map(({ player: p, value: v }) => (
-          <a key={p.steamId} href={"#review-" + game.id + "/stats?player=" + p.steamId}>
+          <a
+            data-lead={v !== null && v === values[0]}
+            key={p.steamId}
+            href={"#review-" + game.id + "/stats?player=" + p.steamId}
+          >
             <img {...portrait(p)} alt="" />
             <span>{p.name}</span>
             <strong>{v === null ? "—" : format(v)}</strong>

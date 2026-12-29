@@ -189,6 +189,22 @@ function Result({ feed, story }: { feed: MatchFeed; story: React.ReactNode }) {
             Recent matches <span aria-hidden="true">↗</span>
           </a>
         </h2>
+        <div className="home-streak" aria-label="Recent results, newest first">
+          <strong>
+            {wins}W · {scored - wins - losses}D · {losses}L
+          </strong>
+          {form.map((g, i) => (
+            <a
+              key={g.id}
+              href={"#review-" + g.id}
+              data-outcome={outcomes[i]}
+              aria-label={mapLabel(g.map_name) + " · " + matchSummary(g).score + " · " + formatDate(g.finished_at)}
+              title={mapLabel(g.map_name) + " " + matchSummary(g).score}
+            >
+              {outcomes[i] === "Unknown" ? "?" : outcomes[i][0]}
+            </a>
+          ))}
+        </div>
         <RecentMatches {...feed} data={form} />
       </section>
       <MatchLineup game={game} />

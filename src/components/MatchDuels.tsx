@@ -103,6 +103,24 @@ export default function MatchDuels({
             right={matchup.name}
             metrics={[["Duels won", matchup.wins, matchup.losses]]}
           />
+          <ScrollRow
+            subject="duels"
+            className="duel-tape"
+            role="group"
+            aria-label={"Replay duels for " + player.name + " against " + matchup.name}
+          >
+            {matchup.events.map(({ round, ms, won, weapon }, i) => (
+              <a
+                key={round + "-" + ms + "-" + i}
+                href={base + "/rounds/" + round + "?at=" + Math.max(0, ms - 2500)}
+                data-won={won}
+                title={weapon.replaceAll("_", " ")}
+              >
+                <small>R{round}</small>
+                {won ? "Kill" : "Death"}
+              </a>
+            ))}
+          </ScrollRow>
           <p className="match-review__legend">Kills and deaths between opposing players, from the CS2 demo.</p>
           <div className="match-duels">
             <ScrollRow

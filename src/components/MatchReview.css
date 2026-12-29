@@ -961,3 +961,269 @@ main .round-playback[data-playing="true"] .round-map {
   margin-block: 8px;
   padding: 8px 12px;
 }
+
+main .match-review {
+  --signal: #90e8f7;
+}
+main .match-review[data-outcome="Win"] {
+  --signal: #79f4c2;
+}
+main .match-review[data-outcome="Loss"] {
+  --signal: #ffae99;
+}
+main .match-review .match-review__hero {
+  border-left-color: var(--signal);
+  background: linear-gradient(110deg, #061923 20%, #0c2633 65%, #143541);
+}
+main .match-review .match-review__hero .match-review__radar {
+  width: 74%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.45;
+  filter: none;
+}
+main .match-review .match-review__hero:not(.match-review__hero--compact) .match-review__identity h1 {
+  background: var(--signal);
+}
+main .match-review .match-review__score span:first-child strong {
+  color: var(--signal);
+}
+.review-cast {
+  display: flex;
+  margin-left: auto;
+  gap: 4px;
+  align-self: stretch;
+  max-width: 44%;
+  min-height: 140px;
+  margin-block: -16px;
+}
+main .review-cast a {
+  position: relative;
+  display: flex;
+  width: clamp(115px, 13vw, 210px);
+  align-items: end;
+  justify-content: center;
+  padding-bottom: 9px;
+  isolation: isolate;
+  text-decoration: none;
+}
+.review-cast a:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 28%,
+    var(--signal) 28% 61%,
+    transparent 61% 64%,
+    var(--signal) 64% 66%,
+    transparent 66%
+  );
+  opacity: 0.55;
+  z-index: -2;
+}
+.review-cast img {
+  position: absolute;
+  bottom: 0;
+  height: 96%;
+  width: 100%;
+  object-fit: cover;
+  object-position: top;
+  z-index: -1;
+}
+.review-cast span {
+  background: #041820;
+  color: white;
+  border-bottom: 2px solid var(--signal);
+  border-radius: 5px;
+  padding: 4px 7px;
+  font:
+    800 13px Barlow,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+main .match-review .match-review__tabs a[aria-current] {
+  color: #051a23;
+  background: var(--signal);
+  border-color: var(--signal);
+  border-radius: 7px;
+}
+main .match-review .match-review__tabs a[aria-current] span {
+  color: white;
+  background: #123140;
+}
+.match-review__tabs svg {
+  font-size: 18px;
+  flex: none;
+}
+main .match-review__standout {
+  background: linear-gradient(118deg, #102f3b 60%, #0c232d 60%);
+  border-top: 2px solid var(--signal);
+  padding: 10px;
+}
+main .match-review__standout strong {
+  color: var(--signal);
+}
+main .match-review__standout-players img {
+  border-radius: 0;
+  width: 42px;
+  height: 42px;
+  object-fit: cover;
+  object-position: top;
+}
+main .match-review__stat-group dl > div {
+  position: relative;
+  isolation: isolate;
+}
+main .match-review__stat-group dl > div:hover {
+  background: #90e8f70c;
+}
+.match-review__stat-group .no-reading dd {
+  color: var(--muted);
+}
+.duel-tape {
+  display: flex;
+  gap: 5px;
+  overflow: auto;
+  padding: 7px 0;
+}
+main .duel-tape a {
+  display: grid;
+  flex: 1 0 60px;
+  text-align: center;
+  background: #312228;
+  color: #ffb69f;
+  border-bottom: 3px solid currentColor;
+  text-decoration: none;
+  border-radius: 6px;
+  padding: 6px;
+  font:
+    800 15px Barlow,
+    sans-serif;
+}
+main .duel-tape a[data-won="true"] {
+  background: #0d342e;
+  color: #80f4c7;
+}
+.duel-tape small {
+  color: #effcff;
+}
+main .replay-round-rail__round[data-clip] {
+  position: relative;
+}
+main .replay-round-rail__round[data-clip]:after {
+  content: "";
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  border-left: 6px solid currentColor;
+  border-block: 4px solid transparent;
+}
+@media (max-width: 1040px) {
+  .review-cast {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  main .match-review .match-review__tabs a {
+    gap: 4px;
+    padding-inline: 3px;
+  }
+  .match-review__tabs svg {
+    font-size: 15px;
+  }
+  main .match-review .match-review__standout-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  main .match-review__standout {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    align-items: start;
+    justify-content: space-between;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 430px) {
+  .match-review__tabs svg {
+    display: none;
+  }
+}
+
+@media (max-width: 1040px) {
+  main .match-review[data-tab="overview"] .match-review__hero:has(.review-cast) {
+    padding-right: clamp(100px, 30vw, 225px);
+    gap: 10px;
+  }
+  main .match-review .review-cast {
+    display: flex;
+    position: absolute;
+    bottom: 0;
+    right: 5px;
+    width: clamp(90px, 28vw, 210px);
+    height: min(92%, 220px);
+    margin: 0;
+    min-height: 0;
+  }
+  main .review-cast a {
+    width: 100%;
+  }
+  main .review-cast a:nth-child(n + 2) {
+    display: none;
+  }
+  main .review-cast img {
+    height: auto;
+    aspect-ratio: 0.82;
+    max-height: 100%;
+  }
+  main .review-cast span {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+  main .match-review[data-tab="overview"] .match-review__score {
+    padding: 6px;
+    gap: 6px;
+  }
+  main .match-review[data-tab="overview"] .match-review__score small {
+    font-size: 11px;
+  }
+  main .match-review[data-tab="overview"] .match-review__score :is(strong, .match-review__score-dash) {
+    font-size: clamp(30px, 8vw, 48px);
+  }
+}
+main .match-review .match-performer {
+  background: linear-gradient(
+    112deg,
+    var(--signal) 0 12%,
+    #081d2a 12% 14%,
+    var(--signal) 14% 15%,
+    #081d2a 15% 70%,
+    #0c2631 70%
+  );
+}
+main .match-review .match-performer dd {
+  color: var(--signal);
+}
+main .match-review__stat-group h3 {
+  border-left: 3px solid var(--signal);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) main .match-review .match-performer img {
+    animation: review-slide 0.48s cubic-bezier(0.18, 0.83, 0.24, 1) both;
+  }
+  html:not([data-reduce="true"]) main .replay-round-rail__round[aria-current="step"] {
+    animation: round-lock 0.35s ease-out;
+  }
+}
+@keyframes review-slide {
+  from {
+    translate: -12% 0;
+    opacity: 0;
+  }
+}
+@keyframes round-lock {
+  from {
+    scale: 0.85;
+  }
+}

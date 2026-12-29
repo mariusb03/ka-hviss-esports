@@ -60,6 +60,7 @@ function RosterRow({
   const bottom = Math.min(...trend);
   const range = Math.max(...trend) - bottom;
   const [latest, previous] = lastGames;
+  const gain = trend.length > 1 ? trend[trend.length - 1] - trend[0] : null;
   const hasReview = latest && !!publishedReview(latest.id);
   const change = latest && previous ? latest.rating - previous.rating : null;
   const premier = stats?.currentRating;
@@ -152,7 +153,16 @@ function RosterRow({
           <dd>{fixed(stats?.overview?.utility)}</dd>
         </div>
         <div>
-          <dt>Last 5 results</dt>
+          <dt>{lastGames.length === 1 ? "Last result" : "Last " + (lastGames.length || 5) + " results"}</dt>
+          {ranking && gain !== null && (
+            <dd className="form-gain" data-up={gain >= 0}>
+              <span>
+                {gain > 0 ? "+" : ""}
+                {integer.format(gain)}
+              </span>{" "}
+              first to last
+            </dd>
+          )}
           {trend.length > 1 && (
             <dd className="rating-trace">
               <svg viewBox="0 0 120 26" role="img" aria-label={"Premier, oldest first: " + trend.join(", ")}>
@@ -165,6 +175,12 @@ function RosterRow({
                       ),
                     )
                     .join(" ")}
+                />
+                <circle
+                  cx="118"
+                  cy={range ? 23 - (20 * (trend[trend.length - 1] - bottom)) / range : 13}
+                  r="2.4"
+                  fill="currentColor"
                 />
               </svg>
             </dd>

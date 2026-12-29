@@ -140,6 +140,7 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
     availableMaps,
     availablePlayers,
     visibleMatches,
+    results,
   } = useMatchBrowser(matches);
   const [compact, setCompact] = usePreference("nupix:compact-matches", false, isFlag);
   const [pinned, pin] = usePreference("nupix:pin", "", (v): v is string => typeof v === "string");
@@ -297,6 +298,24 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
           </div>
         </details>
       </div>
+      {!loading && !error && (results.length > 0 || outcome) && (
+        <div className="result-split" role="group" aria-label="Filter by result">
+          {Object.entries({ "": "All", Win: "Wins", Draw: "Draws", Loss: "Losses" }).map(([key, label]) => {
+            const count = key ? results.filter((r) => r === key).length : results.length;
+            return (
+              <button
+                key={key}
+                data-result={key}
+                aria-pressed={outcome === key}
+                onClick={() => updateFilters({ outcome: outcome === key ? "" : key })}
+              >
+                {label} <b>{count}</b>
+                <i aria-hidden="true" style={{ width: (100 * count) / Math.max(1, results.length) + "%" }} />
+              </button>
+            );
+          })}
+        </div>
+      )}
       {!loading && !error && filtered && (
         <div className="matches__count">
           <span role="status">

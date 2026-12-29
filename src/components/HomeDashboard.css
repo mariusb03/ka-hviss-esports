@@ -978,3 +978,52 @@ main .story-slot [data-summary="true"] .story-copy h2 {
     animation-delay: 0.1s;
   }
 }
+
+#home .home-streak {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 4px 0;
+}
+#home .home-streak strong {
+  color: #cde3ed;
+  font-size: 13px;
+  margin-right: auto;
+}
+#home .home-streak a {
+  background: #465965;
+  color: white;
+  font:
+    800 12px/28px Barlow,
+    sans-serif;
+  text-align: center;
+  min-width: 25px;
+  border-radius: 4px;
+  text-decoration: none;
+  transform: skew(-6deg);
+}
+#home .home-streak [data-outcome="Win"] {
+  background: #83f4c0;
+  color: #082323;
+}
+#home .home-streak [data-outcome="Loss"] {
+  background: #ffac91;
+  color: #25140f;
+}
+#home .home-streak [data-outcome="Draw"] {
+  background: #ffe09d;
+  color: #191708;
+}
+#home .pulse-rows [data-lead="true"] {
+  background: linear-gradient(100deg, #ffcb701f, transparent);
+  box-shadow: inset 3px 0 #ffca70;
+}
+#home .home-streak a:hover {
+  outline: 2px solid white;
+}
+@media (max-width: 480px) {
+  #home .home-streak strong {
+    display: none;
+  }
+}

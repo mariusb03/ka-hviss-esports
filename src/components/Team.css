@@ -882,3 +882,29 @@ main
     border-left: 4px solid var(--accent);
   }
 }
+
+main .team .roster-row__metrics dd.form-gain {
+  font:
+    600 12px/1.3 Barlow,
+    sans-serif;
+  color: var(--muted);
+  grid-column: 1/-1;
+  order: 3;
+  padding-top: 5px;
+  white-space: normal;
+}
+main .team .form-gain span {
+  font-size: 15px;
+  color: #ffac99;
+  font-weight: 850;
+}
+main .team .form-gain[data-up="true"] span {
+  color: #83efcf;
+}
+main .team .roster-row .rating-trace svg {
+  overflow: visible;
+}
+main .team .roster-row .rating-trace circle {
+  fill: var(--card);
+  stroke: none;
+}

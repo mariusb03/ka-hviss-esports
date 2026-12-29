@@ -89,6 +89,8 @@ export default function RoundReview({
     return () => observer.disconnect();
   }, [selected]);
   const highlights = useMemo(() => findHighlights(review.rounds), [review.rounds]);
+  const clips = useMemo(() => (reportId ? replayVideos(reportId) : []), [reportId]);
+  const filmed = useMemo(() => new Set(clips.map((c) => c.round)), [clips]);
   const round = review.rounds[selected];
   if (!round) return null;
   const incoming = decodeLibraryItem(sharedNote);
@@ -105,7 +107,6 @@ export default function RoundReview({
         (!shared || item.id !== shared.id || item.text !== shared.text || item.point.ms !== shared.point.ms),
     )
     .sort((a, b) => a.point.ms - b.point.ms);
-  const clips = reportId ? replayVideos(reportId) : [];
   const pov = clips.find((c) => c.round === round.number);
   const roundClipCount = clips.filter((clip) => clip.round === round.number).length;
   const opening = round.duels[0];
@@ -198,6 +199,7 @@ export default function RoundReview({
         <ol aria-label="Rounds" ref={roundRail}>
           {review.rounds.map((item, index) => {
             const result = roundResults?.find((row) => row.number === item.number);
+            const hasClip = !blind && filmed.has(item.number);
             const won = result?.winner === "main";
             const status = blind ? undefined : result?.winner ? (won ? "W" : "L") : item.economy?.winner;
             const label =
@@ -224,9 +226,10 @@ export default function RoundReview({
                   className="replay-round-rail__round"
                   type="button"
                   aria-current={index === selected ? "step" : undefined}
+                  data-clip={hasClip || undefined}
                   data-result={blind ? undefined : result?.winner}
                   aria-label={blind ? `Round ${item.number}` : `Round ${item.number}, ${label}`}
-                  title={blind ? undefined : label}
+                  title={blind ? undefined : label + (hasClip ? " · Video available" : "")}
                   onClick={() => selectRound(index)}
                 >
                   <strong>{item.number}</strong>
@@ -324,7 +327,7 @@ export default function RoundReview({
           {highlights.length ? (
             <ul>
               {highlights.map((item) => (
-                <li key={`${item.round}-${item.name}-${item.momentMs}`}>
+                <li data-multi={item.kills > 1} key={`${item.round}-${item.name}-${item.momentMs}`}>
                   <button
                     type="button"
                     onClick={() => {
@@ -361,7 +364,14 @@ export default function RoundReview({
             <ol className="replay-timeline">
               {round.duels.map((duel, index) => (
                 <li key={index}>
-                  <time>{clock(duel.seconds)}</time>
+                  <button
+                    className="duel-seek"
+                    type="button"
+                    aria-label={"Watch duel at " + clock(duel.seconds)}
+                    onClick={() => seek(Math.max(0, Math.ceil(duel.seconds * 1000) - 2500))}
+                  >
+                    <time>{clock(duel.seconds)}</time> ▶
+                  </button>
                   <div>
                     {index === 0 && <strong className="replay-opening">Opening duel</strong>}
                     <div>

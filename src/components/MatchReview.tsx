@@ -7,7 +7,8 @@ import Story from "./Story";
 import { MvpFilm } from "./MvpFilm";
 import { Momentum } from "./Competition";
 import { Count } from "./Experience";
-import { mapPhoto } from "../data/stage";
+import { ChartBarIcon, CrosshairIcon, FilmStripIcon, MapTrifoldIcon, TrophyIcon } from "@phosphor-icons/react";
+import { mapPhoto, portrait } from "../data/stage";
 import { reviewTabs as tabs, type MatchReviewTab } from "../routes";
 import { useMatchReviewData } from "../features/matches/useMatchReviewData";
 import { matchRounds } from "virtual:nupix-replay-competition";
@@ -26,6 +27,13 @@ import MatchShareCode from "./MatchShareCode";
 import RoundReview from "./RoundReview";
 import "./MatchReview.css";
 
+const sectionIcons = {
+  overview: TrophyIcon,
+  stats: ChartBarIcon,
+  duels: CrosshairIcon,
+  rounds: MapTrifoldIcon,
+  highlights: FilmStripIcon,
+};
 const dateTime = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "medium",
   timeStyle: "short",
@@ -71,7 +79,7 @@ function Standouts({ players, base }: { players: ScoreboardPlayer[]; base: strin
               <h3>{label}</h3>
               <strong>{value}</strong>
               <div className="match-review__standout-players">
-                {member && <img src={member.image} alt="" width="26" height="26" />}
+                {member && <img {...portrait(member)} alt="" width="40" height="40" />}
                 {leaders.map((player) => (
                   <a key={player.steam64_id} href={playerUrl(base, player)}>
                     {player.name}
@@ -179,8 +187,12 @@ export default function MatchReview({
   const lineupReady = mainPlayers.length > 0 || opponentPlayers.length > 0;
   const nupixPlayers = [...mainPlayers, ...opponentPlayers].filter((row) => rosterIds.has(row.steam64_id));
 
+  const featured = nupixPlayers
+    .filter((p) => numberAvailable(p.total_kills))
+    .sort((a, b) => b.total_kills! - a.total_kills!)
+    .slice(0, 2);
   return (
-    <section data-outcome={outcome} className="match-review" aria-labelledby="match-review-title">
+    <section data-tab={tab} data-outcome={outcome} className="match-review" aria-labelledby="match-review-title">
       <div className="match-review__breadcrumbs">
         <a className="back-link" href="#match-list">
           ← Recent matches
@@ -228,6 +240,23 @@ export default function MatchReview({
             </span>
           </div>
         )}
+        {tab === "overview" && featured.length > 0 && (
+          <div className="review-cast">
+            {featured.map((p) => {
+              const member = roster.get(p.steam64_id);
+              return (
+                member && (
+                  <a key={member.steamId} href={playerUrl(base, p)}>
+                    <img {...portrait(member)} alt="" />
+                    <span>
+                      {member.name} · {p.total_kills} K
+                    </span>
+                  </a>
+                )
+              );
+            })}
+          </div>
+        )}
       </header>
       {provisional && (
         <div className="review-preview" role="status">
@@ -246,16 +275,20 @@ export default function MatchReview({
       <ScrollRow as="nav" subject="review tabs" className="match-review__tabs" aria-label="Match review sections">
         {tabs
           .filter(({ path }) => path !== "duels" || demoStatus !== "missing" || tab === "duels")
-          .map(({ path, label }) => (
-            <a
-              key={path}
-              href={path === "overview" ? base : `${base}/${path}`}
-              aria-current={tab === path ? "page" : undefined}
-            >
-              {label} {path === "rounds" && demoStatus === "missing" && " · Pending"}
-              {path === "highlights" && clips.length > 0 && <span>{clips.length}</span>}
-            </a>
-          ))}
+          .map(({ path, label }) => {
+            const Icon = sectionIcons[path];
+            return (
+              <a
+                key={path}
+                href={path === "overview" ? base : `${base}/${path}`}
+                aria-current={tab === path ? "page" : undefined}
+              >
+                <Icon weight="bold" aria-hidden="true" /> {label}{" "}
+                {path === "rounds" && demoStatus === "missing" && " · Pending"}
+                {path === "highlights" && clips.length > 0 && <span>{clips.length}</span>}
+              </a>
+            );
+          })}
       </ScrollRow>
       {tab === "overview" && nupixPlayers.length > 0 && (
         <div className="arc-strip">
@@ -342,6 +375,7 @@ export default function MatchReview({
               </p>
             </section>
           )}
+          {nupixPlayers.length > 0 && <Standouts players={nupixPlayers} base={base} />}
           {oriented && rounds.length > 0 && (
             <RoundChart
               key={"probability-" + id}
@@ -356,7 +390,6 @@ export default function MatchReview({
           {(nupixPlayers.length > 0 || rounds.length > 0) && (
             <details className="more-section">
               <summary>Round history and standout plays</summary> <MvpFilm key={id} rows={nupixPlayers} />
-              <Standouts players={nupixPlayers} base={base} />
               {oriented && rounds.length > 0 && matchRounds[id] && (
                 <MatchDebrief id={id} results={rounds} evidence={matchRounds[id].evidence} />
               )}
