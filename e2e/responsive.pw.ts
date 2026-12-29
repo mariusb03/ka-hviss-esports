@@ -1,5 +1,5 @@
 import { expect, test } from "./helpers/browser.ts";
-import { clipRoute, replayRoute, replayId, recentFeed } from "./fixtures/data.ts";
+import { clipRoute, replayRoute, replayId, ratings, recentFeed } from "./fixtures/data.ts";
 
 test("theme, reduced motion and keyboard search work across the shell", async ({ page }) => {
   await page.goto("/");
@@ -594,4 +594,53 @@ test("player stats and duel selections keep round evidence in reach", async ({ p
   await exchange.click();
   await expect(page.locator(".transport-play")).toBeVisible();
   expect(new URL(page.url()).hash).toBe(href);
+});
+
+test("squad ordering preserves zero, tied and missing ratings and latest match links", async ({ page, mock }) => {
+  const soloId = recentFeed[1].id;
+  mock.respond("/api/ratings", (route) =>
+    route.fulfill({
+      json: {
+        players: ratings.map((r, i) =>
+          i === 1 ? { ...r, history: r.history.map((p, j) => (j ? { ...p, id: soloId } : p)).slice(-1) } : r,
+        ),
+      },
+    }),
+  );
+  await page.goto("/#teams");
+  const sort = page.getByRole("group", { name: "Order squad by" });
+  const rows = page.locator(".roster-row");
+  await sort.getByRole("button", { name: "Premier" }).click();
+  await expect(rows.first().locator(".roster-place")).toContainText("18,000");
+  await expect(rows.nth(1).locator(".roster-place b")).toHaveText("#2");
+  await expect(rows.nth(1).locator(".last-map")).toHaveAttribute(
+    "href",
+    "https://leetify.com/app/match-details/" + soloId + "/overview",
+  );
+  await sort.getByRole("button", { name: "Aim" }).click();
+  await expect(page.locator('.roster-place[data-first="true"]')).toHaveCount(3);
+  await expect(rows.first().locator(".roster-place strong")).toHaveText("0.0");
+  await sort.getByRole("button", { name: "Utility" }).click();
+  await expect(rows.first().locator(".roster-place b")).toHaveText("—");
+  await expect(rows.first().locator(".last-map")).toHaveAttribute("href", "#review-" + replayId);
+  await sort.getByRole("button", { name: "Squad #" }).click();
+  await expect(page.locator(".roster-place")).toHaveCount(0);
+});
+test("highlight quick order and random choice respect player selection", async ({ page }) => {
+  await page.goto("/#highlights");
+  const scout = page.locator(".clip-scout");
+  const pick = scout.getByRole("button", { name: /Toonga/ });
+  await expect(pick).toBeVisible();
+  expect(await pick.evaluate((button) => button.scrollWidth <= button.clientWidth + 1)).toBe(true);
+  await pick.click();
+  await page.getByRole("group", { name: "Clip order" }).getByRole("button", { name: "Best plays" }).click();
+  const video = page.locator(".clip-stage video");
+  await expect(page.locator(".highlight-queue__clip").first()).toHaveAttribute("aria-pressed", "true");
+  const src = await video.getAttribute("src");
+  await page.getByRole("button", { name: "Random clip" }).click();
+  await expect(video).not.toHaveAttribute("src", src!);
+  await expect(page.locator("#active-highlight")).toContainText("Toonga");
+  await expect(pick).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".highlight-queue__clip[aria-pressed=true]")).toHaveCount(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

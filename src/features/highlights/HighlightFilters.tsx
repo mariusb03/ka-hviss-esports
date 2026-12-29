@@ -1,3 +1,5 @@
+import { mapPhoto } from "../../data/stage";
+import { ShuffleIcon } from "@phosphor-icons/react";
 import { scoreLabel } from "../../replay/verified-scores";
 import { useState } from "react";
 import { mapLabel } from "../../data/match-format";
@@ -120,16 +122,52 @@ export default function HighlightFilters({
             ))}
           </div>
         )}
+        {!playlist && !embedded && browser.active?.map && (
+          <img className="reel-map" alt="" key={browser.active.map} src={mapPhoto(browser.active.map)} />
+        )}
       </header>
       {!playlist && (library.length > 0 || hasFilters) && (
-        <button
-          className="surface-button clip-filter-toggle"
-          type="button"
-          aria-expanded={filtersOpen}
-          onClick={() => toggleFilters(!filtersOpen)}
-        >
-          {filtersOpen ? "Hide filters" : hasFilters ? "Edit active filters" : "Filter clips"} · {clips.length}
-        </button>
+        <div className="reel-tools">
+          {!embedded && !mix && !matchId && (
+            <>
+              {mode !== "reverse" && (
+                <div role="group" aria-label="Clip order">
+                  <button
+                    aria-pressed={order === "latest"}
+                    onClick={() => update({ order: "latest", selected: "" })}
+                  >
+                    Latest
+                  </button>
+                  <button aria-pressed={order === "best"} onClick={() => update({ order: "best", selected: "" })}>
+                    Best plays
+                  </button>
+                </div>
+              )}
+              {clips.length > 1 && (
+                <button
+                  className="shuffle-clip"
+                  aria-label="Random clip"
+                  title="Random clip"
+                  onClick={() => {
+                    const offset = 1 + Math.floor(Math.random() * (clips.length - 1));
+                    browser.select(clips[(browser.activeIndex + offset) % clips.length].src);
+                  }}
+                >
+                  <ShuffleIcon weight="bold" />
+                  <span>Random</span>
+                </button>
+              )}
+            </>
+          )}
+          <button
+            className="surface-button clip-filter-toggle"
+            type="button"
+            aria-expanded={filtersOpen}
+            onClick={() => toggleFilters(!filtersOpen)}
+          >
+            {filtersOpen ? "Hide filters" : hasFilters ? "Edit active filters" : "Filter clips"} · {clips.length}
+          </button>
+        </div>
       )}
       {!playlist && !filtersOpen && hasFilters && (
         <button className="surface-button" onClick={clearFilters}>

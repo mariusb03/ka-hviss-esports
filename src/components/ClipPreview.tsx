@@ -10,7 +10,12 @@ export default function ClipPreview({ clip }: { clip: PublishedHighlight }) {
     <span
       className="clip-thumb"
       onPointerEnter={(e) => {
-        if (e.pointerType === "mouse" && !matchMedia("(prefers-reduced-motion:reduce)").matches) show(true);
+        if (
+          document.documentElement.dataset.reduce !== "true" &&
+          e.pointerType === "mouse" &&
+          !matchMedia("(prefers-reduced-motion:reduce)").matches
+        )
+          show(true);
       }}
       onPointerLeave={() => show(false)}
     >

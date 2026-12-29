@@ -123,6 +123,10 @@ export default function HighlightVideo({
           <>
             {member && (
               <div className="clip-hero" aria-hidden="true">
+                <span className="reel-number">{member.number}</span>
+                <i />
+                <i />
+                <i />
                 <img {...portrait(member)} alt="" />
               </div>
             )}
