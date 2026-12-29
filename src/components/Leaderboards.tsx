@@ -108,6 +108,11 @@ function StatCard({
         : perMatch
           ? "Per match"
           : "Total";
+  const runner = rows[1];
+  const gap = runner ? Math.abs(rows[0].value - runner.value) : 0;
+  const displayGap =
+    metric.unit === "percent" ? (gap * 100).toFixed(1) + " pp" : formatExtraStat(gap, metric.unit);
+  const roundedZero = gap > 0 && !/[1-9]/.test(displayGap);
   const before = previous.find((r) => r.id === myId);
   const duel = featured
     ? rows
@@ -132,6 +137,14 @@ function StatCard({
             <Podium fresh={fresh} rows={rows} previous={previous} metric={metric} />
           ) : (
             <Rankings maximum={maximum} rows={rows.slice(0, 3)} metric={metric} />
+          )}
+          {runner && !compact && (
+            <a className="podium-chase" href={"#compare/" + rows[0].id + "/" + runner.id}>
+              <span>
+                {rows[0].name} / {runner.name}
+              </span>
+              <b>{gap === 0 ? "Tied for first" : roundedZero ? "Compare" : displayGap + " gap"} ↗</b>
+            </a>
           )}
           {featured && (
             <div className="rank-race" data-swap={fresh}>
@@ -455,7 +468,27 @@ export default function Leaderboards() {
                     key={item.id}
                     aria-labelledby={`leaderboard-group-${item.id}`}
                   >
-                    <h2 id={`leaderboard-group-${item.id}`}>{item.name}</h2>
+                    <div className="stat-directory">
+                      <h2 id={`leaderboard-group-${item.id}`}>{item.name}</h2>
+                      <select
+                        aria-label={"Jump to " + item.name + " stat"}
+                        value=""
+                        onChange={(e) => {
+                          const heading = document.getElementById("leaderboard-" + e.target.value);
+                          if (!heading) return;
+                          heading.tabIndex = -1;
+                          heading.focus({ preventScroll: true });
+                          heading.scrollIntoView({ block: "center" });
+                        }}
+                      >
+                        <option value="">Find a stat</option>
+                        {item.metrics.map((metric) => (
+                          <option key={metric.id} value={metric.id}>
+                            {metric.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                     <div className={"leaderboard-grid" + (compact ? " is-short" : "")}>
                       {item.metrics.map((metric, i) => (
                         <StatCard

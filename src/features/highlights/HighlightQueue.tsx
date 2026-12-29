@@ -23,7 +23,7 @@ export default function HighlightQueue({
 }) {
   const queue = useRef<HTMLOListElement>(null);
   // Keep transport and random selections in view without scrolling the page.
-  const position = clips.indexOf(active);
+  const position = clips.findIndex((c) => c.src === active.src);
   useEffect(() => {
     const list = queue.current;
     const current = list?.children[position];
@@ -45,6 +45,28 @@ export default function HighlightQueue({
           {clips.length} {clips.length === 1 ? "clip" : "clips"}
         </span>
       </header>
+      {clips.length > 1 && position >= 0 && (
+        <div className="queue-jump">
+          <label>
+            Jump to clip
+            <select
+              aria-label="Jump to clip"
+              value={active.src}
+              onChange={(e) => {
+                const clip = clips.find((c) => c.src === e.target.value);
+                if (clip) select(clip);
+              }}
+            >
+              {clips.map((clip, i) => (
+                <option key={clip.src} value={clip.src}>
+                  {i + 1} · {clipName(clip)} · {mapLabel(clip.map ?? "")} R{clip.round}
+                </option>
+              ))}
+            </select>
+          </label>
+          <i aria-hidden="true" style={{ width: (100 * (position + 1)) / clips.length + "%" }} />
+        </div>
+      )}
       <ol ref={queue}>
         {clips.map((clip, index) => (
           <li key={clip.src}>

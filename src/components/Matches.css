@@ -616,3 +616,58 @@ main .matches .fixture-block .match-row {
     }
   }
 }
+
+.result-split {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 6px 0 12px;
+}
+main .result-split button {
+  position: relative;
+  overflow: hidden;
+  border-radius: 7px;
+  background: #0b232d;
+  border: 1px solid #395964;
+  padding: 9px 2px 11px;
+  color: #e7f6fc;
+  font:
+    700 clamp(12px, 2.8vw, 15px) Barlow,
+    sans-serif;
+  cursor: pointer;
+  --signal: #82e7ff;
+}
+main .result-split [data-result="Win"] {
+  --signal: #80f6bf;
+}
+main .result-split [data-result="Draw"] {
+  --signal: #ffda8e;
+}
+main .result-split [data-result="Loss"] {
+  --signal: #ffa493;
+}
+main .result-split button:is([aria-pressed="true"], :hover) {
+  border-color: var(--signal);
+  background: #173844;
+}
+.result-split b {
+  color: var(--signal);
+  font-weight: 900;
+  margin-left: 2px;
+}
+.result-split i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  background: var(--signal);
+}
+main .matches .fixture-block:has(.fixture[data-outcome="Win"]) {
+  --stripe: #73eab9;
+}
+main .matches .fixture-block:has(.fixture[data-outcome="Loss"]) {
+  --stripe: #ff9986;
+}
+main .matches .fixture-block .fixture {
+  box-shadow: inset 4px 0 var(--stripe, var(--amber));
+}

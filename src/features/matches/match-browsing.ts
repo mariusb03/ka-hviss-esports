@@ -26,7 +26,7 @@ export function browseMatches(
       player.steamId === roster ||
       matches.some((match) => match.stats.some((stats) => stats.steam64_id === player.steamId)),
   );
-  const visibleMatches = matches.filter(
+  const candidates = matches.filter(
     (match) =>
       (!filters.badge || badges.get(match.id)?.includes(filters.badge)) &&
       (!query ||
@@ -39,8 +39,9 @@ export function browseMatches(
         ].some((name) => name?.toLowerCase().includes(query))) &&
       (!map || match.map_name === map) &&
       (!roster || match.stats.some((player) => player.steam64_id === roster)) &&
-      (!outcome || matchTeams(match).outcome === outcome) &&
       (!replaysOnly || hasReplay(match.id)),
   );
-  return { filtered, availableMaps, availablePlayers, visibleMatches };
+  const results = candidates.map((match) => matchTeams(match).outcome);
+  const visibleMatches = outcome ? candidates.filter((_, i) => results[i] === outcome) : candidates;
+  return { results, filtered, availableMaps, availablePlayers, visibleMatches };
 }

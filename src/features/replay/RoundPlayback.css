@@ -1345,3 +1345,62 @@ main .round-playback .round-event-heading {
     height: clamp(205px, 28dvh, 330px);
   }
 }
+
+.round-spend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 7px;
+  margin: 10px 0 14px;
+  font:
+    700 clamp(12px, 3vw, 16px) Barlow,
+    sans-serif;
+}
+.round-spend strong:first-child {
+  color: #91d9ff;
+}
+.round-spend strong:last-of-type {
+  color: #ffcf86;
+}
+.round-spend i {
+  width: 100%;
+  background: #ffcf86;
+  transform: skew(-16deg);
+}
+.round-spend b {
+  display: block;
+  background: #91d9ff;
+  height: 9px;
+  transform-origin: left;
+}
+main .duel-log .replay-timeline li {
+  grid-template-columns: 62px minmax(0, 1fr) auto;
+  align-items: center;
+}
+main .duel-log .duel-seek {
+  font:
+    800 13px Barlow,
+    sans-serif;
+  padding: 11px 0;
+  background: #12353b;
+  border: 1px solid #5e959b;
+  border-radius: 6px;
+  color: #87f2de;
+  cursor: pointer;
+}
+main .duel-log .duel-seek:is(:hover, :focus-visible) {
+  background: #235765;
+}
+main .duel-log .duel-seek time {
+  color: inherit;
+}
+main .replay-highlights [data-multi="true"] button {
+  border-left: 4px solid #ffd38a;
+  background: linear-gradient(110deg, #362c20, #08212a 62%);
+}
+@media (max-width: 650px) {
+  main .duel-log .replay-timeline li {
+    grid-template-columns: 62px minmax(0, 1fr);
+  }
+}

@@ -11,8 +11,26 @@ export default function RoundScoreboard({ economy }: { economy?: RoundEconomy })
         Economy data is unavailable for this round. The map and duel log are still available.
       </p>
     );
+  const spend = (side: "CT" | "T") => {
+    const rows = economy.players.filter((p) => p.side === side);
+    return rows.length && rows.every((p) => Number.isFinite(p.spent))
+      ? rows.reduce((sum, p) => sum + (p.spent ?? 0), 0)
+      : undefined;
+  };
+  const totals = { CT: spend("CT"), T: spend("T") };
+  const totalSpend = (totals.CT ?? 0) + (totals.T ?? 0);
   return (
     <section className="round-economy" aria-label="Round scoreboard and economy">
+      {totals.CT !== undefined && totals.T !== undefined && totalSpend > 0 && (
+        <div className="round-spend">
+          <strong>CT ${cash(totals.CT)}</strong>
+          <span>Round spend</span>
+          <strong>T ${cash(totals.T)}</strong>
+          <i aria-hidden="true">
+            <b style={{ width: (totals.CT * 100) / totalSpend + "%" }} />
+          </i>
+        </div>
+      )}
       <p className="nupix-muted">
         Cash and loadout are shown at the end of freeze time. Spend includes purchases recorded through the round.
       </p>
@@ -21,9 +39,7 @@ export default function RoundScoreboard({ economy }: { economy?: RoundEconomy })
           .filter((player) => player.side === side)
           .sort((a, b) => b.kills - a.kills || a.deaths - b.deaths || a.name.localeCompare(b.name));
         if (!rows.length) return null;
-        const total = rows.every((row) => row.spent !== undefined)
-          ? rows.reduce((sum, row) => sum + (row.spent ?? 0), 0)
-          : undefined;
+        const total = totals[side];
         const label = side === "CT" ? "Counter-Terrorists" : "Terrorists";
         return (
           <section key={side} className="round-economy__side">

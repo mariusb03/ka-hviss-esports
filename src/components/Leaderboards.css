@@ -561,3 +561,79 @@ main .leaderboards-page .ranking-bar .period-picker summary {
 .ranking-controls[hidden] {
   display: none;
 }
+
+main .podium-chase {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  padding: 10px 12px;
+  margin: 6px 0;
+  background: linear-gradient(114deg, #382d1c 0 12px, #152e39 12px 65%, #0b232c 65%);
+  border-left: 3px solid #ffca77;
+  border-radius: 7px;
+  color: #effaff;
+  text-decoration: none;
+  font:
+    700 14px/1.4 Barlow,
+    sans-serif;
+}
+main .podium-chase b {
+  color: #ffda8f;
+}
+main .podium-chase:is(:hover, :focus-visible) {
+  outline: 2px solid var(--accent);
+}
+.stat-directory {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-block: 8px;
+}
+main .stat-directory h2 {
+  margin: 0;
+}
+main .stat-directory select {
+  min-width: 0;
+  max-width: 46%;
+  text-overflow: ellipsis;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  border-radius: 7px;
+  padding: 9px 6px;
+  font:
+    700 14px Barlow,
+    sans-serif;
+}
+main .leaderboard-card:has(h3:focus) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+main .leaderboard-card .podium-photo {
+  position: relative;
+}
+main .leaderboard-card [data-rank="1"] .podium-photo:after {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background: linear-gradient(112deg, transparent 42%, #fff9 49%, transparent 57%);
+  transform: translateX(-110%);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"])
+    main
+    .leaderboard-card:is(:hover, :focus-within)
+    [data-rank="1"]
+    .podium-photo:after {
+    animation: medal-pass 0.95s ease-out;
+  }
+}
+@keyframes medal-pass {
+  to {
+    transform: translateX(110%);
+  }
+}

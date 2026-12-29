@@ -340,3 +340,72 @@ main .highlights-page .reel-tools button:is(:hover, :focus-visible) {
     animation: camera-push 0.85s ease-out;
   }
 }
+
+.highlight-layout[data-cinema="false"] .highlight-queue:has(.queue-jump) {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.queue-jump {
+  min-width: 0;
+  position: relative;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 3px solid #324953;
+}
+.queue-jump label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  font:
+    700 13px Barlow,
+    sans-serif;
+  color: var(--ink);
+}
+main .queue-jump select {
+  min-width: 0;
+  width: 100%;
+  font:
+    700 14px Barlow,
+    sans-serif;
+  color: #e5f7f9;
+  background: #10313b;
+  padding: 9px 4px;
+  border: 1px solid #66919b;
+  border-radius: 6px;
+  text-overflow: ellipsis;
+}
+.queue-jump i {
+  position: absolute;
+  bottom: -3px;
+  left: 0;
+  background: var(--accent);
+  height: 3px;
+}
+main .clip-counter {
+  display: inline-block;
+  background: #96f3dd;
+  color: #082229;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font:
+    800 12px Barlow,
+    sans-serif;
+  transform: skew(-6deg);
+}
+main .clip-avatar a {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+main .clip-avatar:focus-within {
+  outline: 3px solid white;
+  outline-offset: 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) main .clip-avatar a img {
+    transition: transform 0.24s ease-out;
+  }
+  html:not([data-reduce="true"]) main .clip-avatar a:is(:hover, :focus-visible) img {
+    transform: scale(1.09);
+  }
+}

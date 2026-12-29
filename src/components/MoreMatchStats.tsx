@@ -58,11 +58,17 @@ function ExtraStatsTable({ label, columns, rows }: { label: string; columns: Ext
           {rows.map((row) => (
             <tr key={row.key}>
               <th scope="row">{row.name}</th>
-              {columns.map((column) => (
-                <td key={column.id}>
-                  {formatExtraStat(column.read(row) ?? column.fallback?.(row.feed), column.unit)}
-                </td>
-              ))}
+              {columns.map((column) => {
+                const value = column.read(row) ?? column.fallback?.(row.feed);
+                return (
+                  <td key={column.id}>
+                    {column.unit === "percent" && typeof value === "number" && value >= 0 && value <= 1 && (
+                      <i className="stat-fill" aria-hidden="true" style={{ width: value * 100 + "%" }} />
+                    )}
+                    {formatExtraStat(value, column.unit)}
+                  </td>
+                );
+              })}
             </tr>
           ))}
         </tbody>

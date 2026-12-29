@@ -37,7 +37,14 @@ function StatGroup({ title, stats }: { title: string; stats: Stat[] }) {
       <h3>{title}</h3>
       <dl>
         {stats.map(([label, value]) => (
-          <div key={label}>
+          <div key={label} className={value === "—" ? "no-reading" : undefined}>
+            {/^\d+(\.\d+)?%$/.test(value) && (
+              <i
+                className="stat-fill"
+                aria-hidden="true"
+                style={{ width: Math.min(100, parseFloat(value)) + "%" }}
+              />
+            )}
             <dt>{label}</dt>
             <dd>{value}</dd>
           </div>
@@ -162,7 +169,7 @@ export default function MatchReviewPlayer({
           ]}
         />
       </div>
-      {member && <Baseline player={player} matchId={matchId} />}
+
       <div key={player.steam64_id} className="match-performer">
         {member ? (
           <img {...portrait(member)} alt="" />
@@ -193,6 +200,7 @@ export default function MatchReviewPlayer({
           </div>
         </dl>
       </div>
+      {member && <Baseline player={player} matchId={matchId} />}
       {player.form_matches ? (
         <small>Form compares the previous {player.form_matches} matches in this mode.</small>
       ) : null}
