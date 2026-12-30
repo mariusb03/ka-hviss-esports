@@ -1,5 +1,15 @@
 import { expect, test } from "./helpers/browser.ts";
-import { brotato, playerFixture, clipRoute, replayRoute, replayId, ratings, recentFeed } from "./fixtures/data.ts";
+import {
+  brotato,
+  toonga,
+  testDate,
+  playerFixture,
+  clipRoute,
+  replayRoute,
+  replayId,
+  ratings,
+  recentFeed,
+} from "./fixtures/data.ts";
 
 test("theme, reduced motion and keyboard search work across the shell", async ({ page }) => {
   await page.goto("/");
@@ -990,4 +1000,62 @@ test("match details preserve real zeros, missing stats and saved player priority
   await expect(matrix.getByRole("row").filter({ hasText: "Selnes" }).locator("td").nth(1)).toHaveText("—");
   await matrix.getByRole("tab", { name: "Aim" }).click();
   await expect(mine.locator("td").nth(5)).toHaveText("0");
+});
+test("head to head swaps perspective and links each exchange to its lead-in", async ({ page }) => {
+  await page.addInitScript((id) => localStorage.setItem("nupix:me", id), toonga.steamId);
+  await page.goto(replayRoute + "/duels");
+  const names = page.locator(".duel-fighter strong");
+  await expect(names.first()).toHaveText("Toonga");
+  const original = await names.allTextContents();
+  const score = page.locator(".duel-result b");
+  const values = await score.allTextContents();
+  const tape = page.locator(".duel-tape a");
+  await expect(tape).toHaveCount(values.reduce((a, n) => a + Number(n), 0));
+  const first = await tape.first().getAttribute("href");
+  const won = await tape.first().getAttribute("data-won");
+  await page.getByRole("button", { name: "Swap sides" }).click();
+  await expect(page.getByRole("button", { name: "Swap sides" })).toBeFocused();
+  await expect(names).toHaveText(original.reverse());
+  await expect(score).toHaveText(values.reverse());
+  await expect(tape.first()).toHaveAttribute("href", first!);
+  await expect(tape.first()).not.toHaveAttribute("data-won", won!);
+  await tape.first().click();
+  const time = page.getByRole("slider", { name: "Replay time" });
+  await expect(time).toHaveValue(first!.split("?at=")[1]);
+  await expect(page.locator(".replay-transport")).toBeInViewport();
+});
+test("live replay follows the clock, replays the latest kill and respects hidden results", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(replayRoute + "/rounds/13?at=11141");
+  const cut = page.locator(".replay-cut");
+  await expect(cut).toContainText("Toonga");
+  await expect(page.locator(".pulse-clock b")).toHaveText("0:11");
+  await expect(cut.locator("span").first()).toHaveCSS("animation-name", "none");
+  await expect(page.locator(".round-playback__kills [aria-current=step]")).toHaveCount(1);
+  await page.clock.install({ time: new Date(testDate) });
+  await page.clock.pauseAt(new Date(Date.parse(testDate) + 30_000));
+  await cut.click();
+  await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
+  await expect(page.getByRole("slider", { name: "Replay time" })).toHaveValue("8641");
+  await page.clock.runFor(300);
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  expect(Number(await page.getByRole("slider", { name: "Replay time" }).inputValue())).toBeGreaterThan(8641);
+  await page.getByRole("button", { name: "Hide round results" }).click();
+  await expect(cut).toHaveCount(0);
+  await expect(page.locator(".round-pulse")).toBeVisible();
+  await expect(page.locator(".round-seek__marks")).toHaveCount(0);
+});
+
+test("a lower-site duel starts on the right floor and playback controls stay clear at laptop widths", async ({
+  page,
+}) => {
+  await page.addInitScript(() => sessionStorage.setItem("nu:floor", "upper"));
+  await page.goto(replayRoute + "/rounds/3?at=42469");
+  await expect(page.getByRole("button", { name: "Lower", exact: true })).toHaveAttribute("aria-pressed", "true");
+  for (const width of [1000, 1080, 1121]) {
+    await page.setViewportSize({ width, height: 800 });
+    const controls = await page.locator(".replay-transport").boundingBox();
+    const floor = await page.locator(".floor-tabs").boundingBox();
+    expect(controls!.x + controls!.width <= floor!.x || controls!.y + controls!.height <= floor!.y).toBe(true);
+  }
 });

@@ -401,13 +401,6 @@
 .match-review .highlights-page--embedded {
   padding-block: 18px 0;
 }
-.match-duels {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr);
-  align-items: start;
-  gap: 14px;
-  margin-top: 14px;
-}
 .match-duels__opponent {
   border: 0;
   background: none;
@@ -422,30 +415,6 @@
   color: var(--accent);
   text-decoration: underline;
   text-underline-offset: 0.2em;
-}
-.match-duels__moments ol {
-  list-style: none;
-  display: grid;
-  gap: 5px;
-  margin-top: 8px;
-}
-.match-duels__moments a {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 11px;
-  align-items: center;
-  min-height: 42px;
-  padding: 6px 9px;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  font-size: 0.86rem;
-  text-decoration: none;
-}
-.match-duels__moments a:hover {
-  border-color: var(--accent);
-}
-.match-duels__moments a span {
-  color: var(--muted);
 }
 @media (max-width: 1050px) {
   .match-review__comparisons {
@@ -473,9 +442,7 @@
     right: 0;
     opacity: 0.22;
   }
-  .match-duels {
-    grid-template-columns: minmax(0, 1fr);
-  }
+
   .match-review__replay .round-select {
     display: grid;
     width: 100%;
@@ -502,7 +469,7 @@
     sans-serif;
   text-shadow: 0 1px 4px #02151c;
 }
-.match-duels .scoreboard th[scope="row"],
+.duel-records .scoreboard th[scope="row"],
 .match-duels__opponent {
   white-space: normal;
   overflow-wrap: anywhere;
@@ -862,10 +829,6 @@ main .moment-drawer {
 @media (max-width: 999px) {
   main .round-focus .event-drawer {
     order: 1;
-  }
-  main .match-review .replay-result .round-playback .transport-dock .round-playback__controls > label {
-    order: -1;
-    align-self: center;
   }
 }
 @media (max-width: 700px) {

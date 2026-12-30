@@ -12,10 +12,15 @@ export function useRoundView(
   direct: (enabled: boolean) => void,
   followedName: string | undefined,
   onFollowChange: (name: string | undefined) => void,
+  startMs?: number,
 ) {
   const [manual, setFollow] = useState(() => resolveFollow(motion.players, followedName));
   const [floorMode, setFloorMode] = useState<FloorMode>(() => {
     if (manual !== null) return "follow";
+    // Duel links start 2.5s before the exchange. Prefer its floor over the last viewed floor.
+    const duel =
+      nuke && startMs != null && motion.deaths.find((d) => Math.ceil(d.seconds * 1000) === startMs + 2500);
+    if (duel && duel.at) return nukeFloor(duel.at);
     try {
       const saved = sessionStorage.getItem("nu:floor");
       if (saved === "lower" || saved === "upper" || saved === "both") return saved;

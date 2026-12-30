@@ -1281,7 +1281,7 @@ main .round-playback .round-focus .round-pov .pov-cutout img {
   object-position: top;
   filter: drop-shadow(-3px 0 var(--paper));
 }
-main .round-playback .transport-dock .transport-play {
+main .round-playback .replay-transport .transport-play {
   background: var(--accent);
   color: var(--night);
   border-radius: 24px;
@@ -1322,19 +1322,7 @@ main .round-playback .round-event-heading {
   main .match-review .replay-result .round-playback > .transport-dock {
     display: contents;
   }
-  main .match-review .replay-result .round-playback .transport-dock .round-playback__controls {
-    display: contents;
-  }
-  main .match-review .replay-result .round-playback .transport-dock .replay-transport {
-    order: -1;
-    display: flex;
-    width: 100%;
-    justify-content: center;
-    gap: 6px;
-  }
-  main .match-review .replay-result .round-playback .transport-dock .replay-transport button {
-    min-height: 42px;
-  }
+
   main .match-review .replay-result .round-playback .transport-dock .round-seek {
     background: var(--panel);
   }
