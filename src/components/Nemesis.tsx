@@ -1,3 +1,4 @@
+import { meetingsForName } from "../features/players/report/rivalry";
 import { useState } from "react";
 import { ids, row } from "../data/hub";
 import type { ArchivedStatMatch } from "../data/match-stat-history";
@@ -8,6 +9,8 @@ export default function Nemesis({ games, id }: { games: ArchivedStatMatch[]; id:
   const [rivals, show] = useState<
     { name: string; meetings: number; wins: number; losses: number; path: string; revenge: boolean }[]
   >([]);
+  const [armory, equip] = useState<{ name: string; count: number; path: string }[]>([]);
+  const [sample, report] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, set] = useState<{ name: string; losses: number; path: string } | null>();
   async function scan() {
@@ -22,16 +25,25 @@ export default function Nemesis({ games, id }: { games: ArchivedStatMatch[]; id:
     const data = await Promise.allSettled(
       choices.map(async ({ key, p }) => {
         const demo = await publishedReview(key)!();
-        const names = buildHeadToHead(demo.rounds).filter(
-          (q) => normalizeDemoName(q.name) === normalizeDemoName(p.name),
-        );
-        if (names.length !== 1) return [];
+        const records = buildHeadToHead(demo.rounds);
+        const exact = records.find((q) => q.id === id);
+        const names = exact
+          ? [exact]
+          : records.filter((q) => normalizeDemoName(q.name) === normalizeDemoName(p.name));
+        if (names.length !== 1 || (names[0].id !== id && /^\d{17}$/.test(names[0].id))) return [];
         return names[0].opponents.flatMap((o) => {
           const d = o.events.find((e) => !e.won) ?? o.events[0];
           return d
             ? [
                 {
+                  key,
                   name: o.name,
+                  weapons: o.events
+                    .filter((e) => e.won && e.weapon)
+                    .map((e) => ({
+                      name: e.weapon.replace(/^weapon_/, "").toUpperCase(),
+                      path: "#review-" + key + "/rounds/" + e.round + "?at=" + Math.max(0, e.ms - 2500),
+                    })),
                   losses: o.losses,
                   wins: o.wins,
                   path: "#review-" + key + "/rounds/" + d.round + "?at=" + Math.max(0, d.ms - 2500),
@@ -42,15 +54,28 @@ export default function Nemesis({ games, id }: { games: ArchivedStatMatch[]; id:
       }),
     );
     const rows = data.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
+    report(
+      data.filter((r) => r.status === "fulfilled" && r.value.length).length +
+        " of " +
+        choices.length +
+        " replays matched",
+    );
+    const counts = new Map<string, { name: string; count: number; path: string }>();
+    for (const r of rows)
+      for (const item of r.weapons) {
+        const old = counts.get(item.name);
+        if (old) old.count++;
+        else counts.set(item.name, { ...item, count: 1 });
+      }
+    equip([...counts.values()].sort((a, b) => b.count - a.count).slice(0, 3));
     const grouped = [...new Set(rows.map((r) => normalizeDemoName(r.name)))].map((n) => {
       const matches = rows.filter((r) => normalizeDemoName(r.name) === n);
       const last = matches[0];
       return {
         ...last,
-        meetings: matches.length,
+        ...meetingsForName(matches),
         wins: matches.reduce((a, r) => a + r.wins, 0),
         losses: matches.reduce((a, r) => a + r.losses, 0),
-        revenge: last.wins > last.losses && matches.slice(1).some((r) => r.losses > r.wins),
       };
     });
     show(grouped.filter((r) => r.meetings > 1).sort((a, b) => b.meetings - a.meetings));
@@ -58,9 +83,20 @@ export default function Nemesis({ games, id }: { games: ArchivedStatMatch[]; id:
     setBusy(false);
   }
   return (
-    <div>
+    <div className="dna-scan">
+      {sample && <span role="status">{sample}</span>}
+      {armory.length > 0 && (
+        <div>
+          <small>Signature weapons · kills</small>
+          {armory.map((w) => (
+            <a key={w.name} href={w.path}>
+              {w.name} × {w.count} ↗
+            </a>
+          ))}
+        </div>
+      )}
       {rivals.length > 0 && (
-        <details open>
+        <details>
           <summary>Rivalries · matching names only</summary>
           <p>Different accounts can share a name. Scores are duel wins and losses.</p>
           {rivals.map((r) => (
@@ -81,8 +117,10 @@ export default function Nemesis({ games, id }: { games: ArchivedStatMatch[]; id:
           {busy
             ? "Checking duels…"
             : result === null
-              ? "No matched duels · Retry"
-              : "Find nemesis & rivals · last 10 replays"}
+              ? armory.length
+                ? "No deaths in matched replays · Retry"
+                : "No matched duels · Retry"
+              : "Reveal weapons & nemesis · last 10 replays"}
         </button>
       )}
     </div>

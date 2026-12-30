@@ -45,7 +45,12 @@ export default function PlayerProfile({ player }: { player: Player }) {
       {data && (
         <ScrollRow as="nav" subject="player sections" aria-label="Player sections" className="profile-jump">
           {[
-            ...(history.data ? [["Rivalry", "rivalry"]] : []),
+            ...(history.data
+              ? [
+                  ["Player DNA", "player-dna"],
+                  ["Rivalry", "rivalry"],
+                ]
+              : []),
             ["Recent form", "recent-form-title"],
             ["Skills", "profile-skills-title"],
             ["Maps", "map-performance-title"],
