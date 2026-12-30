@@ -1,7 +1,6 @@
 import ScrollRow from "./ScrollRow";
 import { Academy } from "./Academy";
 import { useState } from "react";
-import Nemesis from "./Nemesis";
 import competition from "virtual:nupix-replay-competition";
 import { members, mean, performance, progress, ranks, row, won, rate } from "../data/hub";
 import { players } from "../data/players";
@@ -114,7 +113,6 @@ export function Career({ games, id, earned }: { games: Game[]; id: string; earne
         </small>
       </div>
       <Academy key={id} games={played} id={id} />
-      <Nemesis games={played} id={id} />
       <p>
         Based on {recent.length} recent games · {demos.length} demos · {opening} opening wins · {clutches} clutch
         wins · {adr?.toFixed(1) ?? "—"} ADR

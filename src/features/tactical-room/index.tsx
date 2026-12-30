@@ -28,7 +28,7 @@ export default function TacticalRoom({ games, player }: { games: Game[]; player:
   const [siteFilter, filterSite] = useState("");
   const [lower, floor] = useState(false);
   const [mode, choose] = useState<Side | "Both" | "Compare">("Both");
-  const [layer, change] = useState<Layer>("Openings");
+  const [layer, change] = useState<Layer>(query.get("layer") === "positions" ? "Positions" : "Openings");
   const { options, data, error, retry } = useDemos(available, map, game);
   const samples = useMemo(() => data?.result.filter((s) => !round || s.round === round) ?? [], [data, round]);
   const plan = useMemo(() => report(samples, team), [samples, team]);
@@ -43,7 +43,9 @@ export default function TacticalRoom({ games, player }: { games: Game[]; player:
     <section className="tactical" aria-label="Tactical Map Room">
       <header style={{ backgroundImage: `linear-gradient(90deg,#04131ff7,#04131f96),url("${mapPhoto(map)}")` }}>
         <div>
-          <small>{team.length ? "Veto lineup" : "Nupix"} · Replay analysis</small>
+          <small>
+            {team.length === 1 ? roster[0].name : team.length ? "Veto lineup" : "Nupix"} · Replay analysis
+          </small>
           <h2>{mapLabel(map)}</h2>
         </div>
         <label>

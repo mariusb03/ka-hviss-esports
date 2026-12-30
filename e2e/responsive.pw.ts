@@ -1,6 +1,7 @@
 import { expect, test } from "./helpers/browser.ts";
 import {
   brotato,
+  selnes,
   toonga,
   testDate,
   playerFixture,
@@ -1377,4 +1378,24 @@ test("personal debrief switches perspective and seeks the selected play without 
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   await watch.click();
   await expect(page.getByRole("slider", { name: "Replay time" })).toHaveValue(href!.split("?at=")[1]);
+});
+
+test("Player DNA connects form, squad races and replay evidence", async ({ page }) => {
+  await page.goto("/#player/" + brotato.steamId);
+  await page.getByRole("button", { name: "Player DNA", exact: true }).click();
+  const panel = page.locator("#player-dna");
+  await panel.getByRole("button", { name: /Survival/ }).click();
+  await expect(panel).toContainText("Rounds survived");
+  await panel.getByRole("button", { name: "Previous 20" }).click();
+  await expect(panel.locator(".dna-chart small")).toContainText("Previous 20");
+  await panel.getByLabel("DNA opponent").selectOption({ label: "Selnes" });
+  await expect(page.getByLabel("Choose teammate")).toHaveValue(selnes.steamId);
+  await expect(page.locator(".rival-race")).toContainText("Selnes");
+  await panel.getByRole("button", { name: /Reveal weapons/ }).click();
+  await expect(panel.locator(".dna-scan a").first()).toHaveAttribute("href", /^#review-.*\/rounds\/\d+\?at=\d+/);
+  await panel.getByRole("link", { name: /Explore positions/ }).click();
+  await expect(page.locator(".tac-layers button").filter({ hasText: "Positions" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 });

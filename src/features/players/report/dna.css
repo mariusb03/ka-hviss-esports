@@ -1,0 +1,326 @@
+main .dna {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.15fr;
+  background: #071823;
+  color: #edf8ff;
+  border: 1px solid #395462;
+  border-radius: 16px;
+  overflow: hidden;
+  scroll-margin-top: 140px;
+  font: 500 14px/1.35 system-ui;
+  --hot: #ffae7e;
+}
+.dna > * {
+  min-width: 0;
+}
+.dna-id {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(130deg, #08131c 20%, var(--personal) 72%, #122537 72%);
+}
+.dna-id img,
+.dna-id strong,
+.dna-id:after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  z-index: -1;
+}
+.dna-map {
+  opacity: 0.25;
+  mix-blend-mode: luminosity;
+}
+.dna-id strong {
+  font: bold italic 185px/0.94 system-ui;
+  color: transparent;
+  -webkit-text-stroke: 2px var(--personal);
+  opacity: 0.72;
+}
+.dna-id img.dna-photo {
+  top: 6%;
+  height: 104%;
+  object-fit: cover;
+  object-position: center top;
+  filter: drop-shadow(0 0 16px #0013228a);
+}
+.dna-id:after {
+  content: "";
+  background: linear-gradient(transparent 42%, #04111de8 82%, #04111d);
+}
+.dna-id > div {
+  position: absolute;
+  bottom: 6%;
+  left: 6%;
+  right: 3%;
+}
+main .dna small {
+  font: bold 11px/1.4 system-ui;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--personal);
+}
+main .dna h2 {
+  font: italic 950 clamp(23px, 2.35vw, 38px)/1.3 system-ui;
+  letter-spacing: -0.05em;
+  margin: 0 0 4px;
+  text-transform: uppercase;
+  color: white;
+}
+.dna-chart,
+.dna-stats {
+  padding: 17px;
+  align-self: center;
+}
+.dna-chart {
+  text-align: center;
+  background: radial-gradient(ellipse, #173646, transparent 70%);
+}
+.dna-chart svg {
+  display: block;
+  width: 100%;
+  max-width: 385px;
+  margin: 6px auto;
+}
+.dna-switch,
+.dna footer,
+.dna footer a,
+.dna-scan,
+.dna-scan > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+main .dna :is(button, select, a, summary) {
+  background: #102b3a;
+  color: #e2eff6;
+  border: 1px solid #385566;
+  border-radius: 6px;
+  font: 700 13px/1.25 system-ui;
+  padding: 9px;
+  cursor: pointer;
+  text-decoration: none;
+}
+main .dna select {
+  flex: 1;
+  min-width: 90px;
+}
+main .dna :is([aria-pressed="true"], button:hover, a:hover, summary:hover) {
+  border-color: var(--personal);
+  color: var(--personal);
+  background: #193646;
+}
+main .dna-stats button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 76px 38px 1fr 38px;
+  gap: 4px;
+  align-items: center;
+  text-align: left;
+  margin-top: 5px;
+  font-variant-numeric: tabular-nums;
+}
+.dna-stats button span:first-of-type,
+.rival-race p {
+  color: var(--personal);
+}
+.dna-stats button span:last-child {
+  color: var(--hot);
+  text-align: right;
+}
+.dna-stats em {
+  display: block;
+  background: var(--personal);
+  height: 4px;
+  transform-origin: left;
+}
+.dna-stats em + em {
+  background: var(--hot);
+  margin-top: 3px;
+}
+.dna-stats > div {
+  margin-top: 12px;
+}
+main .dna p,
+main .rival-race p {
+  margin: 4px 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.dna footer,
+.dna-scan {
+  grid-column: 1/-1;
+  padding: 10px 16px;
+  border-top: 1px solid #2f4654;
+  gap: 10px;
+}
+main .dna footer a {
+  padding: 4px 10px;
+  min-height: 36px;
+}
+.dna footer img {
+  width: 30px;
+  height: 30px;
+  object-fit: cover;
+  object-position: top;
+}
+.dna details[open] {
+  flex-basis: 100%;
+}
+.dna-scan {
+  overflow-wrap: anywhere;
+  background: linear-gradient(105deg, #133541, #091622);
+}
+.dna-scan > div {
+  width: 100%;
+}
+main .dna-scan a {
+  border-left: 3px solid var(--hot);
+}
+.rival-race {
+  background: #061621;
+  border: 1px solid #345565;
+  border-radius: 8px;
+  padding: 11px;
+  font-size: 13px;
+}
+.rival-race > div {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.rival-race div + div b:first-child {
+  width: 76px;
+}
+.rival-race div + div span {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  transform: skewX(-15deg);
+}
+.rival-race i {
+  flex: 1;
+  height: 10px;
+  background: #284350;
+}
+.rival-race i[data-lit="true"] {
+  background: var(--personal);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--personal) 30%, transparent);
+}
+.rival-race div:nth-child(3) i[data-lit="true"] {
+  background: #ffae7e;
+}
+main .rival-tabs button {
+  flex: 1 0 28%;
+}
+@media (max-width: 1100px) {
+  main .dna {
+    grid-template-columns: 1fr 1.25fr;
+  }
+  .dna-id {
+    grid-column: 1/-1;
+    height: 190px;
+  }
+  .dna-id img.dna-photo {
+    width: 220px;
+    height: 270px;
+    left: auto;
+    right: 3%;
+  }
+}
+@media (max-width: 700px) {
+  main .dna {
+    grid-template-columns: 100%;
+  }
+  .dna-chart,
+  .dna-stats {
+    padding: 10px;
+  }
+  .dna-chart svg {
+    max-width: 300px;
+  }
+  .dna-id img.dna-photo {
+    width: 164px;
+    height: 205px;
+    right: -4%;
+  }
+  .dna-id:after {
+    background: linear-gradient(20deg, #04111d 22%, transparent 70%);
+  }
+  .dna-id > div {
+    left: 12px;
+  }
+  main .dna h2 {
+    font-size: 22px;
+  }
+  .dna-switch {
+    gap: 3px;
+  }
+  main .dna-switch :is(select, button) {
+    padding: 8px 4px;
+    font-size: 12px;
+  }
+}
+@keyframes dna-unfold {
+  from {
+    transform: scale(0.1) rotate(-24deg);
+    opacity: 0;
+  }
+}
+@keyframes dna-charge {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes dna-arrive {
+  from {
+    transform: translateX(12%) scale(1.12);
+    opacity: 0;
+  }
+}
+@keyframes dna-beacon {
+  to {
+    opacity: 0.24;
+    transform: translateX(5%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) .dna-shape {
+    transform-origin: center;
+    animation: dna-unfold 0.7s cubic-bezier(0.18, 0.9, 0.3, 1.2);
+  }
+  html:not([data-reduce="true"]) :is(.dna-stats em, .rival-race i[data-lit="true"]) {
+    animation: dna-charge 0.6s ease-out backwards;
+  }
+  html:not([data-reduce="true"]) .dna-photo {
+    animation: dna-arrive 0.7s ease-out;
+  }
+  html:not([data-reduce="true"]) .dna-id strong {
+    animation: dna-beacon 4s ease-in-out alternate infinite;
+  }
+}
+.dna footer .dna-scan {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+main .dna footer :is(a, button, summary) {
+  scroll-margin-block: 145px;
+}
+main .dna .dna-chart small span {
+  color: var(--hot);
+}
+main .dna-stats strong {
+  color: var(--personal);
+}
+@media (min-width: 921px) {
+  main #rivalry {
+    scroll-margin-top: 198px;
+  }
+}
