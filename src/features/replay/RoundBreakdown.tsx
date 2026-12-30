@@ -9,12 +9,14 @@ import { breakdown } from "./breakdown";
 import "./RoundBreakdown.css";
 
 export default function RoundBreakdown({
+  initiallyOpen,
   round,
   motion,
   map,
   ms,
   play,
 }: {
+  initiallyOpen?: boolean;
   round: Round;
   motion: Motion;
   map: string;
@@ -48,7 +50,7 @@ export default function RoundBreakdown({
   const ct = spend?.CT,
     t = spend?.T;
   return (
-    <details className="round-summary" ref={panel} data-side={winner}>
+    <details open={initiallyOpen} className="round-summary" ref={panel} data-side={winner}>
       <summary>
         <span className="break-art" style={{ backgroundImage: "url(" + mapPhoto(map) + ")" }}>
           {member && <img {...portrait(member)} alt="" />}

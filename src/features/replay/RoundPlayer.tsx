@@ -27,6 +27,7 @@ import { aliveSides, effectiveFloor } from "./round-selectors";
 export type FollowOptions = {
   tools: {
     blind?: boolean;
+    openBreakdown?: boolean;
     pov?: { src?: string; label: string; href: string };
     odds?: OddsContext;
     chain: boolean;
@@ -222,6 +223,7 @@ export default function RoundPlayer({
         <h3>Round {round}</h3>
         {!tools.blind && selectedRound && (
           <RoundBreakdown
+            initiallyOpen={tools.openBreakdown}
             round={selectedRound}
             motion={motion}
             map={map}

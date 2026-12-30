@@ -1111,3 +1111,39 @@ test("round breakdown connects the economy, opener and final duel to playback", 
   await page.getByRole("button", { name: "Hide round results" }).click();
   await expect(panel).toHaveCount(0);
 });
+
+test("storyline links the same filmed round to breakdown, replay and clips", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(replayRoute);
+  await page.getByRole("button", { name: /Storyline ↓/ }).click();
+  const story = page.locator("#match-storyline");
+  await expect(story).toBeInViewport();
+  await story.getByRole("button", { name: /On film/ }).click();
+  const slider = story.getByRole("slider");
+  await expect(slider).toHaveValue("13");
+  await expect(story.locator(".story-frame img")).toHaveCSS("animation-name", "none");
+  await expect(story.getByRole("link", { name: /Watch R13/ })).toHaveAttribute("href", /rounds\/13(\?|$)/);
+  await story.getByRole("link", { name: "Breakdown" }).click();
+  await expect(page.locator(".round-summary[open] .break-intro")).toContainText("Toonga");
+  await page.goBack();
+  await expect(slider).toHaveValue("13");
+  await expect(slider).toBeInViewport();
+  await story.getByRole("link", { name: "1 clip" }).click();
+  await expect(page.locator(".clip-stage video")).toHaveAttribute("src", /round-13\.mp4/);
+});
+test("story playback advances and stops on manual selection", async ({ page }) => {
+  await page.goto(replayRoute);
+  const story = page.locator("#match-storyline");
+  const slider = story.getByRole("slider");
+  await expect(slider).toBeVisible();
+  await page.clock.install({ time: new Date(testDate) });
+  await page.clock.pauseAt(new Date(Date.parse(testDate) + 30000));
+  await story.getByRole("button", { name: "Play story" }).click();
+  await expect(slider).toHaveValue("0");
+  await page.clock.runFor(1900);
+  await expect(slider).toHaveValue("1");
+  await story.getByRole("button", { name: "Next storyline round" }).click();
+  await page.clock.runFor(2000);
+  await expect(slider).toHaveValue("2");
+  await expect(story.getByRole("button", { name: "Play story" })).toBeVisible();
+});

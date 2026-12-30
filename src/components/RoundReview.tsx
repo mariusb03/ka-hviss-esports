@@ -26,6 +26,7 @@ export default function RoundReview({
   review,
   reportId,
   initialRound,
+  breakdown,
   startMs,
   roundResults,
   summary,
@@ -33,6 +34,7 @@ export default function RoundReview({
 }: {
   review: Review;
   reportId?: string;
+  breakdown?: boolean;
   initialRound?: number;
   startMs?: number;
   summary?: TeamMatch;
@@ -300,6 +302,7 @@ export default function RoundReview({
                   }
                 : undefined,
             blind,
+            openBreakdown: breakdown && initialRound === round.number,
             odds,
             chain,
             setChain,
