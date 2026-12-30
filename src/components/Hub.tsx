@@ -22,7 +22,7 @@ import Chemistry from "./Chemistry";
 const Builder = lazy(() => import("../features/squad-builder"));
 const Cup = lazy(() => import("../features/arcade/Cup"));
 const Arcade = lazy(() => import("../features/arcade/Arcade"));
-const Heat = lazy(() => import("./Heat"));
+const TacticalRoom = lazy(() => import("../features/tactical-room"));
 const Studio = lazy(() => import("./Studio"));
 const Room = lazy(() => import("../features/team-room"));
 const TV = lazy(() => import("./Channel"));
@@ -38,7 +38,7 @@ const tabs = {
   overview: "My season",
   builder: "Squad Builder",
   chemistry: "Chemistry",
-  maps: "Heatmaps",
+  maps: "Tactical Map Room",
   studio: "Studio",
   wrapped: "Wrapped",
   replays: "Replay desk",
@@ -360,6 +360,7 @@ export default function Hub({ tab }: { tab: string }) {
             </div>
             <SquadGoals games={games} />
             <nav aria-label="Squad actions">
+              <a href="#hub?tab=maps">Tactical Map Room ↗</a>
               <a href="#hub?tab=builder">Squad Builder ↗</a>
               <a href="#hub?tab=chemistry">Player chemistry ↗</a>
               <a href="#hub?tab=cup">Squad Cup ↗</a>
@@ -383,7 +384,7 @@ export default function Hub({ tab }: { tab: string }) {
         ) : tab === "chemistry" ? (
           <Chemistry games={games} player={player} />
         ) : tab === "maps" ? (
-          <Heat games={games} player={player} />
+          <TacticalRoom key={location.hash} games={games} player={player} />
         ) : tab === "studio" ? (
           <Studio player={player} />
         ) : tab === "wrapped" ? (
