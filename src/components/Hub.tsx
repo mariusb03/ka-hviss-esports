@@ -298,36 +298,38 @@ export default function Hub({ tab }: { tab: string }) {
           </nav>
         </>
       )}
-      {!["squad", "cup", "tv", "weekly", "awards"].includes(tab) && tab !== "replays" && tab !== "maps" && (
-        <div className="hub-line">
-          <label>
-            {tab === "room" ? "Practice player" : "Player"}{" "}
-            <select
-              value={chosen}
-              onChange={(e) => {
-                choose(e.target.value);
-                warn(!rememberPlayer(e.target.value));
-              }}
-            >
-              <option value="">Preview · {players[0].name}</option>
-              {players.map((p) => (
-                <option value={p.steamId} key={p.steamId}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <span>
-            {temporary
-              ? "Session only"
-              : chosen
-                ? "Saved on this device · select Preview to clear"
-                : tab === "room"
-                  ? "For local picks only"
-                  : "Preview only · choose your player to save"}
-          </span>
-        </div>
-      )}
+      {!["chemistry", "squad", "cup", "tv", "weekly", "awards"].includes(tab) &&
+        tab !== "replays" &&
+        tab !== "maps" && (
+          <div className="hub-line">
+            <label>
+              {tab === "room" ? "Practice player" : "Player"}{" "}
+              <select
+                value={chosen}
+                onChange={(e) => {
+                  choose(e.target.value);
+                  warn(!rememberPlayer(e.target.value));
+                }}
+              >
+                <option value="">Preview · {players[0].name}</option>
+                {players.map((p) => (
+                  <option value={p.steamId} key={p.steamId}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <span>
+              {temporary
+                ? "Session only"
+                : chosen
+                  ? "Saved on this device · select Preview to clear"
+                  : tab === "room"
+                    ? "For local picks only"
+                    : "Preview only · choose your player to save"}
+            </span>
+          </div>
+        )}
       <Suspense fallback={<p>Loading…</p>}>
         {error ? (
           <button onClick={retry}>Retry history</button>
@@ -356,6 +358,7 @@ export default function Hub({ tab }: { tab: string }) {
             </div>
             <SquadGoals games={games} />
             <nav aria-label="Squad actions">
+              <a href="#hub?tab=chemistry">Player chemistry ↗</a>
               <a href="#hub?tab=cup">Squad Cup ↗</a>
               <a href="#hub?tab=weekly">Weekly report ↗</a>
               <a href="#hub?tab=room">Team room ↗</a>

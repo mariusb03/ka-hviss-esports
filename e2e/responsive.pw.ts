@@ -1199,3 +1199,33 @@ test("player playback advances within the same round and pauses when the player 
   await expect(story.locator(".impact-tag")).toContainText("Brotato");
   await expect(story.getByRole("button", { name: "Play moments" })).toBeVisible();
 });
+
+test("chemistry switches pairs and maps without changing saved identity", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/#hub?tab=chemistry");
+  const panel = page.getByRole("region", { name: "Player chemistry" });
+  const saved = await page.evaluate(() => localStorage.getItem("nupix:me"));
+  const subject = panel.getByRole("combobox", { name: "Player" });
+  await subject.selectOption({ label: "Toonga" });
+  await panel
+    .getByRole("button", { name: /Brotato/ })
+    .first()
+    .click();
+  const duo = panel.locator(".chem-hero h2");
+  await expect(duo).toHaveText("Toonga + Brotato");
+  await expect(panel.locator(".chem-cover")).toHaveCount(2);
+  await expect(panel.locator(".chem-hero img").first()).toHaveCSS("animation-name", "none");
+  await panel.getByRole("combobox", { name: "Rank by" }).selectOption("trades");
+  await expect(panel.locator(".duo-pick[aria-pressed=true]")).toContainText("chances");
+  await panel.getByRole("combobox", { name: "Map" }).selectOption({ index: 1 });
+  await expect(duo).toHaveText("Toonga + Brotato");
+  await panel.getByRole("button", { name: "ADR", exact: true }).click();
+  await expect(panel.locator(".chem-compare")).toContainText("damage per round");
+  await panel.getByRole("button", { name: "Wins", exact: true }).click();
+  await expect(panel.locator(".chem-compare")).toContainText("Win rate");
+  expect(await page.evaluate(() => localStorage.getItem("nupix:me"))).toBe(saved);
+  await panel.getByRole("combobox", { name: "Map" }).selectOption("");
+  await panel.locator(".chem-ranks button").first().click();
+  await expect(panel.locator(".chem-hero")).toBeInViewport();
+  await expect(panel.locator(".chem-games a").first()).toHaveAttribute("href", /^#review-/);
+});
