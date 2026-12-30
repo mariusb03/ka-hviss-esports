@@ -172,11 +172,13 @@ export function buildMatchReview(
   const sides = match.team_scores;
   const field = { ...match, stats: uniquePlayerRows(stats) };
   const detailTeams = (main && opponent ? [main, opponent] : sides).map((side, index) => ({
+    ranked: true,
     name: oriented ? (index === 0 ? "Nupix side" : "Opponents") : "Team " + (index + 1),
     rows: teamPlayers(field, side.team_number),
   }));
   detailTeams.push({
     name: "Side unknown",
+    ranked: false,
     rows: field.stats.filter((row) => !sides.some((side) => side.team_number === row.initial_team_number)),
   });
   const rounds: ReviewRound[] = (demo?.rounds ?? []).map((round) => {
