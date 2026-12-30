@@ -232,6 +232,12 @@ export default function MapVeto({
           >
             Study {mapLabel(final.map)} ↓
           </button>
+          <a
+            className="surface-button"
+            href={"#hub?tab=maps&map=" + encodeURIComponent(final.map) + "&five=" + team.join(",")}
+          >
+            Tactical Map Room ↗
+          </a>
         </div>
       )}
       {!!bans.length && <p aria-live="polite">Banned · {bans.map(mapLabel).join(" → ")}</p>}

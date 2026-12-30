@@ -14,7 +14,7 @@ const tools = Object.entries({
   awards: "Season awards",
   builder: "Squad Builder",
   chemistry: "Chemistry",
-  maps: "Heatmaps",
+  maps: "Tactical Map Room · Heatmaps",
   studio: "Studio",
   wrapped: "Wrapped",
   replays: "Replay desk",

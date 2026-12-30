@@ -1303,3 +1303,50 @@ test("map veto edits the pool, bans once, reveals the decider and reverses it", 
   await panel.getByRole("button", { name: "Reset veto" }).click();
   await expect(panel.locator(".veto-grid button:enabled")).toHaveCount(3);
 });
+
+test("tactical room changes radar layers, compares sides and opens the selected replay", async ({ page }) => {
+  await page.goto("/#hub?tab=maps&map=de_mirage");
+  const room = page.locator(".tactical");
+  const button = (name: string) => room.getByRole("button", { name, exact: true });
+  const link = room.locator(".tac-moment a");
+  await expect(link).toBeVisible({ timeout: 15000 });
+  const first = await link.getAttribute("href");
+  await button("Next moment").click();
+  await expect(link).not.toHaveAttribute("href", first!);
+  await button("Compare").click();
+  await expect(room.locator(".tac-board")).toHaveCount(2);
+  await button("Positions").click();
+  await expect(room.locator(".tac-density circle").first()).toBeAttached();
+  await button("Utility").click();
+  await expect(room.locator(".tac-board")).toHaveCount(1);
+  await expect(room.getByText(/Throwers unavailable/)).toBeVisible();
+  await button("A").click();
+  await expect(button("Site A ×")).toBeVisible();
+  await button("Openings").click();
+  await expect(link).toHaveAttribute("href", first!);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  await link.click();
+  await expect(page.getByRole("slider", { name: "Replay time" })).toHaveValue(first!.split("?at=")[1]);
+  expect(new URL(page.url()).hash).toEqual(first);
+});
+
+test("tactical room carries veto players and separates Nuke floors", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/#hub?tab=builder");
+  await page.getByRole("link", { name: /Map veto/ }).click();
+  const panel = page.locator(".veto");
+  const others = panel.locator(".veto-grid button:enabled").filter({ hasNotText: /Nuke/i });
+  await expect(panel.locator(".veto-grid")).toBeVisible();
+  const count = await others.count();
+  for (let i = 0; i < count; i++) await others.first().click();
+  await panel.getByRole("link", { name: /Tactical Map Room/ }).click();
+  const room = page.locator(".tactical");
+  await expect(room.locator("h2")).toHaveText("Nuke");
+  await expect(room.locator(".tac-players img")).toHaveCount(5);
+  await room.getByRole("button", { name: /Upper A/ }).click();
+  await expect(room.locator("svg image")).toHaveAttribute("href", "/replay-maps/nuke-lower.png", {
+    timeout: 15000,
+  });
+  await room.getByRole("button", { name: /Lower B/ }).click();
+  await expect(room.locator("svg image")).toHaveAttribute("href", "/replay-maps/nuke.png");
+});

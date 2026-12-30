@@ -1,0 +1,313 @@
+main .hub[data-hub="maps"] {
+  gap: 10px;
+}
+main .hub[data-hub="maps"] > nav,
+main .hub[data-hub="maps"] > .hub-label {
+  display: none;
+}
+main .hub[data-hub="maps"] .hub-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+@media (min-width: 850px) {
+  main .hub[data-hub="maps"] .hub-picker {
+    grid-area: 1/1;
+    justify-self: end;
+  }
+  main .hub[data-hub="maps"] > h1 {
+    grid-area: 1/1;
+  }
+}
+.hub .tactical {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  & header,
+  & .tac-tools,
+  & .tac-layers,
+  & .tac-players,
+  & .tac-caption,
+  & .tac-moment,
+  & .tac-stats,
+  & .tac-site {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  & header {
+    background-size: cover;
+    background-position: center;
+    padding: 18px;
+    border-radius: 14px;
+    border: 1px solid #3d606e;
+    gap: 10px;
+  }
+  & header div {
+    margin-right: auto;
+  }
+  & small {
+    color: #73ffda;
+    font-size: 12px;
+  }
+  & h2 {
+    font-size: clamp(34px, 4vw, 54px);
+    font-weight: 950;
+    letter-spacing: -0.04em;
+    line-height: 1;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+  }
+  & label {
+    display: grid;
+    font-size: 13px;
+    gap: 4px;
+    font-weight: 800;
+    min-width: 0;
+  }
+  & button,
+  & select {
+    min-width: 0;
+    min-height: 42px;
+    padding: 7px 10px;
+    border-radius: 7px;
+    font-size: 14px;
+  }
+  & .tac-layers button {
+    flex: auto;
+  }
+  & .tac-players button {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    overflow: hidden;
+    padding: 0 7px;
+    font-size: 13px;
+    flex: auto;
+    justify-content: center;
+  }
+  & .tac-players button[aria-pressed="true"] {
+    color: #ffcf76;
+    border-color: #ffcf76;
+    background: #29281c;
+  }
+  & .tac-players img {
+    width: 34px;
+    height: 41px;
+    object-fit: cover;
+    object-position: center top;
+  }
+  & .tac-tools select {
+    margin-left: auto;
+  }
+  & p {
+    font-size: 14px;
+    color: #c2d6df;
+  }
+  & .tac-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(300px, 1fr);
+    gap: 14px;
+    align-items: start;
+  }
+  & .tac-layout[data-split="true"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  & aside {
+    display: grid;
+    gap: 10px;
+  }
+  & .tac-layout[data-split="true"] aside {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  & aside section,
+  & .tac-board {
+    min-width: 0;
+    background: linear-gradient(125deg, #11303a, #061722);
+    padding: 14px;
+    border-radius: 14px;
+    border: 1px solid #305262;
+  }
+  & aside section {
+    display: grid;
+    gap: 10px;
+    align-content: start;
+  }
+  & .tac-stats > div,
+  & .tac-site > div {
+    flex: 1;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  & .tac-stats b {
+    display: block;
+    font-size: 32px;
+    letter-spacing: -0.045em;
+    color: #80dcff;
+  }
+  & .tac-stats div + div b {
+    color: #ffca76;
+  }
+  & .tac-site {
+    gap: 18px;
+    border-top: 1px solid #365160;
+    padding-top: 8px;
+  }
+  & .tac-site button {
+    font-size: 20px;
+    min-width: 46px;
+    color: #ffcb82;
+  }
+  & .tac-board {
+    background: radial-gradient(ellipse, #164351, #061722 72%);
+    padding: 10px;
+  }
+  & .tac-caption {
+    justify-content: space-between;
+    color: #98ffde;
+    font-size: 14px;
+    padding: 2px 4px 8px;
+  }
+  & svg {
+    aspect-ratio: 1;
+    max-height: none;
+    display: block;
+    background-image:
+      linear-gradient(#61879524 1px, transparent 1px), linear-gradient(90deg, #61879524 1px, transparent 1px);
+    background-size: 6.25% 6.25%;
+    border-radius: 8px;
+  }
+  & svg.tac-active {
+    cursor: crosshair;
+  }
+  & .tac-moment {
+    display: grid;
+    grid-template-columns: 44px 1fr 44px;
+    text-align: center;
+    margin-top: 10px;
+  }
+  & .tac-moment a {
+    font-size: 14px;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  & .tac-moment b {
+    display: block;
+    color: white;
+  }
+  & .tac-moment button {
+    font-size: 24px;
+  }
+}
+@media (max-width: 800px) {
+  main .hub .tactical {
+    & .tac-layout,
+    & .tac-layout[data-split="true"] aside,
+    & .heat-pair {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    & .heat-pair svg {
+      max-height: none;
+    }
+    & header {
+      padding: 12px;
+    }
+    & header div {
+      width: 100%;
+    }
+    & label {
+      flex: 1;
+    }
+    & label:last-child {
+      flex: 1.45;
+    }
+    & button,
+    & select {
+      font-size: 13px;
+      padding: 6px;
+    }
+    & .tac-players button {
+      font-size: 12px;
+    }
+    & .tac-players img {
+      width: 24px;
+      height: 34px;
+    }
+    & .tac-tools > * {
+      flex: auto;
+    }
+    & .tac-tools select {
+      max-width: 100%;
+    }
+    & .tac-board {
+      padding: 7px;
+    }
+    & .tac-players,
+    & .tac-layers,
+    & .tac-tools {
+      gap: 4px;
+    }
+  }
+}
+@keyframes tactical-pulse {
+  from {
+    r: 12;
+    opacity: 0.3;
+  }
+  55% {
+    r: 42;
+    opacity: 1;
+  }
+}
+@keyframes tactical-trace {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes tactical-reveal {
+  from {
+    opacity: 0.3;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) .tactical {
+    & .tac-ping {
+      animation: tactical-pulse 0.85s ease-out 2;
+    }
+    & .tac-board {
+      animation: tactical-reveal 0.32s;
+    }
+    & path {
+      stroke-dasharray: 1;
+      animation: tactical-trace 1.3s ease-out;
+    }
+  }
+}
+.tac-layout {
+  scroll-margin-top: 78px;
+}
+.tac-mobile {
+  display: none;
+}
+@media (max-width: 800px) {
+  main .hub .tactical .tac-players {
+    display: none;
+  }
+  main .hub .tactical .tac-mobile {
+    display: block;
+    width: 100%;
+  }
+}
+@keyframes density-bloom {
+  from {
+    opacity: 0;
+    filter: blur(15px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) .tac-density {
+    animation: density-bloom 0.65s ease-out;
+  }
+}

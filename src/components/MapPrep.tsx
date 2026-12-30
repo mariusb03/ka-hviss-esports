@@ -99,6 +99,7 @@ export default function MapPrep({ initialMap }: { initialMap?: string }) {
             }}
             sides={sides}
           />
+          <a href={"#hub?tab=maps&map=" + encodeURIComponent(map)}>Open Tactical Map Room · {mapLabel(map)} ↗</a>
           <h2 id="map-intel">Map intel · {mapLabel(map)}</h2>
           <ScrollRow subject="map picks" className="arena-picks">
             {maps.map((m) => (
