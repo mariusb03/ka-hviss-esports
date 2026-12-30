@@ -19,6 +19,7 @@ export default function RoundEventFeed({
 }) {
   const [feed, setFeed] = useState("all");
   const events = moments.filter((event) => feed === "all" || feed === event.kind);
+  const current = events.findLast((event) => event.ms <= ms);
   return (
     <aside className="round-playback__kills" aria-label="Round events">
       <div className="round-event-heading">
@@ -48,7 +49,13 @@ export default function RoundEventFeed({
         <ol>
           {events.map((event, index) => (
             <li key={index}>
-              <button type="button" data-reached={event.ms <= ms} onClick={() => seek(event.ms, event.at)}>
+              <button
+                type="button"
+                aria-current={event === current ? "step" : undefined}
+                data-kind={event.kind}
+                data-reached={event.ms <= ms}
+                onClick={() => seek(event.ms, event.at)}
+              >
                 <span>
                   {time(event.ms)} · {event.detail}
                   {nuke && event.at ? ` · ${nukeFloor(event.at)}` : ""}

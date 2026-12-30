@@ -2,7 +2,7 @@ import { players } from "../../data/players";
 import { portrait } from "../../data/stage";
 import RoundScoreboard from "../../components/RoundScoreboard";
 import { MomentActions } from "./MomentActions";
-import ScrollRow from "../../components/ScrollRow";
+import { RoundPulse } from "./RoundPulse";
 import { RoundLab } from "../../components/Academy";
 import ReplayLiveScoreboard from "../../components/ReplayLiveScoreboard";
 import { ReplayEntryEditor } from "../../components/ReplayEntry";
@@ -17,7 +17,7 @@ import maps from "../../replay/maps.json";
 import { Parallel } from "./Parallel";
 import ReplayMap from "./ReplayMap";
 import RoundDisplayTools from "./RoundDisplayTools";
-import RoundTransport from "./RoundTransport";
+import RoundTransport, { PlayControls } from "./RoundTransport";
 import RoundEventFeed from "./RoundEventFeed";
 import { useRoundPlayback } from "./useRoundPlayback";
 import { useRoundView } from "./useRoundView";
@@ -88,6 +88,7 @@ export default function RoundPlayer({
     tools.direct,
     followedName,
     onFollowChange,
+    tools.blind ? undefined : startMs,
   );
   const {
     follow,
@@ -116,7 +117,7 @@ export default function RoundPlayer({
     [compare, pair] = useState(0);
   const other = tools.rounds.find((r) => r.number === compare);
   const frame = frameAt(motion, ms, follow, showTrails);
-  const { casualties, visible, alive, bomb, result, followedPosition } = frame;
+  const { casualties, visible, alive, followedPosition } = frame;
   const shownFloor = effectiveFloor(nuke, !tools.blind && tools.director, follow, floorMode, followedPosition);
   function seek(target: number, at?: Position, bringMap = true) {
     playback.seek(target);
@@ -198,23 +199,35 @@ export default function RoundPlayer({
           {solo ? "Show everyone" : "Isolate " + motion.players[follow].name}
         </button>
       )}
+      <div className="radar-tools">
+        <PlayControls playback={playback} end={end} />
+        {nuke && (
+          <div className="view-tabs floor-tabs" role="group" aria-label="Nuke floor">
+            {(["both", "upper", "lower"] as const).map((floor) => (
+              <button
+                type="button"
+                key={floor}
+                aria-pressed={shownFloor === floor}
+                onClick={() => setFloorMode(floor)}
+              >
+                {floor === "both" ? "Both floors" : floor === "upper" ? "Upper" : "Lower"}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
       <div className="round-focus">
         <h3>Round {round}</h3>
-        <ScrollRow subject="round status" className="round-status" aria-label="Round status">
-          <span className="round-playback__ct">
-            <b>{aliveCT}</b> CT alive
-          </span>
-          <span className="round-playback__t">
-            <b>{aliveT}</b> T alive
-          </span>
-          <span>
-            {bomb
-              ? result
-                ? `Bomb ${result}`
-                : `Bomb planted${bomb.site ? " at " + bomb.site : ""}`
-              : "Bomb unplanted"}
-          </span>
-        </ScrollRow>
+        <RoundPulse
+          motion={motion}
+          play={playback.toggle}
+          ct={aliveCT}
+          t={aliveT}
+          ms={ms}
+          frame={frame}
+          timeline={tools.blind ? [] : timeline}
+          seek={seek}
+        />
         {!tools.blind && tools.pov && (
           <a className="round-pov" href={tools.pov.href}>
             {tools.pov.src && <img alt="" src={tools.pov.src} />}
@@ -235,20 +248,6 @@ export default function RoundPlayer({
       </div>
       {!tools.blind && (
         <LiveOdds motion={motion} economy={economy} context={tools.odds} ms={ms} seek={playback.seek} />
-      )}
-      {nuke && (
-        <div className="view-tabs floor-tabs" role="group" aria-label="Nuke floor">
-          {(["both", "upper", "lower"] as const).map((floor) => (
-            <button
-              type="button"
-              key={floor}
-              aria-pressed={shownFloor === floor}
-              onClick={() => setFloorMode(floor)}
-            >
-              {floor === "both" ? "Both floors" : floor === "upper" ? "Upper" : "Lower"}
-            </button>
-          ))}
-        </div>
       )}
       <div data-clutch={Math.min(aliveCT, aliveT) === 1} className="round-playback__layout">
         <div

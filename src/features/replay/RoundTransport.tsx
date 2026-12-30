@@ -1,8 +1,39 @@
+import { PlayIcon, PauseIcon, ArrowCounterClockwiseIcon } from "@phosphor-icons/react";
 import { roundClock as time } from "../../replay/clock";
 import type { Frame, Position } from "../../replay/review";
 import type { roundEvents } from "../../replay/playback";
 import type { useRoundPlayback } from "./useRoundPlayback";
 import { timelineNeighbors } from "./round-selectors";
+
+export function PlayControls({ playback, end }: { playback: ReturnType<typeof useRoundPlayback>; end: number }) {
+  const { ms, active, toggle: togglePlayback, jump } = playback;
+  return (
+    <div className="replay-transport" role="group" aria-label="Playback controls">
+      <button type="button" aria-label="Back 15 seconds" disabled={ms <= 0} onClick={() => jump(-15_000)}>
+        −15s
+      </button>
+      <button type="button" aria-label="Back 5 seconds" disabled={ms <= 0} onClick={() => jump(-5000)}>
+        −5s
+      </button>
+      <button type="button" className="transport-play" onClick={togglePlayback}>
+        {active ? (
+          <PauseIcon aria-hidden="true" weight="fill" />
+        ) : ms >= end ? (
+          <ArrowCounterClockwiseIcon aria-hidden="true" />
+        ) : (
+          <PlayIcon aria-hidden="true" weight="fill" />
+        )}
+        {active ? "Pause" : ms >= end ? "Replay" : "Play"}
+      </button>
+      <button type="button" aria-label="Forward 5 seconds" disabled={ms >= end} onClick={() => jump(5000)}>
+        +5s
+      </button>
+      <button type="button" aria-label="Forward 15 seconds" disabled={ms >= end} onClick={() => jump(15_000)}>
+        +15s
+      </button>
+    </div>
+  );
+}
 
 export default function RoundTransport({
   frames,
@@ -19,7 +50,7 @@ export default function RoundTransport({
   timeline: ReturnType<typeof roundEvents>;
   seek: (ms: number, at?: Position, bringMap?: boolean) => void;
 }) {
-  const { ms, active, countdown, speed, setSpeed, toggle: togglePlayback, toggleCountdown, jump } = playback;
+  const { ms, active, countdown, speed, setSpeed, toggleCountdown } = playback;
   const { previousEvent, nextEvent } = timelineNeighbors(timeline, ms);
   function step(direction: number) {
     const sample = direction === 1 ? frames.find(([t]) => t > ms) : frames.findLast(([t]) => t < ms);
@@ -35,28 +66,6 @@ export default function RoundTransport({
               {countdown ? "Cancel countdown" : "Count in"}
             </button>
           )}
-          <div className="replay-transport" role="group" aria-label="Playback controls">
-            <button type="button" aria-label="Back 15 seconds" disabled={ms <= 0} onClick={() => jump(-15_000)}>
-              −15s
-            </button>
-            <button type="button" aria-label="Back 5 seconds" disabled={ms <= 0} onClick={() => jump(-5000)}>
-              −5s
-            </button>
-            <button type="button" className="transport-play" onClick={togglePlayback}>
-              {active ? "Pause" : ms >= end ? "Replay" : "Play"}
-            </button>
-            <button type="button" aria-label="Forward 5 seconds" disabled={ms >= end} onClick={() => jump(5000)}>
-              +5s
-            </button>
-            <button
-              type="button"
-              aria-label="Forward 15 seconds"
-              disabled={ms >= end}
-              onClick={() => jump(15_000)}
-            >
-              +15s
-            </button>
-          </div>
           <div className="sample-step" role="group" aria-label="Step through captured positions">
             <button type="button" disabled={ms <= 0} aria-label="Previous frame" onClick={() => step(-1)}>
               ‹
@@ -84,6 +93,9 @@ export default function RoundTransport({
           </label>
         </div>
         <div className="round-seek">
+          <div className="cut-progress" aria-hidden="true">
+            <i style={{ transform: "scaleX(" + (end ? ms / end : 0) + ")" }} />
+          </div>
           <input
             type="range"
             aria-label="Replay time"
