@@ -246,7 +246,7 @@ main .cover-player:nth-child(2) span {
     & .squad-lineup a:is(:hover, :focus-visible) img {
       transform: translateY(-4px);
     }
-    & :is(.duo-lead > span:before, .match-review__rounds ol, .navigation__links a[aria-current]:after) {
+    & :is(.match-review__rounds ol, .navigation__links a[aria-current]:after) {
       animation: link-up 0.32s ease-out;
       transform-origin: left;
     }

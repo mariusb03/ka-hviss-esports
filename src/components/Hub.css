@@ -440,28 +440,6 @@ main .hub .hub-pass small {
 .pass-level b {
   color: var(--accent);
 }
-main .hub .duo-pick {
-  display: grid;
-  grid-template-columns: 34% 1fr;
-  align-items: center;
-  text-align: left;
-  gap: 6px;
-  background: var(--panel);
-  color: var(--ink);
-  border-radius: 14px;
-  padding: 8px;
-}
-main .hub .duo-pick[aria-pressed="true"] {
-  outline: 3px solid var(--accent);
-  background: var(--panel-raised);
-}
-.duo-pick img {
-  grid-row: 1/4;
-  width: 100%;
-  height: 85px;
-  object-fit: cover;
-  object-position: top;
-}
 main .hub .issue-cover {
   position: relative;
   isolation: isolate;
@@ -530,15 +508,6 @@ main .hub .winners article:nth-child(even) {
   .issue-lineup img:not(:first-child) {
     display: none;
   }
-  main .hub .duo-pick {
-    grid-template-columns: 1fr;
-    text-align: center;
-  }
-  .duo-pick img {
-    grid-row: auto;
-    max-width: 100px;
-    justify-self: center;
-  }
 }
 main .hub .issue-cover a {
   display: block;
@@ -548,20 +517,7 @@ main .hub .issue-cover a {
   padding: 5px 8px;
   border-radius: 8px;
 }
-main .hub .hub-grid:has(.duo-pick) {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr));
-}
 @media (max-width: 650px) {
-  main .hub .hub-grid:has(.duo-pick) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  main .hub .duo-pick {
-    overflow-wrap: anywhere;
-    min-width: 0;
-  }
-  main .hub .duo-pick meter {
-    max-width: 100%;
-  }
   main .hub .hub-pass img {
     height: 185px;
     object-position: top;
@@ -716,9 +672,7 @@ main .hub .hub-pass::before {
   }
 }
 
-.squad-lineup,
-.duo-lead,
-.duo-lead > span {
+.squad-lineup {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -747,8 +701,7 @@ main .hub .hub-pass::before {
   width: min(14%, 150px);
   align-self: end;
 }
-.squad-lineup img,
-.duo-lead img {
+.squad-lineup img {
   display: block;
   width: 100%;
   aspect-ratio: 1;
@@ -757,28 +710,6 @@ main .hub .hub-pass::before {
 }
 .squad-lineup a:nth-child(even) {
   width: min(13%, 136px);
-}
-.duo-lead {
-  background: linear-gradient(115deg, #0d383e, var(--surface-deep));
-  padding: 12px;
-  border-radius: 12px;
-  flex-wrap: wrap;
-}
-.duo-lead > span {
-  gap: 35px;
-  position: relative;
-}
-.duo-lead > span:before {
-  content: "";
-  position: absolute;
-  inset: 53% 30% auto;
-  height: 2px;
-  background: var(--accent);
-}
-.duo-lead img {
-  width: 68px;
-  border-radius: 50%;
-  background: var(--panel-raised);
 }
 .desk-game img {
   border-radius: 6px;
