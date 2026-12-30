@@ -1,36 +1,53 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { mapPhoto, portrait } from "../../data/stage";
 import { mapLabel } from "../../data/match-format";
 import type { ExtraStatLine } from "../../data/extra-match-stats";
 import { useResource } from "../../data/use-resource";
 import { loadTeamHistory } from "../../data/team-history";
-import { spotlight, recordBreakers, display } from "./results";
+import { recordBreakers, display } from "./results";
+import { publishedReview } from "../../replay/published";
+import { buildMatchReview, type ReviewRound } from "../../data/match-review";
+import type { TeamMatch } from "../../data/team-match";
+import { formatLeetifyRating } from "../../data/match-format";
+import { newBadges, recapAwards, roundStory } from "./recap";
+import { RecapCard } from "./RecapCard";
 import "./film.css";
+import "./recap.css";
 
-type Match = { map?: string; score: string; result: string; rows: ExtraStatLine[]; id: string };
+type Match = {
+  summary?: TeamMatch;
+  rounds?: ReviewRound[];
+  map?: string;
+  score: string;
+  result: string;
+  rows: ExtraStatLine[];
+  id: string;
+};
 function Film({ game, exit }: { game: Match; exit: () => void }) {
   const { data } = useResource(loadTeamHistory);
   const hold = useRef({ scene: 0, remaining: 4200 });
   const ref = useRef<HTMLDialogElement>(null);
-  const [step, seek] = useState(0);
+  const [position, seek] = useState<number | "summary">(0);
   const [playing, play] = useState(
     () =>
       !matchMedia("(prefers-reduced-motion: reduce)").matches &&
       document.documentElement.dataset.reduce !== "true",
   );
   const [animated, animate] = useState(playing);
-  const [scenes] = useState(() => {
-    const titles = spotlight(game.rows);
-    const picks = titles.slice(0, 2);
-    const support = titles.find((t) => t.label === "Flash assists" || t.label === "Trade kills") ?? titles[2];
-    if (support && !picks.includes(support)) picks.push(support);
-    return picks;
-  });
+  const { scenes, ranked } = useMemo(() => recapAwards(game.rows), [game.rows]);
+  const { data: demo } = useResource(game.summary ? publishedReview(game.id) : undefined);
+  const rounds = useMemo(
+    () => game.rounds ?? (demo ? buildMatchReview(game.id, game.summary, demo).rounds : []),
+    [demo, game],
+  );
+  const run = roundStory(rounds, game.score);
   const end = scenes.length + 1;
+  const step = position === "summary" ? end : Math.min(position, end);
   const scene = scenes[step - 1];
   const last = step === end;
   const records = last && data?.live && !data.incomplete ? recordBreakers(data.matches, game.id) : [];
+  const unlocks = last && data?.live && !data.incomplete ? newBadges(data.matches, game.id) : [];
   const map = mapLabel(game.map || "Match");
   useEffect(() => {
     const dialog = ref.current!;
@@ -50,17 +67,17 @@ function Film({ game, exit }: { game: Match; exit: () => void }) {
     if (hold.current.scene !== step) hold.current = { scene: step, remaining: 4200 };
     const frame = hold.current;
     const started = performance.now();
-    const timer = setTimeout(() => seek(step + 1), frame.remaining);
+    const timer = setTimeout(() => seek(step + 1 === end ? "summary" : step + 1), frame.remaining);
     return () => {
       clearTimeout(timer);
       frame.remaining = Math.max(0, frame.remaining - (performance.now() - started));
     };
-  }, [step, playing, last]);
+  }, [step, playing, last, end]);
   function go(i: number) {
     animate(false);
     hold.current = { scene: -1, remaining: 4200 };
     play(false);
-    seek(Math.max(0, Math.min(end, i)));
+    seek(i >= end ? "summary" : Math.max(0, i));
   }
   return createPortal(
     <dialog
@@ -75,7 +92,13 @@ function Film({ game, exit }: { game: Match; exit: () => void }) {
       data-animated={animated && !last}
       data-playing={playing && !last}
     >
-      <div className="film-frame" key={step} aria-live="polite" data-tone={step % 3}>
+      <div
+        className="film-frame"
+        key={step}
+        aria-live="polite"
+        data-tone={step % 3}
+        data-scene={last ? "summary" : scene ? "award" : "result"}
+      >
         <div className="film-map" style={{ backgroundImage: "url(" + mapPhoto(game.map) + ")" }} />
         <div className="film-slats" />
         {last && game.result === "Win" && (
@@ -92,9 +115,9 @@ function Film({ game, exit }: { game: Match; exit: () => void }) {
             ))}
           </div>
         )}
-        {scene && (
+        {!last && (scene || scenes[0]) && (
           <div className="film-cast">
-            {scene.leaders.slice(0, 2).map((p) => (
+            {(scene ?? scenes[0]).leaders.slice(0, 2).map((p) => (
               <img key={p.steamId} {...portrait(p)} alt="" />
             ))}
           </div>
@@ -102,22 +125,67 @@ function Film({ game, exit }: { game: Match; exit: () => void }) {
         <div className="film-caption">
           <small>
             {scene
-              ? (scene.leaders.length > 1 ? "Shared lead" : "Roster leader") + " / " + scene.label
+              ? (scene.leaders.length > 1 ? "Shared lead" : "Nupix") + " / " + scene.title
               : last
                 ? "Final score / " + map
-                : "Nupix / Match recap"}
+                : "Nupix / " + game.result}
           </small>
           <h2 data-tie={scene && scene.leaders.length > 1}>
             {scene ? scene.leaders.map((p) => p.name).join(" + ") : last ? game.result : map}
           </h2>
-          <strong>
-            {scene
-              ? display(scene.value, scene.label === "ADR" ? 100 : undefined) + " " + scene.label
-              : game.score}
-          </strong>
-          {records.length > 0 && (
+          <strong>{scene ? scene.stat : game.score}</strong>
+          {!scene && !last && run && (
+            <div className="recap-run">
+              <b>{run.title}</b>
+              <div
+                role="img"
+                aria-label={rounds
+                  .map((r) => "Round " + r.number + (r.winner === "main" ? " won" : " lost"))
+                  .join(", ")}
+              >
+                {rounds.map((r, i) => (
+                  <i key={r.number} data-win={r.winner === "main"} style={{ animationDelay: i * 0.045 + "s" }}>
+                    {r.winner === "main" ? "W" : "L"}
+                  </i>
+                ))}
+              </div>
+              <span>
+                {run.finish} of the last {run.count} won{run.longest > 1 ? " · Best run of " + run.longest : ""}
+              </span>
+            </div>
+          )}
+          {scene && (
+            <div className="film-ribbon">
+              {scene.leaders.map((p) => (
+                <b key={p.steamId}>
+                  #{p.number} · {p.name}
+                </b>
+              ))}
+            </div>
+          )}
+          {last && ranked.length > 0 && (
+            <section className="recap-ratings" aria-label="Roster ratings">
+              {ranked.map(({ player, value }) => (
+                <a
+                  key={player.steamId}
+                  href={"#review-" + game.id + "/stats?player=" + player.steamId}
+                  onClick={exit}
+                >
+                  <img {...portrait(player)} alt="" />
+                  <b>{player.name}</b>
+                  <span data-positive={value >= 0}>{formatLeetifyRating(value)}</span>
+                </a>
+              ))}
+            </section>
+          )}
+          {(records.length > 0 || unlocks.length > 0) && (
             <aside>
-              <b>Personal records · {records.length}</b>
+              {unlocks.map((u) => (
+                <span className="badge-drop" key={u.title + u.player.steamId}>
+                  ★ Unlocked · {u.title} · {u.player.name}
+                </span>
+              ))}
+              {records.length > 0 && <b>Personal records · {records.length}</b>}
               {records.map((r) => (
                 <span key={r.player.steamId + r.label}>
                   {r.player.name} · {r.label} {display(r.previous, r.value)} → {display(r.value, r.previous)}
@@ -127,6 +195,10 @@ function Film({ game, exit }: { game: Match; exit: () => void }) {
           )}
           {last && (
             <div>
+              <RecapCard id={game.id} map={map} score={game.score} result={game.result} awards={scenes} />
+              <a href={"#review-" + game.id + "/highlights"} onClick={exit}>
+                Highlights ↗
+              </a>
               <a href={"#review-" + game.id + "/stats"} onClick={exit}>
                 Match details ↗
               </a>
@@ -148,6 +220,7 @@ function Film({ game, exit }: { game: Match; exit: () => void }) {
           {Array.from({ length: end + 1 }, (_, i) => (
             <button
               key={i}
+              title={i === 0 ? "Result" : i === end ? "Summary" : scenes[i - 1].title}
               aria-label={"Scene " + (i + 1)}
               aria-current={step === i ? "step" : undefined}
               onClick={() => go(i)}

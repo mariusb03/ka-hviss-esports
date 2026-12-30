@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { favoriteKey, useFavorites } from "../../components/useFavorites";
 import { savedClipSource, highlightLibrary, replayVideos, type PublishedHighlight } from "../../replay/videos";
-import { highlightKinds, reverseKinds } from "../../replay/video-format";
+import { highlightKinds, reverseKinds, isReverseClip } from "../../replay/video-format";
 import {
   browseHighlights,
   changeHighlightMode,
@@ -19,11 +19,25 @@ type Options = Parameters<typeof initialHighlightFilters>[0] & { matchId?: strin
 
 export function useHighlightBrowser(options: Options, saved?: ClipSelection) {
   const { playlist, sharedClip, matchId } = options;
-  const [filters, setFilters] = useState(() => saved?.filters ?? initialHighlightFilters(options));
+  const [filters, setFilters] = useState(() => {
+    if (saved) return saved.filters;
+    const initial = initialHighlightFilters(options);
+    if (matchId && initial.mode === "highlights" && !initial.round) {
+      const clips = replayVideos(matchId);
+      if (clips.length && clips.every(isReverseClip)) initial.mode = "all";
+      else initial.order = "best";
+    }
+    return initial;
+  });
   const [mix, setMix] = useState<PublishedHighlight[] | undefined>(saved?.mix);
   const { favorites, toggle, temporary } = useFavorites();
   const isFavorite = (clip: PublishedHighlight) => favorites.has(favoriteKey(clip));
-  const base = playlist ?? mix ?? (matchId ? replayVideos(matchId) : highlightLibrary);
+  const base =
+    playlist ??
+    mix ??
+    (matchId
+      ? replayVideos(matchId).sort((a, b) => a.round - b.round || a.momentMs - b.momentMs)
+      : highlightLibrary);
   const savedSource =
     playlist ?? mix ?? (matchId ? savedClipSource.filter((c) => c.matchId === matchId) : savedClipSource);
   const results = browseHighlights(base, filters, mix ? undefined : sharedClip, isFavorite, savedSource);

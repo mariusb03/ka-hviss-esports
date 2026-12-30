@@ -158,6 +158,7 @@ function Result({
         <Moment key={"film-" + game.id} id={game.id} />
         <a href={"#review-" + game.id + "/stats"}>Full scoreboard ↗</a>
         <RecapButton
+          summary={game}
           key={game.id}
           id={game.id}
           map={game.map_name}

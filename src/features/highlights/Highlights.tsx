@@ -1,3 +1,5 @@
+import MatchReel from "./MatchReel";
+import type { ReviewRound } from "../../data/match-review";
 import { scoreLabel } from "../../replay/verified-scores";
 import ScrollRow from "../../components/ScrollRow";
 import { Mixes } from "./Mixes";
@@ -24,6 +26,7 @@ import "./Showreel.css";
 import "./Premiere.css";
 
 export default function Highlights({
+  rounds = [],
   shared,
   initialMatch = "",
   initialMode = "highlights",
@@ -33,6 +36,7 @@ export default function Highlights({
   embedded,
   playlist,
 }: {
+  rounds?: ReviewRound[];
   shared?: { id: string; key: string } | null;
   initialMatch?: string;
   initialMode?: HighlightMode;
@@ -103,7 +107,29 @@ export default function Highlights({
       className={`highlights-page${embedded ? " highlights-page--embedded" : ""}`}
       aria-labelledby="highlights-title"
     >
-      <HighlightFilters browser={browser} embedded={embedded} playlist={!!playlist} matchId={matchId} />
+      {embedded && matchId ? (
+        <MatchReel
+          browser={browser}
+          rounds={rounds}
+          reset={() => {
+            setAutoplay(false);
+            setPlaySrc("");
+          }}
+          start={(clip) => {
+            const node = panel.current?.querySelector("video");
+            if (node && active?.src === clip.src) {
+              node.currentTime = 0;
+              node.playbackRate = 1;
+              void node.play().catch(() => setPlaySrc(""));
+            }
+            setPlaySrc(clip.src);
+            setAutoplay(true);
+            requestAnimationFrame(() => panel.current?.scrollIntoView({ block: "start" }));
+          }}
+        />
+      ) : (
+        <HighlightFilters browser={browser} embedded={embedded} playlist={!!playlist} matchId={matchId} />
+      )}
       {showDiscovery && !cinema && !browser.mix && browser.playerOptions.length > 0 && (
         <ScrollRow subject="players" role="group" aria-label="Clips by player" className="clip-scout">
           <button aria-pressed={!browser.player} onClick={() => browser.update({ player: "" })}>
