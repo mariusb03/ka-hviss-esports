@@ -1,0 +1,294 @@
+.impact-picker {
+  min-width: 0;
+  padding: 8px 12px;
+  border-bottom: 1px solid #35535d;
+  background: #081a23;
+}
+.impact-roster {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+}
+.impact-players,
+.impact-cuts {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  position: relative;
+  scrollbar-width: thin;
+  min-width: 0;
+  padding: 2px;
+}
+.impact-roster button,
+.impact-cuts button {
+  flex: 1 0 auto;
+  white-space: nowrap;
+}
+.impact-players button {
+  min-height: 49px;
+  padding: 0 10px;
+  text-align: left;
+  background: linear-gradient(112deg, #1d4653 25%, #10313c 25%);
+  overflow: hidden;
+}
+.impact-roster img {
+  width: 42px;
+  height: 46px;
+  align-self: end;
+  object-fit: cover;
+  object-position: top;
+  margin-left: -6px;
+}
+.impact-roster small {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+}
+.impact-players button[aria-pressed="true"] {
+  background: linear-gradient(112deg, #ffca75 23%, #523b1e 23% 27%, #2d291e 27%);
+  border-color: var(--gold);
+  color: var(--gold);
+}
+.impact-roster > button[aria-pressed="true"] {
+  background: var(--mint);
+  border-color: var(--mint);
+  color: #061d26;
+}
+.impact-moments {
+  margin-top: 12px;
+  min-width: 0;
+}
+.impact-types {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.impact-types button {
+  padding: 6px 2px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  gap: 5px;
+  background: #092732;
+}
+.impact-types button:disabled {
+  opacity: 1;
+  background: #0b2029;
+  color: #aec2cc;
+  border-color: #365561;
+}
+.impact-types b {
+  font: italic 900 24px/1 var(--display);
+  color: var(--ink);
+}
+.impact-moments [data-event="Opening"] {
+  --ink: #7cf7db;
+}
+.impact-moments [data-event="Multikill"] {
+  --ink: #ffd183;
+}
+.impact-moments [data-event="Trade"] {
+  --ink: #93dfff;
+}
+.impact-moments [data-event="Clutch"] {
+  --ink: #ffab99;
+}
+.impact-cuts button {
+  font-size: 13px;
+  gap: 6px;
+}
+.impact-cuts b {
+  color: var(--ink);
+}
+.impact-moments :is([aria-pressed="true"], [aria-current="step"]) {
+  border-color: var(--ink);
+  box-shadow: inset 0 -3px var(--ink);
+  background: #1a414c;
+}
+.impact-tag {
+  display: block;
+  color: var(--gold);
+  font: italic 900 23px/1.1 var(--display);
+  text-transform: uppercase;
+  margin: 8px 0;
+}
+.story-grid[data-impact="true"] .story-card:before {
+  background: linear-gradient(
+    110deg,
+    #02181ff7 8%,
+    #071920ef 50%,
+    #04181ca8 50% 62%,
+    #ffc665aa 62% 65%,
+    #19150dee 65% 68%,
+    #ffcc7e66 68% 80%,
+    #051923da 80%
+  );
+}
+.story-grid[data-impact="true"] .story-frame img {
+  width: 52%;
+  height: auto;
+  max-height: 98%;
+  object-fit: cover;
+}
+.story-grid[data-impact="true"] .story-frame > div {
+  width: 56%;
+}
+.story-grid[data-impact="true"] .story-frame strong {
+  font-size: clamp(43px, 5vw, 72px);
+}
+.story-grid[data-impact="true"] .story-frame small {
+  background: #05181dca;
+}
+.story-grid[data-impact="true"] .odds-plot em[data-impact="true"] {
+  opacity: 1;
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+  box-shadow: 0 0 12px #ffbf42;
+}
+.story-grid[data-impact="true"] .odds-plot em[data-active="true"] {
+  outline-color: white;
+  box-shadow: 0 0 0 6px #ffbd4e80;
+}
+.story-grid[data-impact="true"] .odds-axis span:nth-child(2) {
+  color: var(--gold);
+}
+@media (max-width: 800px) {
+  .impact-picker {
+    padding: 5px;
+  }
+  .impact-players button {
+    font-size: 13px;
+    padding: 0 7px;
+  }
+  .impact-roster img {
+    width: 34px;
+    height: 41px;
+  }
+  .impact-types {
+    gap: 4px;
+  }
+  .impact-types button {
+    flex-direction: column;
+    font-size: 12px;
+    min-height: 48px;
+    gap: 2px;
+  }
+  .impact-types b {
+    font-size: 20px;
+  }
+  .impact-moments {
+    margin-top: 6px;
+  }
+  .story-grid[data-impact="true"] .odds-plot {
+    height: 102px;
+  }
+  .story-grid[data-impact="true"] .story-frame {
+    min-height: 146px;
+  }
+  .story-grid[data-impact="true"] .story-frame img {
+    width: 44%;
+    max-width: 160px;
+  }
+  .impact-tag {
+    margin: 3px 0;
+    font-size: 18px;
+  }
+}
+@media (max-width: 370px) {
+  .impact-types button {
+    font-size: 11px;
+  }
+  .story-grid[data-impact="true"] .odds-axis {
+    margin-left: 0;
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) .impact-players button[aria-pressed="true"] img {
+    animation: impact-pop 0.4s ease-out;
+  }
+  html:not([data-reduce="true"]) .impact-types b {
+    animation: impact-pop 0.36s ease-out;
+  }
+  html:not([data-reduce="true"]) .impact-cuts [aria-current="step"] {
+    animation: impact-flash 0.55s ease-out;
+  }
+  html:not([data-reduce="true"]) .story-grid .odds-plot em[data-impact="true"] {
+    animation: impact-signal 0.6s ease-out;
+  }
+  @keyframes impact-pop {
+    from {
+      transform: translateY(8px) scale(0.8);
+      opacity: 0.3;
+    }
+  }
+  @keyframes impact-flash {
+    from {
+      background: #526046;
+    }
+  }
+  @keyframes impact-signal {
+    from {
+      outline-offset: 9px;
+      outline-color: transparent;
+    }
+  }
+}
+.impact-picker {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+.impact-label {
+  color: var(--gold);
+  text-transform: uppercase;
+  font: italic 900 18px/1 var(--display);
+}
+.impact-roster > button {
+  flex: none;
+  min-width: 66px;
+}
+.probability-panel .impact-types button:disabled {
+  opacity: 1;
+}
+.impact-types button:disabled b {
+  color: inherit;
+}
+@media (max-width: 800px) {
+  .impact-picker {
+    grid-template-columns: 100%;
+    gap: 2px;
+  }
+  .impact-label {
+    font-size: 14px;
+    margin-left: 4px;
+  }
+  .impact-roster > button {
+    padding: 4px;
+    min-width: 44px;
+  }
+  .story-grid[data-impact="true"] .story-frame {
+    min-height: 132px;
+  }
+  .story-grid[data-impact="true"] .story-frame > div {
+    padding-block: 4px;
+  }
+  .story-grid[data-impact="true"] .story-frame strong {
+    font-size: 38px;
+  }
+  .story-grid[data-impact="true"] .story-frame h4 {
+    font-size: 19px;
+    margin-block: 3px;
+  }
+  .story-grid[data-impact="true"] .odds-plot {
+    height: 94px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) .story-grid[data-impact="true"] .story-frame h4 {
+    animation: impact-pop 0.32s ease-out;
+  }
+}

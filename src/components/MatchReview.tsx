@@ -409,6 +409,7 @@ export default function MatchReview({
               select={setStoryRound}
               clips={clips}
               map={map ?? undefined}
+              lineup={mainPlayers}
               replay={demo?.rounds}
               id={id}
               summary={summary}
@@ -570,7 +571,12 @@ export default function MatchReview({
       )}
       {tab === "highlights" && (
         <Highlights
-          key={`${reverse}-${highlightRound}`}
+          key={`${reverse}-${highlightRound}-${player}`}
+          initialPlayer={
+            highlightRound
+              ? clips.find((c) => c.round === highlightRound && c.player === player)?.player
+              : undefined
+          }
           matchId={id}
           finishedAt={finishedAt}
           rounds={rounds}

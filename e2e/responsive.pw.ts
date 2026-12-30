@@ -1147,3 +1147,55 @@ test("story playback advances and stops on manual selection", async ({ page }) =
   await expect(slider).toHaveValue("2");
   await expect(story.getByRole("button", { name: "Play story" })).toBeVisible();
 });
+
+test("player impact separates overlapping moments, remembers replay and filters clips", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(replayRoute);
+  const story = page.locator("#match-storyline");
+  await story
+    .locator(".impact-roster")
+    .getByRole("button", { name: /Toonga/ })
+    .click();
+  const row = story.locator(".impact-cuts");
+  await row.getByRole("button", { name: /R13.*Opening/ }).click();
+  const watch = story.getByRole("link", { name: "Watch R13" });
+  await expect(watch).toHaveAttribute("href", /rounds\/13\?at=11141$/);
+  await row.getByRole("button", { name: /R13.*Multikill/ }).click();
+  await expect(story.locator(".story-frame h4")).toHaveText("3 kills");
+  await expect(story.locator(".story-frame img")).toHaveCSS("animation-name", "none");
+  await expect(watch).toHaveAttribute("href", /rounds\/13\?at=22047$/);
+  await watch.click();
+  await expect(page.getByRole("slider", { name: "Replay time" })).toHaveValue("22047");
+  await page.goBack();
+  await expect(story.locator(".story-frame h4")).toHaveText("3 kills");
+  await story.getByRole("link", { name: "1 clip" }).click();
+  await expect(page.locator(".match-reel").getByRole("button", { name: /Toonga/ })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.goBack();
+  await story.locator(".impact-types").getByRole("button", { name: /Trade/ }).click();
+  await expect(story.locator(".story-frame h4")).toContainText("Trade");
+  await story.locator(".impact-roster").getByRole("button", { name: "Team" }).click();
+  await expect(story.locator(".impact-moments")).toHaveCount(0);
+});
+
+test("player playback advances within the same round and pauses when the player changes", async ({ page }) => {
+  await page.goto(replayRoute);
+  const story = page.locator("#match-storyline");
+  const roster = story.locator(".impact-roster");
+  await roster.getByRole("button", { name: /Toonga/ }).click();
+  await story
+    .locator(".impact-cuts")
+    .getByRole("button", { name: /R13.*Opening/ })
+    .click();
+  await page.clock.install({ time: new Date(testDate) });
+  await page.clock.pauseAt(new Date(Date.parse(testDate) + 30000));
+  await story.getByRole("button", { name: "Play moments" }).click();
+  await page.clock.runFor(1900);
+  await expect(story.locator(".impact-cuts [aria-current=step]")).toContainText("Multikill");
+  await expect(story.getByRole("slider")).toHaveValue("13");
+  await roster.getByRole("button", { name: /Brotato/ }).click();
+  await expect(story.locator(".impact-tag")).toContainText("Brotato");
+  await expect(story.getByRole("button", { name: "Play moments" })).toBeVisible();
+});

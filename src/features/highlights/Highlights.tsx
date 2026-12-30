@@ -32,6 +32,7 @@ export default function Highlights({
   initialMode = "highlights",
   matchId,
   initialRound,
+  initialPlayer,
   finishedAt: matchFinishedAt,
   embedded,
   playlist,
@@ -44,12 +45,13 @@ export default function Highlights({
   finishedAt?: string;
   embedded?: boolean;
   initialRound?: number;
+  initialPlayer?: string;
   playlist?: PublishedHighlight[];
 }) {
   const sharedClip = useMemo(() => (shared ? (sharedHighlight(shared.id, shared.key) ?? null) : shared), [shared]);
   const { saved, remember } = useClipReturn(!embedded && !playlist && !matchId);
   const browser = useHighlightBrowser(
-    { sharedClip, initialMatch, initialMode, matchId, initialRound, playlist },
+    { sharedClip, initialMatch, initialMode, matchId, initialRound, initialPlayer, playlist },
     saved,
   );
   const {

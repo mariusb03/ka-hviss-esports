@@ -1,7 +1,12 @@
 import type { roundOdds } from "./probability.ts";
 import type { ReviewMoment } from "../../replay/round-insights.ts";
 
-export type StorySelection = { round: number; kind?: ReviewMoment["kind"] | "film" };
+export type StorySelection = {
+  impact?: string;
+  event?: number;
+  round: number;
+  kind?: ReviewMoment["kind"] | "film";
+};
 export function chapterMoment(moments: ReviewMoment[], round: number, kind?: StorySelection["kind"]) {
   return moments.find((m) => m.round === round && (!kind || m.kind === kind));
 }
