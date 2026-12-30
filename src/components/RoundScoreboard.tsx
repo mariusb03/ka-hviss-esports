@@ -1,3 +1,4 @@
+import { roundSpend } from "../replay/round-spend";
 import ScrollRow from "./ScrollRow";
 import { gearList } from "../replay/gear";
 import type { RoundEconomy } from "../replay/review";
@@ -11,13 +12,7 @@ export default function RoundScoreboard({ economy }: { economy?: RoundEconomy })
         Economy data is unavailable for this round. The map and duel log are still available.
       </p>
     );
-  const spend = (side: "CT" | "T") => {
-    const rows = economy.players.filter((p) => p.side === side);
-    return rows.length && rows.every((p) => Number.isFinite(p.spent))
-      ? rows.reduce((sum, p) => sum + (p.spent ?? 0), 0)
-      : undefined;
-  };
-  const totals = { CT: spend("CT"), T: spend("T") };
+  const totals = roundSpend(economy);
   const totalSpend = (totals.CT ?? 0) + (totals.T ?? 0);
   return (
     <section className="round-economy" aria-label="Round scoreboard and economy">

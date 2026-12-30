@@ -2,6 +2,7 @@ import { players } from "../../data/players";
 import { portrait } from "../../data/stage";
 import RoundScoreboard from "../../components/RoundScoreboard";
 import { MomentActions } from "./MomentActions";
+import RoundBreakdown from "./RoundBreakdown";
 import { RoundPulse } from "./RoundPulse";
 import { RoundLab } from "../../components/Academy";
 import ReplayLiveScoreboard from "../../components/ReplayLiveScoreboard";
@@ -149,6 +150,7 @@ export default function RoundPlayer({
     () => moments.filter((event) => event.kind === "kills" || event.kind === "objective"),
     [moments],
   );
+  const selectedRound = tools.rounds.find((r) => r.number === round);
   const povPlayer = tools.pov && players.find((p) => p.name === tools.pov?.label);
   const { ct: aliveCT, t: aliveT } = aliveSides(motion, visible);
   return (
@@ -218,6 +220,20 @@ export default function RoundPlayer({
       </div>
       <div className="round-focus">
         <h3>Round {round}</h3>
+        {!tools.blind && selectedRound && (
+          <RoundBreakdown
+            round={selectedRound}
+            motion={motion}
+            map={map}
+            ms={ms}
+            play={(time, at) => {
+              seek(Math.max(0, time - 2500), at);
+              playback.toggle();
+              if (!matchMedia("(max-width: 670px)").matches)
+                requestAnimationFrame(() => mapPanel.current?.scrollIntoView({ block: "nearest" }));
+            }}
+          />
+        )}
         <RoundPulse
           motion={motion}
           play={playback.toggle}
