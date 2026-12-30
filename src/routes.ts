@@ -34,6 +34,7 @@ export function parseRoute(view: string) {
         reverse: tab === "highlights" && part === "reverse",
         player: params.get("player") ?? undefined,
         highlightRound: digits(params.get("round"), 3),
+        breakdown: tab === "rounds" && !!digits(part, 3) && params.get("breakdown") === "1",
         startMs: digits(params.get("at"), 9),
         sharedNote: params.get("note") ?? undefined,
       },

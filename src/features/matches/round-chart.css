@@ -1,32 +1,105 @@
 .probability-panel {
-  display: grid;
-  gap: 14px;
-  min-width: 0;
+  --mint: #75f4d3;
+  --gold: #ffd083;
+  --muted: #c0d7de;
+  --line: #3d616a;
+  --accent: var(--mint);
+  color: #effcff;
+  background: #071d27;
+  border-radius: 16px;
+  border: 1px solid #365965;
+  overflow: hidden;
+  font:
+    600 14px/1.3 Barlow,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
 }
 .probability-panel header,
-.odds-readout,
-.odds-picks,
-.odds-axis {
+.story-step,
+.story-label,
+.odds-axis,
+.story-actions,
+.odds-picks {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
 }
-.probability-panel h2,
-.probability-panel p {
+.probability-panel header {
+  padding: 12px 16px;
+  background:
+    repeating-linear-gradient(115deg, transparent 0 8px, #ffffff08 8px 11px) right/36% 100% no-repeat,
+    #10313a;
+  border-bottom: 1px solid #335863;
+}
+main .probability-panel :is(h2, h3, h4, p) {
   margin: 0;
+  color: inherit;
+}
+main .probability-panel h2 {
+  font: italic 900 clamp(24px, 3vw, 36px)/1 var(--display);
+  text-transform: uppercase;
 }
 .probability-panel small,
-.odds-axis,
-.probability-panel details {
+.probability-panel details,
+.odds-axis {
+  font-size: 13px;
   color: var(--muted);
-  font-size: 0.84rem;
+}
+.probability-panel button,
+.story-actions a {
+  font:
+    800 14px/1.1 Barlow,
+    sans-serif;
+  cursor: pointer;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  color: white;
+  border: 1px solid #49747c;
+  background: #133640;
+  padding: 8px 10px;
+  border-radius: 7px;
+  min-height: 40px;
+  text-decoration: none;
+}
+.probability-panel button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.probability-panel .story-play,
+.story-actions a:first-child {
+  background: var(--mint);
+  color: #051a22;
+  border-color: transparent;
+  white-space: nowrap;
+}
+.probability-panel .story-play {
+  background: var(--gold);
+}
+.story-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(340px, 1fr);
+}
+.story-graph {
+  min-width: 0;
+  padding: 13px 16px;
+  background: radial-gradient(ellipse at 55% 110%, #123f49, transparent 70%);
+}
+main .story-label h3 {
+  font:
+    700 15px/1.2 Barlow,
+    sans-serif;
+}
+.story-label b {
+  color: var(--mint);
+  font: italic 900 26px/1 var(--display);
 }
 .odds-plot {
   position: relative;
   margin: 22px 10px 0 48px;
-  height: clamp(155px, 20vw, 230px);
+  height: 174px;
   color: var(--accent);
 }
 .odds-plot span {
@@ -107,57 +180,282 @@
   z-index: 1;
   pointer-events: none;
 }
-.odds-axis {
-  margin-left: 38px;
-  font-size: 0.74rem;
-}
-.odds-readout {
-  background: #071521;
-  color: #eefaff;
-  padding: 14px;
-  border-radius: 12px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.65;
-}
-.odds-readout small {
-  color: #b2cad6;
-}
-.odds-picks {
-  justify-content: flex-start;
-}
-.odds-picks button[aria-pressed="true"] {
-  outline: 2px solid var(--accent);
-}
-.probability-panel summary {
-  cursor: pointer;
-}
-@media (max-width: 560px) {
-  .odds-picks small {
-    width: 100%;
-  }
-  .odds-picks button.surface-button {
-    font-size: 0.78rem;
-    padding: 8px;
-  }
-  .odds-axis {
-    margin: 0;
-  }
-  .odds-readout {
-    font-size: 0.88rem;
-  }
-  .odds-plot em {
-    width: 6px;
-    height: 6px;
-  }
-}
-
 .odds-plot span {
   text-align: left;
-}
-.odds-picks button {
-  gap: 6px;
 }
 .odds-plot input::-moz-range-thumb {
   width: 1px;
   border: none;
+}
+.odds-plot em[data-clip="true"] {
+  border-radius: 1px;
+  transform: translate(-50%, -50%) rotate(45deg);
+  border-color: var(--gold);
+}
+.odds-plot em[data-active="true"] {
+  box-shadow: 0 0 16px currentColor;
+}
+.odds-plot b {
+  border-left: 2px solid #fff9;
+}
+.odds-axis {
+  margin: 12px 0 0 38px;
+  font-size: 12px;
+}
+.story-card {
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background-size: cover;
+  background-position: center;
+  padding: 10px;
+  min-width: 0;
+}
+.story-card:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    110deg,
+    #05141efc 16%,
+    #05141edb 56%,
+    #07192169 56% 75%,
+    #6dfcd345 75% 78%,
+    #071921c2 78%
+  );
+}
+.story-step b {
+  font: italic 900 19px/1 var(--display);
+  text-transform: uppercase;
+  text-shadow: 0 1px 5px black;
+  background: #061920db;
+  padding: 5px 10px;
+}
+.story-step button {
+  width: 40px;
+}
+.story-frame {
+  flex: 1;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: 168px;
+  overflow: hidden;
+}
+.story-frame img {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  object-fit: cover;
+  object-position: top;
+  width: 42%;
+  height: 98%;
+  z-index: -1;
+}
+.story-frame > div {
+  padding: 8px 5px;
+  overflow-wrap: anywhere;
+  text-shadow: 0 2px 4px #000;
+}
+.story-frame img + div {
+  width: 63%;
+}
+.story-frame small {
+  font-weight: 900;
+  text-transform: uppercase;
+}
+.story-frame strong {
+  display: block;
+  font: italic 900 58px/0.98 var(--display);
+  color: #fff;
+}
+main .story-frame h4 {
+  font: italic 900 24px/1.06 var(--display);
+  text-transform: uppercase;
+  margin: 5px 0;
+}
+.story-frame span {
+  color: #e4f4f7;
+  font-size: 13px;
+  background: #051922c9;
+}
+.story-actions {
+  gap: 5px;
+  min-height: 42px;
+}
+.story-actions > * {
+  flex: auto;
+}
+.story-actions a {
+  padding: 6px;
+}
+.odds-picks {
+  padding: 12px;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  border-block: 1px solid #30535e;
+}
+.odds-picks b {
+  color: var(--gold);
+}
+.odds-picks button[aria-pressed="true"] {
+  border-color: var(--mint);
+  background: #165450;
+}
+.probability-panel :is(button:not(:disabled), a):hover {
+  filter: brightness(1.2);
+  border-color: white;
+}
+.probability-panel details,
+.probability-panel > p {
+  padding: 10px 14px;
+  line-height: 1.5;
+}
+.probability-panel summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+@media (max-width: 800px) {
+  .story-grid {
+    grid-template-columns: 100%;
+  }
+  .odds-plot {
+    height: 125px;
+    margin: 20px 7px 0 36px;
+  }
+  .odds-plot span {
+    text-indent: -36px;
+    font-size: 11px;
+  }
+  .odds-plot em:not([data-active="true"]) {
+    width: 6px;
+    height: 6px;
+  }
+  .odds-axis {
+    margin: 10px 0 0 22px;
+  }
+  .story-graph,
+  .probability-panel header,
+  .odds-picks {
+    padding: 10px;
+  }
+  .story-frame {
+    min-height: 138px;
+  }
+  .story-frame img {
+    max-width: 150px;
+  }
+  .story-frame strong {
+    font-size: 46px;
+  }
+  main .story-frame h4 {
+    font-size: 21px;
+  }
+  .story-actions a,
+  .odds-picks button,
+  .probability-panel .story-play {
+    font-size: 13px;
+    padding: 6px;
+  }
+  .odds-picks {
+    gap: 5px;
+  }
+}
+@media (max-width: 370px) {
+  .story-actions a svg {
+    display: none;
+  }
+  .story-actions a {
+    padding-inline: 3px;
+    font-size: 12px;
+  }
+  .probability-panel header small {
+    font-size: 11px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) .odds-plot path:last-child {
+    stroke-dasharray: 1;
+    animation: story-trace 1s ease-out;
+  }
+  html:not([data-reduce="true"]) .odds-plot em[data-active="true"] {
+    animation: story-ring 1.4s ease-out 2;
+  }
+  html:not([data-reduce="true"]) .story-frame img {
+    animation: story-player 0.46s cubic-bezier(0.17, 0.8, 0.31, 1.1);
+    transform-origin: bottom;
+  }
+  html:not([data-reduce="true"]) .story-frame strong {
+    animation: story-score 0.28s ease-out;
+  }
+  html:not([data-reduce="true"]) .probability-panel :is(button, a) {
+    transition:
+      background 0.18s,
+      border-color 0.18s,
+      filter 0.18s;
+  }
+  @keyframes story-trace {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  @keyframes story-player {
+    from {
+      opacity: 0.3;
+      transform: translateX(30px) scale(1.18);
+    }
+  }
+  @keyframes story-ring {
+    from {
+      box-shadow: 0 0 0 0 currentColor;
+    }
+    to {
+      box-shadow: 0 0 0 15px transparent;
+    }
+  }
+  @keyframes story-score {
+    from {
+      transform: translateY(6px);
+      opacity: 0.65;
+    }
+  }
+}
+#match-storyline {
+  scroll-margin-top: 80px;
+}
+main .arc-strip .story-jump {
+  color: #7af3d5;
+  font:
+    800 15px/1.1 Barlow,
+    sans-serif;
+  background: #0b2229;
+  border: 1px solid #42747a;
+  min-height: 42px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+@media (max-width: 460px) {
+  main .match-review .arc-strip {
+    gap: 4px;
+    padding: 4px;
+  }
+  main .match-review .arc-strip :is(.story-jump, .arc-launch, a) {
+    font-size: 13px;
+    padding-inline: 5px;
+  }
+}
+.odds-plot em[data-future="true"] {
+  opacity: 0.72;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) .odds-plot[data-playing="true"] .story-progress {
+    transition: clip-path 0.48s ease-out;
+  }
+  html:not([data-reduce="true"]) .odds-plot[data-playing="true"] b {
+    transition: left 0.48s ease-out;
+  }
 }

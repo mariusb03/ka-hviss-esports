@@ -1,8 +1,8 @@
 import { story } from "../data/career";
 import { RecapButton } from "../features/arcade";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import ScrollRow from "./ScrollRow";
-import { RoundChart } from "../features/matches";
+import { RoundChart, type StorySelection } from "../features/matches";
 import Story from "./Story";
 import { MvpFilm } from "./MvpFilm";
 import { Momentum } from "./Competition";
@@ -146,6 +146,7 @@ export default function MatchReview({
   reverse,
   player,
   startMs,
+  breakdown,
   highlightRound,
   sharedNote,
 }: {
@@ -155,6 +156,7 @@ export default function MatchReview({
   reverse?: boolean;
   player?: string;
   startMs?: number;
+  breakdown?: boolean;
   highlightRound?: number;
   sharedNote?: string;
 }) {
@@ -182,6 +184,21 @@ export default function MatchReview({
   } = useMatchReviewData(id);
   const radar = mapPhoto(map);
   const name = map ? mapLabel(map) : "Match review";
+  const returnToStory = useRef(false);
+  function showStory() {
+    const panel = document.getElementById("match-storyline");
+    panel?.focus({ preventScroll: true });
+    panel?.scrollIntoView({ block: "start" });
+  }
+  useEffect(() => {
+    if (tab !== "overview" || !returnToStory.current) return;
+    const frame = requestAnimationFrame(() => {
+      showStory();
+      returnToStory.current = false;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [tab]);
+  const [storyRound, setStoryRound] = useState<StorySelection>();
   const [fullBoard, setFullBoard] = useState(false);
   const base = `#review-${id}`;
   const run = oriented && tab === "overview" && demoStatus !== "missing" ? story(rounds) : undefined;
@@ -301,6 +318,11 @@ export default function MatchReview({
             result={outcome ?? "Result pending"}
             score={outcome ? mainScore + "–" + opponentScore : "—"}
           />
+          {oriented && rounds.length > 0 && (
+            <button className="story-jump" onClick={showStory}>
+              Storyline ↓
+            </button>
+          )}
           <a href="#hub?tab=arcade">Arcade ↗</a>
         </div>
       )}
@@ -377,10 +399,17 @@ export default function MatchReview({
               </p>
             </section>
           )}
-          {nupixPlayers.length > 0 && <Standouts players={nupixPlayers} base={base} />}
           {oriented && rounds.length > 0 && (
             <RoundChart
               key={"probability-" + id}
+              onFollow={() => {
+                returnToStory.current = true;
+              }}
+              selected={storyRound}
+              select={setStoryRound}
+              clips={clips}
+              map={map ?? undefined}
+              replay={demo?.rounds}
               id={id}
               summary={summary}
               rounds={rounds}
@@ -389,6 +418,7 @@ export default function MatchReview({
               evidence={matchRounds[id]?.evidence ?? []}
             />
           )}
+          {nupixPlayers.length > 0 && <Standouts players={nupixPlayers} base={base} />}
           {(nupixPlayers.length > 0 || rounds.length > 0) && (
             <details className="more-section">
               <summary>Round history and standout plays</summary> <MvpFilm key={id} rows={nupixPlayers} />
@@ -501,7 +531,8 @@ export default function MatchReview({
         <section className="match-review__body match-review__replay" aria-label="2D replay">
           {demo ? (
             <RoundReview
-              key={`${round}-${startMs}`}
+              key={`${round}-${startMs}-${breakdown}`}
+              breakdown={breakdown}
               review={demo}
               reportId={id}
               initialRound={round}
