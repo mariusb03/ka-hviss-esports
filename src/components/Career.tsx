@@ -5,7 +5,7 @@ import Nemesis from "./Nemesis";
 import competition from "virtual:nupix-replay-competition";
 import { members, mean, performance, progress, ranks, row, won, rate } from "../data/hub";
 import { players } from "../data/players";
-import { form, veto } from "../data/career";
+import { form } from "../data/career";
 import type { ArchivedStatMatch as Game } from "../data/match-stat-history";
 import { mapPhoto } from "../data/stage";
 import { formatMapName as label } from "../data/match-format";
@@ -229,18 +229,6 @@ export function Draft({
   map: string;
   pick: (m: string) => void;
 }) {
-  const [team, set] = useState<string[]>(() =>
-    [
-      ...new Set(
-        new URLSearchParams(location.hash.split("?")[1])
-          .get("five")
-          ?.split(",")
-          .filter((id) => players.some((p) => p.steamId === id)),
-      ),
-    ].slice(0, 5),
-  );
-  const [startOpen] = useState(team.length === 5);
-  const order = veto(games, team, maps).filter((v) => v.n);
   const stars = players
     .flatMap((p) => {
       const values = games.filter((g) => g.map === map).flatMap((g) => row(g, p.steamId)?.leetify_rating ?? []);
@@ -267,40 +255,6 @@ export function Draft({
         </p>
       )}
       <a href={"#hub?tab=maps&map=" + encodeURIComponent(map)}>Explore deaths & plant sites ↗</a>
-      <details open={startOpen}>
-        <summary>Simulate a veto · {team.length}/5</summary>
-        <div className="pills">
-          {players.map((p) => (
-            <button
-              key={p.steamId}
-              disabled={team.length === 5 && !team.includes(p.steamId)}
-              aria-pressed={team.includes(p.steamId)}
-              onClick={() =>
-                set(team.includes(p.steamId) ? team.filter((v) => v !== p.steamId) : [...team, p.steamId])
-              }
-            >
-              {p.name}
-            </button>
-          ))}
-        </div>
-        {team.length === 5 && (
-          <>
-            <p>
-              Recent results and larger lineups carry more weight. Scores start at two wins and two losses. Only
-              maps with shared results are ranked.
-            </p>
-            {order.length < 2
-              ? "Too few maps to recommend a veto."
-              : order.map(({ map: m, score, n, full }, i) => (
-                  <p key={m}>
-                    {i === 0 ? "Pick" : i === order.length - 1 ? "Ban" : "#" + (i + 1)} · {label(m)} ·{" "}
-                    {Math.round(score * 100)} points · {n} matches ({full} full five) ·{" "}
-                    {full >= 5 ? "Stronger sample" : "Low confidence"}
-                  </p>
-                ))}
-          </>
-        )}
-      </details>
     </div>
   );
 }
