@@ -1,3 +1,4 @@
+import { isEnemyDuel } from "../replay/round-insights";
 import { isFlag, usePreference } from "./usePreference";
 import { forecast, roundContext } from "../features/matches";
 import type { TeamMatch } from "../data/team-match";
@@ -5,7 +6,7 @@ import { loadTeamHistory } from "../data/team-history";
 import { useResource } from "../data/use-resource";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { tradeWindowSeconds, type Review } from "../replay/review";
-import RoundPlayback from "../features/replay";
+import RoundPlayback, { RoundFacts } from "../features/replay";
 import RoundScoreboard from "./RoundScoreboard";
 import { findHighlights, type Highlight } from "../replay/highlights";
 import { highlightClipKey } from "../replay/video-format";
@@ -93,6 +94,7 @@ export default function RoundReview({
   const filmed = useMemo(() => new Set(clips.map((c) => c.round)), [clips]);
   const round = review.rounds[selected];
   if (!round) return null;
+  const duels = round.duels.filter(isEnemyDuel);
   const incoming = decodeLibraryItem(sharedNote);
   const shared =
     incoming?.kind === "note" && incoming.point.matchId === reportId && incoming.point.round === round.number
@@ -109,7 +111,7 @@ export default function RoundReview({
     .sort((a, b) => a.point.ms - b.point.ms);
   const pov = clips.find((c) => c.round === round.number);
   const roundClipCount = clips.filter((clip) => clip.round === round.number).length;
-  const opening = round.duels[0];
+
   function selectRound(index: number, auto = false) {
     if (index < 0 || index >= review.rounds.length || index === selected) return;
     start(auto);
@@ -360,9 +362,9 @@ export default function RoundReview({
             Time starts when freeze time ends. A trade means a teammate killed the opponent within{" "}
             {tradeWindowSeconds} seconds of the death.
           </p>
-          {round.duels.length ? (
+          {duels.length ? (
             <ol className="replay-timeline">
-              {round.duels.map((duel, index) => (
+              {duels.map((duel, index) => (
                 <li key={index}>
                   <button
                     className="duel-seek"
@@ -393,26 +395,7 @@ export default function RoundReview({
           )}
         </section>
       )}
-      {!blind && (
-        <dl className="round-summary">
-          <div>
-            <dt>Round winner</dt>
-            <dd>{round.economy?.winner ?? "Unavailable"}</dd>
-          </div>
-          <div>
-            <dt>Opening kill</dt>
-            <dd>{opening ? `${opening.attacker.name} · ${clock(opening.seconds)}` : "None recorded"}</dd>
-          </div>
-          <div>
-            <dt>Enemy kills</dt>
-            <dd>{round.duels.length}</dd>
-          </div>
-          <div>
-            <dt>Trades</dt>
-            <dd>{round.duels.filter((duel) => duel.delay !== undefined).length}</dd>
-          </div>
-        </dl>
-      )}
+      {!blind && view !== "map" && <RoundFacts round={round} />}
       {!blind && notes.length > 0 && (
         <section className="review-library__items" aria-label="Notes for this round">
           <h3>Round notes</h3>

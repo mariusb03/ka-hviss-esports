@@ -1088,3 +1088,26 @@ test("recap exports a scorecard with native sharing unavailable", async ({ page 
   await film.getByRole("button", { name: "Share scorecard" }).click();
   expect((await wait).suggestedFilename()).toBe("nupix-" + replayId + ".png");
 });
+
+test("round breakdown connects the economy, opener and final duel to playback", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto(replayRoute + "/rounds/13");
+  const panel = page.locator(".round-summary");
+  await panel.locator("summary").click();
+  await expect(panel.locator(".break-cash")).toContainText("CT $3,450");
+  await expect(panel.locator(".break-intro b")).toHaveText("Toonga");
+  await expect(panel.locator(".break-intro img")).toBeVisible();
+  await expect(panel.locator("li")).toHaveCount(6);
+  await expect(panel.locator("li").first()).toHaveCSS("animation-name", "none");
+  await page.clock.install({ time: new Date(testDate) });
+  await page.clock.pauseAt(new Date(Date.parse(testDate) + 30000));
+  await panel.getByRole("button", { name: /Final duel/ }).click();
+  await expect(page.getByRole("slider", { name: "Replay time" })).toHaveValue("19547");
+  await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
+  await expect(panel.locator("ol")).toBeHidden();
+  await panel.locator("summary").click();
+  await panel.locator("li button").first().click();
+  await expect(page.getByRole("slider", { name: "Replay time" })).toHaveValue("8641");
+  await page.getByRole("button", { name: "Hide round results" }).click();
+  await expect(panel).toHaveCount(0);
+});

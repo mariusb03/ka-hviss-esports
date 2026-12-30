@@ -1,1 +1,1 @@
-export { default } from "./RoundPlayback";
+export { default, RoundFacts } from "./RoundPlayback";

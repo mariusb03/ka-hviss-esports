@@ -218,23 +218,23 @@ main:focus {
     padding: 7px;
   }
 }
-.round-summary {
+.round-facts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr));
   gap: 8px;
   margin: 15px 0;
 }
-.round-summary div {
+.round-facts div {
   border: 1px solid var(--line);
   border-radius: 9px;
   background: var(--panel-raised);
   padding: 9px 12px;
 }
-.round-summary dt {
+.round-facts dt {
   color: var(--muted);
   font-size: 0.82rem;
 }
-.round-summary dd {
+.round-facts dd {
   margin: 3px 0 0;
   font-size: 0.95rem;
   font-weight: 700;

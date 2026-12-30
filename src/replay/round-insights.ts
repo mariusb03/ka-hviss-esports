@@ -1,5 +1,5 @@
 import type { ReviewRound } from "../data/match-review.ts";
-import { normalizeDemoName, type Combatant, type Round } from "./review.ts";
+import { normalizeDemoName, type Combatant, type Duel, type Round } from "./review.ts";
 
 type Side = Combatant["side"];
 type Advantage = { own: number; other: number; ms: number };
@@ -92,15 +92,18 @@ function purchases(round: Round, equipment: RoundEvidence["equipment"]): Pick<Ro
   return force.length ? { force } : {};
 }
 
-export function roundEvidence(round: Round): RoundEvidence {
-  const firstDuel = round.duels.find(
-    (duel) =>
-      Number.isFinite(duel.seconds) &&
-      duel.seconds >= 0 &&
-      duel.attacker.side !== duel.victim.side &&
-      duel.weapon !== "world" &&
-      duel.weapon !== "planted_c4",
+export function isEnemyDuel(duel: Duel) {
+  return (
+    Number.isFinite(duel.seconds) &&
+    duel.seconds >= 0 &&
+    duel.attacker.side !== duel.victim.side &&
+    duel.weapon !== "world" &&
+    duel.weapon !== "planted_c4"
   );
+}
+
+export function roundEvidence(round: Round): RoundEvidence {
+  const firstDuel = round.duels.find(isEnemyDuel);
   const equipment = startingEquipment(round);
   const planted = round.motion?.bomb?.ms;
   const result: RoundEvidence = {
