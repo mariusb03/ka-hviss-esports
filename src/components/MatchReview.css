@@ -1183,3 +1183,10 @@ main .match-review[data-tab="overview"] .review-cast span {
     padding: 4px;
   }
 }
+
+/* Keep both ends reachable when the replay tabs need horizontal scrolling. */
+@media (max-width: 700px) {
+  main .match-review[data-tab="rounds"] .match-review__tabs {
+    justify-content: flex-start;
+  }
+}

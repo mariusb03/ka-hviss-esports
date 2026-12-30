@@ -2,6 +2,7 @@ import { players } from "./data/players.ts";
 
 export const reviewTabs = [
   { path: "overview", label: "Overview" },
+  { path: "debrief", label: "Debrief" },
   { path: "stats", label: "Match details" },
   { path: "duels", label: "Head to head" },
   { path: "rounds", label: "2D replay" },
@@ -18,7 +19,7 @@ export function parseRoute(view: string) {
   const params = new URLSearchParams(query);
   const map = params.get("map");
   const review =
-    /^review-([\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12})(?:\/(stats|duels|rounds|highlights)(?:\/(\d+|reverse))?)?$/.exec(
+    /^review-([\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12})(?:\/(stats|debrief|duels|rounds|highlights)(?:\/(\d+|reverse))?)?$/.exec(
       path.toLowerCase(),
     );
   if (review) {

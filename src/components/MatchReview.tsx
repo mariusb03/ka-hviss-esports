@@ -1,13 +1,20 @@
 import { story } from "../data/career";
 import { RecapButton } from "../features/arcade";
-import { useState, useEffect, useRef } from "react";
+import { lazy, Suspense, useState, useEffect, useLayoutEffect, useRef } from "react";
 import ScrollRow from "./ScrollRow";
 import { RoundChart, type StorySelection } from "../features/matches";
 import Story from "./Story";
 import { MvpFilm } from "./MvpFilm";
 import { Momentum } from "./Competition";
 import { Count } from "./Experience";
-import { ChartBarIcon, CrosshairIcon, FilmStripIcon, MapTrifoldIcon, TrophyIcon } from "@phosphor-icons/react";
+import {
+  LightningIcon,
+  ChartBarIcon,
+  CrosshairIcon,
+  FilmStripIcon,
+  MapTrifoldIcon,
+  TrophyIcon,
+} from "@phosphor-icons/react";
 import { mapPhoto, portrait } from "../data/stage";
 import { reviewTabs as tabs, type MatchReviewTab } from "../routes";
 import { useMatchReviewData } from "../features/matches/useMatchReviewData";
@@ -27,7 +34,9 @@ import MatchShareCode from "./MatchShareCode";
 import RoundReview from "./RoundReview";
 import "./MatchReview.css";
 
+const PersonalDebrief = lazy(() => import("../features/matches/PersonalDebrief"));
 const sectionIcons = {
+  debrief: LightningIcon,
   overview: TrophyIcon,
   stats: ChartBarIcon,
   duels: CrosshairIcon,
@@ -184,6 +193,24 @@ export default function MatchReview({
   } = useMatchReviewData(id);
   const radar = mapPhoto(map);
   const name = map ? mapLabel(map) : "Match review";
+  const activeTab = useRef<HTMLAnchorElement>(null);
+  useLayoutEffect(() => {
+    const item = activeTab.current,
+      rail = item?.parentElement;
+    if (!item || !rail) return;
+    function reveal() {
+      if (!item || !rail || rail.scrollWidth <= rail.clientWidth) return;
+      const link = item.getBoundingClientRect(),
+        box = rail.getBoundingClientRect();
+      if (link.left < box.left + 2 || link.right > box.right - 2)
+        rail.scrollLeft += link.left - box.left - (box.width - link.width) / 2;
+    }
+    reveal();
+    const resize = new ResizeObserver(reveal);
+    resize.observe(rail);
+    resize.observe(item);
+    return () => resize.disconnect();
+  }, [tab, demoStatus, clips.length]);
   const returnToStory = useRef(false);
   function showStory() {
     const panel = document.getElementById("match-storyline");
@@ -298,6 +325,7 @@ export default function MatchReview({
             return (
               <a
                 key={path}
+                ref={tab === path ? activeTab : undefined}
                 href={path === "overview" ? base : `${base}/${path}`}
                 aria-current={tab === path ? "page" : undefined}
               >
@@ -308,6 +336,43 @@ export default function MatchReview({
             );
           })}
       </ScrollRow>
+      {tab === "debrief" && (
+        <Suspense fallback={<p>Loading player debrief…</p>}>
+          {nupixPlayers.length ? (
+            <PersonalDebrief
+              id={id}
+              requested={player}
+              rows={nupixPlayers}
+              lineup={mainPlayers}
+              rounds={rounds}
+              replay={demo?.rounds}
+              evidence={matchRounds[id]?.evidence ?? []}
+              summary={summary}
+              map={map ?? undefined}
+              own={mainScore}
+              other={opponentScore}
+              oriented={oriented}
+              loading={demoStatus === "loading"}
+            />
+          ) : (
+            <div className="match-review__message" role="status">
+              {summaryStatus === "loading" || demoStatus === "loading"
+                ? "Loading match stats…"
+                : "No Nupix player stats available for this match."}
+              {summaryStatus === "error" && (
+                <button className="surface-button" onClick={retrySummary}>
+                  Retry match stats
+                </button>
+              )}
+              {demoStatus === "error" && (
+                <button className="surface-button" onClick={retryDemo}>
+                  Retry demo
+                </button>
+              )}
+            </div>
+          )}
+        </Suspense>
+      )}
       {tab === "overview" && nupixPlayers.length > 0 && (
         <div className="arc-strip">
           <RecapButton
