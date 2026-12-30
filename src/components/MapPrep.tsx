@@ -3,6 +3,7 @@ import { nukeFloor } from "../replay/motion";
 import { mapPhoto } from "../data/stage";
 import ScrollRow from "./ScrollRow";
 import HistoryNotice from "./HistoryNotice";
+import MapVeto from "../features/map-veto";
 import { Draft } from "./Career";
 import { useState } from "react";
 import { matchRounds } from "virtual:nupix-replay-competition";
@@ -19,7 +20,6 @@ const stats = ["overall", ...conversionKinds] as const;
 const asPercent = (wins: number, rounds: number) => (rounds ? `${Math.round((wins * 100) / rounds)}%` : "—");
 
 export default function MapPrep({ initialMap }: { initialMap?: string }) {
-  const seeded = new URLSearchParams(location.hash.split("?")[1]).has("five");
   const [selected, setSelected] = useState(initialMap ?? "");
   const { data, loading, error, retry } = useResource(loadTeamHistory);
   const history = data?.matches.filter(
@@ -89,7 +89,17 @@ export default function MapPrep({ initialMap }: { initialMap?: string }) {
       )}
       {map && history && (
         <>
-          {seeded && <Draft games={history} maps={maps} map={map} pick={setSelected} />}
+          <MapVeto
+            games={history}
+            maps={maps}
+            map={map}
+            select={(m) => {
+              setSelected(m);
+              pick("");
+            }}
+            sides={sides}
+          />
+          <h2 id="map-intel">Map intel · {mapLabel(map)}</h2>
           <ScrollRow subject="map picks" className="arena-picks">
             {maps.map((m) => (
               <button
@@ -160,12 +170,11 @@ export default function MapPrep({ initialMap }: { initialMap?: string }) {
               )}
             </div>
           )}
-          {!seeded && (
-            <details className="more-section">
-              <summary>{mapLabel(map)} · Change map or explore matchups</summary>
-              <Draft games={history} maps={maps} map={map} pick={setSelected} />
-            </details>
-          )}
+
+          <details className="more-section">
+            <summary>{mapLabel(map)} · Change map or explore matchups</summary>
+            <Draft games={history} maps={maps} map={map} pick={setSelected} />
+          </details>
         </>
       )}
       {maps.length > 0 && (

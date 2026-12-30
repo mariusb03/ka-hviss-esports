@@ -1258,7 +1258,7 @@ test("squad builder drafts, swaps and hands five unique players to veto", async 
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
   await panel.getByRole("link", { name: /Map veto/ }).click();
   await expect(page.getByText("Simulate a veto · 5/5")).toBeVisible();
-  await expect(page.locator(".career .pills button[aria-pressed=true]:visible")).toHaveCount(5);
+  await expect(page.locator(".veto-squad button[aria-pressed=true]:visible")).toHaveCount(5);
 });
 test("squad builder keeps a chemistry draft through veto and back", async ({ page }) => {
   await page.goto("/#hub?tab=chemistry");
@@ -1270,10 +1270,36 @@ test("squad builder keeps a chemistry draft through veto and back", async ({ pag
   const five = await starters.allTextContents();
   await panel.getByRole("link", { name: /Map veto/ }).click();
   await expect(page.getByText("Simulate a veto · 5/5")).toBeVisible();
-  await expect(page.locator(".career .pills button[aria-pressed=true]:visible")).toHaveCount(5);
+  await expect(page.locator(".veto-squad button[aria-pressed=true]:visible")).toHaveCount(5);
   await page.goBack();
   await expect(starters).toHaveText(five);
   await panel.getByRole("button", { name: "Clear", exact: true }).click();
   await page.reload();
   await expect(panel.getByRole("status")).toContainText("0/5");
+});
+
+test("map veto edits the pool, bans once, reveals the decider and reverses it", async ({ page }) => {
+  await page.goto("/#map-prep");
+  await page.getByRole("button", { name: /Start map veto/ }).click();
+  const panel = page.locator(".veto");
+  for (let i = 0; i < 5; i++) await panel.locator('.veto-squad button[aria-pressed="false"]').first().click();
+  await panel.getByRole("button", { name: /Edit pool/ }).click();
+  const picks = panel.locator('.veto-tools button[aria-pressed="true"]');
+  while ((await picks.count()) > 3) await picks.last().click();
+  await panel.getByRole("button", { name: /Done/ }).click();
+  const cards = panel.locator(".veto-grid button");
+  const winner = await cards.last().locator("b").innerText();
+  await cards.first().press("Enter");
+  await expect(cards.first()).toBeDisabled();
+  await expect(cards.nth(1)).toBeFocused();
+  await cards.nth(1).click();
+  await expect(panel.getByRole("status")).toHaveText("Match ready");
+  await expect(panel.locator("h3")).toHaveText(winner);
+  await expect(page.locator("#map-intel")).toContainText(winner);
+  await expect(panel.locator(".veto-line img")).toHaveCount(5);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  await panel.getByRole("button", { name: "Undo ban" }).click();
+  await expect(panel.locator(".veto-grid button:enabled")).toHaveCount(2);
+  await panel.getByRole("button", { name: "Reset veto" }).click();
+  await expect(panel.locator(".veto-grid button:enabled")).toHaveCount(3);
 });

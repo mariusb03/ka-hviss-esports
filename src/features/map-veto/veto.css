@@ -1,0 +1,382 @@
+#map-intel,
+.veto {
+  scroll-margin-top: 84px;
+}
+.review-library .veto {
+  --mint: #70ffdf;
+  background: radial-gradient(ellipse at 0 0, #184352, transparent 55%), #071721;
+  padding: clamp(10px, 1.8vw, 22px);
+  border: 1px solid #335462;
+  border-radius: 16px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+  color: #f4ffff;
+  & header,
+  & .veto-squad,
+  & .veto-intel,
+  & .veto-tools {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  & header div {
+    margin-right: auto;
+  }
+  & small {
+    font-size: 12px;
+    font-weight: 850;
+    letter-spacing: 0.09em;
+    color: var(--mint);
+    text-transform: uppercase;
+  }
+  & h2,
+  & h3 {
+    margin: 0;
+    line-height: 1.04;
+    letter-spacing: -0.025em;
+    font-size: clamp(30px, 4vw, 48px);
+  }
+  & button {
+    font: inherit;
+    color: white;
+    min-height: 42px;
+    background: #112d39;
+    cursor: pointer;
+    border-radius: 7px;
+    border: 1px solid #507482;
+    padding: 8px 12px;
+    font-weight: 750;
+    font-size: 14px;
+  }
+  & button[aria-pressed="true"] {
+    border-color: var(--mint);
+    color: var(--mint);
+  }
+  & button:disabled {
+    cursor: default;
+    opacity: 1;
+  }
+  & button:enabled:hover {
+    border-color: var(--mint);
+    background-color: #184858;
+  }
+  & button:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 2px;
+  }
+  & .veto-squad button {
+    display: flex;
+    align-items: center;
+    padding: 0 9px 0 0;
+    gap: 5px;
+    overflow: hidden;
+    font-size: 13px;
+  }
+  & .veto-squad strong {
+    font-size: 14px;
+    margin-right: auto;
+  }
+  & .veto-squad img {
+    width: 36px;
+    height: 42px;
+    object-fit: cover;
+    object-position: center top;
+  }
+  & .veto-intel {
+    font-size: 14px;
+    border-block: 1px solid #315360;
+    padding: 10px 0;
+    gap: 8px 18px;
+    color: #ffbf94;
+  }
+  & .veto-intel strong {
+    color: var(--mint);
+  }
+  & details {
+    margin-left: auto;
+    color: #c4dce6;
+  }
+  & summary {
+    cursor: pointer;
+  }
+  & p {
+    font-size: 14px;
+    margin: 0;
+    color: #c5dae6;
+    line-height: 1.5;
+  }
+  & .veto-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+    gap: 8px;
+  }
+  & .veto-grid button,
+  & .veto-final {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    background: #102430;
+    gap: 3px;
+    border-radius: 10px;
+  }
+  & .veto-grid button {
+    padding: 10px;
+    min-height: clamp(260px, 24vw, 370px);
+    text-align: left;
+  }
+  & .veto-grid button > img,
+  & .veto-final > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: -2;
+  }
+  & .veto-grid button:before,
+  & .veto-final:before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(#02132055, transparent 16%, #041722f7 63%);
+    z-index: -1;
+  }
+  & .veto-grid small {
+    margin-bottom: auto;
+    font-size: 10px;
+    background: #03131ffa;
+    padding: 5px 6px;
+    border-radius: 4px;
+    color: #ffcd89;
+  }
+  & .veto-grid b {
+    font-size: clamp(17px, 1.55vw, 24px);
+    font-weight: 950;
+    line-height: 1.1;
+    letter-spacing: -0.04em;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+  }
+  & .veto-grid span {
+    font-size: 13px;
+    color: #c9dee8;
+  }
+  & .veto-grid b + span {
+    font-size: 17px;
+    font-weight: 850;
+    color: white;
+  }
+  & .veto-grid strong {
+    width: 100%;
+    text-align: center;
+    padding: 8px 0;
+    margin-top: 6px;
+    background: #472330;
+    color: #ffb8b5;
+    letter-spacing: 0.08em;
+    border-radius: 5px;
+  }
+  & .veto-grid [data-keep="true"]:enabled {
+    border-color: var(--mint);
+    box-shadow: 0 0 22px #46ffcb26;
+  }
+  & .veto-grid [data-keep="true"] small {
+    color: var(--mint);
+  }
+  & .veto-grid button:enabled:hover strong {
+    background: #ff968c;
+    color: #230a13;
+  }
+  & .veto-grid button:disabled {
+    border-color: #a24e59;
+  }
+  & .veto-grid button:disabled img {
+    filter: grayscale(1) brightness(0.42);
+  }
+  & .veto-grid button:disabled:after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, transparent 49%, #ff645a 49.4% 50%, transparent 50.4%);
+    z-index: -1;
+  }
+  & .veto-grid button:disabled strong {
+    transform: rotate(-5deg);
+    border: 2px solid #ff948f;
+    color: #ffaca3;
+    background: #320c15;
+  }
+  & .veto-final {
+    align-items: center;
+    text-align: center;
+    padding: clamp(15px, 3vw, 38px) 8px;
+    gap: 12px;
+    border: 1px solid #ffc77d;
+  }
+  & .veto-final:before {
+    background: linear-gradient(#03111be6, #03111b63 40%, #03111bfa 72%);
+  }
+  & .veto-final small {
+    color: #ffcf83;
+  }
+  & .veto-final h3 {
+    text-transform: uppercase;
+    font-size: clamp(32px, 7vw, 100px);
+    text-shadow: 0 3px 18px #03121d;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+  }
+  & .veto-final button {
+    background: #ffcf83;
+    color: #1a1003;
+  }
+  & .veto-final button:hover {
+    background: #ffeac8;
+  }
+  & .veto-line {
+    width: min(100%, 780px);
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    font-weight: 850;
+    overflow-wrap: anywhere;
+    font-size: clamp(11px, 1.5vw, 18px);
+  }
+  & .veto-line img {
+    width: 100%;
+    height: clamp(88px, 15vw, 190px);
+    display: block;
+    object-fit: cover;
+    object-position: center top;
+    border-bottom: 2px solid #ffcf83;
+    margin-bottom: 4px;
+  }
+}
+@media (max-width: 760px) {
+  .review-library .veto {
+    & header div,
+    & .veto-squad strong {
+      width: 100%;
+    }
+    & .veto-squad button {
+      font-size: 12px;
+      padding-right: 5px;
+    }
+    & .veto-squad img {
+      width: 28px;
+    }
+    & .veto-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    & .veto-grid button {
+      min-height: 193px;
+      padding: 7px;
+    }
+    & .veto-grid button:before {
+      background: linear-gradient(transparent, #041722fa 53%);
+    }
+    & .veto-grid span {
+      font-size: 12px;
+    }
+    & details {
+      margin: 0;
+    }
+  }
+}
+@keyframes veto-slam {
+  from {
+    scale: 2.2;
+    opacity: 0;
+  }
+  70% {
+    scale: 0.9;
+  }
+}
+@keyframes veto-cut {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+}
+@keyframes veto-arrive {
+  from {
+    opacity: 0;
+    translate: 0 16px;
+  }
+}
+@keyframes veto-pan {
+  from {
+    scale: 1.22;
+    filter: brightness(2);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) .veto {
+    & .veto-grid button,
+    & .veto-line div {
+      animation: veto-arrive 0.43s backwards;
+    }
+    & :is(.veto-grid, .veto-line) > :nth-child(2n) {
+      animation-delay: 0.07s;
+    }
+    & :is(.veto-grid, .veto-line) > :nth-child(3n) {
+      animation-delay: 0.14s;
+    }
+    & .veto-grid img {
+      transition:
+        scale 0.42s,
+        filter 0.35s;
+    }
+    & .veto-grid button:enabled:is(:hover, :focus-visible) img {
+      scale: 1.1;
+    }
+    & .veto-grid button:disabled:after {
+      animation: veto-cut 0.26s both;
+    }
+    & .veto-grid button:disabled strong {
+      animation: veto-slam 0.32s both;
+    }
+    & .veto-final > img {
+      animation: veto-pan 1.3s ease-out;
+    }
+    & .veto-final h3 {
+      animation: veto-slam 0.5s;
+    }
+  }
+}
+.veto-radar {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background:
+    repeating-radial-gradient(circle at 50% 30%, #83ced55c 1px, transparent 2px 25px),
+    linear-gradient(115deg, #0b2632, #226372);
+}
+@media (max-width: 760px) {
+  .review-library .veto {
+    gap: 10px;
+    & .veto-squad {
+      gap: 4px;
+    }
+    & .veto-squad button {
+      font-size: 11px;
+    }
+    & .veto-intel {
+      gap: 5px;
+      font-size: 13px;
+    }
+    & .veto-line {
+      font-size: 10px;
+    }
+    & .veto-line div {
+      overflow-wrap: anywhere;
+    }
+    & .veto-final:before {
+      background: linear-gradient(#03111be6, #03111b63 30%, #03111be8 53%);
+    }
+  }
+}
