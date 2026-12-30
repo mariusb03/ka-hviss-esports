@@ -80,7 +80,7 @@ export default function MatchReviewPlayer({
 }: {
   rounds?: Round[];
   matchId: string;
-  teams: { name: string; rows: ScoreboardPlayer[] }[];
+  teams: { ranked: boolean; name: string; rows: ScoreboardPlayer[] }[];
   replayStats?: ReplayPlayerStats[];
   recovered: ReadonlySet<string>;
   initialPlayer?: string;
@@ -107,8 +107,8 @@ export default function MatchReviewPlayer({
       </header>
       <MatchMatrix teams={teams} replayStats={replayStats} selected={player.steam64_id} choose={setSelected} />
       <p className="match-review__legend">
-        — means the stat is unavailable. Opening duels and clutches come from the CS2 demo when its round data can
-        be verified.
+        ★ Best on team among available readings. — means the stat is unavailable. Opening duels and clutches come
+        from the CS2 demo when its round data can be verified.
       </p>
       <div key={player.steam64_id} className="match-performer" id="player-breakdown" tabIndex={-1}>
         {member ? (

@@ -960,6 +960,9 @@ test("match details keep both teams across every category", async ({ page }) => 
   await expect(matrix.locator("tbody")).toHaveCount(2);
   const names = await matrix.locator("tbody button span").allTextContents();
   expect(names.length).toBeGreaterThanOrEqual(10);
+  for (const team of await matrix.locator("tbody").all()) {
+    await expect(team.getByRole("img", { name: "Best on team" }).first()).toBeVisible();
+  }
   for (const [tab, stat] of [
     ["Performance", "Total damage"],
     ["Aim", "Pre-aim error"],

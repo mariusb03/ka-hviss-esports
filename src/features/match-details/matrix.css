@@ -188,3 +188,10 @@
 .match-matrix td[data-sign="negative"] {
   color: #ffae99;
 }
+.match-matrix .detail-star {
+  color: #ffd16a;
+  margin-inline-start: 2px;
+  font-size: 0.82em;
+  vertical-align: 2px;
+  text-shadow: 0 0 7px #ffc54d33;
+}

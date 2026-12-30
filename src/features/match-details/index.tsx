@@ -2,7 +2,7 @@ import { useState } from "react";
 import { players } from "../../data/players";
 import type { ScoreboardPlayer } from "../../data/match-scoreboard";
 import type { ReplayPlayerStats } from "../../replay/review";
-import { categories } from "./categories";
+import { categories, teamStats } from "./categories";
 import "./matrix.css";
 
 export function MatchMatrix({
@@ -11,7 +11,7 @@ export function MatchMatrix({
   selected,
   choose,
 }: {
-  teams: { name: string; rows: ScoreboardPlayer[] }[];
+  teams: { ranked: boolean; name: string; rows: ScoreboardPlayer[] }[];
   replayStats?: ReplayPlayerStats[];
   selected: string;
   choose: (id: string) => void;
@@ -77,52 +77,73 @@ export function MatchMatrix({
               ))}
             </tr>
           </thead>
-          {teams.map((team) => (
-            <tbody key={team.name}>
-              <tr>
-                <th scope="rowgroup" colSpan={cols.length + 1}>
-                  <span>
-                    {team.name} · {team.rows.length}
-                  </span>
-                </th>
-              </tr>
-              {team.rows.map((p) => {
-                const member = players.find((m) => m.steamId === p.steam64_id);
-                return (
-                  <tr key={p.steam64_id} data-selected={p.steam64_id === selected}>
-                    <th scope="row">
-                      <button
-                        onClick={() => open(p.steam64_id)}
-                        aria-pressed={p.steam64_id === selected}
-                        aria-controls="player-breakdown"
-                      >
-                        {member ? (
-                          <img src={member.image} alt="" />
-                        ) : (
-                          <i aria-hidden="true">{Array.from(p.name)[0]}</i>
-                        )}
-                        <span>{p.name}</span>
-                      </button>
-                    </th>
-                    {categories(p, replayStats)[active].map(([label, value]) => (
-                      <td
-                        key={label}
-                        data-empty={value === "—"}
-                        data-sign={
-                          value.startsWith("+") ? "positive" : value.startsWith("-") ? "negative" : undefined
-                        }
-                      >
-                        {/^\d+(\.\d+)?%$/.test(value) && (
-                          <i aria-hidden="true" style={{ width: Math.min(100, parseFloat(value)) + "%" }} />
-                        )}
-                        {value}
-                      </td>
-                    ))}
-                  </tr>
-                );
-              })}
-            </tbody>
-          ))}
+          {teams.map((team) => {
+            const scores = teamStats(team.rows, active, replayStats);
+            return (
+              <tbody key={team.name}>
+                <tr>
+                  <th scope="rowgroup" colSpan={cols.length + 1}>
+                    <span>
+                      {team.name} · {team.rows.length}
+                    </span>
+                  </th>
+                </tr>
+                {team.rows.map((p, index) => {
+                  const member = players.find((m) => m.steamId === p.steam64_id);
+                  return (
+                    <tr key={p.steam64_id} data-selected={p.steam64_id === selected}>
+                      <th scope="row">
+                        <button
+                          onClick={() => open(p.steam64_id)}
+                          aria-pressed={p.steam64_id === selected}
+                          aria-controls="player-breakdown"
+                        >
+                          {member ? (
+                            <img src={member.image} alt="" />
+                          ) : (
+                            <i aria-hidden="true">{Array.from(p.name)[0]}</i>
+                          )}
+                          <span>{p.name}</span>
+                        </button>
+                      </th>
+                      {scores[index].map(([label, parts]) => {
+                        const value = parts[0].text;
+                        return (
+                          <td
+                            key={label}
+                            data-empty={parts.every((part) => part.raw === undefined)}
+                            data-sign={
+                              value.startsWith("+") ? "positive" : value.startsWith("-") ? "negative" : undefined
+                            }
+                          >
+                            {/^\d+(\.\d+)?%$/.test(value) && (
+                              <i aria-hidden="true" style={{ width: Math.min(100, parseFloat(value)) + "%" }} />
+                            )}
+                            {parts.map((part, i) => (
+                              <span key={i}>
+                                {i > 0 && " / "}
+                                {part.text}
+                                {team.ranked && part.best && (
+                                  <span
+                                    role="img"
+                                    aria-label="Best on team"
+                                    title="Best on team"
+                                    className="detail-star"
+                                  >
+                                    ★
+                                  </span>
+                                )}
+                              </span>
+                            ))}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            );
+          })}
         </table>
       </div>
     </div>
