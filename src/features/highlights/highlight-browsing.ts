@@ -11,12 +11,14 @@ export function initialHighlightFilters({
   initialMatch,
   initialMode,
   initialRound,
+  initialPlayer,
   playlist,
 }: {
   sharedClip?: PublishedHighlight | null;
   initialMatch: string;
   initialMode: HighlightMode;
   initialRound?: number;
+  initialPlayer?: string;
   playlist?: PublishedHighlight[];
 }): HighlightFilters {
   return {
@@ -26,7 +28,7 @@ export function initialHighlightFilters({
     map: "",
     round: initialRound,
     kind: "",
-    player: "",
+    player: initialPlayer ?? "",
     selected: sharedClip?.src ?? "",
     onlyFavorites: false,
   };
