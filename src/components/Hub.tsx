@@ -19,6 +19,7 @@ import type { ArchivedStatMatch as Game } from "../data/match-stat-history";
 import { Personal, Wrapped } from "./Personal";
 import Chemistry from "./Chemistry";
 
+const Builder = lazy(() => import("../features/squad-builder"));
 const Cup = lazy(() => import("../features/arcade/Cup"));
 const Arcade = lazy(() => import("../features/arcade/Arcade"));
 const Heat = lazy(() => import("./Heat"));
@@ -35,6 +36,7 @@ const tabs = {
   tv: "Nupix TV",
   room: "Team room",
   overview: "My season",
+  builder: "Squad Builder",
   chemistry: "Chemistry",
   maps: "Heatmaps",
   studio: "Studio",
@@ -42,7 +44,7 @@ const tabs = {
   replays: "Replay desk",
 };
 const sections = [
-  ["Squad", ["squad", "cup", "weekly", "room"]],
+  ["Squad", ["squad", "builder", "cup", "weekly", "room"]],
   ["Progress", ["overview", "arcade", "awards", "wrapped"]],
   ["Analysis", ["chemistry", "maps"]],
   ["Video", ["tv", "studio", "replays"]],
@@ -298,7 +300,7 @@ export default function Hub({ tab }: { tab: string }) {
           </nav>
         </>
       )}
-      {!["chemistry", "squad", "cup", "tv", "weekly", "awards"].includes(tab) &&
+      {!["builder", "chemistry", "squad", "cup", "tv", "weekly", "awards"].includes(tab) &&
         tab !== "replays" &&
         tab !== "maps" && (
           <div className="hub-line">
@@ -358,6 +360,7 @@ export default function Hub({ tab }: { tab: string }) {
             </div>
             <SquadGoals games={games} />
             <nav aria-label="Squad actions">
+              <a href="#hub?tab=builder">Squad Builder ↗</a>
               <a href="#hub?tab=chemistry">Player chemistry ↗</a>
               <a href="#hub?tab=cup">Squad Cup ↗</a>
               <a href="#hub?tab=weekly">Weekly report ↗</a>
@@ -365,6 +368,8 @@ export default function Hub({ tab }: { tab: string }) {
               <a href="#hub?tab=overview">My season ↗</a>
             </nav>
           </div>
+        ) : tab === "builder" ? (
+          <Builder games={games} />
         ) : tab === "cup" ? (
           <Cup games={games} partial={!data.live || data.incomplete} me={identity()?.steamId ?? ""} />
         ) : tab === "arcade" ? (

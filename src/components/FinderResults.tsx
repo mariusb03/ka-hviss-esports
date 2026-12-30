@@ -12,6 +12,7 @@ const tools = Object.entries({
   tv: "Nupix TV",
   weekly: "Weekly magazine",
   awards: "Season awards",
+  builder: "Squad Builder",
   chemistry: "Chemistry",
   maps: "Heatmaps",
   studio: "Studio",

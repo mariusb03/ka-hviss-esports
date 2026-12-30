@@ -1,0 +1,381 @@
+main .hub[data-hub="builder"] {
+  gap: 10px;
+}
+main .hub[data-hub="builder"] > nav,
+main .hub[data-hub="builder"] > .hub-label {
+  display: none;
+}
+main .hub[data-hub="builder"] .hub-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+@media (min-width: 700px) {
+  main .hub[data-hub="builder"] .hub-picker {
+    grid-area: 1/1;
+    justify-self: end;
+  }
+  main .hub[data-hub="builder"] > h1 {
+    grid-area: 1/1;
+  }
+}
+.hub .squad-builder {
+  --signal: #69ffdd;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  &[data-locked="true"] {
+    --signal: #ffcf75;
+  }
+  & button,
+  & a {
+    font-size: 14px;
+    padding: 9px 12px;
+    border-radius: 7px;
+    min-height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  & .draft-cta {
+    background: var(--signal);
+    color: #041b20;
+    border-color: transparent;
+    font-weight: 900;
+    text-decoration: none;
+  }
+  & small {
+    color: var(--signal);
+    font-size: 12px;
+  }
+  & p {
+    font-size: 14px;
+  }
+  & section {
+    background: linear-gradient(130deg, #12313d, #091a26);
+    border: 1px solid #325363;
+    border-radius: 12px;
+    padding: 16px;
+    min-width: 0;
+  }
+  & section p {
+    margin-top: 8px;
+  }
+  & h2 {
+    font-size: 44px;
+    color: var(--signal);
+    letter-spacing: -0.04em;
+  }
+  & h2 span {
+    font-size: 18px;
+    letter-spacing: 0;
+  }
+  & .draft-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  & .draft-bar > :first-child {
+    margin-right: auto;
+  }
+  & .draft-bar strong {
+    color: var(--signal);
+    text-transform: uppercase;
+    font-size: 15px;
+    letter-spacing: 0.05em;
+  }
+  & .draft-stage {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    background-size: cover;
+    background-position: center;
+    border-radius: 14px;
+    gap: 3px;
+    padding: 0 4px;
+    box-shadow: 0 0 32px #36fad811;
+  }
+  & .draft-stage > * {
+    height: clamp(184px, 29vw, 330px);
+    border: 0;
+    border-bottom: 4px solid var(--signal);
+    position: relative;
+    overflow: hidden;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: end;
+    align-items: center;
+    background: linear-gradient(
+      105deg,
+      transparent 20%,
+      color-mix(in srgb, var(--signal) 24%, transparent),
+      transparent 80%
+    );
+    color: white;
+    isolation: isolate;
+  }
+  & .draft-stage button:disabled {
+    cursor: default;
+    opacity: 1;
+  }
+  & .draft-stage button:is(:hover, :focus-visible, [aria-pressed="true"]):enabled {
+    --signal: #ffb272;
+    box-shadow: inset 0 0 0 2px var(--signal);
+  }
+  & .draft-stage button:focus-visible {
+    outline-offset: -4px;
+  }
+  & .draft-stage button:after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(transparent 40%, #05141beb 78%, #05141b);
+    z-index: -1;
+  }
+  & .draft-stage img {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 94%;
+    object-fit: cover;
+    object-position: center top;
+    z-index: -2;
+    filter: drop-shadow(0 0 12px #030e19);
+  }
+  & .draft-stage span {
+    position: absolute;
+    top: 0;
+    left: 4%;
+    font-size: clamp(26px, 6vw, 84px);
+    color: var(--signal);
+    opacity: 0.42;
+    letter-spacing: -0.08em;
+    font-style: italic;
+    font-weight: 1000;
+    z-index: -3;
+  }
+  & .draft-stage b {
+    font-size: clamp(12px, 1.85vw, 25px);
+    letter-spacing: -0.035em;
+    line-height: 1.08;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+    text-shadow: 0 2px 6px black;
+  }
+  & em {
+    color: var(--signal);
+    font-weight: 800;
+    font-style: normal;
+    font-size: clamp(10px, 1.2vw, 14px);
+    margin: 5px 0 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  & .draft-empty {
+    font-size: 34px;
+    background: #06182099;
+    border-bottom-color: #618090;
+  }
+  & .draft-empty em {
+    margin-top: 30%;
+  }
+  & .draft-grid,
+  & .draft-bench {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    align-items: stretch;
+  }
+  & .draft-bench {
+    margin-top: 10px;
+  }
+  & .draft-bench button {
+    padding: 0;
+    text-align: left;
+    justify-content: start;
+    overflow: hidden;
+    gap: 8px;
+    color: #c1d9e4;
+    font-size: 13px;
+  }
+  & .draft-bench button:hover {
+    background: #154453;
+  }
+  & .draft-bench img {
+    width: 64px;
+    height: 80px;
+    object-fit: cover;
+    object-position: center top;
+  }
+  & .draft-bench b {
+    display: block;
+    font-size: 16px;
+    color: white;
+    overflow-wrap: anywhere;
+  }
+  & .draft-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid #ffffff20;
+    font-size: 14px;
+    min-height: 42px;
+    padding: 6px 0;
+  }
+  & .draft-row b {
+    margin-right: auto;
+    overflow-wrap: anywhere;
+  }
+  & .draft-row span {
+    font-size: 13px;
+    color: #b6cdda;
+  }
+  & .draft-row strong {
+    color: var(--signal);
+  }
+  & .draft-row img {
+    width: 48px;
+    height: 30px;
+    object-fit: cover;
+    border-radius: 4px;
+  }
+}
+@media (max-width: 930px) {
+  .hub .squad-builder .draft-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 680px) {
+  .hub .squad-builder {
+    & .draft-grid,
+    & .draft-bench {
+      grid-template-columns: 1fr;
+    }
+    & .draft-bar > :first-child {
+      width: 100%;
+    }
+    & .draft-bar button,
+    & .draft-bar a {
+      flex: auto;
+      padding: 7px;
+      font-size: 13px;
+    }
+    & .draft-stage {
+      gap: 1px;
+      padding: 0;
+    }
+    & .draft-stage img {
+      height: 85%;
+    }
+    & em {
+      letter-spacing: 0;
+      text-transform: none;
+    }
+    & section {
+      padding: 12px;
+    }
+    & .draft-bench button {
+      display: grid;
+      grid-template-columns: 54px 1fr;
+      width: 100%;
+    }
+    & .draft-bench img {
+      width: 54px;
+      height: 65px;
+    }
+    & .draft-bench b {
+      font-size: 14px;
+    }
+    & .draft-bench br {
+      display: block;
+    }
+  }
+}
+@keyframes draft-in {
+  from {
+    transform: translateY(22%) scale(0.86);
+    opacity: 0;
+    filter: brightness(2);
+  }
+}
+@keyframes draft-flare {
+  from {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  to {
+    transform: translateX(120%) skewX(-18deg);
+  }
+}
+@keyframes draft-lock {
+  35% {
+    transform: scale(1.09);
+    filter: brightness(1.65);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) .squad-builder {
+    & .draft-stage img {
+      animation: draft-in 0.52s cubic-bezier(0.2, 0.85, 0.3, 1) backwards;
+      transition: scale 0.28s;
+    }
+    & .draft-stage :nth-child(2) img {
+      animation-delay: 65ms;
+    }
+    & .draft-stage :nth-child(3) img {
+      animation-delay: 130ms;
+    }
+    & .draft-stage :nth-child(4) img {
+      animation-delay: 195ms;
+    }
+    & .draft-stage :nth-child(5) img {
+      animation-delay: 260ms;
+    }
+    & .draft-stage button:enabled:is(:hover, :focus-visible, [aria-pressed="true"]) img {
+      scale: 1.06;
+    }
+    & .draft-stage:after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(90deg, transparent 25%, #b5ffff26, transparent 75%);
+      animation: draft-flare 1.5s both;
+    }
+    &[data-locked="true"] .draft-stage:after {
+      background: linear-gradient(90deg, transparent 30%, #ffe7a76b, transparent 70%);
+      animation: draft-flare 0.85s reverse both;
+    }
+    &[data-locked="true"] .draft-stage img {
+      animation-name: draft-lock;
+    }
+    & .draft-bench button {
+      animation: draft-in 0.25s;
+    }
+  }
+}
+
+@media (min-width: 931px) {
+  .hub .squad-builder .draft-grid > section:nth-child(3) {
+    grid-area: 1/3/3/4;
+  }
+}
+.hub .squad-builder .draft-grid summary {
+  cursor: pointer;
+  padding: 10px 0;
+  color: var(--signal);
+}
+.hub .squad-builder .draft-row strong {
+  font-size: 16px;
+}
+@media (max-width: 360px) {
+  .hub .squad-builder .draft-stage b {
+    font-size: 11px;
+  }
+  .hub .squad-builder .draft-stage button:after {
+    background: linear-gradient(transparent 30%, #05141beb 70%, #05141b);
+  }
+}

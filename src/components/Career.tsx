@@ -239,6 +239,7 @@ export function Draft({
       ),
     ].slice(0, 5),
   );
+  const [startOpen] = useState(team.length === 5);
   const order = veto(games, team, maps).filter((v) => v.n);
   const stars = players
     .flatMap((p) => {
@@ -266,7 +267,7 @@ export function Draft({
         </p>
       )}
       <a href={"#hub?tab=maps&map=" + encodeURIComponent(map)}>Explore deaths & plant sites ↗</a>
-      <details>
+      <details open={startOpen}>
         <summary>Simulate a veto · {team.length}/5</summary>
         <div className="pills">
           {players.map((p) => (
