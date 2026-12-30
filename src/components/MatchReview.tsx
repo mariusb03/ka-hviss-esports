@@ -294,6 +294,7 @@ export default function MatchReview({
       {tab === "overview" && nupixPlayers.length > 0 && (
         <div className="arc-strip">
           <RecapButton
+            rounds={rounds}
             id={id}
             map={map ?? undefined}
             rows={nupixPlayers}
@@ -541,6 +542,7 @@ export default function MatchReview({
           key={`${reverse}-${highlightRound}`}
           matchId={id}
           finishedAt={finishedAt}
+          rounds={rounds}
           initialRound={highlightRound}
           initialMode={reverse ? "reverse" : highlightRound ? "all" : undefined}
           embedded

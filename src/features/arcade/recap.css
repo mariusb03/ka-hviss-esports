@@ -1,0 +1,291 @@
+.arc-film .film-frame {
+  background: #06151f;
+}
+.arc-film .film-map {
+  opacity: 0.66;
+}
+.arc-film .film-frame:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background:
+    linear-gradient(115deg, #02121c 4%, transparent 60%),
+    repeating-linear-gradient(115deg, transparent 0 78px, #92dad31f 79px 81px);
+}
+.arc-film .film-slats {
+  clip-path: polygon(61% 0, 64% 0, 44% 100%, 41% 100%, 42% 100%, 62% 0, 68% 0, 100% 0, 100% 100%, 48% 100%, 68% 0);
+  opacity: 0.82;
+}
+.arc-film .film-cast {
+  left: 45%;
+  bottom: 0;
+  overflow: hidden;
+}
+.arc-film .film-cast img {
+  width: min(100%, 90vh);
+  object-position: center top;
+  align-self: end;
+}
+.arc-film .film-caption {
+  padding: 3vh 5vw;
+  gap: 12px;
+}
+.arc-film .film-caption h2,
+.arc-film .film-caption strong {
+  margin: 0;
+}
+.arc-film .film-caption strong {
+  font-variant-numeric: tabular-nums;
+}
+.arc-film [data-scene="result"] strong {
+  font-size: clamp(78px, 12vw, 190px);
+}
+.arc-film [data-scene="award"] strong {
+  font-size: clamp(29px, 4vw, 64px);
+}
+.arc-film .film-caption .film-ribbon {
+  margin: 0;
+  gap: 6px;
+}
+.film-ribbon b {
+  font-size: 16px;
+  background: #0b2634;
+  padding: 9px 14px;
+  border-left: 4px solid var(--tone);
+  transform: skew(-5deg);
+}
+.arc-film .film-caption .recap-run {
+  flex-direction: column;
+  gap: 9px;
+  max-width: min(49vw, 670px);
+  width: 100%;
+  padding: 15px;
+  background: #041620ec;
+  border-radius: 12px;
+  border: 1px solid #50747e;
+  margin: 10px 0 0;
+}
+.recap-run b {
+  font: italic 900 26px var(--display);
+}
+.recap-run > div {
+  display: flex;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+.recap-run i {
+  display: grid;
+  place-items: center;
+  min-width: 12px;
+  flex: 1;
+  min-height: 27px;
+  color: #260e0b;
+  background: #ffae92;
+  font:
+    800 12px Barlow,
+    sans-serif;
+  transform: skew(-7deg);
+  border-radius: 3px;
+}
+.recap-run i[data-win="true"] {
+  background: #6be7ce;
+  color: #06211b;
+}
+.recap-run span {
+  font-size: 14px;
+  color: #d4ebf1;
+}
+.arc-film [data-scene="summary"] .film-caption {
+  background: linear-gradient(100deg, #02101bfa, #0a242fde);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-content: safe center;
+  column-gap: 5vw;
+}
+.arc-film [data-scene="summary"] .film-caption > * {
+  grid-column: 1;
+  max-width: 100%;
+}
+.arc-film [data-scene="summary"] .film-caption h2 {
+  font-size: clamp(42px, 7vw, 114px);
+}
+.arc-film [data-scene="summary"] .film-caption .recap-ratings {
+  grid-column: 2;
+  grid-row: 1/6;
+  align-self: center;
+  display: grid;
+  gap: 6px;
+}
+.recap-ratings:before {
+  content: "Leetify rating";
+  font: italic 900 26px var(--display);
+}
+.arc-film .recap-ratings a {
+  display: grid;
+  grid-template-columns: 52px 1fr auto;
+  gap: 12px;
+  background: #0e2a35;
+  color: white;
+  border: 1px solid #406471;
+  padding: 0 14px 0 0;
+  min-height: 50px;
+  font-size: 18px;
+}
+.recap-ratings img {
+  width: 52px;
+  height: 54px;
+  object-fit: cover;
+  object-position: top;
+}
+.recap-ratings a span {
+  font: italic 900 28px var(--display);
+  color: #ffac90;
+}
+.recap-ratings a span[data-positive="true"] {
+  color: #89f5d1;
+}
+.arc-film .recap-ratings a:hover {
+  background: #154153;
+  color: white;
+}
+.arc-film .film-caption .badge-drop {
+  color: #ffdb87;
+  font-weight: 800;
+}
+.arc-film .film-caption aside {
+  border-radius: 5px;
+  max-height: 22vh;
+}
+.arc-film .film-caption button {
+  background: #ffcf78;
+  color: #041720;
+  font-weight: 800;
+}
+.arc-film .film-caption > div:last-child a {
+  background: #102d38;
+  color: #e7faff;
+}
+.arc-film .film-caption > div:last-child a:hover {
+  background: #225560;
+}
+.arc-film .film-track i {
+  border-radius: 4px;
+}
+@media (max-width: 760px) {
+  .arc-film .film-cast {
+    left: 0;
+    bottom: 23%;
+    top: 0;
+  }
+  .arc-film .film-cast img {
+    height: 100%;
+    max-width: 60vh;
+  }
+  .arc-film .film-caption {
+    padding: 5vw;
+    gap: 7px;
+    justify-content: safe end;
+    background: linear-gradient(0deg, #020f19 4%, #03111de6 33%, transparent 77%);
+  }
+  .arc-film .film-caption h2,
+  .arc-film .film-caption strong {
+    max-width: 100%;
+  }
+  .arc-film .film-caption .recap-run {
+    max-width: none;
+    gap: 5px;
+    padding: 10px;
+    margin: 0;
+  }
+  .arc-film [data-scene="summary"] .film-caption {
+    display: flex;
+    align-items: stretch;
+    justify-content: safe center;
+    gap: 8px;
+  }
+  .arc-film [data-scene="summary"] .film-caption .recap-ratings {
+    width: 100%;
+    gap: 4px;
+  }
+  .arc-film .recap-ratings a {
+    min-height: 42px;
+    font-size: 15px;
+  }
+  .recap-ratings img {
+    height: 42px;
+    width: 42px;
+  }
+  .recap-ratings:before {
+    font-size: 20px;
+  }
+  .arc-film [data-scene="summary"] .film-caption > div:last-child {
+    margin-top: 4px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .arc-film .film-caption .film-ribbon:last-child {
+    display: flex;
+  }
+  .arc-film .film-caption aside {
+    font-size: 14px;
+  }
+  .arc-film header {
+    font-size: 16px;
+  }
+  .arc-film footer {
+    gap: 5px;
+  }
+  .arc-film footer > button {
+    flex: 1;
+    padding-inline: 4px;
+  }
+  .arc-film .film-caption small {
+    font-size: 12px;
+  }
+}
+@media (max-height: 530px) {
+  .arc-film .film-caption {
+    justify-content: safe start;
+    padding-block: 6px;
+  }
+  .arc-film .film-caption h2,
+  .arc-film .film-caption strong {
+    font-size: 32px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) .arc-film[data-animated="true"] .recap-run i {
+    animation: round-stamp 0.32s ease-out backwards;
+  }
+  html:not([data-reduce="true"]) .arc-film[data-animated="true"] .film-track [aria-current] i {
+    animation: scene-time 4.2s linear both;
+    transform-origin: left;
+  }
+  html:not([data-reduce="true"]) .arc-film[data-playing="false"] .film-track [aria-current] i {
+    animation-play-state: paused;
+  }
+  html:not([data-reduce="true"]) .arc-film .badge-drop {
+    animation: round-stamp 0.42s ease-out backwards;
+  }
+  html:not([data-reduce="true"]) .arc-film .recap-ratings a {
+    animation: score-entry 0.45s ease-out backwards;
+  }
+  @keyframes round-stamp {
+    from {
+      transform: scale(1.45) translateY(-12px);
+      opacity: 0;
+    }
+  }
+  @keyframes score-entry {
+    from {
+      opacity: 0;
+      translate: 6% 0;
+    }
+  }
+  @keyframes scene-time {
+    from {
+      transform: scaleX(0);
+    }
+  }
+}

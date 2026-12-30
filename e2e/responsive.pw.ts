@@ -1059,3 +1059,32 @@ test("a lower-site duel starts on the right floor and playback controls stay cle
     expect(controls!.x + controls!.width <= floor!.x || controls!.y + controls!.height <= floor!.y).toBe(true);
   }
 });
+
+test("match reel switches between player, category, round and chronological playback", async ({ page }) => {
+  await page.goto("/#review-17b3472d-97ad-4387-8efe-b4d0a99389e0/highlights");
+  const reel = page.locator(".match-reel"),
+    video = page.locator(".clip-stage video");
+  await expect(video).toHaveAttribute("src", /round-6-72094/);
+  await reel.getByRole("button", { name: /Brotato/ }).click();
+  await expect(video).toHaveAttribute("src", /round-12-/);
+  await reel.getByLabel("Clip category").selectOption("reverse");
+  await expect(video).toHaveAttribute("src", /round-6-90234/);
+  await reel.getByRole("button", { name: /^Round 6 · 2/ }).click();
+  await expect(page.locator(".highlight-queue__clip")).toHaveCount(2);
+  await reel.getByRole("button", { name: /Play all · 4/ }).click();
+  await expect(video).toHaveAttribute("src", /round-5-/);
+  await expect(page.locator(".highlight-queue__clip")).toHaveCount(4);
+});
+
+test("recap exports a scorecard with native sharing unavailable", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "canShare", { value: () => false }));
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.locator(".arc-launch").click();
+  const film = page.locator(".arc-film");
+  await film.getByRole("button", { name: "Skip" }).click();
+  await expect(film.locator(".recap-ratings a")).toHaveCount(2);
+  const wait = page.waitForEvent("download");
+  await film.getByRole("button", { name: "Share scorecard" }).click();
+  expect((await wait).suggestedFilename()).toBe("nupix-" + replayId + ".png");
+});
