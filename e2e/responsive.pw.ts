@@ -1350,3 +1350,31 @@ test("tactical room carries veto players and separates Nuke floors", async ({ pa
   await room.getByRole("button", { name: /Lower B/ }).click();
   await expect(room.locator("svg image")).toHaveAttribute("href", "/replay-maps/nuke.png");
 });
+
+test("personal debrief switches perspective and seeks the selected play without changing identity", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addInitScript((id) => localStorage.setItem("nupix:me", id), toonga.steamId);
+  await page.goto(replayRoute);
+  await page.getByRole("link", { name: "Debrief", exact: true }).click();
+  const report = page.locator(".personal-report");
+  await expect(report.locator(".pr-hero small")).toContainText("Your debrief / Toonga");
+  await report.locator(".pr-roster").getByRole("link", { name: "Brotato" }).click();
+  await expect(report.locator(".pr-hero small")).toContainText("Brotato");
+  await expect(report.locator(".pr-notes a")).toHaveAttribute("href", new RegExp(brotato.steamId + "$"));
+  await report
+    .locator(".pr-roster")
+    .getByRole("link", { name: /Toonga/ })
+    .click();
+  await expect(report.locator(".pr-picks button")).toHaveCount(3);
+  const watch = report.locator(".pr-cut a");
+  const first = await watch.getAttribute("href");
+  await report.locator(".pr-picks button").nth(1).click();
+  await expect(watch).not.toHaveAttribute("href", first!);
+  const href = await watch.getAttribute("href");
+  expect(await page.evaluate(() => localStorage.getItem("nupix:me"))).toBe(toonga.steamId);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+  await watch.click();
+  await expect(page.getByRole("slider", { name: "Replay time" })).toHaveValue(href!.split("?at=")[1]);
+});

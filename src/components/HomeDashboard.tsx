@@ -156,6 +156,7 @@ function Result({
       <Results form={form} selected={game.id} select={select} />
       <div className="arc-strip">
         <Moment key={"film-" + game.id} id={game.id} />
+        <a href={"#review-" + game.id + "/debrief"}>Player debrief ↗</a>
         <a href={"#review-" + game.id + "/stats"}>Full scoreboard ↗</a>
         <RecapButton
           summary={game}
