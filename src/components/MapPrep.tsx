@@ -19,6 +19,7 @@ const stats = ["overall", ...conversionKinds] as const;
 const asPercent = (wins: number, rounds: number) => (rounds ? `${Math.round((wins * 100) / rounds)}%` : "—");
 
 export default function MapPrep({ initialMap }: { initialMap?: string }) {
+  const seeded = new URLSearchParams(location.hash.split("?")[1]).has("five");
   const [selected, setSelected] = useState(initialMap ?? "");
   const { data, loading, error, retry } = useResource(loadTeamHistory);
   const history = data?.matches.filter(
@@ -88,6 +89,7 @@ export default function MapPrep({ initialMap }: { initialMap?: string }) {
       )}
       {map && history && (
         <>
+          {seeded && <Draft games={history} maps={maps} map={map} pick={setSelected} />}
           <ScrollRow subject="map picks" className="arena-picks">
             {maps.map((m) => (
               <button
@@ -158,10 +160,12 @@ export default function MapPrep({ initialMap }: { initialMap?: string }) {
               )}
             </div>
           )}
-          <details className="more-section">
-            <summary>{mapLabel(map)} · Change map or explore matchups</summary>
-            <Draft games={history} maps={maps} map={map} pick={setSelected} />
-          </details>
+          {!seeded && (
+            <details className="more-section">
+              <summary>{mapLabel(map)} · Change map or explore matchups</summary>
+              <Draft games={history} maps={maps} map={map} pick={setSelected} />
+            </details>
+          )}
         </>
       )}
       {maps.length > 0 && (

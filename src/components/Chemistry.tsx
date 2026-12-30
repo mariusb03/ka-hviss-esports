@@ -1,7 +1,6 @@
 import { Partnership } from "../features/chemistry/Partnership";
 import { pairings } from "../features/chemistry/pairings";
 import ScrollRow from "./ScrollRow";
-import { Five } from "./Academy";
 import { useMatchFeed } from "../data/feeds";
 import damage from "virtual:nupix-replay-stats";
 import { lookupReplayRow } from "../data/extra-match-stats";
@@ -82,6 +81,9 @@ export default function Chemistry({ games, player: initial }: { games: Game[]; p
           pick(partner);
         }}
       />
+      <a href={`#hub?tab=builder&five=${id},${partner.steamId}`}>
+        Build around {player.name} + {partner.name} ↗
+      </a>
       {friendly.length > 0 && (
         <p>
           Friendly damage from {player.name} to {partner.name} · {friendly.reduce((a, b) => a + b, 0)} HP across{" "}
@@ -135,7 +137,6 @@ export default function Chemistry({ games, player: initial }: { games: Game[]; p
           </table>
         </ScrollRow>
       </details>
-      <Five games={scored} />
       <details className="hub-card">
         <summary>More combinations and individual stats</summary>
         <div className="hub-grid">

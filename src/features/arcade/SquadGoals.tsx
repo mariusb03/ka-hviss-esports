@@ -130,7 +130,7 @@ export function SquadGoals({ games, edition }: { games: Game[]; edition?: string
           </a>
         ))}
         <span>
-          <a href="#hub?tab=chemistry">Build a lineup ↗</a> · Play together. Goals reset Monday at 00:00 UTC.
+          <a href="#hub?tab=builder">Build a lineup ↗</a> · Play together. Goals reset Monday at 00:00 UTC.
         </span>
       </footer>
       {!edition && (
