@@ -20,6 +20,7 @@ import { Personal, Wrapped } from "./Personal";
 import Chemistry from "./Chemistry";
 
 const Builder = lazy(() => import("../features/squad-builder"));
+const Ranked = lazy(() => import("../features/ranked"));
 const Cup = lazy(() => import("../features/arcade/Cup"));
 const Arcade = lazy(() => import("../features/arcade/Arcade"));
 const TacticalRoom = lazy(() => import("../features/tactical-room"));
@@ -29,6 +30,7 @@ const TV = lazy(() => import("./Channel"));
 const Edition = lazy(() => import("./Edition"));
 const tabs = {
   squad: "Team HQ",
+  ranked: "Ranked seasons",
   cup: "Squad Cup",
   arcade: "Arcade",
   weekly: "Weekly magazine",
@@ -45,7 +47,7 @@ const tabs = {
 };
 const sections = [
   ["Squad", ["squad", "builder", "cup", "weekly", "room"]],
-  ["Progress", ["overview", "arcade", "awards", "wrapped"]],
+  ["Progress", ["overview", "ranked", "arcade", "awards", "wrapped"]],
   ["Analysis", ["chemistry", "maps"]],
   ["Video", ["tv", "studio", "replays"]],
 ] as const;
@@ -300,7 +302,7 @@ export default function Hub({ tab }: { tab: string }) {
           </nav>
         </>
       )}
-      {!["builder", "chemistry", "squad", "cup", "tv", "weekly", "awards"].includes(tab) &&
+      {!["ranked", "builder", "chemistry", "squad", "cup", "tv", "weekly", "awards"].includes(tab) &&
         tab !== "replays" &&
         tab !== "maps" && (
           <div className="hub-line">
@@ -371,6 +373,13 @@ export default function Hub({ tab }: { tab: string }) {
           </div>
         ) : tab === "builder" ? (
           <Builder games={games} />
+        ) : tab === "ranked" ? (
+          <Ranked
+            key={location.hash}
+            games={games}
+            partial={!data.live || data.incomplete}
+            initial={new URLSearchParams(location.hash.split("?")[1]).get("contender") ?? player.steamId}
+          />
         ) : tab === "cup" ? (
           <Cup games={games} partial={!data.live || data.incomplete} me={identity()?.steamId ?? ""} />
         ) : tab === "arcade" ? (

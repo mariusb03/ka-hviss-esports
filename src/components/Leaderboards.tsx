@@ -293,6 +293,9 @@ export default function Leaderboards() {
       <div className="leaderboards-header">
         <div>
           <h1 id="leaderboards-title">Leaderboards</h1>
+          <a className="cup-entry" href="#hub?tab=ranked">
+            Ranked seasons ↗
+          </a>{" "}
           <a className="cup-entry" href="#hub?tab=cup">
             Squad Cup · Weekly standings ↗
           </a>

@@ -1399,3 +1399,25 @@ test("Player DNA connects form, squad races and replay evidence", async ({ page 
     "true",
   );
 });
+
+test("Ranked seasons reveal a contender, filter promotion battles and browse trophies", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-30T14:00:00Z"));
+  await page.goto("/#hub?tab=ranked&contender=" + toonga.steamId);
+  const panel = page.locator(".rk");
+  const picker = panel.getByRole("combobox", { name: "Contender" });
+  await expect(picker).toHaveValue(toonga.steamId);
+  await panel.getByRole("button", { name: /Reveal rank/ }).click();
+  const modal = page.getByRole("dialog", { name: "Rank reveal" });
+  await expect(modal).toContainText("Toonga");
+  await modal.getByRole("button", { name: "Continue" }).click();
+  await expect(modal).toBeHidden();
+  await panel.getByRole("button", { name: "Promotion battles" }).click();
+  await expect(panel.locator(".rk-log a").first()).toContainText(/Promot|Series/);
+  await panel.locator(".rk-row").filter({ hasText: "Brotato" }).click();
+  await expect(picker).toHaveValue(brotato.steamId);
+  await panel.getByRole("combobox", { name: "Season", exact: true }).selectOption("2026-11");
+  await expect(panel.locator(".rk-info")).toContainText("November 2026");
+  await expect(panel.locator(".rk-cups>div")).toHaveCount(4);
+  await expect(page.locator("body")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+});
