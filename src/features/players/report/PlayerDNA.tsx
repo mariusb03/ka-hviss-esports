@@ -166,6 +166,7 @@ export function PlayerDNA({
         </div>
       </div>
       <footer>
+        <a href={"#hub?tab=ranked&contender=" + id}>Ranked seasons ↗</a>
         {duo && (
           <a href={"#hub?tab=builder&five=" + id + "," + duo.player.steamId}>
             <img {...portrait(duo.player)} alt="" />
