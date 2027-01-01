@@ -326,7 +326,9 @@ main .squad-home nav small {
   }
   main .squad-home nav a {
     font-size: 14px;
-    padding: 10px;
+    gap: 2px;
+    min-height: 46px;
+    padding: 5px 8px;
   }
 }
 .squad-record {
@@ -380,8 +382,8 @@ main .arc-goals progress {
   }
   main .arc-goals article {
     grid-template-columns: 1fr auto;
-    padding: 10px;
-    gap: 5px;
+    padding: 7px 10px;
+    gap: 4px;
   }
   main .arc-goals article strong {
     font-size: 15px;
