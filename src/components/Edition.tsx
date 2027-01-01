@@ -1,3 +1,4 @@
+import { News } from "../features/chronicle";
 import { SquadGoals } from "../features/arcade";
 import { useState } from "react";
 import type { ArchivedStatMatch as Game } from "../data/match-stat-history";
@@ -68,6 +69,7 @@ export default function Edition({ games, season }: { games: Game[]; season: bool
       {!season && !key && current && current !== today && (
         <p className="week-fallback">No games this week. Showing the latest week with matches.</p>
       )}
+      {!season && current && !!pool.length && <News games={games} pool={pool} week={current} />}
       {!season && current && (
         <div className="arc">
           <SquadGoals key={current} edition={current} games={games} />

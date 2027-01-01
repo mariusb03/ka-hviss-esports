@@ -1,0 +1,36 @@
+main .nu-ballot {
+  padding: 16px;
+  border: 1px solid #418581;
+  background: #092630;
+  color: #edfefe;
+  border-radius: 14px;
+  margin-block: 12px;
+}
+main .nu-ballot select {
+  max-width: 100%;
+  width: 100%;
+  margin: 8px 0;
+}
+main .nu-ballot fieldset {
+  border: 0;
+  padding: 6px 0;
+  margin: 0;
+  min-width: 0;
+}
+main .nu-ballot legend {
+  color: #83ffe2;
+  font-weight: bold;
+}
+main .nu-ballot button {
+  margin: 4px;
+  min-height: 38px;
+  white-space: normal;
+  background: #143942;
+  color: #fff;
+  border: 1px solid #719599;
+}
+main .nu-ballot button[aria-pressed="true"] {
+  background: #92f6db;
+  color: #081e24;
+  opacity: 1;
+}

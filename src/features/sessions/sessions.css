@@ -423,3 +423,38 @@ main .ss-film a:hover {
 .ss-run header {
   flex-wrap: wrap;
 }
+.ss-ceremony {
+  padding: 12px 18px;
+  background: radial-gradient(circle at 17% 85%, #6c4a21, #101d22 45%);
+  border: 1px solid #dba95e;
+  border-radius: 14px;
+  color: #ffdb8b;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.ss-ceremony > div {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ss-ceremony img {
+  width: clamp(76px, 20vw, 180px);
+  aspect-ratio: 1;
+  object-fit: cover;
+  object-position: top;
+}
+main .ss-ceremony h3 {
+  font: italic 900 clamp(25px, 3vw, 44px)/1 var(--display);
+  color: white;
+  margin: 8px 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ss-ceremony > div {
+    animation: ss-pop 0.55s ease-out;
+  }
+}

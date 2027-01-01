@@ -1,3 +1,4 @@
+import { Ballot } from "./Ballot";
 import type { TeamHistory } from "../../data/team-history";
 import { useState } from "react";
 import { players } from "../../data/players";
@@ -31,6 +32,17 @@ export default function RoomView({ history, player }: { history?: TeamHistory; p
       ) : room.id ? (
         <>
           <p>Signed in as {name(me)} · Favorites are private. Posts, votes and plans are visible to teammates.</p>
+          {history && (
+            <Ballot
+              key={location.hash}
+              games={history.matches}
+              me={me}
+              items={items}
+              busy={busy}
+              submit={submit}
+              remove={remove}
+            />
+          )}
           <button onClick={markRead}>
             Mark read · {items.filter((i) => i.owner !== me && i.created > lastSeen).length} new
           </button>

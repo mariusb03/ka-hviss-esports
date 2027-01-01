@@ -1,7 +1,7 @@
 import { useEffect, useState, type MouseEvent } from "react";
 import type { ClipSelection } from "./useHighlightBrowser";
 
-type ReturnPoint = ClipSelection & { queue: number; page: number };
+type ReturnPoint = ClipSelection & { count: number; queue: number; page: number };
 
 // Only store a key in browser history. Keep mix objects in memory and scope
 // snapshots to individual visits, even when multiple entries share a URL.
@@ -36,6 +36,7 @@ export function useClipReturn(enabled: boolean) {
     visits.delete(key);
     visits.set(key, {
       ...selection,
+      count: event.currentTarget.querySelectorAll(".highlight-queue__clip").length,
       queue: event.currentTarget.querySelector(".highlight-queue ol")?.scrollTop ?? 0,
       page: window.scrollY,
     });

@@ -135,3 +135,21 @@ test("private favorites back up and restore, and a failed remote write stays rem
   await expect(page.getByRole("button", { name: "Lock picks" })).toBeEnabled();
   expect(mock.requests.filter(({ path, method }) => path === "/api/team" && method === "POST")).toHaveLength(2);
 });
+test("squad vote uses an authenticated match reference and preserves chat drafts", async ({ page, mock }) => {
+  mock.respond("/api/team", async (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: roomFixture() });
+    const entry = route.request().postDataJSON();
+    expect(entry).toMatchObject({ kind: "vote", ref: expect.stringMatching(/^reaction:/), body: "fire" });
+    await route.fulfill({
+      json: roomFixture([{ ...entry, owner: brotato.steamId, id: "vote-id", created: testDate }]),
+    });
+  });
+  await page.goto(roomRoute);
+  const chat = page.getByLabel("Team message");
+  await chat.fill("Keep my draft");
+  const vote = page.getByRole("button", { name: /On fire/ });
+  await vote.click();
+  await expect(vote).toHaveAttribute("aria-pressed", "true");
+  await expect(vote).toBeDisabled();
+  await expect(chat).toHaveValue("Keep my draft");
+});

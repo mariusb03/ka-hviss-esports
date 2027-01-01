@@ -6,6 +6,8 @@ import { formatMapName } from "../../data/match-format";
 import { pct, won } from "../../data/hub";
 import { scout, lineup, record, rosterIds } from "./model";
 import "./builder.css";
+import { Night } from "./Night";
+import { formatLeetifyRating } from "../../data/match-format";
 
 const winRate = (games: Game[]) => pct(games.filter(won).length, games.length);
 const storageKey = "nupix-squad-draft";
@@ -21,12 +23,21 @@ function initial(recent: string[]) {
   return recent;
 }
 
-export default function Builder({ games }: { games: Game[] }) {
+export default function Builder({
+  games,
+  night,
+  refresh,
+}: {
+  games: Game[];
+  night?: boolean;
+  refresh?: () => void;
+}) {
   const data = useMemo(() => scout(games, competition), [games]);
   const [ids, set] = useState(() => initial(data.recent));
   const [out, swap] = useState("");
-  const [locked, lock] = useState(false);
-  const { slots, shared, maps, pairs, entry, support } = lineup(data, ids);
+  const [locked, lock] = useState(!!night && ids.length === 5);
+  const draft = lineup(data, ids);
+  const { slots, shared, maps, pairs, entry, support } = draft;
   const full = ids.length === 5;
   const outgoing = slots.find((p) => p.id === out);
   function choose(next: string[]) {
@@ -36,6 +47,7 @@ export default function Builder({ games }: { games: Game[] }) {
     const params = new URLSearchParams(location.hash.split("?")[1]);
     if (params.has("five")) {
       params.set("five", next.join(","));
+      params.delete("map");
       history.replaceState(history.state, "", "#hub?" + params.toString());
     }
     try {
@@ -59,6 +71,7 @@ export default function Builder({ games }: { games: Game[] }) {
   if (out) bench.sort((a, b) => b.played.length - a.played.length || b.links - a.links);
   return (
     <div className="squad-builder" data-locked={locked}>
+      {night && refresh && <Night games={games} draft={draft} refresh={refresh} locked={locked} />}
       <div className="draft-bar">
         <strong role="status">
           {locked ? "✓ Lineup locked" : full ? "Squad ready" : "Pick your squad"} · {ids.length}/5
@@ -90,7 +103,10 @@ export default function Builder({ games }: { games: Game[] }) {
               <span>0{i + 1}</span>
               <img {...portrait(s.player)} alt="" />
               <b>{s.player.name}</b>
-              <em>{out === s.id ? "Swap out" : s.role}</em>
+              <em>
+                {out === s.id ? "Swap out" : s.role}
+                {night && " · " + formatLeetifyRating(s.base)}
+              </em>
             </button>
           ) : (
             <div className="draft-empty" key={i}>
@@ -123,6 +139,7 @@ export default function Builder({ games }: { games: Game[] }) {
               <a className={locked ? "draft-cta" : ""} href={"#map-prep?five=" + ids.join(",")}>
                 Map veto ↗
               </a>
+              {!night && <a href={"#hub?tab=night&five=" + ids.join(",")}>Match Night HQ ↗</a>}
             </>
           )
         )}

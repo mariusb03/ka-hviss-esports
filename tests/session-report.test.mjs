@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { players } from "../src/data/players.ts";
-import { sessions, locate, report, summary } from "../src/features/sessions/report.ts";
+import { sessions, locate, report, summary } from "../src/data/session-report.ts";
 const game = (hour, teamScore = [13, 10]) => ({
   id: String(hour),
   key: String(hour),

@@ -135,3 +135,78 @@ export function moments(s: Sample, team: string[], layer: Layer, who: string, si
   }
   return events;
 }
+
+// Limit recommendations to observed, attributable events with a known outcome.
+export function drills(rows: ReturnType<typeof report>["rows"]) {
+  const groups = new Map<string, { call: string; events: { s: Sample; ms: number; lost: boolean }[] }>();
+  for (const { s, group, side } of rows) {
+    if (s.winner !== "CT" && s.winner !== "T") continue;
+    const lost = side !== s.winner;
+    function add(label: string, call: string, ms: number) {
+      const bucket = groups.get(label) ?? { call, events: [] };
+      bucket.events.push({ s, ms, lost });
+      groups.set(label, bucket);
+    }
+    const bomb = s.motion.bomb;
+    if (bomb?.site)
+      add(
+        side + " · " + bomb.site + " after plant",
+        side === "CT"
+          ? "Wait for a second defender and flash the retake together."
+          : "Set a crossfire and peek on the defuse tap.",
+        bomb.ms,
+      );
+    const first = s.motion.deaths
+      .filter(
+        (d) =>
+          d.attacker != null &&
+          s.motion.players[d.attacker] &&
+          s.motion.players[d.victim] &&
+          s.motion.players[d.victim].side !== s.motion.players[d.attacker].side,
+      )
+      .sort((a, b) => a.seconds - b.seconds)[0];
+    if (first && group.some((p) => p.i === first.victim))
+      add(
+        side + " · after losing first contact",
+        side === "CT"
+          ? "Fall back after contact and call for a supporting flash."
+          : "Pair the entry with a trader before swinging.",
+        first.seconds * 1000,
+      );
+  }
+  return Array.from(groups, ([label, { call, events }]) => ({
+    label,
+    call,
+    n: events.length,
+    losses: events.filter((e) => e.lost),
+  }))
+    .filter((v) => v.n >= 3 && v.losses.length > v.n / 2)
+    .sort((a, b) => b.losses.length - a.losses.length)
+    .slice(0, 2);
+}
+
+export function flashReview(rows: ReturnType<typeof report>["rows"]) {
+  const unique = new Map<string, { friends: number; foes: number; thrown: number }>();
+  for (const { s, group } of rows) {
+    for (const { id } of group) {
+      const p = members(s.game).find((p) => p.steam64_id === id);
+      if (
+        p?.flashbang_hit_friend == null ||
+        p.flashbang_hit_foe == null ||
+        p.flashbang_thrown == null ||
+        p.flashbang_thrown <= 0
+      )
+        continue;
+      unique.set(s.key + ":" + id, {
+        friends: p.flashbang_hit_friend,
+        foes: p.flashbang_hit_foe,
+        thrown: p.flashbang_thrown,
+      });
+    }
+  }
+  const stats = [...unique.values()];
+  return stats.reduce(
+    (a, b) => ({ friends: a.friends + b.friends, foes: a.foes + b.foes, thrown: a.thrown + b.thrown }),
+    { friends: 0, foes: 0, thrown: 0 },
+  );
+}

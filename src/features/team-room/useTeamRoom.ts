@@ -43,7 +43,7 @@ export function useTeamRoom(player: string, onRemoteSaved: () => void) {
       const saved = await saveRoomChange(room, local, player, command);
       if ("room" in saved) {
         setRoom(saved.room);
-        onRemoteSaved();
+        if ("kind" in command && command.kind === "post") onRemoteSaved();
       } else {
         setLocal(saved.local);
       }

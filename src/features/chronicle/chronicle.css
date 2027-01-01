@@ -1,0 +1,184 @@
+.nu-hall {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 335px), 1fr));
+  align-items: start;
+}
+.nu-hall > p {
+  grid-column: 1/-1;
+  margin: 0;
+}
+.nu-hall article,
+.nu-news,
+.nu-era {
+  border-radius: 14px;
+  overflow: hidden;
+  padding: clamp(14px, 2vw, 24px);
+  position: relative;
+  color: #fff4dd;
+  background: #13282d;
+  border: 1px solid #997947;
+  isolation: isolate;
+  min-width: 0;
+}
+.nu-hall article {
+  background-size: cover;
+  padding-right: 34%;
+  overflow-wrap: anywhere;
+}
+.nu-hall img {
+  position: absolute;
+  right: -3%;
+  bottom: 0;
+  width: 37%;
+  height: 100%;
+  object-fit: contain;
+  object-position: bottom;
+  z-index: -1;
+  filter: drop-shadow(0 0 23px #ffd57355);
+}
+.nu-hall strong {
+  display: block;
+  font: italic 950 62px/1 var(--display);
+  color: #ffda87;
+  margin-top: 12px;
+}
+main .nu-hall h2,
+main .nu-news h3 {
+  font: italic 900 clamp(24px, 2.8vw, 42px)/1.05 var(--display);
+  margin: 10px 0;
+  color: inherit;
+}
+main .nu-hall a,
+main .nu-news a,
+main .nu-era a {
+  display: block;
+  color: #98ffe6;
+  padding-block: 7px;
+  line-height: 1.4;
+  font-size: 14px;
+}
+.nu-hall summary {
+  cursor: pointer;
+  padding: 7px 0;
+}
+main .nu-news {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 26%;
+  align-items: center;
+  color: #0c202a;
+  background: repeating-linear-gradient(0deg, #fff3d5, #f9eacc 4px);
+  border-top: 6px double #152429;
+}
+main .nu-news img {
+  width: 100%;
+  align-self: end;
+  filter: sepia(0.4);
+  margin-bottom: -18px;
+}
+main .nu-news a,
+main .nu-news p,
+main .nu-news small {
+  color: #154448;
+  background: transparent;
+  font-weight: 700;
+}
+main .nu-era {
+  margin-block: 16px;
+  display: grid;
+  gap: 10px;
+  background: linear-gradient(115deg, #071821, #123f42);
+  border-color: #4e978e;
+}
+main .nu-era > div {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+main .nu-era button {
+  flex: 1;
+  color: white;
+  border: 1px solid #769eab;
+  background: #0f2831;
+  padding: 8px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+main .nu-era button b {
+  display: block;
+  color: inherit;
+}
+main .nu-era button[aria-pressed="true"] {
+  background: #8effdc;
+  color: #052525;
+}
+main .nu-era input {
+  width: 100%;
+  min-width: 0;
+  accent-color: #74fcda;
+}
+main .nu-era p {
+  margin: 4px 0;
+  color: #d6ecee;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nu-hall article,
+  .nu-news img,
+  .nu-era article {
+    animation: nu-unveil 0.45s ease-out both;
+  }
+  .nu-hall article:nth-child(even) {
+    animation-delay: 0.09s;
+  }
+  .nu-hall img {
+    transition: transform 0.3s;
+  }
+  .nu-hall article:hover img {
+    transform: scale(1.055);
+  }
+}
+@keyframes nu-unveil {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.nu-hall article.nu-five {
+  grid-column: 1/-1;
+  padding: 14px;
+  background: linear-gradient(100deg, #112930, #3e3022);
+  text-align: center;
+}
+.nu-five div {
+  display: flex;
+  justify-content: center;
+}
+.nu-hall .nu-five img {
+  position: static;
+  width: 19%;
+  max-width: 138px;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  object-position: top;
+  filter: none;
+  z-index: auto;
+}
+main .hub[data-hub="hall"] > nav[aria-label="Team hub"],
+main .hub[data-hub="hall"] > .hub-label {
+  display: none;
+}
+main .hub[data-hub="hall"] .hub-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+@media (min-width: 850px) {
+  main .hub[data-hub="hall"] .hub-picker {
+    grid-area: 1/1;
+    justify-self: end;
+  }
+  main .hub[data-hub="hall"] > h1 {
+    grid-area: 1/1;
+  }
+}

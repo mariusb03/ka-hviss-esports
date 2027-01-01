@@ -32,5 +32,9 @@ export function useResource<T>(source?: Loader<T> | string) {
     setResult(undefined);
     setAttempt((value) => value + 1);
   }
-  return { data: current?.data, error: current?.error, loading: Boolean(source && !current), retry };
+  // A manual background refresh keeps the current view mounted while the same source reloads.
+  function refresh() {
+    setAttempt((v) => v + 1);
+  }
+  return { refresh, data: current?.data, error: current?.error, loading: Boolean(source && !current), retry };
 }

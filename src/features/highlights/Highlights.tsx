@@ -194,6 +194,7 @@ export default function Highlights({
             playlist={!!playlist}
           />
           <HighlightQueue
+            initialCount={saved?.count}
             active={active}
             clips={clips}
             title={

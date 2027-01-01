@@ -1,21 +1,21 @@
-main .hub[data-hub="builder"] {
+main .hub:is([data-hub="builder"], [data-hub="night"]) {
   gap: 10px;
 }
-main .hub[data-hub="builder"] > nav,
-main .hub[data-hub="builder"] > .hub-label {
+main .hub:is([data-hub="builder"], [data-hub="night"]) > nav,
+main .hub:is([data-hub="builder"], [data-hub="night"]) > .hub-label {
   display: none;
 }
-main .hub[data-hub="builder"] .hub-picker {
+main .hub:is([data-hub="builder"], [data-hub="night"]) .hub-picker {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 @media (min-width: 700px) {
-  main .hub[data-hub="builder"] .hub-picker {
+  main .hub:is([data-hub="builder"], [data-hub="night"]) .hub-picker {
     grid-area: 1/1;
     justify-self: end;
   }
-  main .hub[data-hub="builder"] > h1 {
+  main .hub:is([data-hub="builder"], [data-hub="night"]) > h1 {
     grid-area: 1/1;
   }
 }

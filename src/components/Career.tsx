@@ -1,3 +1,4 @@
+import Export from "./ui/ExportCard";
 import ScrollRow from "./ScrollRow";
 import { Academy } from "./Academy";
 import { useState } from "react";
@@ -12,38 +13,6 @@ import { useResource } from "../data/use-resource";
 import { loadTeamHistory } from "../data/team-history";
 function name(id: string) {
   return players.find((p) => p.steamId === id)?.name ?? "Nupix";
-}
-function Export({ title, lines }: { title: string; lines: string[] }) {
-  return (
-    <button
-      onClick={() => {
-        const canvas = document.createElement("canvas");
-        canvas.width = 1200;
-        canvas.height = 675;
-        const ctx = canvas.getContext("2d")!;
-        const wash = ctx.createLinearGradient(0, 0, 1200, 650);
-        wash.addColorStop(0, "#102e44");
-        wash.addColorStop(1, "#041017");
-        ctx.fillStyle = wash;
-        ctx.fillRect(0, 0, 1200, 675);
-        ctx.fillStyle = "#ffb777";
-        ctx.font = "bold 28px sans-serif";
-        ctx.fillText("NUPIX   /   COUNTER-STRIKE 2", 65, 75);
-        ctx.fillStyle = "#9decff";
-        ctx.font = "italic 900 78px sans-serif";
-        ctx.fillText(title, 65, 190, 1070);
-        ctx.fillStyle = "white";
-        ctx.font = "bold 34px sans-serif";
-        lines.slice(0, 7).forEach((s, i) => ctx.fillText(s, 65, 266 + i * 54, 1070));
-        const a = document.createElement("a");
-        a.download = "Nupix.png";
-        a.href = canvas.toDataURL();
-        a.click();
-      }}
-    >
-      Download card ↓
-    </button>
-  );
 }
 export function Career({ games, id, earned }: { games: Game[]; id: string; earned: string[] }) {
   const { played, ratings, avg } = form(games, id);

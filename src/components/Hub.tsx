@@ -19,6 +19,7 @@ import type { ArchivedStatMatch as Game } from "../data/match-stat-history";
 import { Personal, Wrapped } from "./Personal";
 import Chemistry from "./Chemistry";
 
+const Hall = lazy(() => import("../features/chronicle/Hall"));
 const Sessions = lazy(() => import("../features/sessions"));
 const Builder = lazy(() => import("../features/squad-builder"));
 import { Ranked, Inbox, usePublishBadge } from "../features/ranked";
@@ -31,6 +32,8 @@ const TV = lazy(() => import("./Channel"));
 const Edition = lazy(() => import("./Edition"));
 const tabs = {
   squad: "Team HQ",
+  night: "Match Night HQ",
+  hall: "Hall of Fame",
   sessions: "Session reports",
   inbox: "Notifications",
   ranked: "Ranked seasons",
@@ -49,8 +52,8 @@ const tabs = {
   replays: "Replay desk",
 };
 const sections = [
-  ["Squad", ["squad", "sessions", "builder", "cup", "weekly", "room"]],
-  ["Progress", ["overview", "ranked", "inbox", "arcade", "awards", "wrapped"]],
+  ["Squad", ["squad", "night", "sessions", "builder", "cup", "weekly", "room"]],
+  ["Progress", ["overview", "hall", "ranked", "inbox", "arcade", "awards", "wrapped"]],
   ["Analysis", ["chemistry", "maps"]],
   ["Video", ["tv", "studio", "replays"]],
 ] as const;
@@ -255,8 +258,8 @@ function Desk({ games }: { games: Game[] }) {
     </>
   );
 }
-export default function Hub({ tab }: { tab: string }) {
-  const { data, error, retry } = useResource(loadTeamHistory);
+export default function Hub({ tab, view }: { tab: string; view: string }) {
+  const { data, error, retry, refresh } = useResource(loadTeamHistory);
   const [chosen, choose] = useState(
     () =>
       players.find((p) => p.steamId === new URLSearchParams(location.hash.split("?")[1]).get("film"))?.steamId ??
@@ -306,7 +309,19 @@ export default function Hub({ tab }: { tab: string }) {
           </nav>
         </>
       )}
-      {!["sessions", "ranked", "builder", "chemistry", "squad", "cup", "tv", "weekly", "awards"].includes(tab) &&
+      {![
+        "hall",
+        "night",
+        "sessions",
+        "ranked",
+        "builder",
+        "chemistry",
+        "squad",
+        "cup",
+        "tv",
+        "weekly",
+        "awards",
+      ].includes(tab) &&
         tab !== "replays" &&
         tab !== "maps" && (
           <div className="hub-line">
@@ -357,6 +372,9 @@ export default function Hub({ tab }: { tab: string }) {
           <Room history={data} key={player.steamId} player={player.steamId} />
         ) : !data ? null : tab === "squad" ? (
           <div className="arc squad-home">
+            <a className="surface-button" href="#hub?tab=night">
+              Match Night HQ ↗
+            </a>
             <div className="squad-lineup">
               {players.map((p) => (
                 <a href={"#player/" + p.steamId} key={p.steamId}>
@@ -370,6 +388,7 @@ export default function Hub({ tab }: { tab: string }) {
               <a href="#hub?tab=builder">Squad Builder ↗</a>
               <a href="#hub?tab=chemistry">Player chemistry ↗</a>
               <a href="#hub?tab=cup">Squad Cup ↗</a>
+              <a href="#hub?tab=hall">Hall of Fame ↗</a>
               <a href="#hub?tab=weekly">Weekly report ↗</a>
               <a href="#hub?tab=room">Team room ↗</a>
               <a href="#hub?tab=overview">My season ↗</a>
@@ -377,6 +396,10 @@ export default function Hub({ tab }: { tab: string }) {
           </div>
         ) : tab === "sessions" ? (
           <Sessions history={data} match={new URLSearchParams(location.hash.split("?")[1]).get("match")} />
+        ) : tab === "hall" ? (
+          <Hall games={games} />
+        ) : tab === "night" ? (
+          <Builder key={view} games={games} night refresh={refresh} />
         ) : tab === "builder" ? (
           <Builder games={games} />
         ) : tab === "inbox" ? (
