@@ -34,3 +34,9 @@ main .nu-ballot button[aria-pressed="true"] {
   color: #081e24;
   opacity: 1;
 }
+main .nu-ballot textarea {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  font: inherit;
+}

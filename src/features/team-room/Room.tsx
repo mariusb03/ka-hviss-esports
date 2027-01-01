@@ -1,3 +1,4 @@
+import PracticeBallot from "./PracticeBallot";
 import { Ballot } from "./Ballot";
 import type { TeamHistory } from "../../data/team-history";
 import { useState } from "react";
@@ -118,6 +119,7 @@ export default function RoomView({ history, player }: { history?: TeamHistory; p
           )}
         </p>
       )}
+      {room && !room.id && history && <PracticeBallot key={location.hash} history={history} me={me} />}
       <p role="status">{message}</p>
       <PredictionLeague
         history={history}

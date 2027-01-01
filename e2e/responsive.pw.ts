@@ -1667,3 +1667,27 @@ test("awards ceremony, card download and career comparison", async ({ page }) =>
   await era.getByRole("button", { name: /Current/ }).click();
   await expect(era.getByRole("slider")).not.toHaveValue("0");
 });
+test("practice voting separates local profiles, persists, copies and undoes without a post", async ({
+  page,
+  mock,
+}) => {
+  mock.respond("/api/team", (route) => route.fulfill({ json: { enabled: false } }));
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true }),
+  );
+  await page.goto("/#hub?tab=room");
+  const panel = page.locator(".nu-ballot");
+  const player = panel.getByLabel("Voting as");
+  await player.selectOption(brotato.steamId);
+  await panel.getByRole("button", { name: /On fire/ }).click();
+  await page.reload();
+  await player.selectOption(brotato.steamId);
+  await expect(panel.getByRole("button", { name: /On fire/ })).toHaveAttribute("aria-pressed", "true");
+  await player.selectOption(toonga.steamId);
+  await panel.getByRole("button", { name: /On fire/ }).click();
+  await panel.getByRole("button", { name: "Copy practice tally" }).click();
+  await expect(panel.getByLabel("Practice tally")).toHaveValue(/On fire × 2/);
+  await panel.getByRole("button", { name: "Undo reaction" }).click();
+  await expect(panel.getByRole("button", { name: /On fire/ })).toHaveText(/1$/);
+  expect(mock.requests.filter((r) => r.method === "POST")).toEqual([]);
+});

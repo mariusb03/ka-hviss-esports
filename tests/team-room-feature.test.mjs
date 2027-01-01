@@ -237,3 +237,26 @@ test("a time correction in partial history cannot move an archived ticket across
     assert.deepEqual(result.table, []);
   }
 });
+import { readPracticeVotes, writePracticeVote } from "../src/features/team-room/room-storage.ts";
+test("practice ballots do not share storage with predictions and preserve other owners", () => {
+  const data = new Map([["nupix:predictions", "[]"]]);
+  const store = { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => data.set(k, v) };
+  writePracticeVote("a", "mvp:m", "x", store);
+  writePracticeVote("b", "mvp:m", "y", store);
+  writePracticeVote("b", "mvp:m", undefined, store);
+  assert.deepEqual(
+    readPracticeVotes(store).map((i) => i.owner),
+    ["a"],
+  );
+  assert.equal(data.get("nupix:predictions"), "[]");
+  assert.throws(
+    () =>
+      writePracticeVote("a", "mvp:m", "y", {
+        ...store,
+        setItem() {
+          throw new Error("quota");
+        },
+      }),
+    /quota/,
+  );
+});
