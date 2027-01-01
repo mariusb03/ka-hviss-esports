@@ -1,3 +1,4 @@
+import { sessionLink } from "../data/sessions";
 import HistoryNotice from "./HistoryNotice";
 import { uniquePlayerRows } from "../../shared/players";
 import { Fragment, useMemo } from "react";
@@ -382,6 +383,7 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
                           {session.margin} rounds
                         </small>
                       )}
+                      <a href={sessionLink(match.id)}>Session report ↗</a>
                     </h2>
                   )}
                   <div

@@ -1,3 +1,4 @@
+import { sessionLink } from "../data/sessions";
 import { usePublishBadge } from "../features/ranked";
 import { loadTeamHistory } from "../data/team-history";
 import { useResource } from "../data/use-resource";
@@ -161,6 +162,7 @@ function Result({
         <Moment key={"film-" + game.id} id={game.id} />
         <a href={"#review-" + game.id + "/debrief"}>Player debrief ↗</a>
         <a href={"#review-" + game.id + "/stats"}>Full scoreboard ↗</a>
+        <a href={sessionLink(game.id)}>Session report ↗</a>
         <RecapButton
           summary={game}
           key={game.id}
