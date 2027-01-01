@@ -29,6 +29,7 @@ main .nu-ballot button {
   color: #fff;
   border: 1px solid #719599;
 }
+main .nu-ballot button:is(:hover, :focus-visible),
 main .nu-ballot button[aria-pressed="true"] {
   background: #92f6db;
   color: #081e24;

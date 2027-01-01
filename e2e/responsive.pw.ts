@@ -1679,7 +1679,17 @@ test("practice voting separates local profiles, persists, copies and undoes with
   const panel = page.locator(".nu-ballot");
   const player = panel.getByLabel("Voting as");
   await player.selectOption(brotato.steamId);
-  await panel.getByRole("button", { name: /On fire/ }).click();
+  const reaction = panel.getByRole("button", { name: /On fire/ });
+  await reaction.focus();
+  await expect(reaction).toHaveCSS("background-color", "rgb(146, 246, 219)");
+  await expect(reaction).toHaveCSS("color", "rgb(8, 30, 36)");
+  if (await page.evaluate(() => matchMedia("(hover:hover)").matches)) {
+    await reaction.blur();
+    await reaction.hover();
+    await expect(reaction).toHaveCSS("background-color", "rgb(146, 246, 219)");
+    await expect(reaction).toHaveCSS("color", "rgb(8, 30, 36)");
+  }
+  await reaction.click();
   await page.reload();
   await player.selectOption(brotato.steamId);
   await expect(panel.getByRole("button", { name: /On fire/ })).toHaveAttribute("aria-pressed", "true");
