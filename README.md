@@ -9,7 +9,7 @@ Open **Team → Match Night HQ** to edit the local five, simulate a veto and ret
 - **Tactical Map Room** links drills to lost rounds when a majority of at least three observed outcomes went against the squad. Flash totals use full-match player records once per demo, even when a single round is selected.
 - **Hall of Fame** shows first record setters and earlier marks. **Weekly magazine** compares UTC weeks. A map upset means a win after winning fewer than 40% of the previous five to ten games on that map in the same mode.
 - **Player evolution** in the player profile compares rolling five-game windows of recorded Leetify ratings. Missing ratings do not count as zero.
-- **Team room** uses the existing authenticated vote command for match reactions and player picks. The reference prefixes are `reaction:` and `mvp:` followed by the archive key. The body contains a reaction code or roster Steam ID. The latest loaded vote per owner counts across historical IDs. Counts cover the returned room history only. Guests cannot submit these ballots.
+- **Team room** uses the existing authenticated vote command for match reactions and player picks. The reference prefixes are `reaction:` and `mvp:` followed by the archive key. The body contains a reaction code or roster Steam ID. The latest loaded vote per owner counts across historical IDs. Counts cover the returned room history only. Guests cannot submit these ballots. Device practice uses a separate local store. Players can pass a device around and copy the practice tally. These entries never sync or replace failed authenticated writes.
 - **Highlights** starts with 60 queue entries and expands through the selected clip. Jump to clip always includes the complete filtered selection.
 
 ## Quality checks

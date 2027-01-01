@@ -73,3 +73,23 @@ export function storeSeenStamp(stamp: string) {
     /* keep the in-memory stamp */
   }
 }
+
+const ballotKey = "nupix:practice-ballots-v1";
+export function readPracticeVotes(storage?: RoomStorage) {
+  return readList(ballotKey, storage)
+    .filter(isRoomEntry)
+    .filter((i) => i.kind === "vote");
+}
+export function writePracticeVote(
+  owner: string,
+  ref: string,
+  body: string | undefined,
+  storage: RoomStorage = localStorage,
+) {
+  const saved = JSON.parse(storage.getItem(ballotKey) ?? "[]");
+  if (!Array.isArray(saved) || !saved.every(isRoomEntry)) throw new Error("Unreadable ballots");
+  const next: RoomEntry[] = saved.filter((i) => i.owner !== owner || i.ref !== ref);
+  if (body) next.unshift({ owner, kind: "vote", ref, id: ref, body, created: new Date().toISOString() });
+  storage.setItem(ballotKey, JSON.stringify(next));
+  return next;
+}
