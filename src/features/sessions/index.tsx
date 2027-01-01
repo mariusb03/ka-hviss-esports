@@ -10,8 +10,9 @@ import { publishedReview } from "../../replay/published";
 import { highlightLibrary } from "../../replay/videos";
 import { highlightClipKey, highlightTitle, isReverseClip } from "../../replay/video-format";
 import { compareHighlightQuality } from "../../replay/highlight-quality";
-import { report, result, record, sessions, locate, summary } from "./report";
+import { report, result, record, sessions, locate, summary } from "../../data/session-report";
 import "./sessions.css";
+import ExportCard from "../../components/ui/ExportCard";
 
 const date = new Intl.DateTimeFormat("en-GB", {
   weekday: "short",
@@ -62,6 +63,8 @@ function Report({ games, partial }: { games: Game[]; partial: boolean }) {
   const star = mvp?.winners[0] ?? r.table[0].player;
   const [id, focus] = useState(star.steamId);
   const player = r.table.find((t) => t.player.steamId === id) ?? r.table[0];
+  const [award, reveal] = useState(-1);
+  const prize = r.awards[award];
   const [copied, set] = useState("");
   const keySet = new Set(games.flatMap(ids));
   const clips = highlightLibrary.filter((c) => keySet.has(c.matchId)).sort(compareHighlightQuality);
@@ -130,7 +133,22 @@ function Report({ games, partial }: { games: Game[]; partial: boolean }) {
         >
           Copy for Discord
         </button>
+        {!!r.awards.length && (
+          <button aria-expanded={!!prize} onClick={() => reveal(prize ? -1 : 0)}>
+            {prize ? "Close ceremony" : "Play awards"}
+          </button>
+        )}
+        <ExportCard
+          title={r.record}
+          lines={[
+            title(games) + (partial ? " · Partial history" : ""),
+            r.story,
+            ...r.awards.map((a) => a.title + " · " + a.winners.map((p) => p.name).join(" + ") + " · " + a.detail),
+          ]}
+        />
         <span role="status">{copied}</span>
+        <a href="#hub?tab=night">Next match ↗</a>
+        <a href={"#hub?tab=room&match=" + encodeURIComponent(end.id)}>Vote on last match ↗</a>
         <details>
           <summary>How it’s scored</summary>
           <p>
@@ -144,6 +162,23 @@ function Report({ games, partial }: { games: Game[]; partial: boolean }) {
       </div>
       {copied.startsWith("Select") && (
         <textarea aria-label="Discord summary" readOnly rows={8} value={text} onFocus={(e) => e.target.select()} />
+      )}
+      {prize && (
+        <section className="ss-ceremony" aria-label="Awards ceremony">
+          <div key={prize.title} aria-live="polite">
+            <img {...portrait(prize.winners[0])} alt="" />
+            <div>
+              <small>
+                {award + 1} / {r.awards.length} · {prize.title}
+              </small>
+              <h3>{prize.winners.map((p) => p.name).join(" + ")}</h3>
+              <b>{prize.detail}</b>
+            </div>
+          </div>
+          <button onClick={() => reveal(award + 1 < r.awards.length ? award + 1 : -1)}>
+            {award + 1 < r.awards.length ? "Next award →" : "Finish"}
+          </button>
+        </section>
       )}
       {partial && <p role="status">Partial history · session boundaries and awards may change.</p>}
       <section ref={timeline} tabIndex={-1} className="ss-run" aria-label="Session timeline">

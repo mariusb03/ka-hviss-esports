@@ -1596,3 +1596,74 @@ test("session report follows a player, navigates history and offers manual copy"
   await page.getByRole("link", { name: "Newer →" }).click();
   await expect(page.locator(".ss-story")).toContainText("2 straight wins");
 });
+test("match night and the hall connect lineup, session and history", async ({ page }) => {
+  await page.goto("/#hub?tab=night");
+  await expect(page.getByRole("region", { name: "Match night briefing" })).toBeVisible();
+  await page.getByRole("link", { name: /Scoreboard & awards/ }).click();
+  await expect(page.locator(".ss-cover")).toBeVisible();
+  await page.getByRole("link", { name: /Next match ↗/ }).click();
+  await expect(page.locator(".night-desk")).toBeVisible();
+  await page.goto("/#hub?tab=hall");
+  await expect(page.locator(".nu-hall article").first()).toBeVisible();
+  await page.locator(".nu-hall summary").first().click();
+  await expect(page.locator(".nu-hall details[open] a").first()).toBeVisible();
+  await page.goto("/#hub?tab=weekly");
+  await expect(page.locator(".nu-news")).toBeVisible();
+});
+test("long highlight queues expand and jump past the first batch", async ({ page }) => {
+  await page.goto("/#highlights");
+  const list = page.locator(".highlight-queue");
+  const jump = list.getByLabel("Jump to clip");
+  await expect(jump.locator("option").first()).toBeAttached();
+  const total = await jump.locator("option").count();
+  expect(total).toBeGreaterThan(120);
+  await expect(list.locator(".highlight-queue__clip")).toHaveCount(60);
+  await list.getByRole("button", { name: /Show more clips/ }).click();
+  await expect(list.locator(".highlight-queue__clip")).toHaveCount(120);
+  await jump.selectOption({ index: total - 1 });
+  await expect(list.locator(".highlight-queue__clip").last()).toHaveAttribute("aria-pressed", "true");
+});
+test("match night preserves unlocked edits on results refresh", async ({ page }) => {
+  await page.goto("/#hub?tab=night");
+  const night = page.locator(".squad-builder");
+  await night.getByRole("button", { name: "Edit lineup" }).click();
+  await night.getByRole("button", { name: "Refresh results" }).click();
+  await expect(night.getByText("History reloaded")).toBeVisible();
+  await expect(night.getByRole("button", { name: "Lock lineup" })).toBeEnabled();
+});
+
+test("match night brings the veto winner back with the same five", async ({ page }) => {
+  await page.goto("/#hub?tab=night");
+  const five = page.locator(".draft-stage button");
+  await expect(five).toHaveCount(5);
+  const names = await five.evaluateAll((buttons) => buttons.map((b) => b.getAttribute("aria-label")));
+  await page.getByRole("link", { name: /Map veto/ }).click();
+  const panel = page.locator(".veto");
+  await expect(panel.getByText("Simulate a veto · 5/5")).toBeVisible();
+  const cards = panel.locator(".veto-grid button:enabled");
+  await expect(cards.first()).toBeVisible();
+  for (let i = 0; i < 6 && (await cards.count()) > 1; i++) await cards.first().click();
+  const winner = await panel.locator("h3").innerText();
+  await panel.getByRole("link", { name: /Match Night HQ/ }).click();
+  await expect(page.locator(".night-desk")).toContainText("Veto winner");
+  await expect(page.locator(".night-desk h2").last()).toHaveText(winner, { ignoreCase: true });
+  expect(await five.evaluateAll((buttons) => buttons.map((b) => b.getAttribute("aria-label")))).toEqual(names);
+});
+test("awards ceremony, card download and career comparison", async ({ page }) => {
+  await page.goto("/#hub?tab=sessions&match=30315306-b0b5-4a6f-91b5-7e4f19306479");
+  await page.getByRole("button", { name: "Play awards" }).click();
+  const ceremony = page.locator(".ss-ceremony");
+  await expect(ceremony).toContainText("Session MVP");
+  await ceremony.getByRole("button", { name: /Next award/ }).click();
+  await expect(ceremony).toContainText("Sharpest aim");
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: /Download card/ }).click();
+  expect((await download).suggestedFilename()).toBe("Nupix.png");
+  await page.goto("/#player/" + brotato.steamId);
+  await page.getByRole("button", { name: "Player DNA", exact: true }).click();
+  const era = page.locator(".nu-era");
+  await era.getByRole("button", { name: /Debut/ }).click();
+  await expect(era.getByRole("slider")).toHaveValue("0");
+  await era.getByRole("button", { name: /Current/ }).click();
+  await expect(era.getByRole("slider")).not.toHaveValue("0");
+});

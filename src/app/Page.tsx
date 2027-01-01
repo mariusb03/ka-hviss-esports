@@ -18,7 +18,7 @@ const MapPrep = lazy(() => import("../components/MapPrep"));
 export default function Page({ route, view, feed }: { route: Route; view: string; feed: MatchFeed }) {
   switch (route.page) {
     case "hub":
-      return <Hub tab={route.tab} />;
+      return <Hub tab={route.tab} view={view} />;
     case "review":
       return <MatchReview key={route.props.id} {...route.props} />;
     case "import":

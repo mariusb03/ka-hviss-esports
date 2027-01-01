@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { scoreLabel } from "../../replay/verified-scores";
 import ClipPreview from "../../components/ClipPreview";
 import ShareHighlight from "../../components/ShareHighlight";
@@ -7,6 +7,7 @@ import type { PublishedHighlight } from "../../replay/videos";
 import { clipName, matchDate } from "./clip-display";
 
 export default function HighlightQueue({
+  initialCount,
   clips,
   active,
   title,
@@ -14,6 +15,7 @@ export default function HighlightQueue({
   onAutoplayChange,
   select,
 }: {
+  initialCount?: number;
   clips: PublishedHighlight[];
   active: PublishedHighlight;
   title: string;
@@ -24,6 +26,9 @@ export default function HighlightQueue({
   const queue = useRef<HTMLOListElement>(null);
   // Keep transport and random selections in view without scrolling the page.
   const position = clips.findIndex((c) => c.src === active.src);
+  const batch = 60;
+  const [limit, expand] = useState(Math.max(initialCount ?? 0, batch));
+  const count = Math.max(limit, Math.ceil((position + 1) / batch) * batch);
   useEffect(() => {
     const list = queue.current;
     const current = list?.children[position];
@@ -68,7 +73,7 @@ export default function HighlightQueue({
         </div>
       )}
       <ol ref={queue}>
-        {clips.map((clip, index) => (
+        {clips.slice(0, count).map((clip, index) => (
           <li key={clip.src}>
             <button
               className="highlight-queue__clip"
@@ -94,6 +99,22 @@ export default function HighlightQueue({
             <ShareHighlight compact clip={clip} />
           </li>
         ))}
+        {clips.length > count && (
+          <li>
+            <button
+              className="surface-button"
+              type="button"
+              onClick={() => {
+                expand(count + batch);
+                requestAnimationFrame(() =>
+                  queue.current?.children[count]?.querySelector("button")?.focus({ preventScroll: true }),
+                );
+              }}
+            >
+              Show more clips · {clips.length - count} left
+            </button>
+          </li>
+        )}
       </ol>
     </section>
   );

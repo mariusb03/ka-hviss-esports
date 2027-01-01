@@ -1,8 +1,8 @@
-import { groupSessions } from "../../data/sessions.ts";
-import { ids, members, mean, performance as replayStats, row } from "../../data/hub.ts";
-import { players, type Player } from "../../data/players.ts";
-import { formatLeetifyRating as rating, formatMapName } from "../../data/match-format.ts";
-import type { ArchivedStatMatch as Game } from "../../data/match-stat-history.ts";
+import { groupSessions } from "./sessions.ts";
+import { ids, members, mean, performance as replayStats, row } from "./hub.ts";
+import { players, type Player } from "./players.ts";
+import { formatLeetifyRating as rating, formatMapName } from "./match-format.ts";
+import type { ArchivedStatMatch as Game } from "./match-stat-history.ts";
 
 type Field = "leetify_rating" | "dpr" | "total_kills" | "total_hs_kills" | "flashbang_hit_friend" | "flash_assist";
 const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
@@ -143,6 +143,11 @@ export function report(games: Game[], index: Parameters<typeof replayStats>[2]) 
     "Friendly fireflies",
     (p) => p.friendly,
     (n) => n + " teammate flash hits",
+  );
+  best(
+    "Biggest climb",
+    (p) => (p.ratings.length >= 2 ? p.ratings.at(-1)! - p.ratings[0] : undefined),
+    (n) => rating(n) + " first to last rated game",
   );
   const pairs = table
     .flatMap((a, i) =>

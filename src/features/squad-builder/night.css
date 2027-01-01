@@ -1,0 +1,70 @@
+main .night-desk {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  background-size: cover;
+  background-position: center;
+  overflow: hidden;
+  border: 1px solid #427576;
+  border-radius: 16px;
+  color: #f5ffff;
+}
+main .night-desk > div {
+  padding: clamp(14px, 2vw, 26px);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+main .night-desk > div + div {
+  background: #0b242caf;
+  border-left: 3px solid #ffcc74;
+}
+main .night-desk small {
+  color: #81ffe2;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+main .night-desk h2 {
+  font: italic 900 clamp(26px, 3vw, 48px)/1 var(--display);
+  margin: 10px 0;
+  text-transform: uppercase;
+}
+main .night-desk p {
+  color: #d7e6ed;
+  font-size: 14px;
+  line-height: 1.45;
+  margin: 8px 0;
+}
+main .night-desk a,
+main .night-desk button {
+  margin: 4px 5px 4px 0;
+  display: inline-block;
+  white-space: normal;
+}
+.night-lead {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #ffcf75;
+}
+.night-lead img {
+  width: 64px;
+  height: 72px;
+  object-fit: cover;
+  object-position: top;
+  border-bottom: 2px solid currentColor;
+}
+@media (max-width: 740px) {
+  main .night-desk {
+    grid-template-columns: 1fr;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .night-lead img {
+    animation: night-enter 0.5s ease-out both;
+  }
+}
+@keyframes night-enter {
+  from {
+    opacity: 0;
+    transform: translateX(-18px) rotate(-5deg);
+  }
+}

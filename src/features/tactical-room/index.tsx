@@ -1,3 +1,4 @@
+import { Drills } from "./Drills";
 import { useMemo, useState } from "react";
 import { players, type Player } from "../../data/players";
 import { portrait, mapPhoto } from "../../data/stage";
@@ -181,6 +182,7 @@ export default function TacticalRoom({ games, player }: { games: Game[]; player:
               {data.missing > 0 && (
                 <button onClick={retry}>Partial data · retry {data.missing} missing rounds</button>
               )}
+              <Drills rows={plan.rows} />
               <div className="tac-layout" data-split={!utility && mode === "Compare"}>
                 <Radar
                   key={[siteFilter, map, game, layer, who, mode, lower, round].join("/")}

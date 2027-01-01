@@ -238,6 +238,12 @@ export default function MapVeto({
           >
             Tactical Map Room ↗
           </a>
+          <a
+            className="surface-button"
+            href={"#hub?tab=night&five=" + team.join(",") + "&map=" + encodeURIComponent(final.map)}
+          >
+            Match Night HQ ↗
+          </a>
         </div>
       )}
       {!!bans.length && <p aria-live="polite">Banned · {bans.map(mapLabel).join(" → ")}</p>}

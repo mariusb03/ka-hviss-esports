@@ -1,3 +1,4 @@
+import { Evolution } from "../../chronicle";
 import { useState } from "react";
 import type { TeamHistory } from "../../../data/team-history";
 import type { Player } from "../../../data/players";
@@ -60,6 +61,7 @@ export function CareerStage({ player, history }: { player: Player; history: Team
             {100 - (xp % 100)} XP to level {level + 1} · {games.length} archived games
             {history.incomplete || !history.live ? " · Partial history" : ""}
           </p>
+          <Evolution games={history.matches} id={id} />
           <h3>Personal bests</h3>
           <div className="career-bests">
             {keys.map((key) => {

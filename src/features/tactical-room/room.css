@@ -311,3 +311,25 @@ main .hub[data-hub="maps"] .hub-picker {
     animation: density-bloom 0.65s ease-out;
   }
 }
+.tac-drills {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+  gap: 10px;
+}
+.tac-drills > div {
+  background: #102731;
+  border-inline-start: 3px solid #ffa56d;
+  padding: 14px;
+  border-radius: 6px;
+  color: #ffe1bc;
+}
+.tac-drills p {
+  color: #e2f3f4;
+  margin: 6px 0;
+}
+main .tac-drills a {
+  display: inline-block;
+  color: #79f3da;
+  padding: 8px 12px 8px 0;
+  font-weight: 750;
+}

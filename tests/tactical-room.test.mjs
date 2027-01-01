@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { moments, participants, report } from "../src/features/tactical-room/evidence.ts";
+import { moments, participants, report, drills } from "../src/features/tactical-room/evidence.ts";
 import { players } from "../src/data/players.ts";
 const [a, b] = players.map((p) => p.steamId);
 function sample(round = 1) {
@@ -65,4 +65,24 @@ test("split rosters and unknown results do not inflate team records", () => {
   s.motion.players[1].side = "T";
   assert.equal(report([s], [a]).rows.length, 0);
   assert.equal(moments(s, [a], "Plants", "").length, 0);
+});
+test("drills require repeated attributed outcomes and link to the correct moment", () => {
+  const rounds = [2, 3, 4].map((n) => ({ ...sample(n), winner: "T" }));
+  const plan = () => drills(report(rounds, []).rows);
+  assert.equal(plan().length, 2);
+  assert.deepEqual(
+    plan().map((d) => d.losses[0].ms),
+    [30000, 14000],
+  );
+  rounds[0].winner = undefined;
+  assert.deepEqual(plan(), []);
+  rounds[0].winner = "CT";
+  rounds[1].winner = "CT";
+  assert.deepEqual(plan(), []);
+});
+import { flashReview } from "../src/features/tactical-room/evidence.ts";
+test("match utility totals are counted once across rounds", () => {
+  const s = sample();
+  Object.assign(s.game.stats[0], { flashbang_hit_friend: 0, flashbang_hit_foe: 3, flashbang_thrown: 2 });
+  assert.deepEqual(flashReview(report([s, { ...s, round: 2 }], []).rows), { friends: 0, foes: 3, thrown: 2 });
 });
