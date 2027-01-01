@@ -1,4 +1,13 @@
-import { HouseIcon, TrophyIcon, CrosshairIcon, PlayIcon, UsersIcon, ShieldIcon } from "@phosphor-icons/react";
+import { useBadge } from "../features/ranked";
+import {
+  BellIcon,
+  HouseIcon,
+  TrophyIcon,
+  CrosshairIcon,
+  PlayIcon,
+  UsersIcon,
+  ShieldIcon,
+} from "@phosphor-icons/react";
 import Finder from "./Finder";
 import "./Navigation.css";
 
@@ -11,6 +20,7 @@ const links = [
 ];
 
 export default function Navigation({ active }: { active: string }) {
+  const unread = useBadge(active);
   return (
     <header className="site-header" data-embedded={window.self !== window.top}>
       <nav className="navigation" aria-label="Main navigation">
@@ -42,6 +52,15 @@ export default function Navigation({ active }: { active: string }) {
         >
           <TrophyIcon size={20} />
           <span>Leaderboards</span>
+        </a>
+        <a
+          href="#hub?tab=inbox"
+          className="inbox-bell"
+          aria-label="Notifications"
+          title={unread + " unread notifications"}
+        >
+          <BellIcon size={21} aria-hidden />
+          {unread > 0 && <b>{unread > 99 ? "99+" : unread}</b>}
         </a>
         <Finder />
       </nav>

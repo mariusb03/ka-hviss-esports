@@ -9,6 +9,7 @@ import { colors } from "./colors";
 import { seasons, monthOf, threshold, divisions } from "./ladder";
 import { movement } from "./movement";
 import "./moment.css";
+import { useUnread, mark } from "./inbox-state";
 
 type Change = NonNullable<ReturnType<typeof movement>>;
 const link = (player: Player, month: string) => "#hub?tab=ranked&contender=" + player.steamId + "&month=" + month;
@@ -16,15 +17,7 @@ const names = (list: Player[]) => list.map((p) => p.name).join(", ");
 
 function Alert({ change, player, month }: { change: Change; player: Player; month: string }) {
   const key = ["nupix:rank-alert", player.steamId, month, change.game.key].join(":");
-  const token = "dismissed";
-  const [read, set] = useState(() => {
-    try {
-      return localStorage.getItem(key) === token;
-    } catch {
-      return false;
-    }
-  });
-  if (read) return null;
+  if (!useUnread([key])) return null;
   return (
     <aside className="rm-alert" role="status">
       <img {...portrait(change.lost[0])} alt="" />
@@ -40,12 +33,7 @@ function Alert({ change, player, month }: { change: Change; player: Player; mont
       <button
         aria-label="Dismiss rank notification"
         onClick={() => {
-          set(true);
-          try {
-            localStorage.setItem(key, token);
-          } catch {
-            /* Session only */
-          }
+          mark([key]);
         }}
       >
         ×

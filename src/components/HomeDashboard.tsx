@@ -1,3 +1,4 @@
+import { usePublishBadge } from "../features/ranked";
 import { loadTeamHistory } from "../data/team-history";
 import { useResource } from "../data/use-resource";
 import { identity } from "../data/identity";
@@ -193,6 +194,7 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
   const form = recentForm(feed.data ?? []);
   const game = form.find((g) => g.id === selected) ?? form[0];
   const ranked = useResource(game ? loadTeamHistory : undefined);
+  usePublishBadge(ranked.data, me);
   const story = game ? (
     <HomeStory
       key={game.id}
