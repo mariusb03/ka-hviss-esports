@@ -20,7 +20,7 @@ import { Personal, Wrapped } from "./Personal";
 import Chemistry from "./Chemistry";
 
 const Builder = lazy(() => import("../features/squad-builder"));
-import { Ranked } from "../features/ranked";
+import { Ranked, Inbox, usePublishBadge } from "../features/ranked";
 const Cup = lazy(() => import("../features/arcade/Cup"));
 const Arcade = lazy(() => import("../features/arcade/Arcade"));
 const TacticalRoom = lazy(() => import("../features/tactical-room"));
@@ -30,6 +30,7 @@ const TV = lazy(() => import("./Channel"));
 const Edition = lazy(() => import("./Edition"));
 const tabs = {
   squad: "Team HQ",
+  inbox: "Notifications",
   ranked: "Ranked seasons",
   cup: "Squad Cup",
   arcade: "Arcade",
@@ -47,7 +48,7 @@ const tabs = {
 };
 const sections = [
   ["Squad", ["squad", "builder", "cup", "weekly", "room"]],
-  ["Progress", ["overview", "ranked", "arcade", "awards", "wrapped"]],
+  ["Progress", ["overview", "ranked", "inbox", "arcade", "awards", "wrapped"]],
   ["Analysis", ["chemistry", "maps"]],
   ["Video", ["tv", "studio", "replays"]],
 ] as const;
@@ -262,6 +263,7 @@ export default function Hub({ tab }: { tab: string }) {
   );
   const [temporary, warn] = useState(false);
   const player = players.find((p) => p.steamId === chosen) ?? players[0];
+  usePublishBadge(data, identity());
   const games = data?.matches ?? [];
   const mine = games.filter((g) => row(g, player.steamId));
   return (
@@ -373,6 +375,12 @@ export default function Hub({ tab }: { tab: string }) {
           </div>
         ) : tab === "builder" ? (
           <Builder games={games} />
+        ) : tab === "inbox" ? (
+          identity() === player ? (
+            <Inbox key={player.steamId} player={player} data={data} />
+          ) : (
+            <p role="status">Choose your player above to see your notifications and weekly rival.</p>
+          )
         ) : tab === "ranked" ? (
           <Ranked
             key={location.hash}

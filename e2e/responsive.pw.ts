@@ -1513,3 +1513,70 @@ test("promotion rays leave the rank replay button tappable", async ({ page }) =>
   await card.getByRole("link", { name: /Ladder/ }).click();
   await expect(page.locator(".rk-info")).toContainText("December 2026");
 });
+
+test("notification bell and activity share player-specific read state and weekly actions", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-12-30T14:00:00Z"));
+  await page.addInitScript((id) => localStorage.setItem("nupix:me", id), brotato.steamId);
+  await page.goto("/");
+  const bell = page.getByRole("link", { name: "Notifications", exact: true }).first();
+  await expect(bell.locator("b")).toBeVisible();
+  await bell.click();
+  const feed = page.getByRole("region", { name: "Competitive activity" });
+  await feed.getByRole("button", { name: "Trophies" }).click();
+  await expect(feed.locator("article").first()).toContainText("unlocked");
+  await feed.getByRole("button", { name: "Unread only" }).click();
+  await feed
+    .getByRole("button", { name: /Mark read/ })
+    .first()
+    .click();
+  await feed.getByRole("button", { name: "Mark all read" }).click();
+  await expect(bell.locator("b")).toHaveCount(0);
+  await page.reload();
+  await expect(feed.getByRole("button", { name: "Mark all read" })).toBeDisabled();
+  await page.locator(".hub-line select").selectOption(selnes.steamId);
+  await expect(bell.locator("b")).toBeVisible();
+  const duel = page.getByRole("region", { name: "Weekly rival challenge" });
+  await expect(duel).toContainText("Selnes");
+  await duel.getByRole("link", { name: /Build duo/ }).click();
+  await expect(page).toHaveURL(new RegExp("tab=builder&five=" + selnes.steamId + ","));
+});
+
+test("inbox preview cannot clear another player's notifications and a saved player gets the bell on direct loads", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-12-30T14:00:00Z"));
+  await page.goto("/#hub?tab=inbox");
+  await expect(page.getByText(/Choose your player above/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mark all read" })).toHaveCount(0);
+  await page.locator(".hub-line select").selectOption(brotato.steamId);
+  await expect(page.locator(".inbox-bell b")).toBeVisible();
+  await page.goto("/#matches");
+  await page.reload();
+  await expect(page.locator(".inbox-bell b")).toBeVisible();
+});
+
+test("reading an overtake in a different tab clears the Home alert", async ({ page, context, mock }) => {
+  await page.clock.setFixedTime(new Date("2099-01-10T12:00Z"));
+  await page.addInitScript((id) => localStorage.setItem("nupix:me", id), brotato.steamId);
+  mock.respond("/api/matches?scope=leaderboards", (r) =>
+    r.fulfill({
+      json: [0, 1, 2].map((i) => ({
+        id: "rank-" + i,
+        key: "rank-" + i,
+        mode: "matchmaking",
+        map: "de_nuke",
+        finishedAt: "2099-01-0" + (i + 1) + "T12:00Z",
+        teamScore: i === 1 ? [12, 12] : [13, 7],
+        stats: [recentFeed[0].stats[i === 0 ? 0 : 1]],
+      })),
+    }),
+  );
+  await page.goto("/");
+  await expect(page.locator(".rm-alert")).toBeVisible();
+  const next = await context.newPage();
+  await next.goto("/#hub?tab=inbox");
+  await next.getByRole("button", { name: "Mark all read" }).click();
+  await expect(page.locator(".rm-alert")).toHaveCount(0);
+  await expect(page.locator(".inbox-bell b")).toHaveCount(0);
+  await next.close();
+});

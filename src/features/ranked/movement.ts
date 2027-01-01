@@ -6,7 +6,7 @@ type Step = Season["board"][number]["steps"][number];
 const compare = (a: Step, b: Step) => a.tier - b.tier || a.points - b.points;
 
 // Apply each result atomically. A teammate who played the same match moves at the same time.
-export function movement(season: Season, id: string, match?: string) {
+export function* timeline(season: Season, id: string) {
   const states = season.board.map((r) => ({
     player: r.player,
     steps: r.steps,
@@ -16,7 +16,7 @@ export function movement(season: Season, id: string, match?: string) {
   const me = states.find((r) => r.player.steamId === id);
   if (!me) return;
   const place = (s?: Step) => (s ? 1 + states.filter((r) => r.current && compare(r.current, s) > 0).length : 0);
-  const alerts = [];
+
   for (const game of season.list) {
     const before = me.current;
     const prior = place(before);
@@ -42,17 +42,23 @@ export function movement(season: Season, id: string, match?: string) {
         if (was <= 0 && now > 0) passed.push(player);
         if (was >= 0 && now < 0) lost.push(player);
       });
-    if (match && ids(game).includes(match) && after !== before)
-      return { before, after, prior, rank, passed, lost, game };
-    if (!match && lost.length && rank > prior) alerts.push({ before, after, prior, rank, passed, lost, game });
+    if (after !== before || passed.length || lost.length || rank !== prior)
+      yield { before, after, prior, rank, passed, lost, game };
   }
-  if (!me.current) return;
-  const current = me.current;
+}
+export function movement(season: Season, id: string, match?: string) {
+  const alerts = [];
+  for (const step of timeline(season, id)) {
+    if (match && ids(step.game).includes(match) && step.after !== step.before) return step;
+    if (!match && step.lost.length && step.rank > step.prior) alerts.push(step);
+  }
+  const current = season.board.find((r) => r.player.steamId === id);
+  if (!current?.rank) return;
   for (const alert of alerts.reverse()) {
     const lost = alert.lost.filter((p) =>
-      states.some((s) => s.player === p && s.current && compare(s.current, current) > 0),
+      season.board.some((r) => r.player === p && r.rank > 0 && r.rank < current.rank),
     );
-    if (lost.length && place(current) > alert.prior) return { ...alert, lost };
+    if (lost.length && current.rank > alert.prior) return { ...alert, lost };
   }
 }
 

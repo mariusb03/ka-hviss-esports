@@ -85,3 +85,37 @@
   border-radius: 50%;
   background: var(--panel-raised);
 }
+.navigation .inbox-bell {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--ink);
+  position: relative;
+  border-radius: 8px;
+}
+.navigation .inbox-bell:hover {
+  color: var(--accent);
+  background: var(--panel-raised);
+}
+.inbox-bell b {
+  position: absolute;
+  right: -3px;
+  top: -2px;
+  min-width: 17px;
+  padding: 0 4px;
+  border-radius: 12px;
+  background: #ffb376;
+  color: #091a26;
+  text-align: center;
+  font: 900 11px/17px system-ui;
+}
+@media (max-width: 1050px) {
+  body .site-header .navigation {
+    gap: 7px;
+  }
+  body .navigation .ranking-link {
+    padding: 7px;
+  }
+}
