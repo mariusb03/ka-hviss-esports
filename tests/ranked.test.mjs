@@ -55,3 +55,64 @@ test("invalid, future, unknown-score, duplicate, split-team and other-mode match
     assert.equal(seasons([{ ...g, ...fields }], now)[0].board[0].rank, 0);
   }
 });
+
+import { movement, recapChanges } from "../src/features/ranked/movement.ts";
+test("a shared game applies simultaneously and the debrief stays at its historical match", () => {
+  const list = games("WWWWW");
+  list[0].previousIds = ["alias"];
+  const s = seasons(list.reverse(), now)[0];
+  const id = players[0].steamId;
+  const first = movement(s, id, "alias");
+  assert.equal(first.rank, 1);
+  assert.equal(first.after.points, 30);
+  assert.equal(first.before, undefined);
+  assert.deepEqual(movement(s, id, "1").passed, []);
+  const last = movement(s, id, "4");
+  assert.equal(last.before.tier, 0);
+  assert.equal(last.after.tier, 1);
+  assert.equal(last.after.points, 0);
+  assert.equal(recapChanges(list, "4", now).get(id), "Promoted to Copper");
+  assert.equal(movement(s, id), undefined);
+});
+test("overtakes can happen while absent and disappear when the spot is reclaimed", () => {
+  const list = games("WDWW");
+  for (const [i, g] of list.entries()) g.stats = [g.stats[i === 1 || i === 2 ? 1 : 0]];
+  const s = seasons(list.slice(0, 3), now)[0];
+  const [a, b] = players;
+  const notification = movement(s, a.steamId);
+  assert.equal(notification.prior, 1);
+  assert.equal(notification.rank, 2);
+  assert.deepEqual(notification.lost, [b]);
+  assert.equal(movement(s, a.steamId, "2"), undefined);
+  assert.deepEqual(movement(s, b.steamId, "2").passed, [a]);
+  assert.equal(movement(seasons(list, now)[0], a.steamId), undefined);
+});
+test("tying a rival and entering the standings do not produce an overtake", () => {
+  const list = games("WW");
+  list.forEach((g, i) => {
+    g.stats = [g.stats[i]];
+  });
+  const s = seasons(list, now)[0];
+  assert.equal(movement(s, players[0].steamId), undefined);
+  assert.equal(movement(s, players[1].steamId, "1").rank, 1);
+});
+test("reclaiming one rival's position keeps an earlier outstanding alert", () => {
+  const list = games("WDWDWL");
+  const participants = [0, 1, 1, 2, 2, 2];
+  list.forEach((g, i) => {
+    g.stats = [{ ...g.stats[0], steam64_id: players[participants[i]].steamId }];
+  });
+  assert.deepEqual(movement(seasons(list, now)[0], players[0].steamId).lost, [players[1]]);
+});
+
+test("a promotion unlock caps the RP gain and later matches cannot leak into the series", () => {
+  const list = games("DWWWWW");
+  const season = seasons(list, now)[0];
+  const id = players[0].steamId;
+  const unlock = movement(season, id, "3");
+  assert.equal(unlock.before.points, 70);
+  assert.equal(unlock.after.points, 90);
+  assert.deepEqual(unlock.after.series, []);
+  assert.deepEqual(movement(season, id, "4").after.series, ["W"]);
+  assert.equal(movement(season, id, "5").after.tier, 1);
+});

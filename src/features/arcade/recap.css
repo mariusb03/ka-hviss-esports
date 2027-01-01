@@ -289,3 +289,21 @@
     }
   }
 }
+.recap-ratings .recap-rp {
+  display: block;
+  white-space: normal;
+  font: 800 12px/1.4 system-ui;
+  color: #ffda90;
+  text-align: left;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) .recap-rp {
+    animation: recap-award 0.55s ease-out backwards;
+  }
+}
+@keyframes recap-award {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}

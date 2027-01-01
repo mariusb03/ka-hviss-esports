@@ -20,7 +20,7 @@ import { Personal, Wrapped } from "./Personal";
 import Chemistry from "./Chemistry";
 
 const Builder = lazy(() => import("../features/squad-builder"));
-const Ranked = lazy(() => import("../features/ranked"));
+import { Ranked } from "../features/ranked";
 const Cup = lazy(() => import("../features/arcade/Cup"));
 const Arcade = lazy(() => import("../features/arcade/Arcade"));
 const TacticalRoom = lazy(() => import("../features/tactical-room"));

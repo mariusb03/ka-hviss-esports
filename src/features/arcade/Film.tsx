@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { players } from "../../data/players";
+import { recapChanges } from "../ranked";
 import { createPortal } from "react-dom";
 import { mapPhoto, portrait } from "../../data/stage";
 import { mapLabel } from "../../data/match-format";
@@ -46,6 +48,22 @@ function Film({ game, exit }: { game: Match; exit: () => void }) {
   const step = position === "summary" ? end : Math.min(position, end);
   const scene = scenes[step - 1];
   const last = step === end;
+  const [now] = useState(() => Date.now());
+  const changes = useMemo(
+    () => (last && data?.live && !data.incomplete ? recapChanges(data.matches, game.id, now) : undefined),
+    [last, data, game.id, now],
+  );
+  const standings = [
+    ...ranked,
+    ...players
+      .filter(
+        (p) =>
+          changes?.has(p.steamId) &&
+          game.rows.some((r) => r.steam64_id === p.steamId) &&
+          !ranked.some((r) => r.player === p),
+      )
+      .map((player) => ({ player, value: undefined })),
+  ];
   const records = last && data?.live && !data.incomplete ? recordBreakers(data.matches, game.id) : [];
   const unlocks = last && data?.live && !data.incomplete ? newBadges(data.matches, game.id) : [];
   const map = mapLabel(game.map || "Match");
@@ -163,17 +181,22 @@ function Film({ game, exit }: { game: Match; exit: () => void }) {
               ))}
             </div>
           )}
-          {last && ranked.length > 0 && (
+          {last && standings.length > 0 && (
             <section className="recap-ratings" aria-label="Roster ratings">
-              {ranked.map(({ player, value }) => (
+              {standings.map(({ player, value }) => (
                 <a
                   key={player.steamId}
                   href={"#review-" + game.id + "/stats?player=" + player.steamId}
                   onClick={exit}
                 >
                   <img {...portrait(player)} alt="" />
-                  <b>{player.name}</b>
-                  <span data-positive={value >= 0}>{formatLeetifyRating(value)}</span>
+                  <b>
+                    {player.name}
+                    {changes?.has(player.steamId) && <em className="recap-rp">{changes.get(player.steamId)}</em>}
+                  </b>
+                  <span data-positive={value != null && value >= 0}>
+                    {value == null ? "—" : formatLeetifyRating(value)}
+                  </span>
                 </a>
               ))}
             </section>
