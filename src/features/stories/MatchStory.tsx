@@ -200,6 +200,7 @@ export function MatchStory({
 export function HomeStory({
   games,
   me,
+  focus,
   choose,
   history,
   notify,
@@ -208,11 +209,14 @@ export function HomeStory({
   notify?: Player;
   games: Games;
   me?: Player;
+  focus?: Player;
   choose: (id: string) => void;
 }) {
   const active = players.filter((p) => games[0]?.stats.some((s) => s.steam64_id === p.steamId));
   const latest = games[0];
+  const satOut = me && !active.some((p) => p.steamId === me.steamId);
   const featured =
+    active.find((p) => p.steamId === focus?.steamId) ??
     active.find((p) => p.steamId === me?.steamId) ??
     active.sort((a, b) => {
       const kills = (p: Player) => latest?.stats.find((s) => s.steam64_id === p.steamId)?.total_kills ?? -1;
@@ -221,10 +225,19 @@ export function HomeStory({
   if (!featured) return null;
   return (
     <div className="story-slot">
-      {history && <RankMoment home data={history} match={latest.id} player={featured} notify={notify} />}
-      {me && featured !== me && (
+      {history && (
+        <RankMoment
+          home
+          data={history}
+          match={latest.id}
+          player={satOut ? undefined : (me ?? featured)}
+          notify={notify}
+        />
+      )}
+      {satOut && (
         <p>
-          {me.name} isn’t in this match. <a href={"#hub?film=" + me.steamId}>See season report →</a>
+          {me.name} sat out · Showing {featured.name}’s match story.{" "}
+          <a href={"#player/" + me.steamId}>Your latest match →</a>
         </p>
       )}
       <MatchStory games={games} player={featured} choose={choose} />

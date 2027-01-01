@@ -199,7 +199,7 @@ export default function RankMoment({
   home = false,
 }: {
   data: TeamHistory;
-  player: Player;
+  player?: Player;
   match: string;
   notify?: Player;
   home?: boolean;
@@ -217,7 +217,7 @@ export default function RankMoment({
     const season = list.find((s) => s.month === month);
     return {
       season,
-      change: season && movement(season, player.steamId, match),
+      change: player && season && movement(season, player.steamId, match),
       alert: notify && data.live && !data.incomplete ? movement(list[0], notify.steamId) : undefined,
     };
   }, [data, match, now, player, notify]);
@@ -227,7 +227,7 @@ export default function RankMoment({
       {alert && notify && (
         <Alert key={notify.steamId + alert.game.key} player={notify} month={monthOf(now)} change={alert} />
       )}
-      {change && season && (
+      {player && change && season && (
         <Card
           key={player.steamId + change.game.key}
           home={home}

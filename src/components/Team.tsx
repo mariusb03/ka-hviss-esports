@@ -322,26 +322,26 @@ function RosterList() {
             </div>
           </details>
         </div>
+        {squad && (
+          <div className="rank-switch" role="group" aria-label="Order squad by">
+            <strong>Order by</strong>
+            {(Object.keys(orders) as Order[]).map((key) => (
+              <button key={key} onClick={() => sort(key)} aria-pressed={order === key}>
+                {orders[key]}
+              </button>
+            ))}
+            <span aria-live="polite">
+              {order === "number"
+                ? "Squad numbers"
+                : order === "recentLeetify"
+                  ? "Last 5 Premier matches"
+                  : order === "premier"
+                    ? "Highest rating first"
+                    : "Leetify profile · highest first"}
+            </span>
+          </div>
+        )}
       </div>
-      {squad && (
-        <div className="rank-switch" role="group" aria-label="Order squad by">
-          <strong>Order by</strong>
-          {(Object.keys(orders) as Order[]).map((key) => (
-            <button key={key} onClick={() => sort(key)} aria-pressed={order === key}>
-              {orders[key]}
-            </button>
-          ))}
-          <span aria-live="polite">
-            {order === "number"
-              ? "Squad numbers"
-              : order === "recentLeetify"
-                ? "Last 5 Premier matches"
-                : order === "premier"
-                  ? "Highest rating first"
-                  : "Leetify profile · highest first"}
-          </span>
-        </div>
-      )}
       {comparing && (
         <div className="pair-dock" aria-label="Selected players" role="group">
           {[0, 1].map((i) => {

@@ -437,8 +437,12 @@ main .team .roster-list:not(.dense, .full) .roster-row dt {
   }
 }
 main .team .roster-tools {
-  display: block;
-  margin-block: 8px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-block: 8px 12px;
 }
 main .team .roster-tools .view-tabs {
   display: flex;
@@ -626,7 +630,7 @@ main .pair-dock a {
   flex-wrap: wrap;
   gap: 6px;
   padding: 7px;
-  margin-bottom: 16px;
+  margin-bottom: 0;
   border-radius: 11px;
   background: #0d222c;
   border: 1px solid #375765;
@@ -907,4 +911,21 @@ main .team .roster-row .rating-trace svg {
 main .team .roster-row .rating-trace circle {
   fill: var(--card);
   stroke: none;
+}
+main .team .roster-tools .rank-switch {
+  margin: 0;
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 960px) {
+  main .team .roster-tools .rank-switch {
+    width: 100%;
+  }
+}
+@media (min-width: 761px) {
+  main #teams.team .team__header:has(a[href="#teams"][aria-current="page"]) {
+    padding: 10px 16px;
+    align-items: center;
+    margin-bottom: 10px;
+  }
 }

@@ -214,13 +214,6 @@
 }
 
 @media (max-width: 600px) {
-  .hub > nav {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-  .hub > nav a {
-    padding-inline: 5px;
-  }
   .hub-pass {
     padding-inline: 8px;
     gap: 0;
@@ -284,38 +277,31 @@ main .hub .hub-line a {
   align-items: center;
 }
 
-main .hub > nav[aria-label="Team hub"] > div {
-  display: grid;
-  gap: 6px;
-}
-main .hub > nav[aria-label="Team hub"] > div > div {
+main .hub .hub-picker {
   display: flex;
-  gap: 4px;
-  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  color: var(--muted);
 }
-main .hub > nav[aria-label="Team hub"] a {
-  font-size: 0.82rem;
-  padding: 8px;
-  white-space: nowrap;
+main .hub .hub-picker select {
+  min-width: 0;
+  max-width: 100%;
 }
-@media (min-width: 851px) {
-  main .hub > nav[aria-label="Team hub"] {
-    display: grid;
-    grid-template-columns: 1.1fr 1.45fr 0.85fr 1fr;
-    align-items: start;
-    gap: 12px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid var(--line);
-  }
+main .hub .hub-picker select:is(:hover, :focus-visible) {
+  color: #031721;
+  background-color: var(--accent);
 }
-@media (min-width: 851px) and (max-width: 1120px) {
-  main .hub > nav[aria-label="Team hub"] {
-    display: none;
+@media (min-width: 850px) {
+  main .hub:not([data-hub="room"]) > h1,
+  main .hub .hub-picker {
+    grid-area: 1/1;
   }
   main .hub .hub-picker {
-    display: flex;
-    gap: 12px;
-    align-items: center;
+    justify-self: end;
+  }
+  main .hub:not([data-hub="room"]) > h1 {
+    max-width: calc(100% - 330px);
+    overflow-wrap: anywhere;
   }
 }
 main .hub > h1 {
@@ -381,15 +367,9 @@ main .room-feed form select {
   min-width: 0;
   width: 100%;
 }
-main .hub .hub-label {
-  letter-spacing: 3px;
-  color: var(--amber);
-}
+
 main .hub h1 {
   width: fit-content;
-}
-main .hub > nav a {
-  border-radius: 30px;
 }
 main .hub .hub-pass {
   position: relative;

@@ -165,7 +165,8 @@ export default function HighlightFilters({
             aria-expanded={filtersOpen}
             onClick={() => toggleFilters(!filtersOpen)}
           >
-            {filtersOpen ? "Hide filters" : hasFilters ? "Edit active filters" : "Filter clips"} · {clips.length}
+            {filtersOpen ? "Hide filters" : hasFilters ? "Edit active filters" : "Filter clips"}
+            {(hasFilters || embedded || filtersOpen) && " · " + clips.length}
           </button>
         </div>
       )}

@@ -483,3 +483,32 @@
     rotate: 8deg;
   }
 }
+@media (min-width: 621px) {
+  main #home .moment-panel {
+    min-width: min(100%, 410px);
+  }
+  main #home .moment-panel > div {
+    min-width: 0;
+    line-height: 1.25;
+  }
+  main #home .moment-panel > .clip-thumb {
+    width: 110px;
+  }
+  main #home .moment-panel strong {
+    padding-right: 6px;
+  }
+  main #home .arc-strip {
+    justify-content: space-between;
+    gap: 6px 12px;
+  }
+}
+@media (min-width: 621px) and (max-width: 1210px) {
+  main #home .moment-panel {
+    flex-basis: 100%;
+  }
+}
+@media (min-width: 1211px) {
+  main #home .arc-strip > a[href="#hub?tab=arcade"] :is(span, small) {
+    display: none;
+  }
+}

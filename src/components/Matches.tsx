@@ -196,7 +196,9 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
           <h1 id="matches-title">Recent matches</h1>
         </div>
         <details className="display-tools" open={Boolean(filtersInitiallyOpen)}>
-          <summary>Filters & tools · {visibleMatches.length} matches</summary>
+          <summary>
+            Filters & tools · {visibleMatches.length} {visibleMatches.length === 1 ? "match" : "matches"}
+          </summary>
           <p className="nupix-muted">Team games with at least two Nupix players.</p>
           <div className="matches__filters">
             {!loading && !error && matches.length > 0 && (

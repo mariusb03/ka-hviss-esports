@@ -1,3 +1,4 @@
+import { uniquePlayerRows } from "../../shared/players.ts";
 import { ArenaLights, FinalScore } from "./ResultScene";
 import ScrollRow from "./ScrollRow";
 
@@ -15,7 +16,11 @@ import "./MatchSpotlight.css";
 
 function lineup(match: TeamMatch) {
   const { main } = matchSummary(match);
-  return main ? teamPlayers(match, main.team_number).filter((p) => rosterIds.has(p.steam64_id)) : [];
+  return main
+    ? teamPlayers({ ...match, stats: uniquePlayerRows(match.stats) }, main.team_number).filter((p) =>
+        rosterIds.has(p.steam64_id),
+      )
+    : [];
 }
 export function MatchSpotlight({ match }: { match: TeamMatch }) {
   const { score, outcome } = matchSummary(match);
