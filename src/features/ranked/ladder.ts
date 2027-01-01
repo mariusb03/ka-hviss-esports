@@ -7,7 +7,15 @@ export const monthOf = (time: number) => calendar.format(time);
 export const divisions = ["Iron", "Copper", "Jade", "Sapphire", "Solar"] as const;
 export const threshold = 90;
 type Result = "W" | "D" | "L";
-type Step = { game: Game; result: Result; tier: number; points: number; battle: boolean; event: string };
+type Step = {
+  game: Game;
+  result: Result;
+  tier: number;
+  points: number;
+  battle: boolean;
+  series: Result[];
+  event: string;
+};
 
 function climb(player: Player, games: Game[]) {
   let tier = 0,
@@ -47,7 +55,7 @@ function climb(player: Player, games: Game[]) {
           ? "Promotion unlocked"
           : (points >= before ? "+" : "") + (points - before) + " RP";
     }
-    steps.push({ game, result, tier, points, battle, event });
+    steps.push({ game, result, tier, points, battle, series, event });
   }
   return {
     player,
@@ -105,6 +113,6 @@ export function seasons(games: Game[], now: number) {
         ];
         return { ...r, rank, trophies };
       });
-      return { month, closed, board };
+      return { month, closed, board, list };
     });
 }

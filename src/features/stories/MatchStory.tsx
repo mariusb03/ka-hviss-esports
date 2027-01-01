@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { RankMoment } from "../ranked";
+import type { TeamHistory } from "../../data/team-history";
+import { Suspense, useState } from "react";
 import { players, type Player } from "../../data/players";
 import { portrait } from "../../data/stage";
 import { formatDate, mapLabel } from "../../data/match-format";
@@ -195,7 +197,19 @@ export function MatchStory({
   );
 }
 
-export function HomeStory({ games, me, choose }: { games: Games; me?: Player; choose: (id: string) => void }) {
+export function HomeStory({
+  games,
+  me,
+  choose,
+  history,
+  notify,
+}: {
+  history?: TeamHistory;
+  notify?: Player;
+  games: Games;
+  me?: Player;
+  choose: (id: string) => void;
+}) {
   const active = players.filter((p) => games[0]?.stats.some((s) => s.steam64_id === p.steamId));
   const latest = games[0];
   const featured =
@@ -207,6 +221,11 @@ export function HomeStory({ games, me, choose }: { games: Games; me?: Player; ch
   if (!featured) return null;
   return (
     <div className="story-slot">
+      {history && (
+        <Suspense fallback={null}>
+          <RankMoment home data={history} match={latest.id} player={featured} notify={notify} />
+        </Suspense>
+      )}
       {me && featured !== me && (
         <p>
           {me.name} isn’t in this match. <a href={"#hub?film=" + me.steamId}>See season report →</a>

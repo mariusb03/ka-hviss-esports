@@ -1,4 +1,5 @@
-import { type CSSProperties, useState } from "react";
+import { RankMoment } from "../ranked";
+import { Suspense, type CSSProperties, useState } from "react";
 import competition from "virtual:nupix-replay-competition";
 import { players } from "../../data/players";
 import { identity } from "../../data/identity";
@@ -202,6 +203,11 @@ export default function PersonalDebrief({
             </div>
           )}
         </div>
+        {data && (
+          <Suspense fallback={null}>
+            <RankMoment data={data} match={id} player={p} />
+          </Suspense>
+        )}
         <Film
           key={plays.map((v) => v.round).join(",")}
           plays={plays}

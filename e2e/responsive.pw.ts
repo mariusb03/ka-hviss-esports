@@ -1421,3 +1421,82 @@ test("Ranked seasons reveal a contender, filter promotion battles and browse tro
   await expect(page.locator("body")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
 });
+
+test("Rank movement follows the debrief while alerts stay with the saved player", async ({ page, mock }) => {
+  await page.clock.setFixedTime(new Date("2099-01-10T12:00Z"));
+  await page.addInitScript((id) => localStorage.setItem("nupix:me", id), brotato.steamId);
+  let count = 3;
+  mock.respond("/api/matches?scope=leaderboards", (r) =>
+    r.fulfill({
+      json: [0, 1, 2, 3, 4, 5].slice(0, count).map((i) => ({
+        id: "rank-" + i,
+        key: "rank-" + i,
+        mode: "matchmaking",
+        map: "de_nuke",
+        finishedAt: "2099-01-0" + (i + 1) + "T12:00Z",
+        teamScore: i === 5 ? [7, 13] : i === 1 || i === 3 ? [12, 12] : [13, 7],
+        stats: [
+          i >= 3
+            ? { ...recentFeed[0].stats[0], steam64_id: toonga.steamId, name: toonga.name }
+            : recentFeed[0].stats[i === 0 ? 0 : 1],
+        ],
+      })),
+    }),
+  );
+  await page.goto("/");
+  const alert = page.locator(".rm-alert");
+  await expect(alert).toContainText("Selnes moved ahead of Brotato");
+  const card = page.locator(".rm-card");
+  await expect(card).toContainText("Brotato");
+  const points = await card.locator(".rm-meter b").innerText();
+  await alert.getByRole("button").click();
+  count = 5;
+  await page.reload();
+  await expect(alert).toContainText("Toonga moved ahead of Brotato");
+  await alert.getByRole("button").click();
+  count = 6;
+  await page.reload();
+  await expect(card).toBeVisible();
+  await expect(alert).toHaveCount(0);
+  await card.getByRole("button", { name: "Replay rank animation" }).click();
+  await card.getByRole("link", { name: /Debrief/ }).click();
+  await expect(page.locator(".personal-report .rm-meter b")).toHaveText(points);
+  await card.getByRole("link", { name: /Ladder/ }).click();
+  await expect(page.locator(".rk-info")).toContainText("December 2026");
+});
+
+test("RP counts animate on Home and the recap keeps RP without a Leetify rating", async ({ page, mock }) => {
+  await page.clock.setFixedTime(new Date("2099-01-12T12:00Z"));
+  const game = {
+    ...recentFeed[0],
+    id: "12345678-1234-4234-8234-123456789abc",
+    finished_at: "2099-01-11T09:00Z",
+    stats: recentFeed[0].stats.map((p) => ({ ...p, leetify_rating: null })),
+  };
+  mock.respond("/api/matches?limit=18", (r) => r.fulfill({ json: [game] }));
+  mock.respond("/api/matches?scope=leaderboards", (r) =>
+    r.fulfill({
+      json: [
+        {
+          id: game.id,
+          key: game.id,
+          finishedAt: game.finished_at,
+          mode: "matchmaking",
+          teamScore: [13, 7],
+          stats: game.stats,
+        },
+      ],
+    }),
+  );
+  await page.goto("/");
+  const card = page.locator(".rm-card");
+  await card.scrollIntoViewIfNeeded();
+  await expect(card).toContainText("+30 RP");
+  await expect(card).toHaveAttribute("data-visible", "true");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(card.locator(".rm-count")).toHaveCSS("animation-name", "none");
+  await page.locator(".arc-launch").click();
+  const film = page.locator(".arc-film");
+  await film.getByRole("button", { name: "Skip" }).click();
+  await expect(film.locator(".recap-rp")).toHaveText(["+30 RP", "+30 RP"]);
+});
