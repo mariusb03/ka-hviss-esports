@@ -1500,3 +1500,16 @@ test("RP counts animate on Home and the recap keeps RP without a Leetify rating"
   await film.getByRole("button", { name: "Skip" }).click();
   await expect(film.locator(".recap-rp")).toHaveText(["+30 RP", "+30 RP"]);
 });
+
+test("promotion rays leave the rank replay button tappable", async ({ page }) => {
+  await page.goto("/#review-0ae72045-94ab-465b-a806-aa81638b50ac/debrief?player=" + toonga.steamId);
+  const card = page.locator(".personal-report .rm-card[data-promoted=true]");
+  await expect(card).toBeVisible();
+  await card.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await expect(card).toHaveAttribute("data-visible", "true");
+  const badge = await card.locator(".rm-badge").elementHandle();
+  await card.getByRole("button", { name: "Replay rank animation" }).click();
+  await expect.poll(() => badge.evaluate((el) => el.isConnected)).toBe(false);
+  await card.getByRole("link", { name: /Ladder/ }).click();
+  await expect(page.locator(".rk-info")).toContainText("December 2026");
+});
