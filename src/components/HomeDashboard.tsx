@@ -38,12 +38,14 @@ function Result({
   form,
   select,
   story,
+  viewer,
 }: {
   feed: MatchFeed;
   game?: TeamMatch;
   form: TeamMatch[];
   select: (id: string) => void;
   story: React.ReactNode;
+  viewer?: string;
 }) {
   const latest = form[0];
   const [progress] = useState(() => {
@@ -160,7 +162,11 @@ function Result({
       <Results form={form} selected={game.id} select={select} />
       <div className="arc-strip">
         <Moment key={"film-" + game.id} id={game.id} />
-        <a href={"#review-" + game.id + "/debrief"}>Player debrief ↗</a>
+        {(!viewer || game.stats.some((p) => p.steam64_id === viewer)) && (
+          <a href={"#review-" + game.id + "/debrief" + (viewer ? "?player=" + viewer : "")}>
+            {viewer ? "Your" : "Player"} debrief ↗
+          </a>
+        )}
         <a href={"#review-" + game.id + "/stats"}>Full scoreboard ↗</a>
         <a href={sessionLink(game.id)}>Session report ↗</a>
         <RecapButton
@@ -200,7 +206,8 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
   const story = game ? (
     <HomeStory
       key={game.id}
-      me={storyPlayer}
+      me={me}
+      focus={storyPlayer}
       history={ranked.data}
       notify={game === form[0] ? me : undefined}
       choose={(id) => {
@@ -228,7 +235,15 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
   ) : null;
   return (
     <section id="home" className="home-dashboard" aria-labelledby="home-title">
-      <Result key={form[0]?.id} game={game} form={form} select={select} feed={feed} story={story} />
+      <Result
+        key={form[0]?.id}
+        game={game}
+        form={form}
+        select={select}
+        feed={feed}
+        story={story}
+        viewer={me?.steamId}
+      />
       {!game && !feed.loading && <Lineup history={[]} />}
       <header className="sr-only">
         <h1 id="home-title">

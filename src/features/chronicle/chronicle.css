@@ -164,21 +164,3 @@ main .nu-era p {
   filter: none;
   z-index: auto;
 }
-main .hub[data-hub="hall"] > nav[aria-label="Team hub"],
-main .hub[data-hub="hall"] > .hub-label {
-  display: none;
-}
-main .hub[data-hub="hall"] .hub-picker {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-@media (min-width: 850px) {
-  main .hub[data-hub="hall"] .hub-picker {
-    grid-area: 1/1;
-    justify-self: end;
-  }
-  main .hub[data-hub="hall"] > h1 {
-    grid-area: 1/1;
-  }
-}

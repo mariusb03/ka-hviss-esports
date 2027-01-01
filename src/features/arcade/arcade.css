@@ -289,20 +289,47 @@ main .arc-goals {
     }
   }
 }
-.squad-home nav {
-  display: flex;
+main .squad-home nav {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
-  flex-wrap: wrap;
 }
-.squad-home nav a {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 46px;
-  flex: 1 0 150px;
-  background: #112d38;
+main .squad-home nav a {
+  display: grid;
+  gap: 4px;
+  align-content: center;
+  min-width: 0;
+  padding: 12px;
+  font-weight: 800;
   border-radius: 10px;
   text-decoration: none;
+  background: #102d39;
+  color: #eeffff;
+}
+main .squad-home nav a:first-child {
+  background: var(--accent);
+  color: var(--color-bg);
+}
+main .squad-home nav a:first-child small {
+  color: inherit;
+}
+main .squad-home nav a:hover {
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+main .squad-home nav small {
+  font-size: 11px;
+  line-height: 1.4;
+}
+@media (max-width: 800px) {
+  main .squad-home nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  main .squad-home nav a {
+    font-size: 14px;
+    gap: 2px;
+    min-height: 46px;
+    padding: 5px 8px;
+  }
 }
 .squad-record {
   color: #a5f2de;
@@ -355,8 +382,8 @@ main .arc-goals progress {
   }
   main .arc-goals article {
     grid-template-columns: 1fr auto;
-    padding: 10px;
-    gap: 5px;
+    padding: 7px 10px;
+    gap: 4px;
   }
   main .arc-goals article strong {
     font-size: 15px;

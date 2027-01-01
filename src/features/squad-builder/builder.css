@@ -1,24 +1,6 @@
 main .hub:is([data-hub="builder"], [data-hub="night"]) {
   gap: 10px;
 }
-main .hub:is([data-hub="builder"], [data-hub="night"]) > nav,
-main .hub:is([data-hub="builder"], [data-hub="night"]) > .hub-label {
-  display: none;
-}
-main .hub:is([data-hub="builder"], [data-hub="night"]) .hub-picker {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-@media (min-width: 700px) {
-  main .hub:is([data-hub="builder"], [data-hub="night"]) .hub-picker {
-    grid-area: 1/1;
-    justify-self: end;
-  }
-  main .hub:is([data-hub="builder"], [data-hub="night"]) > h1 {
-    grid-area: 1/1;
-  }
-}
 .hub .squad-builder {
   --signal: #69ffdd;
   display: grid;

@@ -273,41 +273,25 @@ export default function Hub({ tab, view }: { tab: string; view: string }) {
   const mine = games.filter((g) => row(g, player.steamId));
   return (
     <section className="hub" data-hub={tab}>
-      {tab === "room" ? <a href="#hub">Back to team hub</a> : <small className="hub-label">Team hub</small>}
+      {tab === "room" ? <a href="#hub">Back to team hub</a> : null}
       <h1>
         {tabs[tab as keyof typeof tabs] && Object.hasOwn(tabs, tab) ? tabs[tab as keyof typeof tabs] : "My season"}
       </h1>
       {tab !== "room" && (
-        <>
-          <label className="hub-picker">
-            Section{" "}
-            <select value={tab} onChange={(e) => (location.hash = "#hub?tab=" + e.target.value)}>
-              {sections.map(([label, keys]) => (
-                <optgroup key={label} label={label}>
-                  {keys.map((k) => (
-                    <option key={k} value={k}>
-                      {tabs[k]}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
-          </label>
-          <nav aria-label="Team hub">
+        <label className="hub-picker">
+          Section{" "}
+          <select value={tab} onChange={(e) => (location.hash = "#hub?tab=" + e.target.value)}>
             {sections.map(([label, keys]) => (
-              <div key={label}>
-                <small>{label}</small>
-                <div>
-                  {keys.map((id) => (
-                    <a key={id} aria-current={id === tab ? "page" : undefined} href={"#hub?tab=" + id}>
-                      {tabs[id]}
-                    </a>
-                  ))}
-                </div>
-              </div>
+              <optgroup key={label} label={label}>
+                {keys.map((k) => (
+                  <option key={k} value={k}>
+                    {tabs[k]}
+                  </option>
+                ))}
+              </optgroup>
             ))}
-          </nav>
-        </>
+          </select>
+        </label>
       )}
       {![
         "hall",
@@ -372,9 +356,6 @@ export default function Hub({ tab, view }: { tab: string; view: string }) {
           <Room history={data} key={player.steamId} player={player.steamId} />
         ) : !data ? null : tab === "squad" ? (
           <div className="arc squad-home">
-            <a className="surface-button" href="#hub?tab=night">
-              Match Night HQ ↗
-            </a>
             <div className="squad-lineup">
               {players.map((p) => (
                 <a href={"#player/" + p.steamId} key={p.steamId}>
@@ -382,17 +363,21 @@ export default function Hub({ tab, view }: { tab: string; view: string }) {
                 </a>
               ))}
             </div>
-            <SquadGoals games={games} />
             <nav aria-label="Squad actions">
-              <a href="#hub?tab=maps">Tactical Map Room ↗</a>
-              <a href="#hub?tab=builder">Squad Builder ↗</a>
-              <a href="#hub?tab=chemistry">Player chemistry ↗</a>
-              <a href="#hub?tab=cup">Squad Cup ↗</a>
-              <a href="#hub?tab=hall">Hall of Fame ↗</a>
-              <a href="#hub?tab=weekly">Weekly report ↗</a>
-              <a href="#hub?tab=room">Team room ↗</a>
-              <a href="#hub?tab=overview">My season ↗</a>
+              <a href="#hub?tab=night">
+                <small>Before play</small>Match Night HQ →
+              </a>
+              <a href="#hub?tab=sessions">
+                <small>After play</small>Session reports →
+              </a>
+              <a href="#hub?tab=maps">
+                <small>Review rounds</small>Tactical Map Room →
+              </a>
+              <a href="#hub?tab=weekly">
+                <small>Catch up</small>Weekly magazine →
+              </a>
             </nav>
+            <SquadGoals games={games} />
           </div>
         ) : tab === "sessions" ? (
           <Sessions history={data} match={new URLSearchParams(location.hash.split("?")[1]).get("match")} />

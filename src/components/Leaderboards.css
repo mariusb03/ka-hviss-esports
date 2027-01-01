@@ -283,19 +283,6 @@ main .board-options select {
     overflow-wrap: anywhere;
     padding: 6px 3px;
   }
-  main .leaderboards-page .leaderboard-coverage {
-    display: grid;
-    width: 100%;
-    grid-template-columns: repeat(3, 1fr);
-  }
-  main .leaderboards-page .leaderboard-coverage span {
-    font-size: 0.74rem;
-    padding: 6px;
-    display: grid;
-  }
-  main .leaderboards-page .leaderboard-coverage strong {
-    font-size: 0.96rem;
-  }
 }
 main .ranking-controls {
   display: flex;
@@ -371,18 +358,6 @@ main .leaderboards-page .ranking-notes details[open] {
   flex-basis: 100%;
 }
 @media (max-width: 700px) {
-  main .leaderboards-page .leaderboard-coverage {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    width: 100%;
-  }
-  main .leaderboards-page .leaderboard-coverage > span {
-    padding: 0 8px;
-    align-content: start;
-  }
-  main .leaderboards-page .leaderboard-groups.view-tabs button {
-    min-height: 38px;
-  }
   main .leaderboards-page .ranking-controls {
     gap: 6px;
     margin-block: 0;
@@ -645,4 +620,47 @@ main .leaderboard-card [data-rank="1"] .podium-photo:after {
   font-weight: 800;
   font-size: 14px;
   text-underline-offset: 4px;
+}
+main .leaderboards-page .leaderboards-header {
+  margin-bottom: 8px;
+  padding-bottom: 10px;
+  gap: 6px 20px;
+}
+main .leaderboards-page .board-links {
+  display: flex;
+  gap: 0 16px;
+  flex-wrap: wrap;
+}
+main .leaderboards-page .leaderboards-header h1 {
+  margin-block: 2px 4px;
+}
+@media (max-width: 760px) {
+  main .leaderboards-page .leaderboard-coverage {
+    display: flex;
+    flex-wrap: wrap;
+    width: 100%;
+    gap: 5px 12px;
+  }
+  main .leaderboards-page .leaderboard-coverage > span {
+    padding: 0;
+    border: none;
+    font-size: 13px;
+  }
+  main .leaderboards-page .leaderboard-coverage strong {
+    display: inline;
+    font-size: 16px;
+  }
+  main .leaderboards-page .leaderboard-groups.view-tabs {
+    gap: 2px;
+    padding-top: 3px;
+  }
+  main .leaderboards-page .leaderboard-groups.view-tabs button {
+    min-height: 34px;
+  }
+  main .leaderboards-page .board-links {
+    gap: 0 12px;
+  }
+  main .leaderboards-page .cup-entry {
+    font-size: 13px;
+  }
 }

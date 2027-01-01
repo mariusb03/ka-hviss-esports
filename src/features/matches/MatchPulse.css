@@ -212,3 +212,27 @@ main .game-session a {
 main .game-session a:hover {
   border-color: currentColor;
 }
+main .game-award > a:has(strong) {
+  text-decoration: none;
+}
+main .game-award > a:hover strong {
+  background: #ffebbe;
+}
+@media (max-width: 560px) {
+  main .matches .game-session a {
+    padding: 4px 6px;
+    font-size: 12px;
+  }
+  main .matches .matches__header {
+    align-items: flex-start;
+    width: 100%;
+    justify-content: space-between;
+  }
+  main .matches .matches__header h1 {
+    margin: 0;
+  }
+  main .matches .game-award {
+    font-size: 12px;
+    gap: 4px 8px;
+  }
+}

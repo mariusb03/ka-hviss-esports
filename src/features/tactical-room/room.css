@@ -1,24 +1,6 @@
 main .hub[data-hub="maps"] {
   gap: 10px;
 }
-main .hub[data-hub="maps"] > nav,
-main .hub[data-hub="maps"] > .hub-label {
-  display: none;
-}
-main .hub[data-hub="maps"] .hub-picker {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-@media (min-width: 850px) {
-  main .hub[data-hub="maps"] .hub-picker {
-    grid-area: 1/1;
-    justify-self: end;
-  }
-  main .hub[data-hub="maps"] > h1 {
-    grid-area: 1/1;
-  }
-}
 .hub .tactical {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

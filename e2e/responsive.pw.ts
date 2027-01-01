@@ -363,7 +363,8 @@ test("empty match search can be reset without expanding filters", async ({ page 
 });
 test("the replay desk combines date and map search with ready-only and resets", async ({ page }) => {
   await page.goto("/#hub?tab=replays");
-  const active = page.locator('.hub > nav a[aria-current="page"]');
+  const active = page.getByRole("combobox", { name: "Section", exact: true });
+  await expect(active).toHaveValue("replays");
   if (test.info().project.name === "desktop") {
     await active.hover();
     await expect(active).toHaveCSS("color", "rgb(3, 23, 33)");
@@ -1558,6 +1559,9 @@ test("inbox preview cannot clear another player's notifications and a saved play
 test("reading an overtake in a different tab clears the Home alert", async ({ page, context, mock }) => {
   await page.clock.setFixedTime(new Date("2099-01-10T12:00Z"));
   await page.addInitScript((id) => localStorage.setItem("nupix:me", id), brotato.steamId);
+  mock.respond("/api/matches?limit=18", (r) =>
+    r.fulfill({ json: [{ ...recentFeed[0], stats: [recentFeed[0].stats[1]] }] }),
+  );
   mock.respond("/api/matches?scope=leaderboards", (r) =>
     r.fulfill({
       json: [0, 1, 2].map((i) => ({
@@ -1573,6 +1577,8 @@ test("reading an overtake in a different tab clears the Home alert", async ({ pa
   );
   await page.goto("/");
   await expect(page.locator(".rm-alert")).toBeVisible();
+  await expect(page.locator(".story-slot")).toContainText("Brotato sat out");
+  await expect(page.locator(".rm-card")).toHaveCount(0);
   const next = await context.newPage();
   await next.goto("/#hub?tab=inbox");
   await next.getByRole("button", { name: "Mark all read" }).click();
@@ -1700,4 +1706,35 @@ test("practice voting separates local profiles, persists, copies and undoes with
   await panel.getByRole("button", { name: "Undo reaction" }).click();
   await expect(panel.getByRole("button", { name: /On fire/ })).toHaveText(/1$/);
   expect(mock.requests.filter((r) => r.method === "POST")).toEqual([]);
+});
+
+test("Home keeps rank and debrief tied to the saved player", async ({ page }) => {
+  await page.addInitScript((id) => localStorage.setItem("nupix:me", id), selnes.steamId);
+  await page.goto("/");
+  const debrief = page.locator(".arc-strip a[href*='/debrief']");
+  const href = "#review-" + replayId + "/debrief?player=" + selnes.steamId;
+  await expect(debrief).toHaveAttribute("href", href);
+  await page.getByLabel("Story player").selectOption(brotato.steamId);
+  await expect(debrief).toHaveAttribute("href", href);
+  await page.locator(".result-picks button").nth(1).click();
+  await expect(page.locator(".story-slot")).toContainText("Selnes sat out");
+  await expect(page.locator(".rm-card")).toHaveCount(0);
+  await expect(debrief).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Your latest match" })).toHaveAttribute(
+    "href",
+    "#player/" + selnes.steamId,
+  );
+});
+
+test("Team sections remain reachable through the grouped picker and browser history", async ({ page }) => {
+  await page.goto("/#hub");
+  const picker = page.locator(".hub-picker select");
+  await expect(picker).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Squad actions" }).getByRole("link")).toHaveCount(4);
+  await picker.selectOption("hall");
+  await expect(page.locator(".nu-hall")).toBeVisible();
+  await picker.selectOption("weekly");
+  await expect(page.locator(".nu-news")).toBeVisible();
+  await page.goBack();
+  await expect(picker).toHaveValue("hall");
 });

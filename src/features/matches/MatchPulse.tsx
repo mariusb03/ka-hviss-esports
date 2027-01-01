@@ -16,10 +16,16 @@ export function MatchPulse({ match }: { match: TeamMatch }) {
     <div className="game-pulse">
       {lead && (
         <div className="game-award">
-          <strong>{leaders.length > 1 ? "Joint MVP" : "Squad MVP"}</strong>
+          {leaders.length > 1 && <strong>Joint MVP</strong>}
           {leaders.map((p) => (
             <a key={p.steam64_id} href={base + "/stats?player=" + encodeURIComponent(p.steam64_id)}>
-              {p.name}
+              {leaders.length === 1 ? (
+                <strong>
+                  Squad MVP<span className="sr-only"> · {p.name}</span>
+                </strong>
+              ) : (
+                p.name
+              )}
             </a>
           ))}
           <span>Top Leetify {formatLeetifyRating(lead.leetify_rating)}</span>

@@ -1,9 +1,6 @@
 :root {
   --dock-offset: 74px;
 }
-main .hub-picker {
-  display: none;
-}
 .pair-picker summary,
 .clip-social summary,
 .edition summary,
@@ -255,18 +252,6 @@ main .back-link {
 @media (max-width: 850px) {
   :root {
     --dock-offset: 103px;
-  }
-  main .hub-picker {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  main .hub-picker select {
-    flex: 1;
-    min-width: 0;
-  }
-  main nav[aria-label="Team hub"] {
-    display: none;
   }
   main .match-review .match-review__tabs {
     display: flex;
