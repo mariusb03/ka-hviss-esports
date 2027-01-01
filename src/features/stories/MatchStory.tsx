@@ -1,6 +1,6 @@
 import { RankMoment } from "../ranked";
 import type { TeamHistory } from "../../data/team-history";
-import { Suspense, useState } from "react";
+import { useState } from "react";
 import { players, type Player } from "../../data/players";
 import { portrait } from "../../data/stage";
 import { formatDate, mapLabel } from "../../data/match-format";
@@ -221,11 +221,7 @@ export function HomeStory({
   if (!featured) return null;
   return (
     <div className="story-slot">
-      {history && (
-        <Suspense fallback={null}>
-          <RankMoment home data={history} match={latest.id} player={featured} notify={notify} />
-        </Suspense>
-      )}
+      {history && <RankMoment home data={history} match={latest.id} player={featured} notify={notify} />}
       {me && featured !== me && (
         <p>
           {me.name} isn’t in this match. <a href={"#hub?film=" + me.steamId}>See season report →</a>
