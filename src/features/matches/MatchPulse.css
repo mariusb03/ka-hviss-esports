@@ -199,3 +199,16 @@ main .matches[data-compact="false"] .fixture .result-star:before {
     transform: skew(-10deg) scaleX(1.14);
   }
 }
+main .game-session a {
+  color: var(--accent);
+  padding: 5px 8px;
+  font: 750 13px system-ui;
+  letter-spacing: normal;
+  text-transform: none;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  text-decoration: none;
+}
+main .game-session a:hover {
+  border-color: currentColor;
+}

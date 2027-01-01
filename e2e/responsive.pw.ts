@@ -1580,3 +1580,19 @@ test("reading an overtake in a different tab clears the Home alert", async ({ pa
   await expect(page.locator(".inbox-bell b")).toHaveCount(0);
   await next.close();
 });
+
+test("session report follows a player, navigates history and offers manual copy", async ({ page }) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true }),
+  );
+  await page.goto("/#hub?tab=sessions&match=30315306-b0b5-4a6f-91b5-7e4f19306479");
+  await expect(page.locator(".ss-rail a")).toHaveCount(3);
+  await expect(page.locator(".ss-story")).toContainText("2 straight wins");
+  await page.locator(".ss-board button").last().click();
+  await expect(page.locator(".ss-board button").last()).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Copy for Discord" }).click();
+  await expect(page.getByLabel("Discord summary")).toHaveValue(/2W · 1L/);
+  await page.getByRole("link", { name: "← Older" }).click();
+  await page.getByRole("link", { name: "Newer →" }).click();
+  await expect(page.locator(".ss-story")).toContainText("2 straight wins");
+});

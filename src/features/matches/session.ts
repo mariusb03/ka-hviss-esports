@@ -1,3 +1,4 @@
+import { groupSessions } from "../../data/sessions.ts";
 import { uniquePlayerRows } from "../../../shared/players.ts";
 import { matchTeams, teamPlayers, rosterIds, type TeamMatch } from "../../data/team-match.ts";
 import type { ReviewRound } from "../../data/match-review.ts";
@@ -6,15 +7,7 @@ import type { ReviewRound } from "../../data/match-review.ts";
 // games cannot create artificial gaps or join unrelated sessions.
 export function sessionHeaders(matches: TeamMatch[], visible: TeamMatch[]) {
   const shown = new Set(visible.map((m) => m.id));
-  const groups: TeamMatch[][] = [];
-  let previous = NaN;
-  for (const game of matches) {
-    const time = Date.parse(game.finished_at);
-    const gap = previous - time;
-    if (!(gap >= 0 && gap <= 120 * 60000)) groups.push([]);
-    if (shown.has(game.id)) groups[groups.length - 1].push(game);
-    previous = time;
-  }
+  const groups = groupSessions(matches, (m) => m.finished_at).map((group) => group.filter((m) => shown.has(m.id)));
   return new Map(
     groups
       .filter((group) => group.length)

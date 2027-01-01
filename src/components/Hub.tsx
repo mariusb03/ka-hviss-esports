@@ -19,6 +19,7 @@ import type { ArchivedStatMatch as Game } from "../data/match-stat-history";
 import { Personal, Wrapped } from "./Personal";
 import Chemistry from "./Chemistry";
 
+const Sessions = lazy(() => import("../features/sessions"));
 const Builder = lazy(() => import("../features/squad-builder"));
 import { Ranked, Inbox, usePublishBadge } from "../features/ranked";
 const Cup = lazy(() => import("../features/arcade/Cup"));
@@ -30,6 +31,7 @@ const TV = lazy(() => import("./Channel"));
 const Edition = lazy(() => import("./Edition"));
 const tabs = {
   squad: "Team HQ",
+  sessions: "Session reports",
   inbox: "Notifications",
   ranked: "Ranked seasons",
   cup: "Squad Cup",
@@ -47,7 +49,7 @@ const tabs = {
   replays: "Replay desk",
 };
 const sections = [
-  ["Squad", ["squad", "builder", "cup", "weekly", "room"]],
+  ["Squad", ["squad", "sessions", "builder", "cup", "weekly", "room"]],
   ["Progress", ["overview", "ranked", "inbox", "arcade", "awards", "wrapped"]],
   ["Analysis", ["chemistry", "maps"]],
   ["Video", ["tv", "studio", "replays"]],
@@ -304,7 +306,7 @@ export default function Hub({ tab }: { tab: string }) {
           </nav>
         </>
       )}
-      {!["ranked", "builder", "chemistry", "squad", "cup", "tv", "weekly", "awards"].includes(tab) &&
+      {!["sessions", "ranked", "builder", "chemistry", "squad", "cup", "tv", "weekly", "awards"].includes(tab) &&
         tab !== "replays" &&
         tab !== "maps" && (
           <div className="hub-line">
@@ -373,6 +375,8 @@ export default function Hub({ tab }: { tab: string }) {
               <a href="#hub?tab=overview">My season ↗</a>
             </nav>
           </div>
+        ) : tab === "sessions" ? (
+          <Sessions history={data} match={new URLSearchParams(location.hash.split("?")[1]).get("match")} />
         ) : tab === "builder" ? (
           <Builder games={games} />
         ) : tab === "inbox" ? (
