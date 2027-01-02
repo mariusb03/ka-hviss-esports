@@ -125,6 +125,10 @@ test("Home keeps every Premier card readable and pauses all looping arena effect
   }
   // Keep the approved desktop stage aligned even when the site shell changes.
   await page.setViewportSize({ width: 1640, height: 988 });
+  const header = page.locator(".site-header");
+  await expect(header).toHaveCSS("width", "1640px");
+  await expect(header).toHaveCSS("background-image", "none");
+  await expect(header).toHaveCSS("background-color", "rgb(6, 18, 26)");
   await expect(page.locator("#home .od-arena")).toHaveCSS("width", "1280px");
   await expect(page.locator("#home .od-hero")).toHaveCSS("height", "526px");
   await expect(page.locator("#home .od-deck")).toHaveCSS("width", "1280px");

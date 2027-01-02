@@ -1239,16 +1239,6 @@ html[data-reduce="true"] #home .od-man {
 }
 
 @media (min-width: 1100px) {
-  #root:has(#home) .site-header {
-    background:
-      linear-gradient(
-        to right,
-        transparent calc(50% - 640px),
-        #06121a calc(50% - 640px) calc(50% + 640px),
-        transparent calc(50% + 640px)
-      ),
-      #0c3037;
-  }
   #root:has(#home) .navigation__links a[aria-current] {
     background: none;
     position: relative;
