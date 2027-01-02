@@ -3,10 +3,14 @@ import { mergeStatHistory, type ArchivedStatMatch } from "./match-stat-history";
 
 const historyFiles = import.meta.glob<ArchivedStatMatch[]>("./stat-history/*.json", { import: "default" });
 
+// A fresh, no-store or partial response must never inherit a previous merge.
+// The HTTP cache owns the lifetime of each complete response object.
+const merged = new WeakMap<ArchivedStatMatch[], ArchivedStatMatch[]>();
+
 async function liveHistory(signal: AbortSignal) {
-  const { data: history, partial } = await readJsonResult<ArchivedStatMatch[]>(historyUrl, signal);
+  const { data: history, partial, until } = await readJsonResult<ArchivedStatMatch[]>(historyUrl, signal);
   if (!Array.isArray(history)) throw new Error("Unexpected match history");
-  return { history, partial };
+  return { history, partial, until };
 }
 
 export type HistoryCoverage = { missingMonths: string[]; partial: boolean };
@@ -25,7 +29,7 @@ export async function loadTeamHistory(signal: AbortSignal) {
     ),
     liveHistory(signal).then(
       (result) => ({ ok: true, ...result }),
-      () => ({ ok: false, history: [], partial: false }),
+      () => ({ ok: false, history: [], partial: false, until: 0 }),
     ),
   ]);
   signal.throwIfAborted();
@@ -35,9 +39,13 @@ export async function loadTeamHistory(signal: AbortSignal) {
     file.status === "rejected" ? [months[index].slice("./stat-history/".length, -".json".length)] : [],
   );
   const coverage: HistoryCoverage = { missingMonths, partial: recent.partial };
+  const reusable = recent.ok && recent.until > Date.now() && !missingMonths.length && !recent.partial;
+  const cached = reusable ? merged.get(recent.history) : undefined;
+  const matches = cached ?? mergeStatHistory(archive, recent.history);
+  if (reusable && !cached) merged.set(recent.history, matches);
   return {
     archive,
-    matches: mergeStatHistory(archive, recent.history),
+    matches,
     live: recent.ok,
     coverage,
     incomplete: coverage.partial || missingMonths.length > 0,

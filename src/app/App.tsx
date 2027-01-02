@@ -1,3 +1,4 @@
+import { warmRoute } from "./route-loaders";
 import PlayerPicker from "./PlayerPicker";
 import { identity, preference } from "../data/identity";
 
@@ -6,7 +7,7 @@ import { flushSync } from "react-dom";
 import MiniPlayer from "../components/MiniPlayer";
 import { Loading } from "../components/Experience";
 
-import { Component, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
+import { startTransition, Component, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import Navigation from "../components/Navigation";
 import Page from "./Page";
 import { nextPosition, restorePosition, type MatchPosition } from "./match-position";
@@ -73,7 +74,7 @@ function App() {
         document.startViewTransition(() => {
           if (currentView() === next) flushSync(() => setView(next));
         });
-      } else setView(next);
+      } else startTransition(() => setView(next));
     };
     window.addEventListener("hashchange", onNavigate);
     return () => window.removeEventListener("hashchange", onNavigate);
@@ -120,14 +121,14 @@ function App() {
         <i />
       </div>
       <MiniPlayer />
-      <Navigation active={route.active} />
+      <Navigation active={route.active} warm={warmRoute} />
 
       <main id="content" ref={main} tabIndex={-1}>
-        <PageBoundary key={route.page}>
-          <Suspense fallback={<Loading />}>
+        <Suspense fallback={<Loading />}>
+          <PageBoundary key={route.page}>
             <Page route={route} view={view} feed={feed} />
-          </Suspense>
-        </PageBoundary>
+          </PageBoundary>
+        </Suspense>
       </main>
 
       <Footer />

@@ -204,34 +204,41 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
   const ranked = useResource(game || me ? loadTeamHistory : undefined);
   usePublishBadge(ranked.data, me);
   const story = game ? (
-    <HomeStory
-      key={game.id}
-      me={me}
-      focus={storyPlayer}
-      history={ranked.data}
-      notify={game === form[0] ? me : undefined}
-      choose={(id) => {
-        selectMe(players.find((p) => p.steamId === id));
-        try {
-          sessionStorage.setItem(storyKey, id);
-        } catch {
-          /* Keep local selection when storage is blocked. */
-        }
-      }}
-      games={[
-        game,
-        ...(feed.data ?? []).filter(
-          (g) => g.id !== game.id && Date.parse(g.finished_at) < Date.parse(game.finished_at),
-        ),
-      ].map((g) => ({
-        id: g.id,
-        key: g.data_source + ":" + g.id,
-        finishedAt: g.finished_at,
-        mode: g.data_source,
-        map: g.map_name,
-        stats: g.stats,
-      }))}
-    />
+    <>
+      {me && ranked.loading && (
+        <div className="rank-pending" role="status">
+          Loading season…
+        </div>
+      )}
+      <HomeStory
+        key={game.id}
+        me={me}
+        focus={storyPlayer}
+        history={ranked.data}
+        notify={game === form[0] ? me : undefined}
+        choose={(id) => {
+          selectMe(players.find((p) => p.steamId === id));
+          try {
+            sessionStorage.setItem(storyKey, id);
+          } catch {
+            /* Keep local selection when storage is blocked. */
+          }
+        }}
+        games={[
+          game,
+          ...(feed.data ?? []).filter(
+            (g) => g.id !== game.id && Date.parse(g.finished_at) < Date.parse(game.finished_at),
+          ),
+        ].map((g) => ({
+          id: g.id,
+          key: g.data_source + ":" + g.id,
+          finishedAt: g.finished_at,
+          mode: g.data_source,
+          map: g.map_name,
+          stats: g.stats,
+        }))}
+      />
+    </>
   ) : null;
   return (
     <section id="home" className="home-dashboard" aria-labelledby="home-title">
@@ -249,7 +256,7 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
           Season rank unavailable. <button onClick={ranked.retry}>Retry rank</button>
         </p>
       )}
-      {!game && me && ranked.data && <RankMoment home viewer={me} data={ranked.data} />}
+      {!game && !feed.loading && me && ranked.data && <RankMoment home viewer={me} data={ranked.data} />}
       {!game && !feed.loading && <Lineup history={[]} />}
       <header className="sr-only">
         <h1 id="home-title">

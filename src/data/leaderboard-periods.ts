@@ -17,6 +17,12 @@ const seasonRanges = premierWindows.map(({ number, start, ...window }, index) =>
   return { number, start: Date.parse(start), end: next ? Math.min(end, Date.parse(next.start)) : end };
 });
 
+const calendarDay = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Oslo" });
+export function matchDay(finishedAt: string) {
+  const time = Date.parse(finishedAt);
+  return Number.isFinite(time) ? calendarDay.format(time) : "";
+}
+
 const calendarYear = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Oslo", year: "numeric" });
 type MatchPeriod = Pick<ArchivedStatMatch, "mode" | "finishedAt">;
 

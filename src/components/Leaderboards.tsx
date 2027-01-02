@@ -6,7 +6,6 @@ import { AwardShelf } from "./AwardShelf";
 import { Podium } from "./Competition";
 import { useEffect, useMemo, useState } from "react";
 import {
-  lookupReplayRow,
   buildExtraLeaders,
   formatExtraStat,
   isAverage,
@@ -18,7 +17,7 @@ import {
 } from "../data/extra-match-stats";
 import type { ArchivedStatMatch } from "../data/match-stat-history";
 import { loadTeamHistory, type HistoryCoverage } from "../data/team-history";
-import { filterLeaderboardMatches, leaderboardYears, premierSeasons } from "../data/leaderboard-periods";
+import { filterLeaderboardMatches, leaderboardYears, premierSeasons, matchDay } from "../data/leaderboard-periods";
 import { buildTeamMapRecord } from "../data/team-map-record";
 import { players } from "../data/players";
 import { useResource } from "../data/use-resource";
@@ -229,36 +228,17 @@ export default function Leaderboards() {
   const years = useMemo(() => leaderboardYears(history?.matches ?? []), [history]);
   const result = useMemo(() => {
     if (!history) return null;
-    const matches = filterLeaderboardMatches(history.matches, year, season).filter(
-      (g) => (!from || g.finishedAt.slice(0, 10) >= from) && (!to || g.finishedAt.slice(0, 10) <= to),
-    );
-    const previous = new Map<string, StatLeader[]>();
-    const baseline = new Map<number, ReturnType<typeof buildExtraLeaders>>();
-    for (const category of groups) {
-      for (const metric of category.metrics) {
-        const index = matches.findIndex((g) =>
-          g.stats.some((feed) => {
-            if (!roster.has(feed.steam64_id)) return false;
-            const value = metric.read({ feed, replay: lookupReplayRow(feed, history.replays.get(g.id)) });
-            return value != null && Number.isFinite(value) && (metric.unit !== "ms" || value > 0);
-          }),
-        );
-        if (index < 0) continue;
-        if (!baseline.has(index))
-          baseline.set(
-            index,
-            buildExtraLeaders(matches.slice(index + 1), history.replays, roster, perMatch, minimum),
-          );
-        previous.set(metric.id, baseline.get(index)?.rankings.get(metric.id) ?? []);
-      }
-    }
+    const matches = filterLeaderboardMatches(history.matches, year, season).filter((g) => {
+      if (!from && !to) return true;
+      const day = matchDay(g.finishedAt);
+      return (!from || day >= from) && (!to || day <= to);
+    });
     const saved = matches.filter(({ key, id, previousIds }) =>
       [key, id, ...(previousIds ?? [])].some((match) => history.archived.has(match)),
     ).length;
     return {
       ...buildExtraLeaders(matches, history.replays, roster, perMatch, minimum),
       saved,
-      previous,
       matches,
 
       maps: buildTeamMapRecord(matches),
@@ -388,11 +368,11 @@ export default function Leaderboards() {
                     <summary>{from || to ? (from || "Start") + " → " + (to || "Today") : "Custom dates"}</summary>
                     <div>
                       <label>
-                        From UTC
+                        From (Oslo)
                         <input type="date" value={from} max={to} onChange={(e) => since(e.target.value)} />
                       </label>
                       <label>
-                        Through UTC
+                        Through (Oslo)
                         <input type="date" value={to} min={from} onChange={(e) => until(e.target.value)} />
                       </label>
                       {from && to && from > to && <p role="alert">Start must precede end.</p>}

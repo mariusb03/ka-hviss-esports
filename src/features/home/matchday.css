@@ -519,3 +519,17 @@
 #home .result-picks button[aria-pressed="true"] {
   box-shadow: inset 3px 0 var(--tone);
 }
+
+#home > .shimmer {
+  min-height: calc(100svh - 78px);
+  background: linear-gradient(110deg, transparent 35%, #82e8da10 50%, transparent 65%), var(--panel);
+}
+#home .rank-pending {
+  display: flex;
+  align-items: center;
+  min-height: 62px;
+  margin-bottom: 10px;
+  padding-inline: 12px;
+  border-inline-start: 3px solid var(--accent);
+  color: var(--muted);
+}
