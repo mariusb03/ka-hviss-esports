@@ -21,8 +21,16 @@ const links = [
   ["hub", "Team hub"],
 ];
 
-export default function Navigation({ active, warm }: { active: string; warm: (page: string) => void }) {
-  const viewer = active === "home" ? identity() : undefined;
+export default function Navigation({
+  active,
+  warm,
+  profileMenu,
+}: {
+  profileMenu: boolean;
+  active: string;
+  warm: (page: string) => void;
+}) {
+  const viewer = profileMenu ? identity() : undefined;
   const unread = useBadge(active);
   return (
     <header className="site-header" data-embedded={window.self !== window.top}>
@@ -70,7 +78,7 @@ export default function Navigation({ active, warm }: { active: string; warm: (pa
           {unread > 0 && <b>{unread > 99 ? "99+" : unread}</b>}
         </a>
         <Finder />
-        {active === "home" && (
+        {profileMenu && (
           <button className="od-user" aria-label="Player and settings" popoverTarget="home-settings">
             {viewer && (
               <span>

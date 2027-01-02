@@ -112,7 +112,8 @@
     stroke-dashoffset: -66;
   }
 }
-#home {
+#home,
+#match-list {
   color: #f4fbf8;
   font:
     800 16px Barlow,
@@ -863,7 +864,7 @@
   transform: none;
   border-color: var(--m);
 }
-#home .od-field {
+:is(#home, #match-list) .od-field {
   position: absolute;
   z-index: -1;
   inset: 0;
@@ -874,7 +875,7 @@
     linear-gradient(#438e9124 1px, transparent 1px) 0 0/42px 42px,
     linear-gradient(90deg, #438e9124 1px, transparent 1px) 0 0/42px 42px;
 }
-#home .od-scope {
+:is(#home, #match-list) .od-scope {
   position: absolute;
   width: 790px;
   aspect-ratio: 1;
@@ -886,12 +887,12 @@
   box-shadow: 0 0 110px #00ffc51c;
   background: #07282d;
 }
-#home .od-scope.od-east {
+:is(#home, #match-list) .od-scope.od-east {
   top: 878px;
   left: calc(50% + 306px);
   color: #5bdafe;
 }
-#home .od-scope img {
+:is(#home, #match-list) .od-scope img {
   width: 100%;
   height: 100%;
   position: absolute;
@@ -901,14 +902,14 @@
   mix-blend-mode: luminosity;
   transform: rotate(32deg) scale(0.81);
 }
-#home .od-scope svg {
+:is(#home, #match-list) .od-scope svg {
   width: 100%;
   height: 100%;
   position: absolute;
   inset: 0;
   opacity: 0.8;
 }
-#home .od-sweep {
+:is(#home, #match-list) .od-sweep {
   width: 100%;
   height: 100%;
   position: absolute;
@@ -918,17 +919,17 @@
   animation: od-spin 10s linear infinite;
   animation-delay: -4.4s;
 }
-#home .od-east .od-sweep {
+:is(#home, #match-list) .od-east .od-sweep {
   animation-delay: -2.8s;
   animation-duration: 14s;
 }
-#home .od-ping {
+:is(#home, #match-list) .od-ping {
   animation: od-ping 3s ease-out infinite;
 }
-#home .od-route {
+:is(#home, #match-list) .od-route {
   animation: od-route 4s linear infinite;
 }
-#home .od-coord {
+:is(#home, #match-list) .od-coord {
   position: absolute;
   font:
     800 12px Barlow,
@@ -940,7 +941,7 @@
   top: 805px;
   left: calc(50% - 795px);
 }
-#home .od-rightside {
+:is(#home, #match-list) .od-rightside {
   left: calc(50% + 674px);
   top: 1440px;
   color: #94e6ff;

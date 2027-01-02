@@ -723,11 +723,11 @@ test("quick results retain other filters and link to the match cast", async ({ p
   await expect(filters.getByRole("button", { name: "All 2" })).toBeVisible();
   await expect(filters.getByRole("button", { name: "Losses 0" })).toBeVisible();
   await filters.getByRole("button", { name: "Wins 1" }).click();
-  await expect(page.locator(".fixture")).toHaveCount(1);
+  await expect(page.locator(".mx-card")).toHaveCount(1);
   await page.getByLabel("Search matches").fill("mirage");
   await expect(filters.getByRole("button", { name: "Wins 0" })).toHaveAttribute("aria-pressed", "true");
   await filters.getByRole("button", { name: "All 1" }).click();
-  await expect(page.locator(".fixture")).toContainText("Mirage");
+  await expect(page.locator(".mx-card")).toContainText("Mirage");
   await page.goto("/#review-" + replayId);
   await expect(page.getByRole("heading", { name: "Nupix standouts" })).toBeVisible();
   await expect(page.locator(".match-review__standout a").first()).toHaveAttribute("href", /stats\?player=/);
@@ -830,6 +830,10 @@ test("session cards explain the award and link to the winning player's stats", a
   Object.assign(match.stats[1], { form_delta: 0.02, form_matches: 6, cs_rating_change: 0 });
   mock.respond("/api/matches?limit=18", (r) => r.fulfill({ json: [match] }));
   await page.goto("/#matches");
+  await page
+    .getByRole("button", { name: /Match tools/ })
+    .first()
+    .click();
   await expect(page.locator(".game-session")).toContainText("+6 rounds");
   const award = page.locator(".game-award");
   await expect(award).toContainText("Top Leetify +19.0");
@@ -1796,7 +1800,7 @@ test("Home separates current division from the featured match and explains a Sol
 test("matchday cues respect reduced motion across primary pages", async ({ page }) => {
   for (const [path, selector, animation] of [
     ["home", ".form-run button", "od-pop"],
-    ["matches", ".fixture .fixture-impact strong", "result-lock"],
+    ["matches", ".mx-card .orb", "mx-turnIt"],
     ["highlights", ".premiere-play", "play-echo"],
     ["teams", ".roster-place b", "form-pop"],
     ["leaderboards", ".podium [data-rank='1'] svg", "medal-salute"],
@@ -1817,4 +1821,45 @@ test("matchday cues respect reduced motion across primary pages", async ({ page 
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect.poll(name).not.toContain(animation);
   }
+});
+
+test("Matches keeps the selected older card after a chart jump and review", async ({ page, mock }) => {
+  const games = Array.from({ length: 10 }, (_, i) => ({
+    ...recentFeed[0],
+    id: i === 7 ? replayId : "12345678-1111-2222-3333-" + String(i).padStart(12, "0"),
+  }));
+  mock.respond("/api/matches?limit=18", (r) => r.fulfill({ json: games }));
+  await page.goto("/#matches");
+  await expect(page.locator(".mx-card")).toHaveCount(5);
+  await page.locator(".bars button").nth(2).click();
+  const card = page.locator('[data-match-id="' + replayId + '"]');
+  await expect(card).toBeFocused();
+  await expect(card).toBeInViewport();
+  await card.locator(".fixture-map").click();
+  await expect(page.getByRole("heading", { name: "Nupix scoreboard" })).toBeVisible();
+  await expect(page.locator(".nupix-footer")).toBeVisible();
+  await page.goBack();
+  await expect(card).toBeInViewport();
+  await expect(card.locator(".fixture-map")).toBeFocused();
+});
+test("Matches lets players change posters while paused and keeps split teams unranked", async ({ page, mock }) => {
+  const split = structuredClone(recentFeed[0]);
+  split.stats[1].initial_team_number = 3;
+  mock.respond("/api/matches?limit=18", (r) => r.fulfill({ json: [split] }));
+  await page.goto("/#matches");
+  const card = page.locator(".mx-card");
+  await expect(card.locator(".ins,.totals,.match-scoreboard__star")).toHaveCount(0);
+  await expect(card.locator(".badge")).not.toContainText(/top rating/i);
+  await page.locator(".mx-fx").click();
+  await page.getByRole("button", { name: /Feature Selnes/i }).click();
+  await expect(card.locator(".badge h3")).toHaveText("Selnes");
+  await expect(card.locator(".billboard img")).toHaveCSS("animation-name", "none");
+  await card.locator(".rerun").click();
+  await expect(card.locator(".badge")).toHaveCSS("opacity", "1");
+  await expect(
+    card
+      .locator(".scoreboard-scroll")
+      .first()
+      .evaluate((el) => el.scrollWidth - el.clientWidth),
+  ).resolves.toBeLessThanOrEqual(1);
 });

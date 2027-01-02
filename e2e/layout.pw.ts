@@ -6,7 +6,7 @@ test("main views keep content within the viewport and portraits intact", async (
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const [route, selector] of [
     ["home", ".match-cover"],
-    ["matches", ".fixture"],
+    ["matches", ".mx-card"],
     ["highlights", ".premiere-play"],
     ["teams", ".roster-row"],
     ["leaderboards", ".podium"],
