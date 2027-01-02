@@ -1,0 +1,44 @@
+.surface-button,
+.view-tabs a,
+.view-tabs button {
+  min-height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-raised);
+  padding: 8px 13px;
+  color: var(--ink);
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+.view-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.view-tabs [aria-current="page"],
+.view-tabs [aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.surface-button:hover,
+.view-tabs button:hover,
+.view-tabs a:hover {
+  border-color: var(--accent);
+}
+.surface-button {
+  margin-top: 12px;
+}
+main :is(button, select, .surface-button) {
+  touch-action: manipulation;
+}
+main :is(.surface-button, .view-tabs button) {
+  min-height: var(--action-height);
+  border-radius: var(--radius-md);
+}
+main :is(a, button, summary, input, select, textarea):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

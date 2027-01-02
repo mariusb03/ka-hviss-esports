@@ -22,3 +22,11 @@ The shell owns route loaders, Home owns its loading footprint, and public histor
 - Median ranking and baseline calculation across 50 timed local runs after warmup fell from 1.95 to 0.83 ms. The merge now handles alias bridges and takes about 3 ms, with repeat merges cached by the complete HTTP response identity. Private data, no-store and incomplete history bypass this reuse.
 - Local production preview, two concurrent Chrome widths, mock HTTP, elapsed navigation to first content selector. At 390px, Home cold 238 → 257 ms, Matches 341 → 95, Highlights 376 → 124, Roster 334 → 33, Leaderboards 363 → 52, Home warm 49 → 33. At 1440px, Home cold 239 → 303 ms. Initial layout-shift sum without recent input fell from 0.234 to 0.029 and 0.112 to 0.023 respectively. These single-run lab samples are sensitive to load. They are not field performance claims.
 - Build, architecture, 30 targeted unit tests and 22 browser checks passed. Independent review caught a multi-alias collision. The bridge test and follow-up review passed.
+
+### Phase 2 boundaries
+
+- Shared buttons, tabs and keyboard outlines live in `src/components/ui/controls.css`. Core variables are in `src/index.css`. Feature styles can adapt layout and size, while theme colors follow the core tokens.
+- Leaderboard cards and review round controls now have separate components. The page owns filtering, routing and data loading. Cards own presentation.
+- The build keeps the competition module's public exports and generates separate player and round modules. Player-only views no longer need to download the round evidence. The main chunks measured 386.57 and 216.32 kB before compression. No warning thresholds changed.
+- Two unreferenced source images are preserved in `design/originals` outside the public output. The logo, player masks and active artwork remain in place.
+- `e2e/layout.pw.ts` checks key content, horizontal overflow and portrait loading on eight routes at four widths. Use the existing browser suite with its network isolation. No OS-specific pixel baselines are required.

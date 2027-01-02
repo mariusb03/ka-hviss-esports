@@ -15,6 +15,7 @@ import { parseRoute } from "../routes";
 import { useMatchFeed } from "../data/feeds";
 import Footer from "../components/Footer";
 import "../Nupix.css";
+import "../components/ui/controls.css";
 import "../polish.css";
 import "../broadcast.css";
 import "../career.css";

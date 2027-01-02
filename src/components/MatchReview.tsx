@@ -5,7 +5,7 @@ import ScrollRow from "./ScrollRow";
 import { RoundChart, type StorySelection } from "../features/matches";
 import Story from "./Story";
 import { MvpFilm } from "./MvpFilm";
-import { Momentum } from "./Competition";
+import RoundsStrip from "./ReviewRounds";
 import { Count } from "./Experience";
 import {
   LightningIcon,
@@ -19,7 +19,7 @@ import { mapPhoto, portrait } from "../data/stage";
 import { reviewTabs as tabs, type MatchReviewTab } from "../routes";
 import { useMatchReviewData } from "../features/matches/useMatchReviewData";
 import { matchRounds } from "virtual:nupix-replay-competition";
-import { aimComparison, impactComparison, reviewColumns, type ReviewRound } from "../data/match-review";
+import { aimComparison, impactComparison, reviewColumns } from "../data/match-review";
 import { formatGameMode, formatLeetifyRating, formatMetric, mapLabel } from "../data/match-format";
 import type { ScoreboardPlayer } from "../data/match-scoreboard";
 import { rosterIds } from "../data/team-match";
@@ -105,47 +105,6 @@ function Standouts({ players, base }: { players: ScoreboardPlayer[]; base: strin
 
 function playerUrl(base: string, player: ScoreboardPlayer) {
   return `${base}/stats?player=${encodeURIComponent(player.steam64_id)}`;
-}
-
-function RoundsStrip({ rounds, base }: { rounds: ReviewRound[]; base: string }) {
-  return (
-    <section className="match-review__panel match-review__rounds" aria-labelledby="round-history-title">
-      <header className="match-review__section-heading">
-        <h2 id="round-history-title">Round history</h2>
-        <a href={`${base}/rounds`}>
-          Open 2D replay <span aria-hidden="true">→</span>
-        </a>
-      </header>
-      <Momentum rounds={rounds} base={base} />
-      <ol aria-label="Open a round in the 2D replay">
-        {rounds.map((round, i) => {
-          const isSwap = i > 0 && round.side && rounds[i - 1].side && round.side !== rounds[i - 1].side;
-          const result = round.winner === "main" ? "W" : round.winner === "opponent" ? "L" : "—";
-          const label = `Round ${round.number}${round.side ? ` · Nupix started the round on ${round.side}` : ""} · ${
-            round.winner === "main"
-              ? "Nupix side won"
-              : round.winner === "opponent"
-                ? "Opponent side won"
-                : "Winner unavailable"
-          }`;
-          return (
-            <li key={round.number} className={isSwap ? "match-review__side-swap" : undefined}>
-              <a
-                href={`${base}/rounds/${round.number}`}
-                aria-label={label}
-                title={label}
-                data-result={round.winner}
-              >
-                <span>{round.number}</span>
-                <strong>{result}</strong>
-              </a>
-            </li>
-          );
-        })}
-      </ol>
-      <p className="match-review__legend">W = Nupix side won · L = opponent side won · Divider = side switch</p>
-    </section>
-  );
 }
 
 export default function MatchReview({

@@ -1,18 +1,6 @@
 main {
   font-variant-numeric: tabular-nums;
 }
-main :is(button, select, .surface-button) {
-  touch-action: manipulation;
-}
-main :is(.surface-button, .view-tabs button) {
-  min-height: 40px;
-  border-radius: 10px;
-  font-weight: 650;
-}
-main :is(button, a, select, input):focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 3px;
-}
 main :is(.quiet, .highlight-empty, .player-profile__state, .shimmer) {
   background: linear-gradient(115deg, #102932, #071622);
   border: 1px dashed #42606c;
