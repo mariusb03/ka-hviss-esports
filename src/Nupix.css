@@ -47,39 +47,6 @@ main:focus {
 .detail-crumbs .surface-button {
   margin: 0;
 }
-.surface-button,
-.view-tabs a,
-.view-tabs button {
-  min-height: 42px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel-raised);
-  padding: 8px 13px;
-  color: var(--ink);
-  font-weight: 650;
-  text-decoration: none;
-  cursor: pointer;
-}
-.view-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-.view-tabs [aria-current="page"],
-.view-tabs [aria-pressed="true"] {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
-}
-.surface-button:hover,
-.view-tabs button:hover,
-.view-tabs a:hover {
-  border-color: var(--accent);
-}
-.surface-button {
-  margin-top: 12px;
-}
 .round-select {
   display: flex;
   align-items: center;

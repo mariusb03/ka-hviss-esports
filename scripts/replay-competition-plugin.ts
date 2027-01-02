@@ -8,27 +8,41 @@ import type { Motion, Review } from "../src/replay/review.ts";
 
 const statsId = "virtual:nupix-replay-stats";
 const moduleId = "virtual:nupix-replay-competition";
+const roundsId = moduleId + "/rounds";
 const resolvedId = "\0" + moduleId;
 
 export function replayCompetitionPlugin(): Plugin {
   let root: string;
+  // Share only the generated strings within a single non-watch build.
+  let generated: Map<string, string> | undefined;
   return {
     name: "nupix-replay-competition",
     configResolved(config) {
       root = config.root;
+      if (config.command === "build" && !config.build.watch) generated = new Map();
+    },
+    buildStart() {
+      generated?.clear();
     },
     resolveId(id) {
-      return id === moduleId || id === statsId ? "\0" + id : undefined;
+      return id === moduleId || id === moduleId + "/players" || id === roundsId || id === statsId
+        ? "\0" + id
+        : undefined;
     },
     load(id) {
-      if (id !== resolvedId && id !== "\0" + statsId) return;
+      if (id === resolvedId)
+        return `export {default} from "${moduleId}/players";export {default as matchRounds} from "${roundsId}"`;
+      const playersOnly = id === resolvedId + "/players";
+      if (!playersOnly && id !== "\0" + roundsId && id !== "\0" + statsId) return;
+      const cached = generated?.get(id);
+      if (cached) return cached;
       const published = join(root, "src", "replay", "published");
       this.addWatchFile(published);
       const files = readdirSync(published)
         .filter((file) => file.endsWith(".json"))
         .sort();
       // Only leaderboard totals are needed here. Avoid importing entire reviews in the browser.
-      if (id !== resolvedId) {
+      if (id === "\0" + statsId) {
         const stats: Record<string, Review["matchStats"]> = {};
         for (const name of files) {
           const path = join(published, name);
@@ -53,14 +67,22 @@ export function replayCompetitionPlugin(): Plugin {
           this.addWatchFile(path);
           return { ...round, motion: JSON.parse(readFileSync(path, "utf8")) as Motion };
         });
-        const stats = summarizeReplayCompetition(rounds);
-        if (stats?.length) matches[matchId] = stats;
-        matchRounds[matchId] = {
-          evidence: rounds.map(roundEvidence),
-          results: buildMatchReview(matchId, undefined, review).rounds,
-        };
+        if (generated || playersOnly) {
+          const stats = summarizeReplayCompetition(rounds);
+          if (stats?.length) matches[matchId] = stats;
+        }
+        if (generated || !playersOnly)
+          matchRounds[matchId] = {
+            evidence: rounds.map(roundEvidence),
+            results: buildMatchReview(matchId, undefined, review).rounds,
+          };
       }
-      return `export default ${JSON.stringify(matches)}; export const matchRounds = ${JSON.stringify(matchRounds)};`;
+      if (generated) {
+        generated.set(resolvedId + "/players", "export default " + JSON.stringify(matches));
+        generated.set("\0" + roundsId, "export default " + JSON.stringify(matchRounds));
+        return generated.get(id);
+      }
+      return "export default " + JSON.stringify(playersOnly ? matches : matchRounds);
     },
   };
 }

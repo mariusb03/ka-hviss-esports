@@ -157,3 +157,26 @@ test("recorder metadata preserves the public identifier and score order without 
   assert.equal(identifyMatch({ ...game, team_scores: [{ score: 13 }] }).score, "—");
   assert.equal(identifyMatch({ ...game, team_scores: [{ score: 0 }, { score: 13 }] }).score, "0–13");
 });
+
+test("a feed replacement can point back to an archived id across key changes", () => {
+  const prior = snapshot("old", "09", [row(first, 3), row(second, 7)]);
+  const latest = { ...snapshot("new", "10", [row(first, 0)]), previousIds: ["old"] };
+  const merged = mergeStatHistory([prior], [latest]);
+  assert.equal(merged.length, 1);
+  assert.equal(merged[0].stats.find((p) => p.steam64_id === first).total_hs_kills, 0);
+  assert.equal(merged[0].stats.find((p) => p.steam64_id === second).total_hs_kills, 7);
+  assert.deepEqual(merged[0].previousIds, ["old"]);
+});
+
+test("a correction bridging multiple prior keys leaves one score and retains every alias", () => {
+  const a = { ...snapshot("oldA", "10", [row(first, 8)]), teamScore: [13, 7], previousIds: ["legacy"] };
+  const b = snapshot("oldB", "10", [row(second, 9)]);
+  const correction = { ...snapshot("new", "10", [row(first, 0)]), previousIds: ["oldB", "legacy"] };
+  const merged = mergeStatHistory([a, b], [correction]);
+  assert.equal(merged.length, 1);
+  assert.deepEqual(merged[0].previousIds, ["legacy", "oldA", "oldB"]);
+  assert.deepEqual(merged[0].teamScore, [13, 7]);
+  assert.equal(merged[0].stats.length, 2);
+  assert.equal(merged[0].stats.find((p) => p.steam64_id === first).total_hs_kills, 0);
+  assert.deepEqual(mergeStatHistory(merged, [correction]), merged);
+});

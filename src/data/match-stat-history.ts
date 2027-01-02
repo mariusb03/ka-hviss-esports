@@ -55,43 +55,52 @@ export function mergeStatHistory(archive: ArchivedStatMatch[], current: Archived
   for (const match of [...archive, ...current]) {
     if (!match.id || !match.key || !Number.isFinite(Date.parse(match.finishedAt)) || !Array.isArray(match.stats))
       continue;
-    const oldKey = byId.get(match.id) ?? match.key;
-    const previous = matches.get(match.key) ?? matches.get(oldKey);
-    const stats = new Map(previous?.stats.map((player) => [player.steam64_id, player]));
-    for (const row of match.stats) {
-      if (!/^\d{17}$/.test(row.steam64_id)) continue;
-      const player = compactExtraStats(row);
-      const old = stats.get(row.steam64_id);
-      stats.set(row.steam64_id, {
-        ...old,
-        ...player,
-        name: player.name || old?.name || "",
-        initial_team_number: player.initial_team_number || old?.initial_team_number || 0,
-      });
+    // Reprocessing can replace both the provider ID and the match key.
+    const ids = new Set([match.id, ...(match.previousIds ?? [])]);
+    const keys = new Set<string>();
+    for (const id of ids) {
+      const key = byId.get(id);
+      if (key) keys.add(key);
     }
+    keys.add(match.key);
+    const prior: ArchivedStatMatch[] = [];
+    for (const key of keys) {
+      const saved = matches.get(key);
+      if (!saved) continue;
+      prior.push(saved);
+      ids.add(saved.id);
+      saved.previousIds?.forEach((id) => ids.add(id));
+    }
+    const stats = new Map<string, ExtraStatLine>();
+    for (const source of [...prior, match])
+      for (const row of source.stats) {
+        if (!/^\d{17}$/.test(row.steam64_id)) continue;
+        const player = compactExtraStats(row);
+        const old = stats.get(row.steam64_id);
+        stats.set(row.steam64_id, {
+          ...old,
+          ...player,
+          name: player.name || old?.name || "",
+          initial_team_number: player.initial_team_number || old?.initial_team_number || 0,
+        });
+      }
     if (!stats.size) continue;
-    const ids = [
-      ...new Set([
-        match.id,
-        ...(match.previousIds ?? []),
-        ...(previous ? [previous.id, ...(previous.previousIds ?? [])] : []),
-      ]),
-    ];
-    matches.delete(oldKey);
+    for (const key of keys) matches.delete(key);
+    const fallback = prior.reverse();
     matches.set(match.key, {
       id: match.id,
       key: match.key,
       finishedAt: new Date(match.finishedAt).toISOString(),
-      mode: match.mode || previous?.mode,
-      map: match.map || previous?.map,
+      mode: match.mode || fallback.find((m) => m.mode)?.mode,
+      map: match.map || fallback.find((m) => m.map)?.map,
       teamScore:
         Array.isArray(match.teamScore) &&
         match.teamScore.length === 2 &&
         match.teamScore.every((value) => Number.isInteger(value) && value >= 0)
           ? match.teamScore
-          : previous?.teamScore,
+          : fallback.find((m) => m.teamScore)?.teamScore,
       stats: [...stats.values()].sort((a, b) => a.steam64_id.localeCompare(b.steam64_id)),
-      previousIds: ids.length > 1 ? ids.slice(1).sort() : undefined,
+      previousIds: ids.size > 1 ? [...ids].slice(1).sort() : undefined,
     });
     for (const id of ids) byId.set(id, match.key);
   }

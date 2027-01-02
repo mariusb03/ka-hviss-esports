@@ -205,6 +205,9 @@ main .story-slot [data-summary="true"] .story-copy h2 {
   main .story-slot [data-summary="true"] .story-top strong {
     grid-column: 1/-1;
   }
+  main .story-slot [data-summary="true"] .map-run {
+    grid-area: 2 / 1 / 3 / -1;
+  }
   main .story-slot [data-summary="true"] .story-more {
     margin: 12px;
   }

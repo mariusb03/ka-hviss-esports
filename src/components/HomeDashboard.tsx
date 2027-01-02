@@ -1,3 +1,4 @@
+import { useSwipe } from "../hooks/use-swipe";
 import { sessionLink } from "../data/sessions";
 import { RankMoment, usePublishBadge } from "../features/ranked";
 import { loadTeamHistory } from "../data/team-history";
@@ -19,7 +20,7 @@ import { recentForm } from "../data/dashboard";
 import type { MatchFeed } from "../data/feeds";
 import { formatDate, mapLabel } from "../data/match-format";
 import { players } from "../data/players";
-import { matchSummary, type TeamMatch } from "../data/team-match";
+import { matchTeams, matchSummary, type TeamMatch } from "../data/team-match";
 import "./HomeDashboard.css";
 import "../features/home/matchday.css";
 
@@ -48,6 +49,11 @@ function Result({
   viewer?: string;
 }) {
   const latest = form[0];
+  const swipe = useSwipe((offset) => {
+    const index = form.findIndex((m) => m.id === game?.id);
+    const target = form[index + offset];
+    if (index >= 0 && target) select(target.id);
+  });
   const [progress] = useState(() => {
     try {
       const [day, value] = localStorage.getItem("nupix:week")?.split("/") ?? [];
@@ -81,11 +87,13 @@ function Result({
       </div>
     ) : feed.loading ? (
       <div className="shimmer" role="status">
-        Loading latest match…
+        <span className="loading-signal">
+          <img src="/nupix-icon.webp" alt="" width="28" height="28" /> Loading latest match…
+        </span>
       </div>
     ) : (
       <p className="home-state" role="status">
-        No recent team matches.
+        <span>No recent team matches.</span> <a href="#matches">Browse match history →</a>
       </p>
     );
   const { score, outcome } = matchSummary(game);
@@ -107,13 +115,16 @@ function Result({
         : outcome === "Unknown"
           ? "Score pending"
           : top != null && top > 0
-            ? "Top frag · " + top + " kills"
+            ? (top >= 25 ? "Heavy hitter · " : "Top frag · ") + top + " kills"
             : null;
   return (
     <div className="match-spread">
       <section
         key={"hero-" + game.id}
         className="match-cover"
+        {...swipe}
+        data-map={game.map_name}
+        data-standout={top != null && top >= 25}
         data-outcome={outcome}
         data-fresh={fresh && latest === game}
       >
@@ -204,34 +215,45 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
   const ranked = useResource(game || me ? loadTeamHistory : undefined);
   usePublishBadge(ranked.data, me);
   const story = game ? (
-    <HomeStory
-      key={game.id}
-      me={me}
-      focus={storyPlayer}
-      history={ranked.data}
-      notify={game === form[0] ? me : undefined}
-      choose={(id) => {
-        selectMe(players.find((p) => p.steamId === id));
-        try {
-          sessionStorage.setItem(storyKey, id);
-        } catch {
-          /* Keep local selection when storage is blocked. */
-        }
-      }}
-      games={[
-        game,
-        ...(feed.data ?? []).filter(
-          (g) => g.id !== game.id && Date.parse(g.finished_at) < Date.parse(game.finished_at),
-        ),
-      ].map((g) => ({
-        id: g.id,
-        key: g.data_source + ":" + g.id,
-        finishedAt: g.finished_at,
-        mode: g.data_source,
-        map: g.map_name,
-        stats: g.stats,
-      }))}
-    />
+    <>
+      {me && ranked.loading && (
+        <div className="rank-pending" role="status">
+          Loading season…
+        </div>
+      )}
+      <HomeStory
+        key={game.id}
+        me={me}
+        focus={storyPlayer}
+        history={ranked.data}
+        notify={game === form[0] ? me : undefined}
+        choose={(id) => {
+          selectMe(players.find((p) => p.steamId === id));
+          try {
+            sessionStorage.setItem(storyKey, id);
+          } catch {
+            /* Keep local selection when storage is blocked. */
+          }
+        }}
+        games={[
+          game,
+          ...(feed.data ?? []).filter(
+            (g) => g.id !== game.id && Date.parse(g.finished_at) < Date.parse(game.finished_at),
+          ),
+        ].map((g) => {
+          const { main, opponent } = matchTeams(g);
+          return {
+            teamScore: main && opponent ? ([main.score, opponent.score] as [number, number]) : undefined,
+            id: g.id,
+            key: g.data_source + ":" + g.id,
+            finishedAt: g.finished_at,
+            mode: g.data_source,
+            map: g.map_name,
+            stats: g.stats,
+          };
+        })}
+      />
+    </>
   ) : null;
   return (
     <section id="home" className="home-dashboard" aria-labelledby="home-title">
@@ -249,7 +271,7 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
           Season rank unavailable. <button onClick={ranked.retry}>Retry rank</button>
         </p>
       )}
-      {!game && me && ranked.data && <RankMoment home viewer={me} data={ranked.data} />}
+      {!game && !feed.loading && me && ranked.data && <RankMoment home viewer={me} data={ranked.data} />}
       {!game && !feed.loading && <Lineup history={[]} />}
       <header className="sr-only">
         <h1 id="home-title">

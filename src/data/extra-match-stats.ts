@@ -188,7 +188,7 @@ export function buildExtraLeaders(
 ) {
   const uniqueMatches = new Map(matches.map((match) => [match.id, match]));
   const covered = new Set<string>();
-  const samples = new Map<string, StatRow[]>();
+  const samples: { id: string; row: StatRow; match: string }[] = [];
   for (const [id, match] of uniqueMatches) {
     const seen = new Set<string>();
     for (const feed of match.stats) {
@@ -197,42 +197,56 @@ export function buildExtraLeaders(
       seen.add(player);
       const replay = lookupReplayRow(feed, replays.get(id));
       if (replay) covered.add(id);
-      const values = samples.get(player) ?? [];
-      values.push({ feed, replay });
-      samples.set(player, values);
+      samples.push({ id: player, row: { feed, replay }, match: id });
     }
   }
   const rankings = new Map<string, StatLeader[]>();
+  const previous = new Map<string, StatLeader[]>();
+  // History is newest first. A demo-only stat may have a different latest
+  // match than a feed stat. Remove that entire match from its own baseline.
   for (const metric of [...performanceMetrics, ...teamplayMetrics, ...utilityMetrics]) {
-    const leaders: Omit<StatLeader, "rank">[] = [];
-    for (const [id, values] of samples) {
-      const available = values
-        .map(metric.read)
-        .filter(
-          (value): value is number =>
-            typeof value === "number" && Number.isFinite(value) && (metric.unit !== "ms" || value > 0),
-        );
-      if (available.length < Math.max(1, minimum)) continue;
-      const total = available.reduce((sum, value) => sum + value, 0);
-      leaders.push({
-        id,
-        name: roster.get(id) ?? id,
-        value: perMatch || isAverage(metric) ? total / available.length : total,
-        matches: available.length,
-      });
+    const totals = new Map<string, { total: number; count: number; prior: number; priorCount: number }>();
+    let latest: string | undefined;
+    for (const { id, row, match } of samples) {
+      const value = metric.read(row);
+      if (value == null || !Number.isFinite(value) || (metric.unit === "ms" && value <= 0)) continue;
+      latest ??= match;
+      const t = totals.get(id) ?? { total: 0, count: 0, prior: 0, priorCount: 0 };
+      t.total += value;
+      t.count++;
+      if (match !== latest) {
+        t.prior += value;
+        t.priorCount++;
+      }
+      totals.set(id, t);
     }
-    leaders.sort(
-      (a, b) =>
-        (metric.order === "asc" ? a.value - b.value : b.value - a.value) ||
-        b.matches - a.matches ||
-        a.name.localeCompare(b.name),
-    );
-    let rank = 0;
-    const ranked = leaders.map((leader, index) => {
-      if (leader.value !== leaders[index - 1]?.value) rank = index + 1;
-      return { ...leader, rank };
-    });
-    rankings.set(metric.id, ranked);
+    const rank = (prior: boolean) => {
+      const leaders: Omit<StatLeader, "rank">[] = [];
+      for (const [id, t] of totals) {
+        const matches = prior ? t.priorCount : t.count;
+        if (matches < Math.max(1, minimum)) continue;
+        const value = prior ? t.prior : t.total;
+        leaders.push({
+          id,
+          name: roster.get(id) ?? id,
+          matches,
+          value: perMatch || isAverage(metric) ? value / matches : value,
+        });
+      }
+      leaders.sort(
+        (a, b) =>
+          (metric.order === "asc" ? a.value - b.value : b.value - a.value) ||
+          b.matches - a.matches ||
+          a.name.localeCompare(b.name),
+      );
+      let rank = 0;
+      return leaders.map((leader, index) => {
+        if (leader.value !== leaders[index - 1]?.value) rank = index + 1;
+        return { ...leader, rank };
+      });
+    };
+    rankings.set(metric.id, rank(false));
+    if (latest !== undefined) previous.set(metric.id, rank(true));
   }
-  return { rankings, matchCount: uniqueMatches.size, replayCount: covered.size };
+  return { rankings, previous, matchCount: uniqueMatches.size, replayCount: covered.size };
 }

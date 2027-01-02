@@ -1,3 +1,5 @@
+import { ids } from "../../data/hub";
+import { MapRun } from "../../components/MapRun";
 import { RankMoment } from "../ranked";
 import type { TeamHistory } from "../../data/team-history";
 import { useState } from "react";
@@ -15,18 +17,21 @@ const stats = (game: Games[number], id: string) => "#review-" + game.id + "/stat
 const show = (n: number) => Number(n.toFixed(1));
 
 export function MatchStory({
+  evidence,
   games,
   player,
   choose,
 }: {
   games: Games;
   player: Player;
+  evidence?: Games;
   choose?: (id: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [opponent, pick] = useState("");
   const [sameMap, filter] = useState(false);
   const recent = storyFor(games, player.steamId);
+  const scored = evidence?.find((g) => recent && ids(g).includes(recent.latest.id));
   if (!recent)
     return (
       <p className="story-empty">
@@ -161,6 +166,14 @@ export function MatchStory({
           </div>
         )}
       </div>
+      {(!choose || evidence) && (
+        <MapRun
+          games={evidence ?? games}
+          game={scored ? { ...latest, previousIds: ids(scored) } : latest}
+          id={player.steamId}
+          name={player.name}
+        />
+      )}
       {choose && (
         <button type="button" className="story-more" aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? "Less detail −" : "Form, rivalry & next round +"}
@@ -241,7 +254,12 @@ export function HomeStory({
           <a href={"#player/" + me.steamId}>Your profile →</a>
         </p>
       )}
-      <MatchStory games={games} player={featured} choose={choose} />
+      <MatchStory
+        evidence={history?.incomplete ? undefined : history?.matches}
+        games={games}
+        player={featured}
+        choose={choose}
+      />
     </div>
   );
 }

@@ -85,7 +85,9 @@ export function Count({ value }: { value: number }) {
 export function Loading() {
   return (
     <div className="shimmer" role="status">
-      <span>Loading page…</span>
+      <span className="loading-signal">
+        <img src="/nupix-icon.webp" alt="" width="28" height="28" /> Loading page…
+      </span>
     </div>
   );
 }

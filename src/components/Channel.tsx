@@ -39,6 +39,7 @@ export function Channel({ clips, autoStart = false }: { clips: PublishedHighligh
         ref={restoreVolume}
         controls
         playsInline
+        preload="metadata"
         poster={c.posterSrc || mapPhoto(c.map)}
         src={c.src}
         autoPlay={started}

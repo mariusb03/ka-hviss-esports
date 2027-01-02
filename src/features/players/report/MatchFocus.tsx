@@ -1,6 +1,8 @@
+import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
+import { useSwipe } from "../../../hooks/use-swipe";
 import { useState } from "react";
 import { portrait, mapPhoto } from "../../../data/stage";
-import type { Player } from "../../../data/players";
+import { players, type Player } from "../../../data/players";
 import {
   formatLeetifyRating,
   formatRatingChange,
@@ -23,6 +25,11 @@ export default function MatchFocus({
   badge?: string | null;
   games: Games;
 }) {
+  const position = players.findIndex((p) => p.steamId === player.steamId);
+  const neighbor = (step: number) => players[(position + step + players.length) % players.length];
+  const swipe = useSwipe((step) => {
+    location.hash = "#player/" + neighbor(step).steamId;
+  });
   const [selected, setSelected] = useState("");
   const [chosen, setMetric] = useState<Metric>();
   const metric = chosen ?? (games[0]?.stats.dpr == null ? "total_kills" : "dpr");
@@ -41,7 +48,22 @@ export default function MatchFocus({
   const label = metrics[metric];
   return (
     <section className="match-focus" aria-label="Player spotlight">
-      <header className="focus-art">
+      <header className="focus-art" {...swipe}>
+        <nav className="focus-step" aria-label="Browse players">
+          {[-1, 1].map((offset) => {
+            const next = neighbor(offset);
+            const Icon = offset < 0 ? CaretLeftIcon : CaretRightIcon;
+            return (
+              <a
+                key={offset}
+                href={"#player/" + next.steamId}
+                aria-label={(offset < 0 ? "Previous player, " : "Next player, ") + next.name}
+              >
+                <Icon weight="bold" aria-hidden="true" />
+              </a>
+            );
+          })}
+        </nav>
         {game && <img className="focus-map" key={game.id} alt="" src={mapPhoto(game.map_name)} />}
         <i aria-hidden="true">{player.number}</i>
         <img

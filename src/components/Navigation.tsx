@@ -19,7 +19,7 @@ const links = [
   ["hub", "Team hub"],
 ];
 
-export default function Navigation({ active }: { active: string }) {
+export default function Navigation({ active, warm }: { active: string; warm: (page: string) => void }) {
   const unread = useBadge(active);
   return (
     <header className="site-header" data-embedded={window.self !== window.top}>
@@ -34,6 +34,8 @@ export default function Navigation({ active }: { active: string }) {
             return (
               <a
                 key={page}
+                onPointerDown={() => warm(page)}
+                onFocus={() => warm(page)}
                 href={"#" + page}
                 aria-label={label}
                 aria-current={active === page ? "page" : undefined}
@@ -46,6 +48,8 @@ export default function Navigation({ active }: { active: string }) {
         </div>
         <a
           className="ranking-link"
+          onPointerDown={() => warm("leaderboards")}
+          onFocus={() => warm("leaderboards")}
           href="#leaderboards"
           aria-current={active === "leaderboards" ? "page" : undefined}
           aria-label="Leaderboards"

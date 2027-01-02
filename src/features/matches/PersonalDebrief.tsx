@@ -1,3 +1,4 @@
+import { MapRun } from "../../components/MapRun";
 import { RankMoment } from "../ranked";
 import { type CSSProperties, useState } from "react";
 import competition from "virtual:nupix-replay-competition";
@@ -203,6 +204,9 @@ export default function PersonalDebrief({
             </div>
           )}
         </div>
+        {data && !data.incomplete && current && (
+          <MapRun games={data.matches} game={current} id={steam} name={p.name} />
+        )}
         {data && <RankMoment data={data} match={id} player={p} />}
         <Film
           key={plays.map((v) => v.round).join(",")}
