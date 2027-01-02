@@ -1,3 +1,4 @@
+import { Trend } from "./Trend";
 import { useLayoutEffect, useRef, useState } from "react";
 import { loadRatings } from "../../data/feeds";
 import { useResource } from "../../data/use-resource";
@@ -9,6 +10,7 @@ import { formatLeetifyRating, mapLabel } from "../../data/match-format";
 import type { TeamMatch } from "../../data/team-match";
 
 const labels = {
+  premier: "CS Rating",
   total_kills: "Kills",
   dpr: "ADR",
   kd_ratio: "K/D",
@@ -20,7 +22,7 @@ const valid = (v: unknown): v is number => typeof v === "number" && Number.isFin
 export function Lineup({ game, history }: { game?: TeamMatch; history: TeamMatch[] }) {
   const { data, loading, error, retry } = useResource(loadRatings);
   const summary = ratingSummary(data);
-  const [metric, setMetric] = useState<Metric>("total_kills");
+  const [metric, setMetric] = useState<Metric>("premier");
   const stage = useRef<HTMLDivElement>(null);
   const positions = useRef(new Map<Element, DOMRect>());
   useLayoutEffect(() => {
@@ -48,20 +50,23 @@ export function Lineup({ game, history }: { game?: TeamMatch; history: TeamMatch
     });
     return () => effects.forEach((e) => e.cancel());
   }, [metric, game]);
+  const premier = metric === "premier";
   const recent = metric === "recent";
   const rows = players
     .map((player) => {
       const line = game?.stats.find((s) => s.steam64_id === player.steamId);
       const samples = history.map((m) => m.stats.find((s) => s.steam64_id === player.steamId)?.dpr).filter(valid);
-      const raw =
-        metric === "recent"
+      const profile = data?.find((r) => r.steamId === player.steamId);
+      const raw = premier
+        ? summary?.rated.find((r) => r.steamId === player.steamId)?.value
+        : metric === "recent"
           ? samples.length
             ? samples.reduce((a, b) => a + b, 0) / samples.length
             : null
           : line?.[metric];
-      return { player, line, value: valid(raw) ? raw : null, count: samples.length };
+      return { player, line, profile, value: valid(raw) ? raw : null, count: samples.length };
     })
-    .sort((a, b) => (b.value ?? -Infinity) - (a.value ?? -Infinity) || Number(!!b.line) - Number(!!a.line));
+    .sort((a, b) => (b.value ?? -Infinity) - (a.value ?? -Infinity));
   const values = rows.map((r) => r.value).filter(valid);
   const format = (n: number) =>
     metric === "leetify_rating"
@@ -90,34 +95,38 @@ export function Lineup({ game, history }: { game?: TeamMatch; history: TeamMatch
             </div>
             <div className="lineup-context" aria-live="polite">
               <span>
-                {recent
-                  ? "Mean ADR · " +
-                    history.length +
-                    (history.length === 1 ? " team game through " : " team games through ") +
-                    mapLabel(game.map_name)
-                  : mapLabel(game.map_name) + " · " + rows.filter((r) => r.line).length + " played"}
+                {premier
+                  ? "Premier · change over up to 10 games"
+                  : recent
+                    ? "Mean ADR · " +
+                      history.length +
+                      (history.length === 1 ? " team game through " : " team games through ") +
+                      mapLabel(game.map_name)
+                    : mapLabel(game.map_name) + " · " + labels[metric]}
               </span>
               <strong>
-                {values.length
-                  ? "Squad avg " + format(values.reduce((a, b) => a + b, 0) / values.length)
-                  : recent
-                    ? "No recent ADR data"
-                    : "No " + labels[metric] + " data"}
+                {premier
+                  ? null
+                  : values.length
+                    ? "Squad avg " + format(values.reduce((a, b) => a + b, 0) / values.length)
+                    : recent
+                      ? "No recent ADR data"
+                      : "No " + labels[metric] + " data"}
               </strong>
             </div>
           </>
         )}
         <div className="squad-stage" ref={stage}>
-          {rows.map(({ player: p, line, value, count }) => {
+          {rows.map(({ player: p, line, value, count, profile }) => {
             const rating = summary?.rated.find((r) => r.steamId === p.steamId)?.value;
             const link =
-              game && line && !recent
+              game && line && !recent && !premier
                 ? "#review-" + game.id + "/stats?player=" + p.steamId
                 : "#player/" + p.steamId;
             const lead =
               value !== null && value === values[0] && values.length > 1 && values.some((v) => v < value);
             return (
-              <a key={p.steamId} href={link} data-lead={lead} data-bench={!recent && !line && !!game}>
+              <a key={p.steamId} href={link} data-lead={lead}>
                 <div>
                   <i aria-hidden="true">{p.number}</i>
                   <img {...portrait(p)} alt="" />
@@ -128,15 +137,17 @@ export function Lineup({ game, history }: { game?: TeamMatch; history: TeamMatch
                   <span className="sr-only">Current Premier </span>
                   {rating ? ratingText(rating) : loading ? "…" : "—"}
                 </span>
-                {game && (
-                  <small>
-                    {value === null
-                      ? !recent && !line
-                        ? "Didn’t play"
-                        : "—"
-                      : format(value) +
-                        (recent ? " · " + count + (count === 1 ? " game" : " games") : " " + labels[metric])}
-                  </small>
+                {premier ? (
+                  <Trend profile={profile} />
+                ) : (
+                  game && (
+                    <small>
+                      {value === null
+                        ? "—"
+                        : format(value) +
+                          (recent ? " · " + count + (count === 1 ? " game" : " games") : " " + labels[metric])}
+                    </small>
+                  )
                 )}
               </a>
             );

@@ -90,3 +90,57 @@ test("Home links personal map evidence to an earlier match", async ({ page }) =>
   await expect(run.locator("a")).toHaveAttribute("href", new RegExp("/stats\\?player=" + brotato.steamId));
   await expect(run.locator("a")).not.toHaveAttribute("href", new RegExp(replayId));
 });
+test("Home keeps every Premier card readable and pauses all looping arena effects", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  const deck = page.locator("#home .squad-stage");
+  await expect(deck.locator("a")).toHaveCount(8);
+  await expect(deck.locator('a[href^="#player/"]')).toHaveCount(8);
+  await expect(deck.locator(".premier-tag[data-tier]").first()).toBeVisible();
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect
+      .poll(() =>
+        deck
+          .locator(".premier-tag")
+          .evaluateAll((tags) => tags.every((el) => el.scrollWidth <= el.clientWidth + 1)),
+      )
+      .toBe(true);
+    await expect
+      .poll(() =>
+        deck
+          .locator("a")
+          .evaluateAll(
+            (cards) =>
+              cards.filter(
+                (el) =>
+                  el instanceof HTMLElement &&
+                  cards[0] instanceof HTMLElement &&
+                  el.offsetTop === cards[0].offsetTop,
+              ).length,
+          ),
+      )
+      .toBe(width < 621 ? 2 : width < 1101 ? 4 : 8);
+  }
+  const running = () =>
+    page.evaluate(
+      () =>
+        document
+          .getAnimations()
+          .filter(
+            (a) =>
+              a.effect instanceof KeyframeEffect &&
+              a.effect.target?.closest("#home") &&
+              a.playState === "running" &&
+              a.effect.getTiming().iterations === Infinity,
+          ).length,
+    );
+  await expect.poll(running).toBeGreaterThan(0);
+  await page.getByRole("button", { name: "Pause FX" }).click();
+  await expect.poll(running).toBe(0);
+  await page.getByRole("button", { name: "Replay intro" }).click();
+  await expect.poll(running).toBeGreaterThan(0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(running).toBe(0);
+  await expect(page.getByRole("button", { name: "Pause FX" })).toHaveCount(0);
+});

@@ -257,10 +257,6 @@
   background: #11232e;
   color: #ffda83;
 }
-.squad-stage [data-bench="true"] div {
-  filter: saturate(0.26);
-  opacity: 0.77;
-}
 #home .squad-stage a:focus-visible,
 #home .match-spread :is(a, button, select):focus-visible {
   outline: 3px solid white;

@@ -16,3 +16,17 @@ export function ratingSummary(data: RosterRating[] = []) {
   const average = rated.reduce((sum, p) => sum + p.value, 0) / rated.length;
   return { rated, best, lowest, average, spread: best - lowest };
 }
+
+// A delta over ten games needs eleven recorded endpoints.
+export function premierTrend(player?: RosterRating) {
+  const history = player?.history;
+  if (!Array.isArray(history) || !player?.currentRating) return;
+  const values = history.slice(-11).map((point) => point?.rating);
+  if (
+    values.length < 2 ||
+    values.at(-1) !== player.currentRating ||
+    values.some((n) => !Number.isFinite(n) || n <= 0)
+  )
+    return;
+  return { values, games: values.length - 1, change: player.currentRating - values[0] };
+}

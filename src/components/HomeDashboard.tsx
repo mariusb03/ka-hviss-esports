@@ -5,7 +5,7 @@ import { loadTeamHistory } from "../data/team-history";
 import { useResource } from "../data/use-resource";
 import { identity } from "../data/identity";
 import { ArenaLights, FinalScore } from "./ResultScene";
-import { Lineup, Results, Moment } from "../features/home";
+import { MatchFeedStrip, Radar, Lineup, Results, Moment } from "../features/home";
 import { weekOf } from "../data/edition";
 import { RecapButton } from "../features/arcade";
 import { HomeStory } from "../features/stories";
@@ -23,6 +23,8 @@ import { players } from "../data/players";
 import { matchTeams, matchSummary, type TeamMatch } from "../data/team-match";
 import "./HomeDashboard.css";
 import "../features/home/matchday.css";
+import "../features/home/arena.css";
+import "../features/home/deck.css";
 
 const { highlights, reverse } = archive;
 const shortcuts = [
@@ -62,6 +64,8 @@ function Result({
       /* optional */
     }
   });
+  const [paused, pause] = useState(false);
+  const [intro, play] = useState(0);
   const [fresh] = useState(() => {
     try {
       return localStorage.getItem("nupix:last-result") !== latest?.id;
@@ -106,6 +110,11 @@ function Result({
     .sort((a, b) => (b.line.total_kills ?? -1) - (a.line.total_kills ?? -1))
     .slice(0, 2);
   const history = form.filter((g) => g.id === game.id || Date.parse(g.finished_at) < Date.parse(game.finished_at));
+  const participants = game.stats.filter((line) => players.some((p) => p.steamId === line.steam64_id));
+  const highest = (stat: "dpr" | "leetify_rating") => {
+    const values = participants.flatMap((p) => (p[stat] != null ? [p[stat]] : []));
+    return values.length > 1 ? Math.max(...values) : undefined;
+  };
   const top = squad[0]?.line.total_kills;
   const headline =
     top != null && top > 0 && squad[1]?.line.total_kills === top
@@ -118,11 +127,17 @@ function Result({
             ? (top >= 25 ? "Heavy hitter · " : "Top frag · ") + top + " kills"
             : null;
   return (
-    <div className="match-spread">
+    <div className="match-spread" data-paused={paused}>
       <section
-        key={"hero-" + game.id}
+        key={"hero-" + game.id + ":" + intro}
         className="match-cover"
         {...swipe}
+        onPointerMove={(e) => {
+          if (e.pointerType !== "mouse" || paused) return;
+          const rect = e.currentTarget.getBoundingClientRect();
+          e.currentTarget.style.setProperty("--lean", ((e.clientX - rect.left) / rect.width - 0.5) * 12 + "px");
+        }}
+        onPointerLeave={(e) => e.currentTarget.style.removeProperty("--lean")}
         data-map={game.map_name}
         data-standout={top != null && top >= 25}
         data-outcome={outcome}
@@ -130,6 +145,12 @@ function Result({
       >
         <div className="arena-photo" style={{ backgroundImage: "url(" + mapPhoto(game.map_name) + ")" }} />
         <ArenaLights />
+        <div aria-hidden="true" className="impact-art" />
+        {squad.length === 2 && (
+          <div aria-hidden="true" className="impact-bolt">
+            <i />
+          </div>
+        )}
         <a className="cover-score" href={"#review-" + game.id}>
           <small>
             {latest === game ? "Latest match" : "Selected match"} · {formatDate(game.finished_at, "en-GB")}
@@ -142,35 +163,60 @@ function Result({
         </a>
         <div className="match-lineup">
           {headline && <b className="cover-call">{headline}</b>}
-          {squad.map(({ player: p, line }) => (
-            <a
-              key={p.steamId}
-              className="cover-player"
-              aria-label={
-                p.name +
-                " · " +
-                (line.total_kills ?? "—") +
-                " kills · " +
-                (line.total_deaths ?? "—") +
-                " deaths · Match stats"
-              }
-              href={"#review-" + game.id + "/stats?player=" + p.steamId}
-            >
-              <img {...portrait(p)} alt="" />
-              <span>
-                {p.name}
-                <small>
-                  {line.total_kills ?? "—"} K · {line.total_deaths ?? "—"} D
-                </small>
-              </span>
-            </a>
-          ))}
+          {squad.map(({ player: p, line }) => {
+            const badge =
+              line.dpr != null && line.dpr > 0 && line.dpr === highest("dpr")
+                ? "✦ Top ADR"
+                : line.leetify_rating != null && line.leetify_rating === highest("leetify_rating")
+                  ? "★ Top Leetify"
+                  : "";
+            return (
+              <a
+                key={p.steamId}
+                className="cover-player"
+                aria-label={
+                  p.name +
+                  " · " +
+                  (line.total_kills ?? "—") +
+                  " kills · " +
+                  (line.total_deaths ?? "—") +
+                  " deaths" +
+                  (line.dpr != null ? " · " + Math.round(line.dpr) + " ADR" : "") +
+                  (badge ? " · " + badge : "") +
+                  " · Match stats"
+                }
+                href={"#review-" + game.id + "/stats?player=" + p.steamId}
+              >
+                <div className="cutout">
+                  <img {...portrait(p)} alt="" />
+                </div>
+                <span>
+                  {badge && <em>{badge}</em>}
+                  {p.name}
+                  <small>
+                    {line.total_kills ?? "—"} K · {line.total_deaths ?? "—"} D{" "}
+                    {line.dpr != null && <strong> · {Math.round(line.dpr)} ADR</strong>}
+                  </small>
+                </span>
+              </a>
+            );
+          })}
         </div>
       </section>
       <p className="sr-only" role="status">
         {mapLabel(game.map_name)} · {score} · {outcome} · {formatDate(game.finished_at)}
       </p>
       <Results form={form} selected={game.id} select={select} />
+      <MatchFeedStrip
+        game={game}
+        paused={paused}
+        toggle={() => pause(!paused)}
+        restart={() => {
+          pause(false);
+          play((v) => v + 1);
+        }}
+      />
+      <Lineup game={game} history={history} />
       <div className="arc-strip">
         <Moment key={"film-" + game.id} id={game.id} />
         {(!viewer || game.stats.some((p) => p.steam64_id === viewer)) && (
@@ -194,7 +240,6 @@ function Result({
         </a>
       </div>
       {story}
-      <Lineup game={game} history={history} />
     </div>
   );
 }
@@ -289,6 +334,7 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
           </a>
         ))}
       </nav>
+      {game && <Radar />}
     </section>
   );
 }

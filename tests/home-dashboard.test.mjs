@@ -167,7 +167,7 @@ test("Home picks the best play for a selected match and keeps the latest fallbac
   assert.match(moments.match.src, /\.mp4$/);
 });
 
-import { tier, ratingSummary } from "../src/features/home/ratings.ts";
+import { tier, ratingSummary, premierTrend } from "../src/features/home/ratings.ts";
 test("Premier colors advance every 5000 and stop at gold", () => {
   assert.deepEqual([1, 4999, 5000, 9999, 10000, 15000, 20000, 25000, 30000, 35000].map(tier), [
     "gray",
@@ -191,4 +191,17 @@ test("Premier range includes ties and excludes missing and invalid ratings", () 
   const { rated, ...summary } = ratingSummary(rows);
   assert.equal(rated.length, 3);
   assert.deepEqual(summary, { best: 10000, lowest: 7000, average: 9000, spread: 3000 });
+});
+
+test("Premier card trends require current evidence and show at most ten actual changes", () => {
+  const history = Array.from({ length: 14 }, (_, i) => ({ rating: 10000 + i * 100 }));
+  const trend = (currentRating, points = history) => premierTrend({ currentRating, history: points });
+  assert.equal(trend(11300).change, 1000);
+  assert.equal(trend(11300).games, 10);
+  assert.deepEqual(trend(10100, history.slice(0, 2)), { change: 100, games: 1, values: [10000, 10100] });
+  assert.equal(trend(11301), undefined);
+  assert.equal(trend(11300, [history.at(-1)]), undefined);
+  assert.equal(trend(11300, [{ rating: 0 }, history.at(-1)]), undefined);
+  assert.equal(trend(null), undefined);
+  assert.equal(trend(10000, [{ rating: 10000 }, { rating: 10000 }]).change, 0);
 });
