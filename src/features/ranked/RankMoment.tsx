@@ -6,6 +6,7 @@ import { mapLabel } from "../../data/match-format";
 import { portrait } from "../../data/stage";
 import { Crest } from "./Crest";
 import { colors } from "./colors";
+import { skill, placements } from "./progression";
 import { seasons, monthOf, threshold, divisions } from "./ladder";
 import { movement } from "./movement";
 import "./moment.css";
@@ -226,6 +227,8 @@ export default function RankMoment({
       alert: notify && data.live && !data.incomplete ? movement(list[0], notify.steamId) : undefined,
     };
   }, [data, match, now, player, notify, viewer]);
+  const [expanded, expand] = useState(false);
+  const placed = standing ? skill(current.board).find((r) => r.player === standing.player) : undefined;
   if (!change && !alert && !standing) return null;
   return (
     <div className="rm">
@@ -235,15 +238,36 @@ export default function RankMoment({
           href={link(standing.player, current.month)}
           style={{ "--metal": colors[standing.tier] } as CSSProperties}
         >
-          {standing.rank > 0 && <Crest tier={standing.tier} />}
+          {standing.rank > 0 ? (
+            <Crest tier={standing.tier} />
+          ) : (
+            <svg
+              width="54"
+              height="58"
+              viewBox="0 0 60 64"
+              fill="none"
+              stroke="#76efd9"
+              strokeWidth="3"
+              aria-hidden="true"
+            >
+              <path d="M4 5h52v32L30 60 4 37Z" />
+              <path d="M14 17h32M14 26l16 14 16-14" strokeWidth="6" />
+            </svg>
+          )}
           <span>
             <small>
-              Current season · {current.month}
+              {new Date(current.month + "-01T12:00Z").toLocaleDateString("en-GB", {
+                month: "long",
+                year: "numeric",
+                timeZone: "UTC",
+              })}
+              &emsp; /&emsp; Current season
               {data.incomplete || !data.live ? " · Provisional" : ""}
             </small>
             <strong>
-              {standing.player.name} ·{" "}
-              {standing.rank ? "#" + standing.rank + " " + divisions[standing.tier] : "Unranked"}
+              {standing.player.name}
+              {standing.rank ? " · " : " "}
+              <span>{standing.rank ? "#" + standing.rank + " " + divisions[standing.tier] : "Unranked"}</span>
             </strong>
           </span>
           <span>
@@ -253,16 +277,36 @@ export default function RankMoment({
                 <small>{standing.playoff ? "Promotion series" : "In division"}</small>
               </>
             ) : (
-              <small>{data.incomplete || !data.live ? "Limited history" : "No scored games"}</small>
+              (data.incomplete || !data.live) && <small>Limited history</small>
             )}
           </span>
-          <span aria-hidden="true">↗</span>
+          <span className="od-placement">
+            <small>
+              Skill placements&emsp; /&emsp; {Math.min(placements, placed?.games ?? 0)} of {placements}
+            </small>
+            <span>
+              {Array.from({ length: placements }, (_, i) => (
+                <i key={i} data-filled={i < (placed?.games ?? 0)} />
+              ))}
+            </span>
+          </span>
+          <span className="od-mint">Season standings&emsp;↗</span>
         </a>
       )}
       {alert && notify && (
         <Alert key={notify.steamId + alert.game.key} player={notify} month={monthOf(now)} change={alert} />
       )}
-      {player && change && season && (
+      {home && standing && player && change && season && (
+        <button
+          className="od-rank-toggle"
+          aria-label="Match rank details"
+          aria-expanded={expanded}
+          onClick={() => expand(!expanded)}
+        >
+          {expanded ? "−" : "+"}
+        </button>
+      )}
+      {(!home || !standing || expanded) && player && change && season && (
         <Card
           key={player.steamId + change.game.key}
           home={home}

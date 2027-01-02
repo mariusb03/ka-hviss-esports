@@ -162,6 +162,11 @@ test("lineup compares actual values and opens the selected player's review", asy
   mock.respond("/api/matches?limit=18", (r) => r.fulfill({ json: [recentFeed[0]] }));
   await page.goto("/");
   const board = page.getByRole("region", { name: "Squad comparison" });
+  await board.locator(".od-mode").click();
+  await expect(
+    board.getByRole("group", { name: "Lineup metric" }).getByRole("button", { name: "CS Rating" }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await board.getByRole("button", { name: "Kills" }).click();
   await expect(board).toContainText("Squad avg 8.5");
   await board.getByRole("button", { name: "ADR" }).click();
   await expect(board).toContainText("Squad avg 0");

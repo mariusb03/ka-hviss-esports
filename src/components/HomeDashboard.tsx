@@ -4,13 +4,13 @@ import { RankMoment, usePublishBadge } from "../features/ranked";
 import { loadTeamHistory } from "../data/team-history";
 import { useResource } from "../data/use-resource";
 import { identity } from "../data/identity";
-import { ArenaLights, FinalScore } from "./ResultScene";
-import { Lineup, Results, Moment } from "../features/home";
+import { FinalScore } from "./ResultScene";
+import { MatchFeedStrip, Radar, Lineup, Results, Moment } from "../features/home";
 import { weekOf } from "../data/edition";
 import { RecapButton } from "../features/arcade";
 import { HomeStory } from "../features/stories";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 
 import { Count } from "./Experience";
 import { mapPhoto, portrait } from "../data/stage";
@@ -21,8 +21,9 @@ import type { MatchFeed } from "../data/feeds";
 import { formatDate, mapLabel } from "../data/match-format";
 import { players } from "../data/players";
 import { matchTeams, matchSummary, type TeamMatch } from "../data/team-match";
-import "./HomeDashboard.css";
-import "../features/home/matchday.css";
+
+import "../features/home/overdrive.css";
+import "../features/home/compact.css";
 
 const { highlights, reverse } = archive;
 const shortcuts = [
@@ -62,6 +63,8 @@ function Result({
       /* optional */
     }
   });
+  const [paused, pause] = useState(false);
+  const [intro, play] = useState(0);
   const [fresh] = useState(() => {
     try {
       return localStorage.getItem("nupix:last-result") !== latest?.id;
@@ -106,95 +109,163 @@ function Result({
     .sort((a, b) => (b.line.total_kills ?? -1) - (a.line.total_kills ?? -1))
     .slice(0, 2);
   const history = form.filter((g) => g.id === game.id || Date.parse(g.finished_at) < Date.parse(game.finished_at));
-  const top = squad[0]?.line.total_kills;
-  const headline =
-    top != null && top > 0 && squad[1]?.line.total_kills === top
-      ? top + " kills each"
-      : outcome === "Draw"
-        ? "Level at the finish"
-        : outcome === "Unknown"
-          ? "Score pending"
-          : top != null && top > 0
-            ? (top >= 25 ? "Heavy hitter · " : "Top frag · ") + top + " kills"
-            : null;
+  const participants = game.stats.filter((line) => players.some((p) => p.steamId === line.steam64_id));
+  const highest = (stat: "dpr" | "leetify_rating") => {
+    const values = participants.flatMap((p) => (p[stat] != null ? [p[stat]] : []));
+    return values.length > 1 ? Math.max(...values) : undefined;
+  };
+  const leaders = squad.map(({ player: p, line }, i) => {
+    const badge =
+      line.dpr != null && line.dpr > 0 && line.dpr === highest("dpr")
+        ? "✦  TOP DAMAGE"
+        : line.leetify_rating != null && line.leetify_rating === highest("leetify_rating")
+          ? "★  BEST RATING"
+          : "";
+    return { p, line, badge, side: i ? " od-right" : "" };
+  });
   return (
-    <div className="match-spread">
+    <div className="od-page" data-paused={paused}>
       <section
-        key={"hero-" + game.id}
-        className="match-cover"
+        className="od-hero match-cover"
         {...swipe}
-        data-map={game.map_name}
-        data-standout={top != null && top >= 25}
         data-outcome={outcome}
         data-fresh={fresh && latest === game}
+        style={{ "--scene": "url(" + mapPhoto(game.map_name) + ")" } as CSSProperties}
       >
-        <div className="arena-photo" style={{ backgroundImage: "url(" + mapPhoto(game.map_name) + ")" }} />
-        <ArenaLights />
-        <a className="cover-score" href={"#review-" + game.id}>
-          <small>
-            {latest === game ? "Latest match" : "Selected match"} · {formatDate(game.finished_at, "en-GB")}
-          </small>
-          <h2>{mapLabel(game.map_name)}</h2>
-          <div>
-            <FinalScore score={score} /> <em data-result={outcome}>{outcome}</em>
-          </div>
-          <b>Review match →</b>
-        </a>
-        <div className="match-lineup">
-          {headline && <b className="cover-call">{headline}</b>}
-          {squad.map(({ player: p, line }) => (
-            <a
-              key={p.steamId}
-              className="cover-player"
-              aria-label={
-                p.name +
-                " · " +
-                (line.total_kills ?? "—") +
-                " kills · " +
-                (line.total_deaths ?? "—") +
-                " deaths · Match stats"
-              }
-              href={"#review-" + game.id + "/stats?player=" + p.steamId}
-            >
-              <img {...portrait(p)} alt="" />
-              <span>
-                {p.name}
-                <small>
-                  {line.total_kills ?? "—"} K · {line.total_deaths ?? "—"} D
-                </small>
-              </span>
+        <div className="od-bg" />
+        <div className="od-veil" />
+        <div className="od-grid" />
+        <div
+          className="od-arena"
+          onPointerMove={(e) => {
+            if (
+              e.pointerType !== "mouse" ||
+              paused ||
+              matchMedia("(prefers-reduced-motion: reduce)").matches ||
+              document.documentElement.dataset.reduce === "true"
+            )
+              return;
+            const r = e.currentTarget.getBoundingClientRect();
+            e.currentTarget.style.setProperty("--mx", String(((e.clientX - r.left) * 2) / r.width - 1));
+            e.currentTarget.style.setProperty("--my", String(((e.clientY - r.top) * 2) / r.height - 1));
+          }}
+        >
+          <div key={game.id + intro} className="od-stage">
+            <div className="od-sun" />
+            <div className="od-ring" />
+            <div className="od-burst" />
+            <div aria-hidden="true" className="od-stars arena-lights">
+              {Array.from({ length: 60 }, (_, i) => (
+                <i
+                  key={i}
+                  style={{
+                    left: ((i * 37) % 100) + "%",
+                    top: ((i * 63) % 97) + "%",
+                    animationDelay: -i * 0.32 + "s",
+                    animationDuration: 3 + (i % 6) + "s",
+                  }}
+                />
+              ))}
+            </div>
+            {leaders.map(({ p }, i) => (
+              <div key={p.steamId} className={"od-man" + (i ? " od-two" : leaders.length === 1 ? " od-solo" : "")}>
+                <img className="od-photo" {...portrait(p)} alt="" />
+              </div>
+            ))}
+            <div className="od-dust" />
+            {leaders.length === 2 && (
+              <svg aria-hidden="true" className="od-bolt" viewBox="0 0 210 526">
+                <polygon fill="#ffde74" points="168,0 199,0 88,227 149,196 6,526 77,254 39,276" />
+                <path d="M183 0L64 250 112 224 6 526" stroke="#fff" strokeWidth="7" fill="none" />
+              </svg>
+            )}
+            <a className="od-copy cover-score" href={"#review-" + game.id}>
+              <small>
+                <span className="od-gold">◆</span>&emsp;{latest === game ? "Latest match" : "Selected match"}&emsp;
+                /&emsp; {game.data_source === "matchmaking" ? "Premier" : game.data_source}
+              </small>
+              <h2 data-long={mapLabel(game.map_name).length > 6}>{mapLabel(game.map_name)}</h2>
+              <div className="od-score">
+                <FinalScore score={score} />
+              </div>
+              <p>
+                <span className="od-result">{outcome}</span>&emsp; /&emsp; {formatDate(game.finished_at, "en-GB")}
+              </p>
+              <span className="od-btn">Review match&emsp; ↗</span>
             </a>
-          ))}
+            {leaders.map(({ p, line, badge, side }) => (
+              <a
+                key={p.steamId}
+                className={"od-tag" + side + (leaders.length === 1 ? " od-solo" : "")}
+                data-badge={badge || undefined}
+                aria-label={
+                  p.name +
+                  " · " +
+                  (line.total_kills ?? "—") +
+                  " kills · " +
+                  (line.total_deaths ?? "—") +
+                  " deaths" +
+                  (line.dpr != null ? " · " + Math.round(line.dpr) + " ADR" : "") +
+                  (badge ? " · " + badge : "") +
+                  " · Match stats"
+                }
+                href={"#review-" + game.id + "/stats?player=" + p.steamId}
+              >
+                <span className="od-name">{p.name}</span>
+                <div>
+                  {line.total_kills ?? "—"} K&emsp;{line.total_deaths ?? "—"} D
+                  {line.dpr != null ? "\u3000" + Math.round(line.dpr) + " ADR" : ""}
+                </div>
+              </a>
+            ))}
+          </div>
+          <Results form={form} selected={game.id} select={select} />
+          <div className="od-tools">
+            <button
+              aria-label="Replay intro"
+              onClick={() => {
+                pause(false);
+                play((v) => v + 1);
+              }}
+            >
+              ↻&emsp;Replay intro
+            </button>
+            <button onClick={() => pause(!paused)}>{paused ? "▶ Resume FX" : "Ⅱ Pause FX"}</button>
+          </div>
         </div>
       </section>
       <p className="sr-only" role="status">
         {mapLabel(game.map_name)} · {score} · {outcome} · {formatDate(game.finished_at)}
       </p>
-      <Results form={form} selected={game.id} select={select} />
-      <div className="arc-strip">
-        <Moment key={"film-" + game.id} id={game.id} />
-        {(!viewer || game.stats.some((p) => p.steam64_id === viewer)) && (
-          <a href={"#review-" + game.id + "/debrief" + (viewer ? "?player=" + viewer : "")}>
-            {viewer ? "Your" : "Player"} debrief ↗
+      <MatchFeedStrip game={game} form={form} />
+      <div className="od-wrap">
+        <Lineup game={game} history={history} />
+        <div className="od-features">
+          <Moment key={game.id} id={game.id} />
+          {story}
+        </div>
+        <div id="match-actions" className="od-actions arc-strip" popover="auto">
+          {(!viewer || game.stats.some((p) => p.steam64_id === viewer)) && (
+            <a href={"#review-" + game.id + "/debrief" + (viewer ? "?player=" + viewer : "")}>
+              {viewer ? "Your" : "Player"} debrief ↗
+            </a>
+          )}
+          <a href={"#review-" + game.id + "/stats"}>Full scoreboard ↗</a>
+          <a href={sessionLink(game.id)}>Session report ↗</a>
+          <RecapButton
+            summary={game}
+            key={game.id}
+            id={game.id}
+            map={game.map_name}
+            rows={game.stats}
+            result={outcome === "Unknown" ? "Result pending" : outcome}
+            score={outcome === "Unknown" ? "—" : score}
+          />
+          <a href="#hub?tab=arcade">
+            Arcade {progress ? <small> · Last seen {progress}/3</small> : <span> · Squad challenges</span>} ↗
           </a>
-        )}
-        <a href={"#review-" + game.id + "/stats"}>Full scoreboard ↗</a>
-        <a href={sessionLink(game.id)}>Session report ↗</a>
-        <RecapButton
-          summary={game}
-          key={game.id}
-          id={game.id}
-          map={game.map_name}
-          rows={game.stats}
-          result={outcome === "Unknown" ? "Result pending" : outcome}
-          score={outcome === "Unknown" ? "—" : score}
-        />
-        <a href="#hub?tab=arcade">
-          Arcade {progress ? <small> · Last seen {progress}/3</small> : <span> · Squad challenges</span>} ↗
-        </a>
+        </div>
       </div>
-      {story}
-      <Lineup game={game} history={history} />
     </div>
   );
 }
@@ -272,14 +343,30 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
         </p>
       )}
       {!game && !feed.loading && me && ranked.data && <RankMoment home viewer={me} data={ranked.data} />}
-      {!game && !feed.loading && <Lineup history={[]} />}
+      {!game && !feed.loading && (
+        <div className="od-wrap">
+          <Lineup history={[]} />
+        </div>
+      )}
       <header className="sr-only">
         <h1 id="home-title">
           {me ? "Welcome back, " : "Welcome to "}
           {me?.name ?? "Nupix"}.
         </h1>
       </header>
-      <nav className="home-directory" aria-label="Explore Nupix">
+      <div className="od-footer">
+        <a className="nupix-brand" href="#home">
+          <img src="/nupix-icon.webp" width="40" height="40" alt="" />
+          Nupix
+        </a>
+        <button popoverTarget="home-directory">Match archive ↗</button>
+        <a href="#hub?tab=builder">Squad builder ↗</a>
+        <a href="#map-prep">Map veto ↗</a>
+        <a className="od-end" href="#hub?tab=ranked">
+          Ranked seasons&emsp;↗
+        </a>
+      </div>
+      <nav popover="auto" id="home-directory" className="od-actions" aria-label="Explore Nupix">
         {shortcuts.map(([title, label, count, href]) => (
           <a key={title} href={href}>
             <h2>{title}</h2>
@@ -289,6 +376,7 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
           </a>
         ))}
       </nav>
+      {game && <Radar />}
     </section>
   );
 }

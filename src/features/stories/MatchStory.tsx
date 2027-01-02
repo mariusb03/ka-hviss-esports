@@ -2,9 +2,9 @@ import { ids } from "../../data/hub";
 import { MapRun } from "../../components/MapRun";
 import { RankMoment } from "../ranked";
 import type { TeamHistory } from "../../data/team-history";
-import { useState } from "react";
+import { type CSSProperties, useState } from "react";
 import { players, type Player } from "../../data/players";
-import { portrait } from "../../data/stage";
+import { mapPhoto, portrait } from "../../data/stage";
 import { formatDate, mapLabel } from "../../data/match-format";
 import type { ArchivedStatMatch } from "../../data/match-stat-history";
 import { storyFor } from "./story";
@@ -235,9 +235,56 @@ export function HomeStory({
       const kills = (p: Player) => latest?.stats.find((s) => s.steam64_id === p.steamId)?.total_kills ?? -1;
       return kills(b) - kills(a);
     })[0];
+  const [details, showDetails] = useState(false);
   if (!featured) return me && history ? <RankMoment home viewer={me} data={history} /> : null;
+  const report = storyFor(games, featured.steamId);
+  const delta = report?.delta;
+  const led =
+    report?.unit === "ADR" &&
+    report.current != null &&
+    active.length > 1 &&
+    active.every(
+      (p) => (latest.stats.find((s) => s.steam64_id === p.steamId)?.dpr ?? Infinity) <= report.current!,
+    );
+  const yours = me === featured;
   return (
     <div className="story-slot">
+      <div className="od-story" style={{ "--scene": "url(" + mapPhoto(latest.map) + ")" } as CSSProperties}>
+        <img className="od-photo" {...portrait(featured)} alt="" />
+        <div className="od-in">
+          <button className="od-story-open" aria-expanded={details} onClick={() => showDetails(!details)}>
+            ✦&emsp;{yours ? "Your match story" : "Match story"}
+          </button>
+          <div>
+            <h2>
+              {featured.name}{" "}
+              <span className="od-mint">
+                / {report?.current == null ? "—" : show(report.current)} {report?.unit}
+              </span>
+            </h2>
+            <p>
+              {delta == null
+                ? "No comparable baseline yet."
+                : (delta === 0
+                    ? "Level with"
+                    : (delta > 0 ? "Up " : "Down ") +
+                      Math.abs(delta) +
+                      (report?.unit === "ADR" ? " damage per round" : " kills") +
+                      " over") +
+                  (yours ? " your" : " the") +
+                  " previous " +
+                  report?.previous.length +
+                  " games."}{" "}
+              {led
+                ? (yours ? "You" : featured.name) + " led the squad on " + mapLabel(latest.map || "this map") + "."
+                : ""}
+            </p>
+          </div>
+          <a className="od-mint" href={"#review-" + latest.id + "/debrief?player=" + featured.steamId}>
+            Open {yours ? "your" : featured.name + "’s"} debrief&emsp;↗
+          </a>
+        </div>
+      </div>
       {history && (
         <RankMoment
           home
@@ -254,12 +301,14 @@ export function HomeStory({
           <a href={"#player/" + me.steamId}>Your profile →</a>
         </p>
       )}
-      <MatchStory
-        evidence={history?.incomplete ? undefined : history?.matches}
-        games={games}
-        player={featured}
-        choose={choose}
-      />
+      {details && (
+        <MatchStory
+          evidence={history?.incomplete ? undefined : history?.matches}
+          games={games}
+          player={featured}
+          choose={choose}
+        />
+      )}
     </div>
   );
 }

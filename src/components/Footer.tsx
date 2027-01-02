@@ -1,7 +1,7 @@
 import { Preferences } from "./Experience";
-export default function Footer() {
+export default function Footer({ home = false }: { home?: boolean }) {
   return (
-    <footer className="nupix-footer">
+    <footer className="nupix-footer" id={home ? "home-settings" : undefined} popover={home ? "auto" : undefined}>
       <a className="nupix-brand" href="#home">
         <img src="/nupix-icon.webp" width="32" height="32" alt="" />
         Nupix

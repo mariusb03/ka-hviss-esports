@@ -15,6 +15,7 @@ import {
 test("theme, reduced motion and keyboard search work across the shell", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Welcome to Nupix." })).toBeVisible();
+  await page.getByRole("button", { name: "Player and settings" }).click();
   const theme = page.getByRole("combobox", { name: "Theme" });
   await theme.selectOption("Winter");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "Winter");
@@ -23,6 +24,7 @@ test("theme, reduced motion and keyboard search work across the shell", async ({
   await expect(page.locator(".arena-lights i").first()).toHaveCSS("animation-name", "none");
   await expect(page.locator(".final-score span").first()).toHaveCSS("animation-name", "none");
   await expect(page.locator("html")).toHaveAttribute("data-reduce", "true");
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Search Nupix" }).focus();
   await page.keyboard.press("Control+k");
   const dialog = page.getByRole("dialog", { name: "Search Nupix" });
@@ -411,6 +413,7 @@ test("Home counts only scored matches and links the featured player to that game
 
 test("match story remembers the player and connects a shared game to review", async ({ page }) => {
   await page.goto("/");
+  await page.locator(".od-story-open").click();
   const story = page.getByRole("region", { name: "Match story" });
   await expect(story).toContainText("Selnes · 17 kills");
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -424,6 +427,7 @@ test("match story remembers the player and connects a shared game to review", as
   await story.getByRole("button", { name: "Nuke only" }).click();
   await expect(story.getByRole("button", { name: "Nuke only" })).toHaveAttribute("aria-pressed", "true");
   await page.reload();
+  await page.locator(".od-story-open").click();
   await expect(story).toContainText("Brotato · 0 ADR");
   await story.locator(".story-more").click();
   await story.locator(".story-run a").first().click();
@@ -433,6 +437,7 @@ test("match story remembers the player and connects a shared game to review", as
 test("recap supports motion preferences, seeking, escape and the Arcade handoff", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
+  await page.getByRole("button", { name: "Match actions" }).click();
   const open = page.getByRole("button", { name: /Match recap/ });
   await open.click();
   const film = page.getByRole("dialog", { name: "Match recap" });
@@ -443,6 +448,7 @@ test("recap supports motion preferences, seeking, escape and the Arcade handoff"
   await expect(film).toContainText("Nuke");
   await page.keyboard.press("Escape");
   await expect(film).toHaveCount(0);
+  await page.getByRole("button", { name: "Match actions" }).click();
   await open.click();
   await film.getByRole("button", { name: "Skip" }).click();
   await film.getByRole("link", { name: /Open Arcade/ }).click();
@@ -483,6 +489,7 @@ test("recap resumes from the remaining hold and stops after the final score", as
   await page.clock.install();
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
+  await page.getByRole("button", { name: "Match actions" }).click();
   await page.locator(".arc-launch").click();
   const film = page.locator(".arc-film");
   await page.clock.fastForward(2500);
@@ -772,11 +779,13 @@ test("Home changes the score, story, lineup and clip together without borrowing 
   const results = page.getByRole("region", { name: "Recent results" });
   await expect(board.locator(".squad-stage a")).toHaveCount(8);
   await expect(page.locator(".moment-panel")).toContainText("Moment of the match");
+  await board.locator(".od-mode").click();
   await board.getByRole("button", { name: "K/D" }).click();
   await expect(board.locator(".squad-stage a").first()).toContainText("1.7 K/D");
   await results.locator(".result-picks button").nth(1).click();
   await expect(page.locator(".cover-score")).toHaveAttribute("href", "#review-" + recentFeed[1].id);
   await expect(page.locator(".cover-score")).toContainText("Unknown");
+  await page.locator(".od-story-open").click();
   await expect(page.getByRole("region", { name: "Match story" })).toContainText("Brotato");
   await expect(page.getByLabel("Story player").locator("option")).toHaveCount(1);
   await expect(page.locator(".moment-panel")).toContainText("another match");
@@ -805,15 +814,15 @@ test("Premier badges and squad range use only current ranked players across matc
   await page.goto("/");
   const stats = page.getByRole("region", { name: "Current Premier ratings" });
   await expect(stats).toContainText("3 of 8 rated");
-  await expect(stats.locator("dd")).toHaveText(["20,001", "9,999", "13,333", "10,002"]);
+  await expect(stats.locator(".od-big")).toHaveText(["20,001", "13,333", "9,999", "10,002 pts"]);
   const badges = page.locator(".premier-tag");
   await expect(badges).toHaveCount(8);
   await expect(badges.filter({ hasText: "9,999" })).toHaveAttribute("data-tier", "light-blue");
   await expect(badges.filter({ hasText: "10,000" })).toHaveAttribute("data-tier", "blue");
   await expect(badges.filter({ hasText: "20,001" })).toHaveAttribute("data-tier", "fuchsia");
   await page.locator(".form-run button").nth(1).click();
-  await expect(stats.locator("dd")).toHaveText(["20,001", "9,999", "13,333", "10,002"]);
-  await expect(stats.locator(".tier-chart a")).toHaveCount(3);
+  await expect(stats.locator(".od-big")).toHaveText(["20,001", "13,333", "9,999", "10,002 pts"]);
+  await expect(stats.locator(".tier-chart [data-marker]")).toHaveCount(3);
 });
 
 test("session cards explain the award and link to the winning player's stats", async ({ page, mock }) => {
@@ -1082,6 +1091,7 @@ test("recap exports a scorecard with native sharing unavailable", async ({ page 
   await page.addInitScript(() => Object.defineProperty(navigator, "canShare", { value: () => false }));
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
+  await page.getByRole("button", { name: "Match actions" }).click();
   await page.locator(".arc-launch").click();
   const film = page.locator(".arc-film");
   await film.getByRole("button", { name: "Skip" }).click();
@@ -1447,6 +1457,7 @@ test("Rank movement follows the debrief while alerts stay with the saved player"
   await page.goto("/");
   const alert = page.locator(".rm-alert");
   await expect(alert).toContainText("Selnes moved ahead of Brotato");
+  await page.getByRole("button", { name: "Match rank details" }).click();
   const card = page.locator(".rm-card");
   await expect(card).toContainText("Brotato");
   const points = await card.locator(".rm-meter b").innerText();
@@ -1457,6 +1468,7 @@ test("Rank movement follows the debrief while alerts stay with the saved player"
   await alert.getByRole("button").click();
   count = 6;
   await page.reload();
+  await page.getByRole("button", { name: "Match rank details" }).click();
   await expect(card).toBeVisible();
   await expect(alert).toHaveCount(0);
   await card.getByRole("button", { name: "Replay rank animation" }).click();
@@ -1496,6 +1508,7 @@ test("RP counts animate on Home and the recap keeps RP without a Leetify rating"
   await expect(card).toHaveAttribute("data-visible", "true");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(card.locator(".rm-count")).toHaveCSS("animation-name", "none");
+  await page.getByRole("button", { name: "Match actions" }).click();
   await page.locator(".arc-launch").click();
   const film = page.locator(".arc-film");
   await film.getByRole("button", { name: "Skip" }).click();
@@ -1716,6 +1729,7 @@ test("Home keeps rank and debrief tied to the saved player", async ({ page }) =>
   const debrief = page.locator(".arc-strip a[href*='/debrief']");
   const href = "#review-" + replayId + "/debrief?player=" + selnes.steamId;
   await expect(debrief).toHaveAttribute("href", href);
+  await page.locator(".od-story-open").click();
   await page.getByLabel("Story player").selectOption(brotato.steamId);
   await expect(debrief).toHaveAttribute("href", href);
   await page.locator(".result-picks button").nth(1).click();
@@ -1764,6 +1778,7 @@ test("Home separates current division from the featured match and explains a Sol
   const season = page.locator(".rm-season");
   await expect(season).toContainText("Selnes · #1 Solar");
   await expect(season).toContainText("0 RP");
+  await page.locator(".od-story-open").click();
   await page.getByLabel("Story player").selectOption(brotato.steamId);
   await expect(season).toContainText("Selnes · #1 Solar");
   await page.locator(".result-picks button").nth(1).click();
@@ -1774,13 +1789,13 @@ test("Home separates current division from the featured match and explains a Sol
   await expect(page.locator(".rk-info")).toContainText("0 RP in Solar");
   await page.clock.setFixedTime(new Date("2099-01-31T23:01Z"));
   await page.goto("/#home");
-  await expect(season).toContainText("2099-02");
+  await expect(season).toContainText("February 2099");
   await expect(season).toContainText("Unranked");
 });
 
 test("matchday cues respect reduced motion across primary pages", async ({ page }) => {
   for (const [path, selector, animation] of [
-    ["home", ".form-run button", "match-stamp"],
+    ["home", ".form-run button", "od-pop"],
     ["matches", ".fixture .fixture-impact strong", "result-lock"],
     ["highlights", ".premiere-play", "play-echo"],
     ["teams", ".roster-place b", "form-pop"],

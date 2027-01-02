@@ -1,3 +1,5 @@
+import { identity } from "../data/identity";
+import { portrait } from "../data/stage";
 import { useBadge } from "../features/ranked";
 import {
   BellIcon,
@@ -20,6 +22,7 @@ const links = [
 ];
 
 export default function Navigation({ active, warm }: { active: string; warm: (page: string) => void }) {
+  const viewer = active === "home" ? identity() : undefined;
   const unread = useBadge(active);
   return (
     <header className="site-header" data-embedded={window.self !== window.top}>
@@ -67,6 +70,16 @@ export default function Navigation({ active, warm }: { active: string; warm: (pa
           {unread > 0 && <b>{unread > 99 ? "99+" : unread}</b>}
         </a>
         <Finder />
+        {active === "home" && (
+          <button className="od-user" aria-label="Player and settings" popoverTarget="home-settings">
+            {viewer && (
+              <span>
+                <img {...portrait(viewer)} alt="" />
+              </span>
+            )}
+            <b>{viewer?.name ?? "Settings"} ⌄</b>
+          </button>
+        )}
       </nav>
     </header>
   );
