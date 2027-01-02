@@ -1,0 +1,28 @@
+.map-run {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #dbedf9;
+  background: #0c2232;
+  padding: 10px 14px;
+  border-inline-start: 3px solid #66dfda;
+}
+.map-run b {
+  display: inline-block;
+  padding: 2px 5px;
+  color: #ffdf8b;
+}
+.map-run b[data-outcome="W"] {
+  color: #74f0c3;
+}
+.map-run b[data-outcome="L"] {
+  color: #ffaaa7;
+}
+.map-run a {
+  color: #88deff;
+  text-decoration: underline;
+  padding: 5px 0;
+}

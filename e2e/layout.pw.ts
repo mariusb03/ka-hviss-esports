@@ -77,3 +77,12 @@ test("rank history selects months and explains skill placements", async ({ page 
   await page.locator(".rk-bars button").first().click();
   await expect(page.locator(".rk-bars button").first()).toHaveAttribute("aria-pressed", "true");
 });
+test("Home links personal map evidence to an earlier match", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Story player").selectOption(brotato.steamId);
+  const run = page.locator(".story-slot .map-run");
+  await expect(run).toContainText("Brotato");
+  await expect(run.locator("b").last()).toHaveText("W");
+  await expect(run.locator("a")).toHaveAttribute("href", new RegExp("/stats\\?player=" + brotato.steamId));
+  await expect(run.locator("a")).not.toHaveAttribute("href", new RegExp(replayId));
+});

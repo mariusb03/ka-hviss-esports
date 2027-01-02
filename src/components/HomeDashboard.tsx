@@ -20,7 +20,7 @@ import { recentForm } from "../data/dashboard";
 import type { MatchFeed } from "../data/feeds";
 import { formatDate, mapLabel } from "../data/match-format";
 import { players } from "../data/players";
-import { matchSummary, type TeamMatch } from "../data/team-match";
+import { matchTeams, matchSummary, type TeamMatch } from "../data/team-match";
 import "./HomeDashboard.css";
 import "../features/home/matchday.css";
 
@@ -240,14 +240,18 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
           ...(feed.data ?? []).filter(
             (g) => g.id !== game.id && Date.parse(g.finished_at) < Date.parse(game.finished_at),
           ),
-        ].map((g) => ({
-          id: g.id,
-          key: g.data_source + ":" + g.id,
-          finishedAt: g.finished_at,
-          mode: g.data_source,
-          map: g.map_name,
-          stats: g.stats,
-        }))}
+        ].map((g) => {
+          const { main, opponent } = matchTeams(g);
+          return {
+            teamScore: main && opponent ? ([main.score, opponent.score] as [number, number]) : undefined,
+            id: g.id,
+            key: g.data_source + ":" + g.id,
+            finishedAt: g.finished_at,
+            mode: g.data_source,
+            map: g.map_name,
+            stats: g.stats,
+          };
+        })}
       />
     </>
   ) : null;

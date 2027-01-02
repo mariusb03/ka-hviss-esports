@@ -37,3 +37,7 @@ Home results and player profiles support directional swipes with alternative con
 ## 4 · Ranked calibration
 
 Ran `node scripts/simulate-ranked.mjs` before UI integration. Across 273 archive matches, 253 eligible games in six Oslo months, the 3/5/10 placement cutoffs placed 35/33/23 of 39 active player-months. Ten excluded an entire month. Chose five rated appearances with five neutral games to temper small samples. At five, two months had no shared leader with the RP ladder. Separate Skill MVP (ties included) protects historical titles. This is an explanatory index, not predictive matchmaking. Career RP totals positive deltas only, peak compares division first and charts show played months. Independent review clear. Renamed the chart file after TypeScript detected a path collision. Build, 13 unit/archive and 17 browser checks passed.
+
+## 5 · Personal stories
+
+Shared MapRun uses the selected match and up to five strictly earlier scored appearances on that map and mode. It links to evidence and rejects uncertain sides. Independent review caught a missing score projection on Home. The fix uses the same feed orientation as the headline, excludes archived aliases and draws earlier games from merged history. Two unit tests, 34 browser checks and three focused browser reruns passed including conflicting current score evidence. Review cleared.
