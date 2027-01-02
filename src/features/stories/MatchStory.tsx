@@ -222,7 +222,7 @@ export function HomeStory({
       const kills = (p: Player) => latest?.stats.find((s) => s.steam64_id === p.steamId)?.total_kills ?? -1;
       return kills(b) - kills(a);
     })[0];
-  if (!featured) return null;
+  if (!featured) return me && history ? <RankMoment home viewer={me} data={history} /> : null;
   return (
     <div className="story-slot">
       {history && (
@@ -231,13 +231,14 @@ export function HomeStory({
           data={history}
           match={latest.id}
           player={satOut ? undefined : (me ?? featured)}
+          viewer={me}
           notify={notify}
         />
       )}
       {satOut && (
         <p>
           {me.name} sat out · Showing {featured.name}’s match story.{" "}
-          <a href={"#player/" + me.steamId}>Your latest match →</a>
+          <a href={"#player/" + me.steamId}>Your profile →</a>
         </p>
       )}
       <MatchStory games={games} player={featured} choose={choose} />

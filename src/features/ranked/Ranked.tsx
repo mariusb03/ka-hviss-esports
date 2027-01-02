@@ -45,6 +45,7 @@ export default function Ranked({ games, initial, partial }: { games: Game[]; ini
   const { player, tier, steps, series, playoff, points, rank } = me;
   const latest = steps.at(-1);
   const top = tier === divisions.length - 1;
+  const justPromoted = latest && tier > (steps.at(-2)?.tier ?? 0);
   const title = latest ? divisions[tier] : "Unranked";
   const dialog = useRef<HTMLDialogElement>(null);
   const hero = useRef<HTMLElement>(null);
@@ -102,8 +103,8 @@ export default function Ranked({ games, initial, partial }: { games: Game[]; ini
             Monthly Nupix ladder · resets at midnight on the first in Oslo. Scored Premier matches with all Nupix
             players on one side count. Win +30 rank points, draw +10, loss −10. Each division starts at zero and is
             protected. At 90 RP, win twice before losing twice to advance. Draws pause the series. Losing resets
-            you to 60 RP. Solar has no cap. Equal division and points share a place. History corrections can change
-            results. Premier ratings are unaffected.
+            you to 60 RP. Solar starts at 0 RP and has no cap. Equal division and points share a place. History
+            corrections can change results. Premier ratings are unaffected.
           </p>
         </details>
       </header>
@@ -120,6 +121,9 @@ export default function Ranked({ games, initial, partial }: { games: Game[]; ini
           </small>
           <h2>{title}</h2>
           <b>{status}</b>
+          {justPromoted && (
+            <p>Promoted from {divisions[tier - 1]} in the last match. Each new division starts at 0 RP.</p>
+          )}
           {playoff && !closed ? (
             <div className="rk-series" aria-label="Promotion battle" role="group">
               {[0, 1, 2].map((i) => (
@@ -133,7 +137,12 @@ export default function Ranked({ games, initial, partial }: { games: Game[]; ini
             !closed && !top && <progress key={rowKey} value={points} max={threshold} aria-label="Rank points" />
           )}
           <p>
-            {points} RP · {me.wins} wins / {steps.length} games · Best streak {me.best}
+            {latest && (
+              <>
+                {points} RP in {title} ·{" "}
+              </>
+            )}
+            {me.wins} wins / {steps.length} games · Best streak {me.best}
           </p>
           {latest && (
             <button className="rk-reveal" onClick={() => dialog.current?.showModal()}>

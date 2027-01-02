@@ -129,6 +129,7 @@ function Card({
         </div>
         <div className="rm-copy">
           <small>
+            {home && "After match · "}
             {player.name} / {divisions[after.tier]} · {month}
           </small>
           <div>
@@ -196,34 +197,68 @@ export default function RankMoment({
   player,
   match,
   notify,
+  viewer,
   home = false,
 }: {
   data: TeamHistory;
   player?: Player;
-  match: string;
+  match?: string;
+  viewer?: Player;
   notify?: Player;
   home?: boolean;
 }) {
   const [now, tick] = useState(() => Date.now());
   useEffect(() => {
-    if (!notify) return;
+    if (!notify && !viewer) return;
     const timer = setInterval(() => tick(Date.now()), 60000);
     return () => clearInterval(timer);
-  }, [notify]);
-  const { season, change, alert } = useMemo(() => {
-    const game = data.matches.find((g) => ids(g).includes(match));
+  }, [notify, viewer]);
+  const { season, change, alert, current, standing } = useMemo(() => {
+    const game = match && data.matches.find((g) => ids(g).includes(match));
     const month = game && monthOf(Date.parse(game.finishedAt));
     const list = seasons(data.matches, now);
     const season = list.find((s) => s.month === month);
     return {
       season,
-      change: player && season && movement(season, player.steamId, match),
+      current: list[0],
+      standing: viewer && list[0].board.find((row) => row.player.steamId === viewer.steamId),
+      change: player && match && season && movement(season, player.steamId, match),
       alert: notify && data.live && !data.incomplete ? movement(list[0], notify.steamId) : undefined,
     };
-  }, [data, match, now, player, notify]);
-  if (!change && !alert) return null;
+  }, [data, match, now, player, notify, viewer]);
+  if (!change && !alert && !standing) return null;
   return (
     <div className="rm">
+      {standing && (
+        <a
+          className="rm-season"
+          href={link(standing.player, current.month)}
+          style={{ "--metal": colors[standing.tier] } as CSSProperties}
+        >
+          {standing.rank > 0 && <Crest tier={standing.tier} />}
+          <span>
+            <small>
+              Current season · {current.month}
+              {data.incomplete || !data.live ? " · Provisional" : ""}
+            </small>
+            <strong>
+              {standing.player.name} ·{" "}
+              {standing.rank ? "#" + standing.rank + " " + divisions[standing.tier] : "Unranked"}
+            </strong>
+          </span>
+          <span>
+            {standing.rank ? (
+              <>
+                <b>{standing.points} RP</b>
+                <small>{standing.playoff ? "Promotion series" : "In division"}</small>
+              </>
+            ) : (
+              <small>{data.incomplete || !data.live ? "Limited history" : "No scored games"}</small>
+            )}
+          </span>
+          <span aria-hidden="true">↗</span>
+        </a>
+      )}
       {alert && notify && (
         <Alert key={notify.steamId + alert.game.key} player={notify} month={monthOf(now)} change={alert} />
       )}

@@ -495,3 +495,9 @@ main .rk-heading button[aria-pressed="true"] {
     animation-delay: 0.3s;
   }
 }
+main .rk .rk-info p {
+  color: #d7e8ed;
+  font-size: 14px;
+  line-height: 1.45;
+  max-width: 52ch;
+}

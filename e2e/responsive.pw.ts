@@ -1720,7 +1720,7 @@ test("Home keeps rank and debrief tied to the saved player", async ({ page }) =>
   await expect(page.locator(".story-slot")).toContainText("Selnes sat out");
   await expect(page.locator(".rm-card")).toHaveCount(0);
   await expect(debrief).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Your latest match" })).toHaveAttribute(
+  await expect(page.getByRole("link", { name: "Your profile" })).toHaveAttribute(
     "href",
     "#player/" + selnes.steamId,
   );
@@ -1737,4 +1737,67 @@ test("Team sections remain reachable through the grouped picker and browser hist
   await expect(page.locator(".nu-news")).toBeVisible();
   await page.goBack();
   await expect(picker).toHaveValue("hall");
+});
+
+test("Home separates current division from the featured match and explains a Solar reset", async ({
+  page,
+  mock,
+}) => {
+  await page.clock.setFixedTime(new Date("2099-01-30T12:00Z"));
+  await page.addInitScript((id) => localStorage.setItem("nupix:me", id), selnes.steamId);
+  mock.respond("/api/matches?scope=leaderboards", (r) =>
+    r.fulfill({
+      json: Array.from({ length: 20 }, (_, i) => ({
+        id: "solar-" + i,
+        key: "solar-" + i,
+        mode: "matchmaking",
+        map: "de_nuke",
+        finishedAt: new Date(Date.UTC(2099, 0, i + 1, 12)).toISOString(),
+        teamScore: [13, 6],
+        stats: [recentFeed[0].stats[1]],
+      })),
+    }),
+  );
+  await page.goto("/");
+  const season = page.locator(".rm-season");
+  await expect(season).toContainText("Selnes · #1 Solar");
+  await expect(season).toContainText("0 RP");
+  await page.getByLabel("Story player").selectOption(brotato.steamId);
+  await expect(season).toContainText("Selnes · #1 Solar");
+  await page.locator(".result-picks button").nth(1).click();
+  await expect(page.locator(".story-slot")).toContainText("Selnes sat out");
+  await expect(season).toContainText("Selnes · #1 Solar");
+  await season.click();
+  await expect(page.locator(".rk-info")).toContainText("Promoted from Sapphire");
+  await expect(page.locator(".rk-info")).toContainText("0 RP in Solar");
+  await page.clock.setFixedTime(new Date("2099-01-31T23:01Z"));
+  await page.goto("/#home");
+  await expect(season).toContainText("2099-02");
+  await expect(season).toContainText("Unranked");
+});
+
+test("matchday cues respect reduced motion across primary pages", async ({ page }) => {
+  for (const [path, selector, animation] of [
+    ["home", ".form-run button", "match-stamp"],
+    ["matches", ".fixture .fixture-impact strong", "result-lock"],
+    ["highlights", ".premiere-play", "play-echo"],
+    ["teams", ".roster-place b", "form-pop"],
+    ["leaderboards", ".podium [data-rank='1'] svg", "medal-salute"],
+  ]) {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/#" + path);
+    if (path === "teams")
+      await page
+        .getByRole("group", { name: "Order squad by" })
+        .getByRole("button", { name: "Premier", exact: true })
+        .click();
+    const element = page.locator(selector).first();
+    const name = () =>
+      element.evaluate(
+        (el) => getComputedStyle(el, el.matches(".premiere-play") ? "::after" : null).animationName,
+      );
+    await expect.poll(name).toContain(animation);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect.poll(name).not.toContain(animation);
+  }
 });

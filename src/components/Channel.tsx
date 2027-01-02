@@ -1,3 +1,4 @@
+import { mapPhoto } from "../data/stage";
 import ScrollRow from "./ScrollRow";
 import { useState } from "react";
 import { highlightLibrary, type PublishedHighlight } from "../replay/videos";
@@ -38,7 +39,7 @@ export function Channel({ clips, autoStart = false }: { clips: PublishedHighligh
         ref={restoreVolume}
         controls
         playsInline
-        poster={c.posterSrc}
+        poster={c.posterSrc || mapPhoto(c.map)}
         src={c.src}
         autoPlay={started}
         loop={clips.length === 1}

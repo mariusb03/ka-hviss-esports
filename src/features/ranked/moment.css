@@ -345,3 +345,53 @@ main .rm-card[data-promoted="true"] .rm-copy strong {
     animation: rm-spark 1.2s var(--delay) ease-out backwards;
   }
 }
+
+main .rm-season {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-inline-start: 3px solid var(--metal);
+  background: linear-gradient(105deg, color-mix(in srgb, var(--metal) 14%, #061822), #071c26 65%);
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: #f2fbff;
+  text-decoration: none;
+}
+.rm-season .rk-crest {
+  width: 52px;
+  height: 44px;
+  flex: none;
+}
+.rm-season span {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rm-season span:nth-last-child(2) {
+  margin-left: auto;
+  text-align: right;
+}
+.rm-season small {
+  color: #c0d5df;
+  font-size: 12px;
+}
+.rm-season :is(strong, b) {
+  font-size: 16px;
+  color: var(--metal);
+}
+.rm-season:is(:hover, :focus-visible) strong {
+  text-decoration: underline;
+}
+@container (max-width:410px) {
+  main .rm-season {
+    gap: 6px;
+    padding: 8px;
+  }
+  .rm-season .rk-crest {
+    width: 35px;
+    height: 34px;
+  }
+  .rm-season :is(strong, b) {
+    font-size: 14px;
+  }
+}

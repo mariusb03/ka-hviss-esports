@@ -284,3 +284,34 @@ main .vault > a:first-child {
     font-size: 16px;
   }
 }
+
+/* Keep short navigation links usable above the phone dock. */
+@media (max-width: 850px) {
+  main
+    :is(
+      .back-link,
+      .arc-strip > a:not(.moment-panel),
+      .ss-tools > a,
+      .board-links > a,
+      .leaderboard-player > a,
+      .game-award > a,
+      .game-session > a,
+      .rival-series > a,
+      .story-slot > p > a,
+      .hub[data-hub="room"] > a
+    ) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+  }
+  main .review-save-clip > summary {
+    min-height: 40px;
+    line-height: 40px;
+  }
+  main .dna-switch :is(button, select) {
+    min-height: 40px;
+  }
+  main .arc-goals article .mission-pick {
+    min-height: 32px;
+  }
+}

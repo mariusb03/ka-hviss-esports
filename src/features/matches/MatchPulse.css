@@ -224,6 +224,7 @@ main .game-award > a:hover strong {
     font-size: 12px;
   }
   main .matches .matches__header {
+    flex-direction: row;
     align-items: flex-start;
     width: 100%;
     justify-content: space-between;
@@ -235,4 +236,11 @@ main .game-award > a:hover strong {
     font-size: 12px;
     gap: 4px 8px;
   }
+}
+
+main .fixture-block:is(:hover, :focus-within) .fixture-map,
+main .fixture[data-open="true"] .fixture-map {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--accent);
 }

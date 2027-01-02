@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import archive from "virtual:nupix-dashboard-archive";
 import { matchSummary, matchTeams, type TeamMatch } from "../../data/team-match";
 import { mapLabel, formatDate } from "../../data/match-format";
@@ -56,6 +57,7 @@ export function Results({
               key={g.id}
               aria-pressed={selected === g.id}
               onClick={() => select(g.id)}
+              style={{ "--beat": i } as CSSProperties}
               title={title}
               aria-label={title}
               data-form={g.outcome}

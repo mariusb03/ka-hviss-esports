@@ -512,3 +512,10 @@
     display: none;
   }
 }
+#home .arc-strip > a:not(.moment-panel):is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+#home .result-picks button[aria-pressed="true"] {
+  box-shadow: inset 3px 0 var(--tone);
+}
