@@ -2,8 +2,9 @@ import type { CSSProperties } from "react";
 import archive from "virtual:nupix-dashboard-archive";
 import { matchSummary, matchTeams, type TeamMatch } from "../../data/team-match";
 import { mapLabel, formatDate } from "../../data/match-format";
-import { mapPhoto } from "../../data/stage";
-import ClipPreview from "../../components/ClipPreview";
+import { players } from "../../data/players";
+import { mapPhoto, portrait } from "../../data/stage";
+
 export function Results({
   form,
   selected,
@@ -30,75 +31,103 @@ export function Results({
   const scored = items.filter((g) => g.outcome !== "Unknown").length;
   const wins = items.filter((g) => g.outcome === "Win").length;
   return (
-    <section className="recent-panel form-summary" aria-label="Recent results">
-      <header>
-        <h2>Recent results</h2>
-        <a href="#matches">All matches ↗</a>
-      </header>
-      <div className="form-rate">
-        <strong>{scored ? Math.round((100 * wins) / scored) + "%" : "—"}</strong> win rate · {scored} of{" "}
-        {items.length} scored
+    <section className="od-panel form-summary" aria-label="Recent results">
+      <div className="od-hdr">
+        <h3>Recent results</h3>
+        <span className="od-mint form-rate">
+          <strong>{scored ? Math.round((100 * wins) / scored) + "%" : "—"}</strong> W
+          <span className="sr-only">
+            {" "}
+            · {scored} of {items.length} scored
+          </span>
+        </span>
       </div>
-      <div className="form-run" role="group" aria-label="Round margins, newest first">
-        {items.map((g, i) => {
-          const title =
-            (i === 0 ? "Latest · " : "") +
-            g.map +
-            " " +
-            g.score +
-            " · " +
-            g.date +
-            " · " +
-            g.outcome +
-            " · Round margin " +
-            g.delta;
-          return (
-            <button
-              key={g.id}
-              aria-pressed={selected === g.id}
-              onClick={() => select(g.id)}
-              style={{ "--beat": i } as CSSProperties}
-              title={title}
-              aria-label={title}
-              data-form={g.outcome}
-            >
-              {g.outcome === "Unknown" ? "?" : g.outcome[0]}
-              <b>{g.delta}</b>
-            </button>
-          );
-        })}
-      </div>
-      <div className="result-picks">
-        {items.slice(0, 3).map((g) => (
-          <button key={g.id} data-form={g.outcome} onClick={() => select(g.id)} aria-pressed={selected === g.id}>
-            <img src={g.image} alt="" />
-            <span>
-              {g.map}
-              <small>{g.date}</small>
-            </span>
-            <b>{g.score}</b>
-            <em>{g.outcome}</em>
+      <div className="od-form form-run" role="group" aria-label="Round margins, newest first">
+        {items.map((g, i) => (
+          <button
+            key={g.id}
+            aria-pressed={selected === g.id}
+            data-form={g.outcome}
+            aria-label={g.map + " " + g.score + " · " + g.date + " · " + g.outcome + " · Round margin " + g.delta}
+            title={g.date + " · " + g.map + " " + g.score}
+            onClick={() => select(g.id)}
+            style={{ animationDelay: i * 0.08 + "s" }}
+          >
+            {g.outcome === "Unknown" ? "?" : g.outcome[0]}
+            <b className="sr-only">{g.delta}</b>
           </button>
         ))}
       </div>
+      <div className="result-picks">
+        {items.slice(0, 4).map((g) => (
+          <button className="od-item" key={g.id} onClick={() => select(g.id)} aria-pressed={selected === g.id}>
+            <img src={g.image} alt="" />
+            <span>
+              {g.map}
+              <small>{g.date.split(",")[0]}</small>
+            </span>
+            <span className="od-end od-number" data-form={g.outcome}>
+              {g.score}
+            </span>
+          </button>
+        ))}
+      </div>
+      <p>
+        <a className="od-mint" href="#matches">
+          All matches&emsp;↗
+        </a>
+        <button
+          popoverTarget="match-actions"
+          aria-label="Match actions"
+          title="Match recap, scoreboard and session report"
+        >
+          •••
+        </button>
+      </p>
     </section>
   );
 }
 export function Moment({ id }: { id: string }) {
-  const match = archive.moments[id];
-  const clip = match ?? archive.fallback;
+  const match = archive.moments[id],
+    clip = match ?? archive.fallback;
   if (!clip) return null;
+  const player = players.find((p) => p.name.toLowerCase() === clip.player.toLowerCase());
   return (
-    <a className="moment-panel" href={clip.href}>
-      <ClipPreview clip={clip} />
-      <div>
-        <small>{match ? "Moment of the match" : "Latest highlight · another match"}</small>
-        <h2>{clip.title}</h2>
-        <span>
-          {mapLabel(clip.map ?? "")} · Round {clip.round}
-        </span>
+    <a
+      className="od-clip moment-panel"
+      href={clip.href}
+      style={{ "--scene": "url(" + (clip.posterSrc || mapPhoto(clip.map)) + ")" } as CSSProperties}
+    >
+      <div className="od-bg" />
+      {player && <img className="od-photo" {...portrait(player)} alt="" />}
+      <div className="od-in">
+        <small>
+          ▶&emsp;
+          {match ? (
+            "Moment of the match"
+          ) : (
+            <>
+              Latest highlight<span className="sr-only"> · another match</span>
+            </>
+          )}
+        </small>
+        <span className="od-play">▶</span>
+        <div>
+          <h2>
+            {clip.player}{" "}
+            <span className="od-gold">
+              /{" "}
+              {clip.title
+                .split(" · ")
+                .at(-1)
+                ?.replace(/(\d+) kills?$/, "$1K")}
+            </span>
+          </h2>
+          <p>
+            {mapLabel(clip.map ?? "")}&emsp;·&emsp;Round {clip.round}
+          </p>
+        </div>
       </div>
-      <strong>▶ Watch clip</strong>
     </a>
   );
 }

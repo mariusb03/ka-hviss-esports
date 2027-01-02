@@ -1,5 +1,5 @@
 import { ratingText, tier, type ratingSummary } from "./ratings";
-import "./RatingRange.css";
+import "../../components/ui/PremierTier.css";
 
 export function RatingRange({
   summary,
@@ -35,59 +35,57 @@ export function RatingRange({
       .filter((p) => p.value === score)
       .map((p) => p.name)
       .join(" · ");
-  const same = spread === 0;
+  const bands = [0, 5000, 10000, 15000, 20000, 25000, 30000];
+  const position = (n: number) => (spread ? ((n - lowest) / spread) * 100 : 50);
+  const stops = [lowest, ...bands.filter((n) => n > lowest && n < best), best];
   return (
-    <section className="tier-report" aria-label="Current Premier ratings">
-      <header>
-        <h3>Premier ratings</h3>
-        <span>
-          Current · {rated.length} of {total} rated
-        </span>
-        <a href="#ratings">Rating history ↗</a>
-      </header>
-      <dl>
-        <div>
-          <dt>Highest</dt>
-          <dd data-tier={tier(best)}>{ratingText(best)}</dd>
-          <small>{same && rated.length > 1 ? "All tied" : names(best)}</small>
+    <section className="od-summary" aria-label="Current Premier ratings">
+      <span className="sr-only">
+        {rated.length} of {total} rated
+      </span>
+      <div>
+        <small>Best · {names(best)}</small>
+        <div className="od-big" data-tier={tier(best)}>
+          {ratingText(best)}
         </div>
-        <div>
-          <dt>Lowest</dt>
-          <dd data-tier={tier(lowest)}>{ratingText(lowest)}</dd>
-          <small>{same && rated.length > 1 ? "All tied" : names(lowest)}</small>
+      </div>
+      <div>
+        <small>Squad average</small>
+        <div className="od-big" data-tier={tier(Math.round(average))}>
+          {ratingText(average)}
         </div>
-        <div>
-          <dt>Average</dt>
-          <dd data-tier={tier(Math.round(average))}>{ratingText(average)}</dd>
-          <small>
-            {rated.length} rated {rated.length === 1 ? "player" : "players"}
-          </small>
-        </div>
-        <div>
-          <dt>Point spread</dt>
-          <dd>{ratingText(spread)}</dd>
-          <small>Highest − lowest</small>
-        </div>
-      </dl>
-      <div className="tier-chart" role="group" aria-label="Premier ratings from highest to lowest">
-        <div className="tier-mean" aria-hidden="true" style={{ bottom: (average / best) * 100 + "%" }} />
+      </div>
+      <div className="od-track tier-chart">
+        {stops.slice(0, -1).map((n, i) => (
+          <i
+            key={n}
+            data-tier={tier(n)}
+            style={{
+              left: spread ? position(n) + "%" : 0,
+              width: spread ? position(stops[i + 1]) - position(n) + "%" : "100%",
+            }}
+          />
+        ))}
         {rated.map((p) => (
-          <a
+          <span
+            data-marker=""
             key={p.steamId}
-            data-tier={tier(p.value)}
-            href={"#player/" + p.steamId}
-            aria-label={p.name + " · " + ratingText(p.value) + " Premier"}
+            style={{ left: position(p.value) + "%" }}
             title={p.name + " · " + ratingText(p.value)}
-          >
-            <i style={{ height: (p.value / best) * 100 + "%" }} />
-            <span>
-              <b>{p.name}</b>
-              <em>#{p.number}</em>
-            </span>
-          </a>
+            aria-hidden="true"
+          />
         ))}
       </div>
-      <p>Dashed line · squad average</p>
+      <div>
+        <small>Lowest · {names(lowest)}</small>
+        <div className="od-big" data-tier={tier(lowest)}>
+          {ratingText(lowest)}
+        </div>
+      </div>
+      <a href="#ratings">
+        <small>Rating spread</small>
+        <div className="od-big od-gold">{ratingText(spread)} pts</div>
+      </a>
     </section>
   );
 }

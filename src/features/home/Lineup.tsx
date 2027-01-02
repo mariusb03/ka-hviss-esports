@@ -1,5 +1,5 @@
 import { Trend } from "./Trend";
-import { useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, useLayoutEffect, useRef, useState } from "react";
 import { loadRatings } from "../../data/feeds";
 import { useResource } from "../../data/use-resource";
 import { ratingText, tier, ratingSummary } from "./ratings";
@@ -23,6 +23,7 @@ export function Lineup({ game, history }: { game?: TeamMatch; history: TeamMatch
   const { data, loading, error, retry } = useResource(loadRatings);
   const summary = ratingSummary(data);
   const [metric, setMetric] = useState<Metric>("premier");
+  const [expanded, expand] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
   const positions = useRef(new Map<Element, DOMRect>());
   useLayoutEffect(() => {
@@ -74,24 +75,33 @@ export function Lineup({ game, history }: { game?: TeamMatch; history: TeamMatch
       : Number(n.toFixed(metric === "kd_ratio" ? 2 : 1)).toString();
   return (
     <section className="squad" aria-label="Full lineup">
-      <header>
-        <h2>Full lineup</h2>
-        <a href="#teams">Roster ↗</a>
-      </header>
       <section aria-label="Squad comparison">
-        {game && (
+        <div className="od-hdr od-title">
+          <h2>Full lineup</h2>
+          {game ? (
+            <button
+              className="od-mode"
+              aria-expanded={expanded}
+              aria-label="Compare lineup stats"
+              title="Compare lineup stats"
+              onClick={() => expand(!expanded)}
+            >
+              {labels[metric]}
+            </button>
+          ) : (
+            <span className="od-mode">CS Rating</span>
+          )}
+          <small className="od-end">Premier&emsp; /&emsp; Change over 10 rated matches</small>
+        </div>
+        {game && expanded && (
           <>
             <div className="lineup-switch" role="group" aria-label="Lineup metric">
               {(Object.keys(labels) as Metric[]).map((k) => (
-                <button
-                  title={k === "recent" ? "Mean ADR across recent games" : undefined}
-                  key={k}
-                  aria-pressed={metric === k}
-                  onClick={() => setMetric(k)}
-                >
+                <button key={k} aria-pressed={metric === k} onClick={() => setMetric(k)}>
                   {labels[k]}
                 </button>
               ))}
+              <a href="#teams">Roster ↗</a>
             </div>
             <div className="lineup-context" aria-live="polite">
               <span>
@@ -116,8 +126,8 @@ export function Lineup({ game, history }: { game?: TeamMatch; history: TeamMatch
             </div>
           </>
         )}
-        <div className="squad-stage" ref={stage}>
-          {rows.map(({ player: p, line, value, count, profile }) => {
+        <div className="od-deck squad-stage" ref={stage}>
+          {rows.map(({ player: p, line, value, count, profile }, index) => {
             const rating = summary?.rated.find((r) => r.steamId === p.steamId)?.value;
             const link =
               game && line && !recent && !premier
@@ -126,29 +136,55 @@ export function Lineup({ game, history }: { game?: TeamMatch; history: TeamMatch
             const lead =
               value !== null && value === values[0] && values.length > 1 && values.some((v) => v < value);
             return (
-              <a key={p.steamId} href={link} data-lead={lead}>
-                <div>
-                  <i aria-hidden="true">{p.number}</i>
-                  <img {...portrait(p)} alt="" />
-                  {lead && <b aria-label="Highest">★</b>}
+              <a
+                key={p.steamId}
+                className="od-card"
+                href={link}
+                data-lead={lead}
+                data-tier={rating ? tier(rating) : undefined}
+                style={{ "--delay": index * 0.22 + "s", animationDelay: index * 0.07 + "s" } as CSSProperties}
+                onPointerMove={(e) => {
+                  if (
+                    e.pointerType === "mouse" &&
+                    !matchMedia("(prefers-reduced-motion: reduce)").matches &&
+                    document.documentElement.dataset.reduce !== "true"
+                  ) {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    e.currentTarget.style.setProperty(
+                      "--angle",
+                      ((e.clientX - rect.left) / rect.width - 0.5) * 22 + "deg",
+                    );
+                  }
+                }}
+              >
+                <div className="od-portrait">
+                  <span className="od-no" aria-hidden="true">
+                    {p.number}
+                  </span>
+                  <img className="od-photo" {...portrait(p)} alt="" />
+                  <div className="od-dust" />
                 </div>
-                <strong>{p.name}</strong>
-                <span className="premier-tag" data-tier={rating ? tier(rating) : undefined}>
-                  <span className="sr-only">Current Premier </span>
-                  {rating ? ratingText(rating) : loading ? "…" : "—"}
-                </span>
-                {premier ? (
-                  <Trend profile={profile} />
-                ) : (
-                  game && (
-                    <small>
-                      {value === null
-                        ? "—"
-                        : format(value) +
-                          (recent ? " · " + count + (count === 1 ? " game" : " games") : " " + labels[metric])}
-                    </small>
-                  )
-                )}
+                <div className="od-stats">
+                  <div className="od-name" data-long={p.name.length > 10}>
+                    {p.name}
+                  </div>
+                  <div className="od-big premier-tag" data-tier={rating ? tier(rating) : undefined}>
+                    <span className="sr-only">Current Premier </span>
+                    {rating ? ratingText(rating) : loading ? "…" : "—"}
+                  </div>
+                  {premier ? (
+                    <Trend profile={profile} />
+                  ) : (
+                    game && (
+                      <small>
+                        {value === null
+                          ? "—"
+                          : format(value) +
+                            (recent ? " · " + count + (count === 1 ? " game" : " games") : " " + labels[metric])}
+                      </small>
+                    )
+                  )}
+                </div>
               </a>
             );
           })}

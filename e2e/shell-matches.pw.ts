@@ -12,15 +12,11 @@ test("Home renders its previews, defers large data, and navigates with keyboard 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Welcome to Nupix." })).toBeVisible();
   const main = page.getByRole("main");
-  for (const card of ["Matches", "Highlights", "Reverse highlights", "Roster", "Leaderboards"]) {
-    await expect(main.getByRole("heading", { name: card, exact: true })).toBeVisible();
-  }
-  await expect(main.getByText(/Archived matches/)).toBeVisible();
   await expect(main.locator("#home > :first-child .match-cover")).toBeVisible();
   await expect(main.getByRole("region", { name: "Full lineup" }).locator(".squad-stage a")).toHaveCount(8);
   await expect(main.getByText(/Customize Home|Show digest|Hide digest|Team updates|Team pulse/i)).toHaveCount(0);
   await expect(main.locator(".form-run b")).toHaveText(["+6", "—"]);
-  await expect(main.getByText(/Latest match ·/)).toBeVisible();
+  await expect(main.getByText(/Latest match\s*\//)).toBeVisible();
   expect(mock.requests.some(({ path }) => /\/videos-[^/]+\.js|worker-[^/]+\.js|\/replay-data\//.test(path))).toBe(
     false,
   );
@@ -30,6 +26,13 @@ test("Home renders its previews, defers large data, and navigates with keyboard 
   await expect(skip).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(main).toBeFocused();
+  await main.getByRole("button", { name: /Match archive/ }).click();
+  for (const card of ["Matches", "Highlights", "Reverse highlights", "Roster", "Leaderboards"]) {
+    await expect(main.getByRole("heading", { name: card, exact: true })).toBeVisible();
+  }
+  await expect(main.getByText(/Archived matches/)).toBeVisible();
+  await page.keyboard.press("Escape");
+
   const nav = page.getByRole("navigation", { name: "Main navigation" });
   await nav.getByRole("link", { name: "Matches" }).click();
   await expect(page.getByRole("heading", { name: "Recent matches" })).toBeVisible();

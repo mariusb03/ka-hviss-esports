@@ -132,7 +132,7 @@ function App() {
         </Suspense>
       </main>
 
-      <Footer />
+      <Footer home={route.active === "home"} />
     </>
   );
 }

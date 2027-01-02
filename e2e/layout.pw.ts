@@ -79,6 +79,7 @@ test("rank history selects months and explains skill placements", async ({ page 
 });
 test("Home links personal map evidence to an earlier match", async ({ page }) => {
   await page.goto("/");
+  await page.locator(".od-story-open").click();
   await page.getByLabel("Story player").selectOption(brotato.steamId);
   const run = page.locator(".story-slot .map-run");
   await expect(run).toContainText("Brotato");
@@ -97,7 +98,7 @@ test("Home keeps every Premier card readable and pauses all looping arena effect
   await expect(deck.locator("a")).toHaveCount(8);
   await expect(deck.locator('a[href^="#player/"]')).toHaveCount(8);
   await expect(deck.locator(".premier-tag[data-tier]").first()).toBeVisible();
-  for (const width of [320, 390, 768, 1280]) {
+  for (const width of [320, 390, 768, 1024, 1280]) {
     await page.setViewportSize({ width, height: 844 });
     await expect
       .poll(() =>
@@ -120,8 +121,14 @@ test("Home keeps every Premier card readable and pauses all looping arena effect
               ).length,
           ),
       )
-      .toBe(width < 621 ? 2 : width < 1101 ? 4 : 8);
+      .toBe(width < 621 ? 2 : width < 1001 ? 4 : 8);
   }
+  // Keep the approved desktop stage aligned even when the site shell changes.
+  await page.setViewportSize({ width: 1640, height: 988 });
+  await expect(page.locator("#home .od-arena")).toHaveCSS("width", "1280px");
+  await expect(page.locator("#home .od-hero")).toHaveCSS("height", "526px");
+  await expect(page.locator("#home .od-deck")).toHaveCSS("width", "1280px");
+  await expect(page.locator("#home .od-ticker")).toHaveCSS("height", "53px");
   const running = () =>
     page.evaluate(
       () =>
@@ -137,6 +144,10 @@ test("Home keeps every Premier card readable and pauses all looping arena effect
     );
   await expect.poll(running).toBeGreaterThan(0);
   await page.getByRole("button", { name: "Pause FX" }).click();
+  await expect.poll(running).toBe(0);
+  await page.locator(".result-picks button").nth(1).click();
+  await expect(page.locator(".od-tag").first()).toHaveCSS("opacity", "1");
+  await expect(page.locator(".od-man").first()).toHaveCSS("opacity", "1");
   await expect.poll(running).toBe(0);
   await page.getByRole("button", { name: "Replay intro" }).click();
   await expect.poll(running).toBeGreaterThan(0);
