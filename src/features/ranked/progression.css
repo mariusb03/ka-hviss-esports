@@ -1,0 +1,90 @@
+.rk-history {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  padding: 16px;
+  background: #0d2130;
+  border-left: 3px solid #61e8ca;
+  color: #eefaff;
+  font-size: 14px;
+}
+.rk-history p {
+  font-size: 13px;
+  color: #b6cdd9;
+  max-width: 75ch;
+  margin: 5px 0;
+  line-height: 1.5;
+}
+.rk-history details {
+  grid-column: 1/-1;
+}
+.rk-history summary {
+  cursor: pointer;
+  padding: 12px 0;
+  color: #83ffe6;
+}
+.rk-bars {
+  display: flex;
+  overflow-x: auto;
+  align-items: end;
+  gap: 4px;
+  padding: 4px;
+}
+.rk-bars button {
+  min-width: 56px;
+  min-height: 80px;
+  font-size: 12px;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.rk-bars button:is(:hover, [aria-pressed="true"]) {
+  border-color: currentColor;
+  background: #17384a;
+}
+.rk-bars i {
+  display: block;
+  background: currentColor;
+  margin: 4px auto;
+  width: 14px;
+  border-radius: 3px;
+  transform-origin: bottom;
+}
+.rk-skill {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid #315062;
+}
+.rk-skill strong {
+  flex: 1;
+}
+.rk-skill b {
+  color: #ffda82;
+}
+@media (max-width: 760px) {
+  .rk-history {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) .rk-bars i {
+    animation: rankRise 0.45s ease-out;
+  }
+  html:not([data-reduce="true"]) .rk-history b {
+    animation: rankGlow 0.7s ease-out;
+  }
+}
+@keyframes rankRise {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes rankGlow {
+  from {
+    text-shadow: 0 0 16px currentColor;
+  }
+}

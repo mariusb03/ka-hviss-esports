@@ -33,3 +33,7 @@ The shell owns route loaders, Home owns its loading footprint, and public histor
 
 ## 3 · Mobile and atmosphere
 Home results and player profiles support directional swipes with alternative controls. Added match lighting, standout kill treatment, sticky data, loading and empty states, installation icon and shortcuts, native fullscreen with Cinema fallback. 22 browser checks passed. Independent review suggested isolating WebKit fallback in the refusal test, included for final regression.
+
+## 4 · Ranked calibration
+
+Ran `node scripts/simulate-ranked.mjs` before UI integration. Across 273 archive matches, 253 eligible games in six Oslo months, the 3/5/10 placement cutoffs placed 35/33/23 of 39 active player-months. Ten excluded an entire month. Chose five rated appearances with five neutral games to temper small samples. At five, two months had no shared leader with the RP ladder. Separate Skill MVP (ties included) protects historical titles. This is an explanatory index, not predictive matchmaking. Career RP totals positive deltas only, peak compares division first and charts show played months. Independent review clear. Renamed the chart file after TypeScript detected a path collision. Build, 13 unit/archive and 17 browser checks passed.

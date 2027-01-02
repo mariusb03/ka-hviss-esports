@@ -69,3 +69,11 @@ test("fullscreen refusal keeps playback and Cinema available", async ({ page }) 
   await expect(page.getByText("Fullscreen unavailable. Try Cinema mode.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Cinema mode" })).toBeEnabled();
 });
+test("rank history selects months and explains skill placements", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2027-01-02T12:00Z"));
+  await page.goto("/#hub?tab=ranked&contender=" + brotato.steamId + "&month=2026-12");
+  await page.locator(".rk-history summary").click();
+  await expect(page.locator(".rk-skill").first()).toContainText("Skill MVP");
+  await page.locator(".rk-bars button").first().click();
+  await expect(page.locator(".rk-bars button").first()).toHaveAttribute("aria-pressed", "true");
+});

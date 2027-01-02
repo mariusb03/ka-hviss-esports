@@ -1,3 +1,4 @@
+import { Progression } from "./CareerTrack";
 import { useState, useEffect, useMemo, useRef, type CSSProperties } from "react";
 import { seasons, divisions, threshold } from "./ladder";
 import { mapPhoto, portrait } from "../../data/stage";
@@ -159,6 +160,12 @@ export default function Ranked({ games, initial, partial }: { games: Game[]; ini
           </div>
         ))}
       </div>
+      <Progression
+        all={all}
+        season={season}
+        id={player.steamId}
+        select={(m) => choose(m === all[0].month ? "" : m)}
+      />
       <div className="rk-grid">
         <section>
           <h3>Squad ladder</h3>
