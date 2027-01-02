@@ -101,11 +101,11 @@ main .cover-player:nth-child(2) span {
     & .cover-player:nth-child(2) img {
       animation-delay: 90ms;
     }
-    & main :is(.cover-score em, .form-run a, .clip-commands .favorite[aria-pressed="true"] svg) {
+    & main :is(.cover-score em, .form-run button, .clip-commands .favorite[aria-pressed="true"] svg) {
       animation: match-stamp 0.29s ease-out;
     }
-    & .form-summary .form-run a {
-      animation-delay: calc(var(--beat) * 35ms);
+    & .form-summary .form-run button {
+      animation-delay: calc(var(--beat, 0) * 35ms);
     }
     & main :is(.leaderboard-meter, .story-bars i) {
       transform-origin: left;
@@ -150,7 +150,7 @@ main .cover-player:nth-child(2) span {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
-  main .form-summary .form-run a {
+  main .form-summary .form-run button {
     max-width: none;
   }
 }
@@ -390,4 +390,120 @@ html[data-reduce="true"] .reaction-pop {
   border-right: 2px solid #71e9cf88;
   z-index: -1;
   transform-origin: left;
+}
+
+/* Brief cues attached to the selected result, clip and ranking. */
+@keyframes result-lock {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes form-pop {
+  from {
+    translate: 0 4px;
+    scale: 0.88;
+  }
+  60% {
+    translate: 0 -2px;
+    scale: 1.04;
+  }
+  to {
+    translate: 0;
+    scale: 1;
+  }
+}
+@keyframes play-echo {
+  from {
+    scale: 0.98;
+    opacity: 0.85;
+  }
+  to {
+    scale: 1.65;
+    opacity: 0;
+  }
+}
+@keyframes medal-salute {
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+  40% {
+    translate: 0 -2px;
+    rotate: 14deg;
+  }
+  72% {
+    translate: 0 0;
+    rotate: -6deg;
+  }
+}
+@keyframes sideline {
+  from {
+    background-position: 110% 100%;
+  }
+  to {
+    background-position: -10% 100%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) {
+    & main .result-picks button[aria-pressed="true"] img,
+    & main .rm-season .rk-crest,
+    & main .roster-place > b,
+    & main .highlight-watch__info .clip-avatar {
+      animation: form-pop 0.38s ease-out;
+    }
+    & main .roster-row:is(:hover, :focus-within) .roster-form li {
+      animation: form-pop 0.32s ease-out backwards;
+      &:nth-child(2) {
+        animation-delay: 45ms;
+      }
+      &:nth-child(3) {
+        animation-delay: 90ms;
+      }
+      &:nth-child(4) {
+        animation-delay: 135ms;
+      }
+      &:nth-child(5) {
+        animation-delay: 180ms;
+      }
+    }
+    & main .fixture .result-star .fixture-impact strong {
+      display: inline-block;
+      animation: result-lock 0.42s ease-out;
+    }
+    & main .fixture-block:is(:hover, :focus-within) .match-result,
+    & main .fixture[data-open="true"] .match-result {
+      animation: form-pop 0.36s ease-out;
+    }
+    & main .clip-stage .premiere-play:after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border: 2px solid var(--cut);
+      border-radius: 50%;
+      pointer-events: none;
+      animation: play-echo 1.25s ease-out 2 both;
+    }
+    & main .leaderboard-card .podium a[data-rank="1"] svg {
+      animation: medal-salute 0.7s ease-out 0.25s;
+    }
+    & main .podium a:is(:hover, :focus-visible) strong,
+    & main .squad-lineup a:is(:hover, :focus-visible),
+    & main .review-cast a:is(:hover, :focus-visible) {
+      animation: form-pop 0.32s ease-out;
+    }
+    & main .hub > h1,
+    & main .matches__header h1,
+    & main .leaderboards-header h1,
+    & main .team__header h1 {
+      background-image: linear-gradient(110deg, transparent 45%, var(--accent) 45% 55%, transparent 55%);
+      background-size: 220% 2px;
+      background-repeat: no-repeat;
+      animation: sideline 0.8s ease-out both;
+    }
+  }
 }

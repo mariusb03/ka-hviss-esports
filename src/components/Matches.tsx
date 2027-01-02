@@ -385,7 +385,9 @@ function Matches({ feed, focusList }: { feed: MatchFeed; focusList: boolean }) {
                           {session.margin} rounds
                         </small>
                       )}
-                      <a href={sessionLink(match.id)}>Session report ↗</a>
+                      <a href={sessionLink(match.id)} aria-label="Session report">
+                        {compact ? "Report" : "Session report"} ↗
+                      </a>
                     </h2>
                   )}
                   <div

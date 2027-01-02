@@ -1,5 +1,5 @@
 import { sessionLink } from "../data/sessions";
-import { usePublishBadge } from "../features/ranked";
+import { RankMoment, usePublishBadge } from "../features/ranked";
 import { loadTeamHistory } from "../data/team-history";
 import { useResource } from "../data/use-resource";
 import { identity } from "../data/identity";
@@ -201,7 +201,7 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
   const [selected, select] = useState("");
   const form = recentForm(feed.data ?? []);
   const game = form.find((g) => g.id === selected) ?? form[0];
-  const ranked = useResource(game ? loadTeamHistory : undefined);
+  const ranked = useResource(game || me ? loadTeamHistory : undefined);
   usePublishBadge(ranked.data, me);
   const story = game ? (
     <HomeStory
@@ -244,6 +244,12 @@ export default function HomeDashboard({ feed }: { feed: MatchFeed }) {
         story={story}
         viewer={me?.steamId}
       />
+      {me && ranked.error && (
+        <p role="status">
+          Season rank unavailable. <button onClick={ranked.retry}>Retry rank</button>
+        </p>
+      )}
+      {!game && me && ranked.data && <RankMoment home viewer={me} data={ranked.data} />}
       {!game && !feed.loading && <Lineup history={[]} />}
       <header className="sr-only">
         <h1 id="home-title">

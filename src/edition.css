@@ -379,17 +379,6 @@ main .card-rear .rear-view {
 main .form-run {
   position: relative;
 }
-main .form-run a:is(:hover, :focus-visible):after {
-  content: attr(data-tip);
-  position: absolute;
-  left: 0;
-  bottom: 115%;
-  padding: 7px;
-  background: #08151c;
-  color: white;
-  z-index: 3;
-  font-size: 13px;
-}
 .rail-hint {
   display: none;
 }
