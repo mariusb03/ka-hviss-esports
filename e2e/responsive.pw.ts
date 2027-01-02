@@ -1633,7 +1633,9 @@ test("match night preserves unlocked edits on results refresh", async ({ page })
   await page.goto("/#hub?tab=night");
   const night = page.locator(".squad-builder");
   await night.getByRole("button", { name: "Edit lineup" }).click();
+  const refreshed = page.waitForResponse((r) => r.url().endsWith("/api/matches?scope=leaderboards"));
   await night.getByRole("button", { name: "Refresh results" }).click();
+  expect((await refreshed).ok()).toBeTruthy();
   await expect(night.getByText("History reloaded")).toBeVisible();
   await expect(night.getByRole("button", { name: "Lock lineup" })).toBeEnabled();
 });

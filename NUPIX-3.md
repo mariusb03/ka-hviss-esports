@@ -41,3 +41,11 @@ Ran `node scripts/simulate-ranked.mjs` before UI integration. Across 273 archive
 ## 5 · Personal stories
 
 Shared MapRun uses the selected match and up to five strictly earlier scored appearances on that map and mode. It links to evidence and rejects uncertain sides. Independent review caught a missing score projection on Home. The fix uses the same feed orientation as the headline, excludes archived aliases and draws earlier games from merged history. Two unit tests, 34 browser checks and three focused browser reruns passed including conflicting current score evidence. Review cleared.
+
+## 6 · Local release verification
+
+Local initial build, formatting, lint, types and 398 tests passed. Coverage met all targets across 34/34 runtime files. All four functions compiled and loaded locally. An isolated Chrome sweep walked 38 views at widths 320/390/768/1280/1440 with fixture responses. No document overflow. Six axe rules at 390 and 1280 flagged no violations. This is sampled accessibility coverage. It does not cover physical devices, native fullscreen on iOS, or installation.
+
+Initial browser run passed 224 of 226 including the local sweep. Both failures were the same Match Night refresh regression. Reusing complete history kept the previous array reference and left the refresh state waiting. Manual refresh now invalidates the history entry and the browser test also checks for a response. Screenshot inspection found Home map form compressed the story at desktop widths. It now spans its own row with a width assertion. Independent review cleared these changes. Targeted HTTP tests passed after adding explicit invalidation coverage. Full rerun passed all 398 tests and 226 browser checks (225 committed plus the local sweep). Both refresh paths and the Home width assertion passed. Hosted validation and production results belong to the release record.
+
+Final local preview using the same timing method at 390 px recorded cold Home 218 ms, Matches 82 ms, Highlights 99 ms, Roster 42 ms, Leaderboards 49 ms and warm Home 28 ms. At 1440 px cold Home recorded 247 ms versus 239 ms baseline. Layout shift fell to 0.029 and 0.036 respectively.

@@ -17,6 +17,10 @@ type Flight = {
 const cache = new Map<string, ReadResult<unknown>>();
 const pending = new Map<string, Flight>();
 
+export function invalidateHistory() {
+  cache.delete(historyUrl);
+}
+
 function backoff(signal: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
     const timer = setTimeout(() => {

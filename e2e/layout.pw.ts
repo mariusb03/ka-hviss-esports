@@ -83,6 +83,10 @@ test("Home links personal map evidence to an earlier match", async ({ page }) =>
   const run = page.locator(".story-slot .map-run");
   await expect(run).toContainText("Brotato");
   await expect(run.locator("b").last()).toHaveText("W");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect
+    .poll(() => run.evaluate((el) => el.clientWidth / el.parentElement!.clientWidth))
+    .toBeGreaterThan(0.95);
   await expect(run.locator("a")).toHaveAttribute("href", new RegExp("/stats\\?player=" + brotato.steamId));
   await expect(run.locator("a")).not.toHaveAttribute("href", new RegExp(replayId));
 });

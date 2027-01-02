@@ -191,7 +191,7 @@ test("slow failures, gateway timeouts, retry instructions and bad JSON never tri
 });
 
 test("partial, empty and no-store responses are immediately recoverable and complete history is reused", async (t) => {
-  const { historyUrl, readJsonResult } = await import("../src/data/http.ts");
+  const { historyUrl, invalidateHistory, readJsonResult } = await import("../src/data/http.ts");
   const deadlines = t.mock.method(AbortSignal, "timeout");
   const responses = [
     Response.json([{ id: "partial" }], { headers: { "X-Nupix-History": "partial" } }),
@@ -212,6 +212,10 @@ test("partial, empty and no-store responses are immediately recoverable and comp
     deadlines.mock.calls.map((c) => c.arguments[0]),
     [8000, 8000, 8000, 8000],
   );
+  responses.push(Response.json([{ id: "updated" }]));
+  invalidateHistory();
+  assert.deepEqual(await readJson(historyUrl, signal()), [{ id: "updated" }]);
+  assert.equal(fetch.mock.callCount(), 5);
 });
 
 test("invalid feeds do not mask an immediate recovery", async (t) => {

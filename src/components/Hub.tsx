@@ -1,3 +1,4 @@
+import { invalidateHistory } from "../data/http";
 import { identity, rememberPlayer } from "../data/identity";
 import { matchRounds } from "virtual:nupix-replay-competition";
 import { mapPhoto, portrait } from "../data/stage";
@@ -384,7 +385,15 @@ export default function Hub({ tab, view }: { tab: string; view: string }) {
         ) : tab === "hall" ? (
           <Hall games={games} />
         ) : tab === "night" ? (
-          <Builder key={view} games={games} night refresh={refresh} />
+          <Builder
+            key={view}
+            games={games}
+            night
+            refresh={() => {
+              invalidateHistory();
+              refresh();
+            }}
+          />
         ) : tab === "builder" ? (
           <Builder games={games} />
         ) : tab === "inbox" ? (
