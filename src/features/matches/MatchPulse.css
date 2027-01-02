@@ -219,6 +219,13 @@ main .game-award > a:hover strong {
   background: #ffebbe;
 }
 @media (max-width: 560px) {
+  main .matches[data-compact="true"] .match-day.game-session {
+    gap: 2px 5px;
+    margin: 0;
+  }
+  main .matches[data-compact="true"] .game-session small {
+    padding-left: 5px;
+  }
   main .matches .game-session a {
     padding: 4px 6px;
     font-size: 12px;
