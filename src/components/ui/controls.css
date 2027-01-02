@@ -42,3 +42,28 @@ main :is(a, button, summary, input, select, textarea):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+.loading-signal {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-weight: 750;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) .loading-signal img {
+    animation: signal-breathe 1.2s ease-in-out 3;
+  }
+}
+@keyframes signal-breathe {
+  50% {
+    scale: 0.86;
+    opacity: 0.65;
+  }
+}
+@media (max-width: 850px) {
+  body .site-header .navigation__links a[aria-current] {
+    box-shadow: inset 0 -3px 0 var(--ink);
+  }
+  main .scoreboard-scroll {
+    scroll-padding-inline-start: min(38vw, 160px);
+  }
+}

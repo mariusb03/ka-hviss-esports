@@ -1,1 +1,47 @@
-{"name":"Nupix","short_name":"Nupix","start_url":"/","display":"standalone","theme_color":"#08151c","background_color":"#08151c","icons":[{"src":"/nupix-icon.webp","type":"image/webp","sizes":"500x500"},{"src":"/nupix-touch.png","type":"image/png","sizes":"180x180"}]}
+{
+  "name": "Nupix",
+  "short_name": "Nupix",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#08151c",
+  "background_color": "#08151c",
+  "icons": [
+    {
+      "src": "/nupix-icon.webp",
+      "type": "image/webp",
+      "sizes": "500x500"
+    },
+    {
+      "src": "/nupix-touch.png",
+      "type": "image/png",
+      "sizes": "180x180"
+    },
+    {
+      "src": "/nupix-mark.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any maskable"
+    }
+  ],
+  "id": "/",
+  "scope": "/",
+  "description": "Squad results, match reviews, player form and highlights.",
+  "shortcuts": [
+    {
+      "name": "Recent matches",
+      "url": "/#matches"
+    },
+    {
+      "name": "Highlights",
+      "url": "/#highlights"
+    },
+    {
+      "name": "Roster",
+      "url": "/#teams"
+    },
+    {
+      "name": "Leaderboards",
+      "url": "/#leaderboards"
+    }
+  ]
+}

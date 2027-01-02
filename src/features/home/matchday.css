@@ -533,3 +533,41 @@
   border-inline-start: 3px solid var(--accent);
   color: var(--muted);
 }
+#home .match-cover {
+  touch-action: pan-y pinch-zoom;
+  --sky: #80cbed;
+}
+#home .match-cover:is([data-map="de_dust2"], [data-map="de_mirage"], [data-map="de_anubis"]) {
+  --sky: #ffd386;
+}
+#home .match-cover:is([data-map="de_cache"], [data-map="de_ancient"]) {
+  --sky: #7aefaa;
+}
+#home .arena-photo:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 55% 0%, color-mix(in srgb, var(--sky) 65%, transparent), transparent 64%),
+    linear-gradient(0deg, var(--result), transparent 25%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+#home .match-cover[data-standout="true"] .cover-call {
+  background: linear-gradient(105deg, #ffd382 32%, #fff4c1 50%, #f9bb57 68%);
+  background-size: 240% 100%;
+  color: #261a03;
+}
+@keyframes spotlight-finish {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce="true"]) #home .match-cover[data-standout="true"] .cover-call {
+    animation: spotlight-finish 1.2s ease-out;
+  }
+}

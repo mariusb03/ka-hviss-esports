@@ -1,3 +1,4 @@
+import { useSwipe } from "../hooks/use-swipe";
 import { sessionLink } from "../data/sessions";
 import { RankMoment, usePublishBadge } from "../features/ranked";
 import { loadTeamHistory } from "../data/team-history";
@@ -48,6 +49,11 @@ function Result({
   viewer?: string;
 }) {
   const latest = form[0];
+  const swipe = useSwipe((offset) => {
+    const index = form.findIndex((m) => m.id === game?.id);
+    const target = form[index + offset];
+    if (index >= 0 && target) select(target.id);
+  });
   const [progress] = useState(() => {
     try {
       const [day, value] = localStorage.getItem("nupix:week")?.split("/") ?? [];
@@ -81,11 +87,13 @@ function Result({
       </div>
     ) : feed.loading ? (
       <div className="shimmer" role="status">
-        Loading latest match…
+        <span className="loading-signal">
+          <img src="/nupix-icon.webp" alt="" width="28" height="28" /> Loading latest match…
+        </span>
       </div>
     ) : (
       <p className="home-state" role="status">
-        No recent team matches.
+        <span>No recent team matches.</span> <a href="#matches">Browse match history →</a>
       </p>
     );
   const { score, outcome } = matchSummary(game);
@@ -107,13 +115,16 @@ function Result({
         : outcome === "Unknown"
           ? "Score pending"
           : top != null && top > 0
-            ? "Top frag · " + top + " kills"
+            ? (top >= 25 ? "Heavy hitter · " : "Top frag · ") + top + " kills"
             : null;
   return (
     <div className="match-spread">
       <section
         key={"hero-" + game.id}
         className="match-cover"
+        {...swipe}
+        data-map={game.map_name}
+        data-standout={top != null && top >= 25}
         data-outcome={outcome}
         data-fresh={fresh && latest === game}
       >

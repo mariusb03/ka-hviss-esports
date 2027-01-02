@@ -39,3 +39,33 @@ test("main views keep content within the viewport and portraits intact", async (
     }
   }
 });
+
+test("swipes change results and players but vertical movement does not", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  async function swipe(selector: string, x: number, y: number) {
+    const target = page.locator(selector);
+    await target.dispatchEvent("touchstart", { touches: [{ identifier: 1, clientX: 250, clientY: 150 }] });
+    await target.dispatchEvent("touchend", { changedTouches: [{ identifier: 1, clientX: x, clientY: y }] });
+  }
+  await swipe(".match-cover", 170, 300);
+  await expect(page.locator(".cover-score h2")).toHaveText("Nuke");
+  await swipe(".match-cover", 100, 160);
+  await expect(page.locator(".cover-score h2")).toHaveText("Mirage");
+  await page.goto("/#player/" + brotato.steamId);
+  await swipe(".focus-art", 100, 160);
+  await expect(page.locator(".focus-art h1")).toHaveText("Selnes");
+  await page.getByRole("link", { name: "Previous player, Brotato" }).click();
+  await expect(page.locator(".focus-art h1")).toHaveText("Brotato");
+});
+test("fullscreen refusal keeps playback and Cinema available", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(document, "fullscreenEnabled", { value: false });
+    Object.defineProperty(HTMLVideoElement.prototype, "webkitEnterFullscreen", { value: undefined });
+  });
+  await page.goto("/#highlights");
+  await page.locator(".watch-menu summary").click();
+  await page.getByRole("button", { name: "Fullscreen", exact: true }).click();
+  await expect(page.getByText("Fullscreen unavailable. Try Cinema mode.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Cinema mode" })).toBeEnabled();
+});

@@ -69,3 +69,15 @@
   pointer-events: none;
   z-index: 500;
 }
+@media (max-width: 850px) {
+  main .match-review .match-scoreboard th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--panel);
+    box-shadow: 3px 0 0 var(--line);
+  }
+  main .match-scoreboard :is(a, button):focus-visible {
+    outline-offset: -3px;
+  }
+}

@@ -30,3 +30,6 @@ The shell owns route loaders, Home owns its loading footprint, and public histor
 - The build keeps the competition module's public exports and generates separate player and round modules. Player-only views no longer need to download the round evidence. The main chunks measured 386.57 and 216.32 kB before compression. No warning thresholds changed.
 - Two unreferenced source images are preserved in `design/originals` outside the public output. The logo, player masks and active artwork remain in place.
 - `e2e/layout.pw.ts` checks key content, horizontal overflow and portrait loading on eight routes at four widths. Use the existing browser suite with its network isolation. No OS-specific pixel baselines are required.
+
+## 3 · Mobile and atmosphere
+Home results and player profiles support directional swipes with alternative controls. Added match lighting, standout kill treatment, sticky data, loading and empty states, installation icon and shortcuts, native fullscreen with Cinema fallback. 22 browser checks passed. Independent review suggested isolating WebKit fallback in the refusal test, included for final regression.

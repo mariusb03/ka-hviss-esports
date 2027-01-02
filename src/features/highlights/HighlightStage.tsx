@@ -8,6 +8,7 @@ import {
   MapTrifoldIcon,
   PictureInPictureIcon,
   MonitorPlayIcon,
+  CornersOutIcon,
 } from "@phosphor-icons/react";
 import { Club } from "../../components/ClipClub";
 import ClipReactions from "../../components/ClipReactions";
@@ -67,6 +68,20 @@ export default function HighlightStage({
   playlist: boolean;
 }) {
   const touch = useRef<{ x: number; y: number } | null>(null);
+  const [denied, reportDenied] = useState("");
+  async function fullscreen() {
+    const video = panel.current?.querySelector("video");
+    if (!video) return;
+    try {
+      if (document.fullscreenEnabled) await video.requestFullscreen();
+      else if ("webkitEnterFullscreen" in video && typeof video.webkitEnterFullscreen === "function")
+        video.webkitEnterFullscreen();
+      else throw new Error("Fullscreen unsupported");
+      reportDenied("");
+    } catch {
+      reportDenied(active.src);
+    }
+  }
   const [slowClip, markSlow] = useState("");
   const slow = slowClip === active.src;
   function replay() {
@@ -155,6 +170,11 @@ export default function HighlightStage({
       <details className="watch-menu">
         <summary>Viewing options</summary>
         <div className="clip-view-options">
+          <button className="cinema-toggle" onClick={fullscreen}>
+            <CornersOutIcon aria-hidden="true" size={18} />
+            Fullscreen
+          </button>
+          {denied === active.src && <span role="status">Fullscreen unavailable. Try Cinema mode.</span>}
           <button
             className="cinema-toggle"
             onClick={() => {
