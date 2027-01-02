@@ -90,7 +90,9 @@ test("match filters restore after a cached review and preserve zero and missing 
       .getByRole("cell", { name: "—", exact: true })
       .first(),
   ).toBeVisible();
+  await board.getByRole("button", { name: /Match tools/ }).click();
   await expect(board.getByText(/Estimated odds/)).toBeVisible();
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Compact", exact: true }).click();
   await expect(page.locator(".matches .match-scoreboard")).toHaveCount(0);
   await page.getByRole("button", { name: /Stats · Nuke/ }).click();
@@ -156,13 +158,17 @@ test("match surfaces open reviews without intercepting table controls", async ({
   await page.getByRole("button", { name: /Close Spotlight · Nuke/ }).click();
   const board = page.getByRole("article", { name: "NUKE 13–7 scoreboard" });
   await board.locator("th button").first().click();
-  await board.getByText("Match tools").click();
+  await board.getByRole("button", { name: /Match tools/ }).click();
   await expect(board.getByText("View on Leetify")).toBeVisible();
+  await page.keyboard.press("Escape");
   await expect(page).toHaveURL(/#matches$/);
   await board
     .getByRole("row", { name: /Brotato/ })
     .getByRole("cell", { name: "0", exact: true })
     .click();
+  await expect(board.locator(".badge h3")).toHaveText("Brotato");
+  await expect(page).toHaveURL(/#matches$/);
+  await board.getByRole("link", { name: /Review match/ }).click();
   await expect(page).toHaveURL(new RegExp("#review-" + replayId));
   await expect(page.getByRole("heading", { name: "Nupix scoreboard" })).toBeVisible();
 });

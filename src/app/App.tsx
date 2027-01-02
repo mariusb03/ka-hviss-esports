@@ -55,6 +55,7 @@ function App() {
   const position = useRef<MatchPosition | undefined>(undefined);
   const previousComparison = useRef(false);
   const route = parseRoute(view);
+  const profileMenu = route.page === "home" || route.page === "matches";
   const feed = useMatchFeed(route.page === "home" || route.page === "matches");
   const comparePage = route.page === "compare";
 
@@ -122,7 +123,7 @@ function App() {
         <i />
       </div>
       <MiniPlayer />
-      <Navigation active={route.active} warm={warmRoute} />
+      <Navigation profileMenu={profileMenu} active={route.active} warm={warmRoute} />
 
       <main id="content" ref={main} tabIndex={-1}>
         <Suspense fallback={<Loading />}>
@@ -132,7 +133,7 @@ function App() {
         </Suspense>
       </main>
 
-      <Footer home={route.active === "home"} />
+      <Footer home={profileMenu} />
     </>
   );
 }

@@ -9,10 +9,16 @@ import { publishedReview } from "../../replay/published";
 import { browseMatches, defaultMatchFilters, type MatchFilters } from "./match-browsing";
 
 // Keep the recent-list filters while its review and player routes are mounted.
+let lastLimit = 5;
 let lastBoard = "";
 let lastFilters = defaultMatchFilters;
 
 export function useMatchBrowser(matches: TeamMatch[]) {
+  const [limit, show] = useState(lastLimit);
+  function setLimit(next: number) {
+    lastLimit = next;
+    show(next);
+  }
   const [expanded, setExpanded] = useState(lastBoard);
   function expand(id: string) {
     lastBoard = id;
@@ -38,6 +44,8 @@ export function useMatchBrowser(matches: TeamMatch[]) {
     [matches, predictions],
   );
   return {
+    limit,
+    setLimit,
     expanded,
     expand,
     badges,

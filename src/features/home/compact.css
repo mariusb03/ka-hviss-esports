@@ -1,5 +1,5 @@
 /* The Home header and full-bleed arena share the reference's 1280px stage. */
-#content:has(> #home) {
+#content:has(> :is(#home, #match-list)) {
   max-width: none;
   padding-inline: 0;
 }
@@ -9,14 +9,14 @@
   overflow: clip;
   margin: 0;
 }
-#root:has(#home) .radar-field {
+#root:has(:is(#home, #match-list)) .radar-field {
   display: none;
 }
-#root:has(#home) .site-header {
+#root:has(:is(#home, #match-list)) .site-header {
   background: #06121a;
   border: 0;
 }
-#root:has(#home) .navigation {
+#root:has(:is(#home, #match-list)) .navigation {
   max-width: 1320px;
   padding: 0 20px;
   height: 74px;
@@ -26,25 +26,25 @@
     800 16px Barlow,
     sans-serif;
 }
-#root:has(#home) .navigation .nupix-brand {
+#root:has(:is(#home, #match-list)) .navigation .nupix-brand {
   font-size: 26px;
   gap: 9px;
   margin-right: 22px;
 }
-#root:has(#home) .nupix-brand img {
+#root:has(:is(#home, #match-list)) .nupix-brand img {
   width: 40px;
   height: 40px;
 }
-#root:has(#home) .ranking-link {
+#root:has(:is(#home, #match-list)) .ranking-link {
   margin-left: auto;
   border: 0;
 }
-#root:has(#home) .navigation__links {
+#root:has(:is(#home, #match-list)) .navigation__links {
   margin-left: 0;
   gap: 28px;
   align-self: stretch;
 }
-#root:has(#home) .navigation__links a {
+#root:has(:is(#home, #match-list)) .navigation__links a {
   font: inherit;
   display: flex;
   align-items: center;
@@ -52,24 +52,24 @@
   border: 0;
   color: #bbced4;
 }
-#root:has(#home) .navigation__links a[aria-current] {
+#root:has(:is(#home, #match-list)) .navigation__links a[aria-current] {
   color: #54ffce;
   box-shadow: inset 0 -4px #54ffce;
   background: linear-gradient(transparent, #59ffd626);
   border-radius: 0;
 }
-#root:has(#home) .find-trigger {
+#root:has(:is(#home, #match-list)) .find-trigger {
   border: 0;
   background: none;
   gap: 8px;
 }
-#root:has(#home) .find-trigger kbd {
+#root:has(:is(#home, #match-list)) .find-trigger kbd {
   display: none;
 }
-#root:has(#home) .find-trigger:after {
+#root:has(:is(#home, #match-list)) .find-trigger:after {
   content: "Search";
 }
-#root:has(#home) .od-user {
+#root:has(:is(#home, #match-list)) .od-user {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -602,17 +602,17 @@
   font-weight: 800;
 }
 @media (max-width: 1100px) {
-  #root:has(#home) .navigation,
-  #root:has(#home) .navigation__links {
+  #root:has(:is(#home, #match-list)) .navigation,
+  #root:has(:is(#home, #match-list)) .navigation__links {
     gap: 14px;
   }
-  #root:has(#home) .navigation .nupix-brand {
+  #root:has(:is(#home, #match-list)) .navigation .nupix-brand {
     margin-right: 0;
   }
-  #root:has(#home) .od-user b {
+  #root:has(:is(#home, #match-list)) .od-user b {
     display: none;
   }
-  #root:has(#home) .od-user:not(:has(img)):before {
+  #root:has(:is(#home, #match-list)) .od-user:not(:has(img)):before {
     content: "⚙";
   }
   #home .od-track {
@@ -823,29 +823,29 @@
   }
 }
 @media (max-width: 800px) {
-  #root:has(#home) .find-trigger:after {
+  #root:has(:is(#home, #match-list)) .find-trigger:after {
     display: none;
   }
-  #root:has(#home) .navigation {
+  #root:has(:is(#home, #match-list)) .navigation {
     height: auto;
     min-height: 56px;
     gap: 8px;
     padding: 8px 16px;
   }
-  #root:has(#home) .navigation__links {
+  #root:has(:is(#home, #match-list)) .navigation__links {
     gap: 0;
     align-self: auto;
   }
-  #root:has(#home) .navigation__links a {
+  #root:has(:is(#home, #match-list)) .navigation__links a {
     flex-direction: column;
     font-size: 11px;
     padding-block: 5px;
   }
-  #root:has(#home) .navigation .nupix-brand {
+  #root:has(:is(#home, #match-list)) .navigation .nupix-brand {
     font-size: 21px;
   }
-  #root:has(#home) .nupix-brand img,
-  #root:has(#home) .od-user span {
+  #root:has(:is(#home, #match-list)) .nupix-brand img,
+  #root:has(:is(#home, #match-list)) .od-user span {
     width: 30px;
     height: 30px;
   }
@@ -1239,11 +1239,11 @@ html[data-reduce="true"] #home .od-man {
 }
 
 @media (min-width: 1100px) {
-  #root:has(#home) .navigation__links a[aria-current] {
+  #root:has(:is(#home, #match-list)) .navigation__links a[aria-current] {
     background: none;
     position: relative;
   }
-  #root:has(#home) .navigation__links a[aria-current]::before {
+  #root:has(:is(#home, #match-list)) .navigation__links a[aria-current]::before {
     content: "";
     position: absolute;
     inset: 0 -16px;
@@ -1251,7 +1251,7 @@ html[data-reduce="true"] #home .od-man {
     background: linear-gradient(transparent, #59ffd626);
     pointer-events: none;
   }
-  #root:has(#home) .navigation :is(.ranking-link, .find-trigger) {
+  #root:has(:is(#home, #match-list)) .navigation :is(.ranking-link, .find-trigger) {
     padding-inline: 0;
   }
   #home .od-field {
